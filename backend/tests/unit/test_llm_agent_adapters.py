@@ -355,6 +355,68 @@ class TestLLMAgentAdapters(unittest.TestCase):
         self.assertIn("oscillation detected", run.escalation_reason)
         self.assertTrue(any(d.conflict_resolution_rationale for d in run.orchestrator_decisions))
 
+    def test_generator_honors_bounded_manifest_overrides_and_rejects_privilege_escalation(self) -> None:
+        stub = StubLLMProvider(
+            scripted_responses=[
+                {
+                    "refuse": False,
+                    "source_files": {"tool_impl.py": NOVEL_ATTENDANCE_TOOL_SOURCE},
+                    "test_files": {"test_tool_impl.py": NOVEL_ATTENDANCE_TOOL_TEST},
+                    "manifest_overrides": {
+                        "permissions": ["attendance:read", "module:read"],
+                        "input_schema": {
+                            "type": "object",
+                            "properties": {
+                                "module_id": {"type": "string"},
+                                "max_items": {"type": "integer", "maximum": 50},
+                            },
+                            "required": ["module_id"],
+                        },
+                    },
+                },
+                {
+                    "refuse": False,
+                    "source_files": {"tool_impl.py": NOVEL_ATTENDANCE_TOOL_SOURCE},
+                    "test_files": {"test_tool_impl.py": NOVEL_ATTENDANCE_TOOL_TEST},
+                    "manifest_overrides": {"permissions": ["attendance:*"]},
+                },
+                {
+                    "refuse": False,
+                    "source_files": {"tool_impl.py": NOVEL_ATTENDANCE_TOOL_SOURCE},
+                    "test_files": {"test_tool_impl.py": NOVEL_ATTENDANCE_TOOL_TEST},
+                    "manifest_overrides": {"risk_level": "write"},
+                },
+            ]
+        )
+        client = ResilientLLMClient(providers={"stub": stub}, profile_registry=_build_profiles())
+        gen = create_llm_tool_generator_agent(client, run_context_holder={})
+        prop = make_novel_attendance_proposal()
+
+        rev = gen.generate(
+            proposal=prop,
+            graph=ATTENDANCE_GRAPH,
+            source_commit=ATTENDANCE_SOURCE_COMMIT,
+            revision_number=1,
+        )
+        self.assertEqual(rev.manifest["permissions"], ["attendance:read", "module:read"])
+        self.assertEqual(rev.manifest["input_schema"]["properties"]["max_items"]["maximum"], 50)
+
+        with self.assertRaises(ValueError):
+            gen.generate(
+                proposal=prop,
+                graph=ATTENDANCE_GRAPH,
+                source_commit=ATTENDANCE_SOURCE_COMMIT,
+                revision_number=1,
+            )
+
+        with self.assertRaises(ValueError):
+            gen.generate(
+                proposal=prop,
+                graph=ATTENDANCE_GRAPH,
+                source_commit=ATTENDANCE_SOURCE_COMMIT,
+                revision_number=1,
+            )
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -196,6 +196,50 @@ class TestModelProfileBudgeting(unittest.TestCase):
         self.assertEqual(len(provider.calls), 0)
         self.assertEqual(run.total_estimated_cost_usd, 0.0)
 
+    def test_failed_invocation_and_retry_overhead_recorded_in_telemetry_and_budget_units(self) -> None:
+        # Orchestrator returns invalid JSON across all 3 format attempts -> fails closed,
+        # yet failed telemetry AND format_retry_count MUST be attached to run.telemetry & budget_units_used!
+        bad_provider = StubLLMProvider(
+            scripted_responses=["not json", "still bad", "still bad"]
+        )
+        client = ResilientLLMClient(
+            providers={"stub": bad_provider},
+            profile_registry=_build_tiered_registry(),
+            prompt_registry=PromptRegistry(),
+            backoff_base_seconds=0.0,
+        )
+        holder: dict[str, Any] = {}
+        rev_reg = ReviewerRegistry()
+        rev_reg.register(create_llm_security_reviewer_agent(client, run_context_holder=holder), mandatory=True)
+        rev_reg.register(create_llm_optimization_reviewer_agent(client, run_context_holder=holder), mandatory=True)
+        runner = ProvisioningRunner(
+            orchestrator=create_llm_orchestrator_agent(client, run_context_holder=holder),
+            generator=create_llm_tool_generator_agent(client, run_context_holder=holder),
+            deterministic_reviewers=build_deterministic_reviewers(),
+            reviewer_registry=rev_reg,
+            run_context_holder=holder,
+        )
+        run = runner.run(
+            proposal=make_novel_attendance_proposal(),
+            graph=ATTENDANCE_GRAPH,
+            customer_id="cust_alpha",
+            product_id="portal_edu",
+            environment="staging",
+            source_commit=ATTENDANCE_SOURCE_COMMIT,
+            trace_id="trace_failed_telemetry_01",
+            policy=ReviewerPolicy(),
+            risk_tier="standard",
+            max_cost_usd=5.0,
+        )
+        self.assertEqual(run.state, "validation_failed")
+        self.assertEqual(len(run.telemetry), 1)
+        self.assertEqual(run.telemetry[0].outcome, "format_failed")
+        self.assertEqual(run.telemetry[0].format_retry_count, 2)
+        self.assertGreater(run.total_tokens_used, 0)
+        self.assertGreater(run.total_estimated_cost_usd, 0.0)
+        # 1 base orchestrator unit + 2 format retry units = 3
+        self.assertEqual(run.budget_units_used, 3)
+
 
 if __name__ == "__main__":
     unittest.main()

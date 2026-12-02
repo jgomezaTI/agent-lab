@@ -9,7 +9,7 @@ from backend.app.agents.security_reviewer import SecurityReviewerAgent
 from backend.app.agents.tool_generator import IncompleteProposalError, ToolGeneratorAgent
 from backend.app.audit.events import redact_text
 from backend.app.llm.models import EscalationPayload, ModelInvocationTelemetry
-from backend.app.llm.resilient_client import ResilientLLMClient
+from backend.app.llm.resilient_client import LLMInvocationError, ResilientLLMClient, StructuredLLMResult
 from backend.app.orchestration.models import (
     ArtifactRevision,
     FINDING_CATEGORIES,
@@ -82,6 +82,9 @@ def _validate_generator_json(data: dict[str, Any]) -> list[str]:
         errors.append("source_files must be a non-empty object")
     if not isinstance(tst, dict) or not tst:
         errors.append("test_files must be a non-empty object")
+    overrides = data.get("manifest_overrides")
+    if overrides is not None and not isinstance(overrides, dict):
+        errors.append("manifest_overrides must be a JSON object when provided")
     return errors
 
 
@@ -120,8 +123,61 @@ def _attach_telemetry(run: ProvisioningRun | None, telemetry: ModelInvocationTel
         run.telemetry.append(telemetry)
         run.total_tokens_used += telemetry.input_tokens + telemetry.output_tokens
         run.total_estimated_cost_usd = round(run.total_estimated_cost_usd + telemetry.estimated_cost_usd, 6)
+        extra_budget_units = (
+            telemetry.format_retry_count
+            + telemetry.transient_retry_count
+            + (1 if telemetry.used_backup_failover else 0)
+        )
+        run.budget_units_used += extra_budget_units
     if cb is not None:
         cb(telemetry)
+
+
+def _remaining_timeout_for(run: ProvisioningRun | None, run_context_holder: dict[str, Any] | None = None) -> float | None:
+    if run_context_holder is not None:
+        fn = run_context_holder.get("remaining_timeout_fn")
+        if callable(fn):
+            return max(0.0, float(fn()))
+    if run is not None:
+        return max(0.0, float(run.policy.total_timeout_seconds) - float(run.active_elapsed_seconds))
+    return None
+
+
+def _invoke_and_record(
+    client: ResilientLLMClient,
+    *,
+    run: ProvisioningRun | None,
+    run_id: str,
+    trace_id: str,
+    role: str,
+    risk_tier: str,
+    sections: dict[str, Any],
+    validator: Any,
+    on_telemetry: TelemetryCallback | None,
+    cancel_check: CancelCheck | None,
+    run_context_holder: dict[str, Any] | None = None,
+) -> StructuredLLMResult:
+    _assert_within_cost_budget(client, run, role=role, risk_tier=risk_tier, sections=sections)
+    remaining_timeout = _remaining_timeout_for(run, run_context_holder)
+    try:
+        res = client.invoke_structured(
+            run_id=run_id,
+            trace_id=trace_id,
+            role=role,
+            risk_tier=risk_tier,
+            sections=sections,
+            validator=validator,
+            cancel_check=cancel_check,
+            remaining_timeout_seconds=remaining_timeout,
+        )
+    except LLMInvocationError as exc:
+        for item in exc.attempt_telemetry or (exc.telemetry,):
+            _attach_telemetry(run, item, on_telemetry)
+        raise
+
+    for item in res.attempt_telemetry or (res.telemetry,):
+        _attach_telemetry(run, item, on_telemetry)
+    return res
 
 
 def _merge_reports(
@@ -194,6 +250,7 @@ def create_llm_orchestrator_agent(
     on_telemetry: TelemetryCallback | None = None,
     cancel_check: CancelCheck | None = None,
     clarification_ttl_hours: float = 24.0,
+    run_context_holder: dict[str, Any] | None = None,
 ) -> OrchestratorAgent:
     def decider(context: OrchestratorContext) -> OrchestratorDecision:
         run = context.run
@@ -214,17 +271,19 @@ def create_llm_orchestrator_agent(
         if context.latest_gate is not None:
             sections["latest_gate"] = context.latest_gate.to_dict()
 
-        _assert_within_cost_budget(client, run, role="orchestrator", risk_tier=run.risk_tier, sections=sections)
-        res = client.invoke_structured(
+        res = _invoke_and_record(
+            client,
+            run=run,
             run_id=run.run_id,
             trace_id=run.trace_id,
             role="orchestrator",
             risk_tier=run.risk_tier,
             sections=sections,
             validator=_validate_orchestrator_json,
+            on_telemetry=on_telemetry,
             cancel_check=cancel_check,
+            run_context_holder=run_context_holder,
         )
-        _attach_telemetry(run, res.telemetry, on_telemetry)
         data = res.data
 
         clarification_payload = None
@@ -282,20 +341,25 @@ def create_llm_tool_generator_agent(
             "remediation_brief": remediation_brief,
             "clarifications": [c.to_dict() if hasattr(c, "to_dict") else c for c in (run.clarifications if run else [])],
         }
-        _assert_within_cost_budget(client, run, role="tool_generator", risk_tier=risk_tier, sections=sections)
-        res = client.invoke_structured(
+        res = _invoke_and_record(
+            client,
+            run=run,
             run_id=run_id,
             trace_id=trace_id,
             role="tool_generator",
             risk_tier=risk_tier,
             sections=sections,
             validator=_validate_generator_json,
+            on_telemetry=on_telemetry,
             cancel_check=cancel_check,
+            run_context_holder=run_context_holder,
         )
-        _attach_telemetry(run, res.telemetry, on_telemetry)
         if res.data.get("refuse") is True:
             missing = ", ".join(str(x) for x in res.data.get("missing_evidence", ["authorized data interface"]))
             raise IncompleteProposalError(f"LLM Tool Generator refused incomplete request: {missing}")
+        overrides = res.data.get("manifest_overrides")
+        if isinstance(overrides, dict) and overrides:
+            return dict(res.data["source_files"]), dict(res.data["test_files"]), dict(overrides)
         return dict(res.data["source_files"]), dict(res.data["test_files"])
 
     return ToolGeneratorAgent(agent_id=agent_id, model_generator=model_gen)
@@ -327,17 +391,19 @@ def create_llm_security_reviewer_agent(
             "source_files": revision.source_files,
             "test_files": revision.test_files,
         }
-        _assert_within_cost_budget(client, run, role="security_reviewer", risk_tier=risk_tier, sections=sec_sections)
-        res = client.invoke_structured(
+        res = _invoke_and_record(
+            client,
+            run=run,
             run_id=run_id,
             trace_id=trace_id,
             role="security_reviewer",
             risk_tier=risk_tier,
             sections=sec_sections,
             validator=_validate_reviewer_json,
+            on_telemetry=on_telemetry,
             cancel_check=cancel_check,
+            run_context_holder=run_context_holder,
         )
-        _attach_telemetry(run, res.telemetry, on_telemetry)
         return _merge_reports(
             run_id=run_id,
             revision=revision,
@@ -376,17 +442,19 @@ def create_llm_optimization_reviewer_agent(
             "source_files": revision.source_files,
             "test_files": revision.test_files,
         }
-        _assert_within_cost_budget(client, run, role="optimization_reviewer", risk_tier=risk_tier, sections=opt_sections)
-        res = client.invoke_structured(
+        res = _invoke_and_record(
+            client,
+            run=run,
             run_id=run_id,
             trace_id=trace_id,
             role="optimization_reviewer",
             risk_tier=risk_tier,
             sections=opt_sections,
             validator=_validate_reviewer_json,
+            on_telemetry=on_telemetry,
             cancel_check=cancel_check,
+            run_context_holder=run_context_holder,
         )
-        _attach_telemetry(run, res.telemetry, on_telemetry)
         return _merge_reports(
             run_id=run_id,
             revision=revision,

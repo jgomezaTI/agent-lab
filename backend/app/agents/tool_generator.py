@@ -6,7 +6,13 @@ from backend.app.orchestration.models import ArtifactRevision
 from backend.app.provisioning.models import ToolProposal
 from backend.app.provisioning.provenance import artifact_id as compute_artifact_id
 
-ModelGeneratorFn = Callable[[ToolProposal, dict[str, Any], int, str], tuple[dict[str, str], dict[str, str]]]
+ModelGeneratorFn = Callable[
+    [ToolProposal, dict[str, Any], int, str],
+    tuple[dict[str, str], dict[str, str]] | tuple[dict[str, str], dict[str, str], dict[str, Any]],
+]
+
+_FORBIDDEN_OVERRIDE_PERM_TOKENS = ("*", "admin", ":write", ":delete", "root", "superuser")
+_ALLOWED_MANIFEST_OVERRIDE_KEYS = {"input_schema", "output_schema", "permissions"}
 
 
 class IncompleteProposalError(ValueError):
@@ -49,8 +55,13 @@ class ToolGeneratorAgent:
     ) -> ArtifactRevision:
         self._validate_proposal_readiness(proposal, graph, source_commit)
 
+        manifest_overrides: dict[str, Any] = {}
         if self._model_generator is not None:
-            source_files, test_files = self._model_generator(proposal, graph, revision_number, remediation_brief)
+            gen_out = self._model_generator(proposal, graph, revision_number, remediation_brief)
+            if len(gen_out) == 3:
+                source_files, test_files, manifest_overrides = gen_out  # type: ignore[misc]
+            else:
+                source_files, test_files = gen_out  # type: ignore[misc]
         elif (revision_number == 1 or self._persist_defect) and (
             self._initial_source_override is not None or self._initial_test_override is not None
         ):
@@ -86,6 +97,8 @@ class ToolGeneratorAgent:
             "output_schema": dict(proposal.output_schema),
             "dependencies": [],
         }
+        if manifest_overrides:
+            self._apply_manifest_overrides(manifest, manifest_overrides)
         return ArtifactRevision.create(
             artifact_id=art_id,
             artifact_version="0.1.0",
@@ -99,6 +112,30 @@ class ToolGeneratorAgent:
             created_by=self.agent_id,
             addressed_finding_ids=tuple(blocking_finding_ids),
         )
+
+    @staticmethod
+    def _apply_manifest_overrides(manifest: dict[str, Any], overrides: dict[str, Any]) -> None:
+        if "risk_level" in overrides and overrides["risk_level"] != manifest["risk_level"]:
+            raise ValueError(
+                f"manifest_overrides cannot escalate risk_level from {manifest['risk_level']!r} to {overrides['risk_level']!r}"
+            )
+        if "dependencies" in overrides and overrides["dependencies"]:
+            raise ValueError("manifest_overrides cannot add third-party runtime dependencies")
+        for key, value in overrides.items():
+            if key not in _ALLOWED_MANIFEST_OVERRIDE_KEYS:
+                continue
+            if key in {"input_schema", "output_schema"}:
+                if not isinstance(value, dict) or value.get("type") != "object" or not isinstance(value.get("properties"), dict):
+                    raise ValueError(f"manifest_overrides.{key} must be a JSON object schema with properties")
+                manifest[key] = dict(value)
+            elif key == "permissions":
+                if not isinstance(value, list) or not value or not all(isinstance(p, str) and p.strip() for p in value):
+                    raise ValueError("manifest_overrides.permissions must be a non-empty list of strings")
+                for perm in value:
+                    low = perm.lower()
+                    if any(tok in low for tok in _FORBIDDEN_OVERRIDE_PERM_TOKENS):
+                        raise ValueError(f"manifest_overrides cannot grant excessive or write permission: {perm!r}")
+                manifest["permissions"] = list(value)
 
     @staticmethod
     def _validate_proposal_readiness(proposal: ToolProposal, graph: dict[str, Any], source_commit: str) -> None:

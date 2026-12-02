@@ -93,6 +93,31 @@ class TestOptimizationReviewer(unittest.TestCase):
         self.assertEqual(report.blocking_findings, ())
         self.assertTrue(any(f.rule_id == "QUAL-DOC-001" and f.severity == "advisory" for f in report.findings))
 
+    def test_blocks_oversized_and_high_complexity_functions_for_decomposition(self) -> None:
+        branches = "\n".join(
+            f"    if payload.get('k{i}'):\n        total += {i}"
+            for i in range(15)
+        )
+        monolithic = (
+            "def get_course_grades(context, payload, connector, timeout_seconds=5.0) -> dict:\n"
+            "    '''Bounded but monolithic oversized handler.'''\n"
+            "    max_items = 50\n"
+            "    total = 0\n"
+            f"{branches}\n"
+            "    return {'total': total, 'limit': max_items}\n"
+        )
+        reviewer = OptimizationReviewerAgent(max_function_lines=20, max_branch_complexity=10)
+        report = reviewer.review(
+            run_id="run_complex",
+            revision=_revision(monolithic),
+            proposal=make_valid_proposal(),
+            graph=SAMPLE_GRAPH,
+        )
+        self.assertEqual(report.verdict, "changes_requested")
+        rule_ids = {f.rule_id for f in report.blocking_findings}
+        self.assertIn("OPT-SIZE-001", rule_ids)
+        self.assertIn("OPT-COMPLEXITY-001", rule_ids)
+
 
 if __name__ == "__main__":
     unittest.main()

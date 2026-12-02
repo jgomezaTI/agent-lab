@@ -32,9 +32,13 @@ class OptimizationReviewerAgent:
         *,
         agent_id: str = "optimization_reviewer_agent_v1",
         model_reviewer: ModelReviewerFn | None = None,
+        max_function_lines: int = 80,
+        max_branch_complexity: int = 12,
     ) -> None:
         self.agent_id = agent_id
         self._model_reviewer = model_reviewer
+        self.max_function_lines = max(10, max_function_lines)
+        self.max_branch_complexity = max(3, max_branch_complexity)
 
     def review(
         self,
@@ -156,6 +160,46 @@ class OptimizationReviewerAgent:
                                             )
                                         )
                                         break
+                # Size & cyclomatic complexity bounds for generated functions
+                if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                    fn_lines = (
+                        (node.end_lineno - node.lineno + 1)
+                        if getattr(node, "end_lineno", None) is not None
+                        else len(node.body)
+                    )
+                    if fn_lines > self.max_function_lines:
+                        findings.append(
+                            self._finding(
+                                run_id,
+                                revision.revision_number,
+                                category="optimization",
+                                severity="blocking",
+                                target=f"{path}:{node.lineno}",
+                                rationale=(
+                                    f"Function '{node.name}' spans {fn_lines} lines, exceeding the configured "
+                                    f"limit of {self.max_function_lines} lines."
+                                ),
+                                remediation="Decompose oversized handler into smaller, focused helper functions.",
+                                rule_id="OPT-SIZE-001",
+                            )
+                        )
+                    complexity = self._branch_complexity(node)
+                    if complexity > self.max_branch_complexity:
+                        findings.append(
+                            self._finding(
+                                run_id,
+                                revision.revision_number,
+                                category="quality",
+                                severity="blocking",
+                                target=f"{path}:{node.lineno}",
+                                rationale=(
+                                    f"Function '{node.name}' has cyclomatic branch complexity {complexity}, "
+                                    f"exceeding the configured ceiling of {self.max_branch_complexity}."
+                                ),
+                                remediation="Decompose deeply branched logic into cohesive helper functions.",
+                                rule_id="OPT-COMPLEXITY-001",
+                            )
+                        )
                 # Advisory quality checks: missing docstring or return annotation on public function
                 if isinstance(node, ast.FunctionDef) and not node.name.startswith("_"):
                     if ast.get_docstring(node) is None:
@@ -223,6 +267,21 @@ class OptimizationReviewerAgent:
             summary=redact_text(summary),
             duration_ms=elapsed_ms,
         )
+
+    @staticmethod
+    def _branch_complexity(fn_node: ast.FunctionDef | ast.AsyncFunctionDef) -> int:
+        complexity = 1
+        for child in ast.walk(fn_node):
+            if isinstance(
+                child,
+                (ast.If, ast.For, ast.AsyncFor, ast.While, ast.ExceptHandler, ast.IfExp, ast.With, ast.AsyncWith),
+            ):
+                complexity += 1
+            elif isinstance(child, ast.BoolOp):
+                complexity += max(0, len(child.values) - 1)
+            elif isinstance(child, ast.comprehension):
+                complexity += 1 + len(child.ifs)
+        return complexity
 
     @staticmethod
     def _finding(
