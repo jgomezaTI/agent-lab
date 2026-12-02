@@ -208,10 +208,29 @@ python -m repository_mapper explain .agentlab/graph.json
 ```
 
 La propuesta de `get_course_grades` es un artefacto de diseño; no consulta datos reales ni
-publica código automáticamente. El runtime de soporte solo descubre capacidades activas
-compatibles con el cliente, producto, entorno y permisos del actor. La explicación
-completa está en [provisión dinámica](docs/architecture/dynamic-tool-provisioning.md) y
-los límites de seguridad en [security boundaries](docs/architecture/security-boundaries.md).
+publica código automáticamente. Sobre esa base, la feature `002-multi-agent-tool-provisioning`
+incorpora un **pipeline multiagente de provisión y revisión** en el plano de control:
+
+- **`OrchestratorAgent`** (`backend/app/agents/orchestrator_agent.py`): agente de IA que
+  planifica pasos, selecciona revisores opcionales, sintetiza hallazgos en un
+  `remediation_brief` priorizando seguridad/contrato sobre optimización, decide escalación
+  temprana y redacta el resumen ejecutivo para aprobación humana.
+- **`ProvisioningGuardrails`** (`backend/app/orchestration/guardrails.py`): capa determinista
+  no evadible que impone límites de iteraciones (default 3), presupuesto por invocación,
+  timeouts, checks deterministas obligatorios, comportamiento *fail closed* y aprobación
+  humana ligada al digest SHA-256 exacto de la revisión.
+- **`ToolGeneratorAgent`** (`backend/app/agents/tool_generator.py`): genera revisiones
+  inmutables de código, pruebas unitarias y manifiesto con procedencia.
+- **Validación dual paralela** (`backend/app/orchestration/gate.py`): ejecuta
+  concurrentemente `DeterministicValidator` (contrato, reglas AST de seguridad estática y
+  pruebas en subproceso aislado `python -I`), **`SecurityReviewerAgent`** y
+  **`OptimizationReviewerAgent`** (más revisores adicionales vía `ReviewerRegistry`).
+
+El runtime de soporte solo descubre capacidades activas compatibles con el cliente,
+producto, entorno y permisos del actor; si falta una capacidad, registra una solicitud
+pendiente sin disparar generación en línea. La explicación completa está en
+[provisión dinámica](docs/architecture/dynamic-tool-provisioning.md) y los límites de
+seguridad en [security boundaries](docs/architecture/security-boundaries.md).
 
 ## Desarrollo guiado por especificaciones
 
@@ -273,20 +292,27 @@ Las métricas se reportarán junto con los casos de prueba, modelo utilizado y c
 
 ## Desarrollo local
 
-El vertical slice se puede ejecutar sin credenciales, MCP remoto ni datos de clientes.
-Pytest está declarado como dependencia opcional; mientras no se instalen dependencias, la
-misma suite puede ejecutarse con la librería estándar:
+El control plane completo (`001` + `002` + `003`) se ejecuta localmente con la librería estándar de Python 3.12+ (`unittest`) sin credenciales cloud, MCP remoto ni datos de clientes:
 
 ```bash
 PYTHONPATH=packages/repository-mapper/src:. \
-python -m unittest discover -s packages/repository-mapper/tests -v
+python3 -m unittest discover -s packages/repository-mapper/tests -v
 
 PYTHONPATH=packages/repository-mapper/src:. \
-python -m unittest discover -s backend/tests -v
+python3 -m unittest discover -s backend/tests -v
 ```
 
-La integración de identidad, secretos, persistencia, conectores reales y publicación
-remota queda deliberadamente como siguiente fase.
+### Control Plane LLM, Persistencia SQLite y API de Aprobación (`003`)
+
+- **Gateway LLM resiliente (`backend/app/llm/`)**: `ResilientLLMClient` con `PreEgressSanitizer` (redacción de secretos, bloqueo fail-closed de claves PEM y fronteras `<untrusted_data>`), `PromptRegistry` versionado, reintentos acotados, failover auditado único a un `ModelProfile` aprobado y cero almacenamiento de prompts/respuestas crudas.
+- **Adaptadores LLM multiagente (`backend/app/agents/llm_adapters.py`)**: Orquestador AI, Generador de Herramientas en lenguaje natural abierto, Revisor Semántico de Seguridad y Revisor Semántico de Optimización envueltos en `ProvisioningGuardrails` (anti-oscilación, presupuestos `max_cost_usd` pre-invocación, pausas `needs_clarification` con TTL de 24 h).
+- **Persistencia SQLite WAL y scheduler justo (`backend/app/storage/sqlite_store.py`, `backend/app/orchestration/scheduler.py`)**: checkpoints por etapa, recuperación automática tras reinicios (`recover_in_flight_runs()`), cola FIFO round-robin por cliente (`429` ante saturación), cancelación cooperativa y decisiones humanas atómicas (`BEGIN IMMEDIATE`).
+- **API operativa autenticada (`backend/app/api/`)**: `ControlPlaneService`, app WSGI stdlib `ControlPlaneHTTPApp`, router FastAPI opcional (`build_fastapi_router`), RBAC deny-by-default (`requester`, `approver`, `auditor`), aislamiento `(customer_id, product_id)` y separación `four-eyes` sensible al entorno (`local`/`sandbox` vs. `staging`/`production`).
+- **Evaluación reproducible (`backend/app/evals/`)**: `ControlPlaneEvalHarness` ejecuta la suite versionada de 12 escenarios (`003.benchmark.v1`) y bloquea la promoción (`promotable=False`) si `security_block_rate < 1.0` o `false_positive_block_rate > 0.10`. Ver reporte en [evals/reports/003-llm-and-api-control-plane.md](evals/reports/003-llm-and-api-control-plane.md).
+
+Para conectar opcionalmente un proveedor LLM real en desarrollo local, configure credenciales exclusivamente mediante variables de entorno (`AGENTLAB_LLM_PROVIDER`, `AGENTLAB_LLM_API_KEY`, `AGENTLAB_LLM_BASE_URL`; nunca en archivos del repositorio).
+
+La ejecución MCP real con conectores operacionales (`004-real-mcp-runtime`) y el agente de soporte con Knowledge MCP (`005-knowledge-mcp-and-support-agent`) continúan como siguientes incrementos.
 
 ## Documentación
 
