@@ -118,7 +118,15 @@ class ProvisioningRunner:
         """Drive or resume a ProvisioningRun from its persisted state/checkpoint."""
         self._run_context_holder["run"] = run
         active_policy = run.policy
+        base_elapsed = max(0.0, float(run.active_elapsed_seconds))
         started = time.monotonic()
+
+        def _current_elapsed() -> float:
+            return round(base_elapsed + (time.monotonic() - started), 4)
+
+        self._run_context_holder["remaining_timeout_fn"] = lambda: max(
+            0.0, active_policy.total_timeout_seconds - _current_elapsed()
+        )
 
         if run.state in {"queued", "running"}:
             # Normalize queued/running entry into the exact resumable checkpoint stage
@@ -154,7 +162,8 @@ class ProvisioningRunner:
                 break
 
             step_number += 1
-            elapsed = time.monotonic() - started
+            elapsed = _current_elapsed()
+            run.active_elapsed_seconds = elapsed
             if step_number > max_steps:
                 self._fail_run(run, f"orchestrator step safety cap exceeded ({max_steps})", on_event, on_checkpoint)
                 break
@@ -178,12 +187,14 @@ class ProvisioningRunner:
             try:
                 raw_decision = self.orchestrator.decide_next_action(orch_context)
             except Exception as exc:  # noqa: BLE001 - intentional fail-closed boundary
+                run.active_elapsed_seconds = _current_elapsed()
                 if cancel_event is not None and cancel_event.is_set():
                     self._cancel_run(run, "cancelled while awaiting orchestrator decision", on_event, on_checkpoint)
                 else:
                     self._fail_run(run, f"orchestrator agent failed closed: {type(exc).__name__}: {exc}", on_event, on_checkpoint)
                 break
 
+            run.active_elapsed_seconds = _current_elapsed()
             if not isinstance(raw_decision, OrchestratorDecision):
                 self._fail_run(
                     run,
@@ -197,7 +208,7 @@ class ProvisioningRunner:
                 run=run,
                 decision=raw_decision,
                 latest_gate=run.latest_gate,
-                elapsed_seconds=time.monotonic() - started,
+                elapsed_seconds=run.active_elapsed_seconds,
             )
             run.orchestrator_decisions.append(validated_decision)
             self._emit(
@@ -254,8 +265,9 @@ class ProvisioningRunner:
                     self._cancel_run(run, "cancelled before tool generation", on_event, on_checkpoint)
                     break
 
+                run.active_elapsed_seconds = _current_elapsed()
                 ok_gen, gen_reason = self.guardrails.check_budget_and_time(
-                    run, elapsed_seconds=time.monotonic() - started, cost_units=1
+                    run, elapsed_seconds=run.active_elapsed_seconds, cost_units=1
                 )
                 if not ok_gen:
                     self._fail_run(run, gen_reason, on_event, on_checkpoint)
@@ -283,6 +295,7 @@ class ProvisioningRunner:
                     break
 
                 run.revisions.append(revision)
+                run.active_elapsed_seconds = _current_elapsed()
                 stage = f"revision_{revision.revision_number}_generated"
                 run.last_checkpoint_stage = stage
                 self._save_checkpoint(on_checkpoint, run, stage, pending_remediation_brief, pending_finding_ids)
@@ -312,9 +325,10 @@ class ProvisioningRunner:
                 det_by_role = {r.reviewer_role: r for r in self.deterministic_reviewers}
                 missing_det_roles = [r for r in active_policy.mandatory_deterministic_checks if r not in det_by_role]
 
+                run.active_elapsed_seconds = _current_elapsed()
                 review_budget_cost = len(agent_reviewers)
                 ok_rev, rev_reason = self.guardrails.check_budget_and_time(
-                    run, elapsed_seconds=time.monotonic() - started, cost_units=review_budget_cost
+                    run, elapsed_seconds=run.active_elapsed_seconds, cost_units=review_budget_cost
                 )
                 if not ok_rev:
                     self._fail_run(run, rev_reason, on_event, on_checkpoint)
@@ -342,6 +356,7 @@ class ProvisioningRunner:
                     current_iteration=run.current_iteration,
                 )
                 run.gate_decisions.append(gate)
+                run.active_elapsed_seconds = _current_elapsed()
                 stage = f"revision_{run.latest_revision.revision_number}_validated"
                 run.last_checkpoint_stage = stage
                 self._save_checkpoint(on_checkpoint, run, stage, pending_remediation_brief, pending_finding_ids)

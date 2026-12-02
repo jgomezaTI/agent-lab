@@ -185,6 +185,13 @@ class TestSqliteProvisioningStore(unittest.TestCase):
             self.assertEqual(len(winners), 1)
             self.assertEqual(len(conflicts), 7)
 
+            # Audit trail recorded the four-eyes denial AND all 7 losing conflict race attempts
+            events = store.list_audit_events(run.trace_id)
+            denied_events = [e for e in events if e["action"] == "provisioning.approval_denied"]
+            conflict_events = [e for e in events if e["action"] == "provisioning.decision_conflict"]
+            self.assertEqual(len(denied_events), 1)
+            self.assertEqual(len(conflict_events), 7)
+
             # Exact replay by the winning approver is idempotent
             final_run = store.get_run(run.run_id)
             assert final_run is not None and final_run.human_decision is not None
@@ -222,6 +229,11 @@ class TestSqliteProvisioningStore(unittest.TestCase):
             reloaded = store.get_run(run.run_id)
             assert reloaded is not None
             self.assertEqual(reloaded.state, "expired")
+            expired_audits = [
+                e for e in store.list_audit_events(run.trace_id) if e["action"] == "provisioning.decision_conflict"
+            ]
+            self.assertEqual(len(expired_audits), 1)
+            self.assertEqual(expired_audits[0]["outcome"], "expired")
 
 
 if __name__ == "__main__":

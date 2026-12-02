@@ -335,6 +335,60 @@ class TestCrashRecoveryAndFairScheduler(unittest.TestCase):
             finally:
                 coordinator.shutdown(wait=True)
 
+    def test_crash_recovery_enforces_persisted_active_elapsed_seconds_timeout(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            db_path = Path(tmp) / "timeout_recovery.db"
+            store1 = SqliteProvisioningStore(db_path)
+            graph = dict(SAMPLE_GRAPH)
+            proposal = make_valid_proposal()
+            policy = ReviewerPolicy(total_timeout_seconds=10.0)
+
+            # Simulate a run that already consumed 10.5s of active execution before crashing
+            run_near_timeout = ProvisioningRun(
+                run_id="run_timeout_rec_01",
+                trace_id="trace_timeout_rec_01",
+                customer_id="cust_alpha",
+                product_id="prod_lms",
+                environment="staging",
+                proposal_id=proposal.proposal_id,
+                graph_id=str(graph["graph_id"]),
+                source_commit=SAMPLE_SOURCE_COMMIT,
+                policy=policy,
+                orchestrator_agent_id="orchestrator_agent_v1",
+                state="queued",
+                last_checkpoint_stage="queued",
+                active_elapsed_seconds=10.5,
+            )
+            store1.save_run(run_near_timeout, proposal=proposal, graph=graph, checkpoint_stage="queued")
+
+            # Reopen fresh store and coordinator -> must fail closed on total timeout instead of resetting to 0
+            store2 = SqliteProvisioningStore(db_path)
+            reloaded = store2.get_run("run_timeout_rec_01")
+            assert reloaded is not None
+            self.assertAlmostEqual(reloaded.active_elapsed_seconds, 10.5, places=3)
+
+            def runner_factory() -> ProvisioningRunner:
+                reg = ReviewerRegistry()
+                reg.register(SecurityReviewerAgent(), mandatory=True)
+                reg.register(OptimizationReviewerAgent(), mandatory=True)
+                return ProvisioningRunner(
+                    orchestrator=OrchestratorAgent(),
+                    generator=ToolGeneratorAgent(),
+                    deterministic_reviewers=build_deterministic_reviewers(),
+                    reviewer_registry=reg,
+                )
+
+            coord = AsyncProvisioningCoordinator(store=store2, runner_factory=runner_factory, max_global_workers=1)
+            try:
+                coord.recover_in_flight_runs()
+                final = coord.wait_for_run("run_timeout_rec_01", timeout=5.0)
+                assert final is not None
+                self.assertEqual(final.state, "validation_failed")
+                self.assertIn("timeout", final.escalation_reason.lower())
+                self.assertEqual(len(final.revisions), 0)
+            finally:
+                coord.shutdown(wait=True)
+
 
 if __name__ == "__main__":
     unittest.main()

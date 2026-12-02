@@ -544,6 +544,7 @@ class ProvisioningRun:
     max_cost_usd: float = 5.0
     telemetry: list[Any] = field(default_factory=list)
     version_lock: int = 1
+    active_elapsed_seconds: float = 0.0
 
     def __post_init__(self) -> None:
         if self.environment not in ENVIRONMENTS:

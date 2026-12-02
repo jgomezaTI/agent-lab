@@ -214,6 +214,7 @@ def _deserialize_run(
     data: dict[str, Any],
     *,
     budget_units_used: int = 0,
+    active_elapsed_seconds: float = 0.0,
     telemetry_rows: list[ModelInvocationTelemetry] | None = None,
 ) -> ProvisioningRun:
     pol = data["policy"]
@@ -267,6 +268,7 @@ def _deserialize_run(
         max_cost_usd=float(data.get("max_cost_usd", 5.0)),
         telemetry=telemetry,
         version_lock=int(data.get("version_lock", 1)),
+        active_elapsed_seconds=float(active_elapsed_seconds),
     )
 
 
@@ -326,6 +328,7 @@ class SqliteProvisioningStore:
                         review_expires_at TEXT,
                         clarification_expires_at TEXT,
                         budget_units_used INTEGER NOT NULL DEFAULT 0,
+                        active_elapsed_seconds REAL NOT NULL DEFAULT 0.0,
                         version_lock INTEGER NOT NULL DEFAULT 1,
                         run_json TEXT NOT NULL,
                         proposal_json TEXT,
@@ -337,6 +340,13 @@ class SqliteProvisioningStore:
                     );
                     """
                 )
+                existing_cols = {
+                    row[1] for row in conn.execute("PRAGMA table_info(provisioning_runs);").fetchall()
+                }
+                if "active_elapsed_seconds" not in existing_cols:
+                    conn.execute(
+                        "ALTER TABLE provisioning_runs ADD COLUMN active_elapsed_seconds REAL NOT NULL DEFAULT 0.0;"
+                    )
                 conn.execute(
                     "CREATE INDEX IF NOT EXISTS idx_runs_scope ON provisioning_runs(customer_id, product_id);"
                 )
@@ -454,16 +464,17 @@ class SqliteProvisioningStore:
                     INSERT INTO provisioning_runs (
                         run_id, trace_id, customer_id, product_id, environment, state,
                         requested_by, risk_tier, last_checkpoint_stage, review_expires_at,
-                        clarification_expires_at, budget_units_used, version_lock, run_json,
+                        clarification_expires_at, budget_units_used, active_elapsed_seconds, version_lock, run_json,
                         proposal_json, graph_json, pending_remediation_brief,
                         pending_finding_ids_json, created_at, updated_at
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     ON CONFLICT(run_id) DO UPDATE SET
                         state=excluded.state,
                         last_checkpoint_stage=excluded.last_checkpoint_stage,
                         review_expires_at=excluded.review_expires_at,
                         clarification_expires_at=excluded.clarification_expires_at,
                         budget_units_used=excluded.budget_units_used,
+                        active_elapsed_seconds=excluded.active_elapsed_seconds,
                         version_lock=excluded.version_lock,
                         run_json=excluded.run_json,
                         proposal_json=excluded.proposal_json,
@@ -485,6 +496,7 @@ class SqliteProvisioningStore:
                         run.review_expires_at,
                         run.clarification_expires_at,
                         run.budget_units_used,
+                        round(max(0.0, float(run.active_elapsed_seconds)), 4),
                         run.version_lock,
                         run_json,
                         prop_json,
@@ -578,7 +590,7 @@ class SqliteProvisioningStore:
             conn = self._connect()
             try:
                 row = conn.execute(
-                    "SELECT run_json, budget_units_used FROM provisioning_runs WHERE run_id = ?;",
+                    "SELECT run_json, budget_units_used, active_elapsed_seconds FROM provisioning_runs WHERE run_id = ?;",
                     (run_id,),
                 ).fetchone()
                 if row is None:
@@ -588,6 +600,7 @@ class SqliteProvisioningStore:
                 return _deserialize_run(
                     data,
                     budget_units_used=int(row["budget_units_used"]),
+                    active_elapsed_seconds=float(row["active_elapsed_seconds"]),
                     telemetry_rows=telemetry_rows if telemetry_rows else None,
                 )
             finally:
@@ -599,7 +612,7 @@ class SqliteProvisioningStore:
             try:
                 row = conn.execute(
                     """
-                    SELECT run_json, budget_units_used, proposal_json, graph_json,
+                    SELECT run_json, budget_units_used, active_elapsed_seconds, proposal_json, graph_json,
                            pending_remediation_brief, pending_finding_ids_json
                     FROM provisioning_runs WHERE run_id = ?;
                     """,
@@ -611,6 +624,7 @@ class SqliteProvisioningStore:
                 run = _deserialize_run(
                     json.loads(row["run_json"]),
                     budget_units_used=int(row["budget_units_used"]),
+                    active_elapsed_seconds=float(row["active_elapsed_seconds"]),
                     telemetry_rows=telemetry_rows if telemetry_rows else None,
                 )
                 proposal = _deserialize_proposal(json.loads(row["proposal_json"])) if row["proposal_json"] else None
@@ -659,7 +673,7 @@ class SqliteProvisioningStore:
             conn = self._connect()
             try:
                 rows = conn.execute(
-                    f"SELECT run_id, run_json, budget_units_used FROM provisioning_runs {where_sql} ORDER BY created_at ASC, rowid ASC;",
+                    f"SELECT run_id, run_json, budget_units_used, active_elapsed_seconds FROM provisioning_runs {where_sql} ORDER BY created_at ASC, rowid ASC;",
                     tuple(params),
                 ).fetchall()
                 result: list[ProvisioningRun] = []
@@ -669,6 +683,7 @@ class SqliteProvisioningStore:
                         _deserialize_run(
                             json.loads(row["run_json"]),
                             budget_units_used=int(row["budget_units_used"]),
+                            active_elapsed_seconds=float(row["active_elapsed_seconds"]),
                             telemetry_rows=telemetry_rows if telemetry_rows else None,
                         )
                     )
@@ -699,12 +714,40 @@ class SqliteProvisioningStore:
             now_dt = now_dt.replace(tzinfo=timezone.utc)
         now_str = now_dt.isoformat()
 
+        deferred_audit: AuditEvent | None = None
+
+        def _make_decision_audit(
+            run_obj: ProvisioningRun, *, action: str, outcome: str, reason: str, extra: dict[str, Any] | None = None
+        ) -> AuditEvent:
+            meta: dict[str, Any] = {
+                "environment": run_obj.environment,
+                "requested_decision": decision,
+                "expected_digest": expected_digest,
+                "reason": redact_text(reason),
+            }
+            if extra:
+                meta.update(extra)
+            return AuditEvent(
+                event_id=stable_prefixed_id("evt", [run_obj.run_id, action, decided_by, now_str, reason]),
+                trace_id=run_obj.trace_id,
+                actor=decided_by,
+                customer_id=run_obj.customer_id,
+                product_id=run_obj.product_id,
+                action=action,
+                resource_type="provisioning_run",
+                resource_id=run_obj.run_id,
+                outcome=outcome,
+                metadata=meta,
+                timestamp=now_str,
+                source_reference=run_obj.source_commit,
+            )
+
         with self._lock:
             conn = self._connect()
             try:
                 conn.execute("BEGIN IMMEDIATE;")
                 row = conn.execute(
-                    "SELECT run_json, budget_units_used, version_lock FROM provisioning_runs WHERE run_id = ?;",
+                    "SELECT run_json, budget_units_used, active_elapsed_seconds, version_lock FROM provisioning_runs WHERE run_id = ?;",
                     (run_id,),
                 ).fetchone()
                 if row is None:
@@ -715,6 +758,7 @@ class SqliteProvisioningStore:
                 run = _deserialize_run(
                     json.loads(row["run_json"]),
                     budget_units_used=int(row["budget_units_used"]),
+                    active_elapsed_seconds=float(row["active_elapsed_seconds"]),
                     telemetry_rows=telemetry_rows if telemetry_rows else None,
                 )
                 current_version = int(row["version_lock"])
@@ -730,9 +774,15 @@ class SqliteProvisioningStore:
                         conn.execute("COMMIT;")
                         return existing, True
                     conn.execute("ROLLBACK;")
-                    raise ConflictError(
-                        f"provisioning run '{run_id}' already decided as '{existing.decision}' by '{existing.decided_by}'"
+                    msg = f"provisioning run '{run_id}' already decided as '{existing.decision}' by '{existing.decided_by}'"
+                    deferred_audit = _make_decision_audit(
+                        run,
+                        action="provisioning.decision_conflict",
+                        outcome="conflict",
+                        reason=msg,
+                        extra={"existing_decision": existing.decision, "existing_decided_by": existing.decided_by},
                     )
+                    raise ConflictError(msg)
 
                 # Enforce 24h (or configured) review expiration atomically
                 if run.state == "review" and ProvisioningGuardrails.is_expired(run.review_expires_at, now=now_dt):
@@ -757,31 +807,58 @@ class SqliteProvisioningStore:
                         ),
                     )
                     conn.execute("COMMIT;")
-                    raise ConflictError(
-                        f"provisioning run '{run_id}' review window expired at {run.review_expires_at}; fresh validation required"
+                    msg = f"provisioning run '{run_id}' review window expired at {run.review_expires_at}; fresh validation required"
+                    deferred_audit = _make_decision_audit(
+                        run,
+                        action="provisioning.decision_conflict",
+                        outcome="expired",
+                        reason=msg,
                     )
+                    raise ConflictError(msg)
 
                 if run.state != "review":
                     conn.execute("ROLLBACK;")
-                    raise ConflictError(
-                        f"cannot record human decision for run '{run_id}' in state '{run.state}' (expected 'review')"
+                    msg = f"cannot record human decision for run '{run_id}' in state '{run.state}' (expected 'review')"
+                    deferred_audit = _make_decision_audit(
+                        run,
+                        action="provisioning.decision_conflict",
+                        outcome="conflict",
+                        reason=msg,
+                        extra={"current_state": run.state},
                     )
+                    raise ConflictError(msg)
 
                 if enforce_four_eyes and decided_by == run.requested_by:
                     conn.execute("ROLLBACK;")
-                    raise FourEyesViolationError(
-                        f"four-eyes separation violated: actor '{decided_by}' cannot approve own run in '{run.environment}'"
+                    msg = f"four-eyes separation violated: actor '{decided_by}' cannot approve own run in '{run.environment}'"
+                    deferred_audit = _make_decision_audit(
+                        run,
+                        action="provisioning.approval_denied",
+                        outcome="denied",
+                        reason=msg,
+                        extra={"requested_by": run.requested_by},
                     )
+                    raise FourEyesViolationError(msg)
 
                 if run.latest_revision is None or run.latest_gate is None:
                     conn.execute("ROLLBACK;")
-                    raise ConflictError(f"run '{run_id}' lacks a validated artifact revision and gate decision")
+                    msg = f"run '{run_id}' lacks a validated artifact revision and gate decision"
+                    deferred_audit = _make_decision_audit(
+                        run, action="provisioning.decision_conflict", outcome="conflict", reason=msg
+                    )
+                    raise ConflictError(msg)
 
                 if expected_digest != run.latest_revision.package_digest:
                     conn.execute("ROLLBACK;")
-                    raise ConflictError(
-                        f"expected_digest '{expected_digest}' does not match latest revision digest '{run.latest_revision.package_digest}'"
+                    msg = f"expected_digest '{expected_digest}' does not match latest revision digest '{run.latest_revision.package_digest}'"
+                    deferred_audit = _make_decision_audit(
+                        run,
+                        action="provisioning.decision_conflict",
+                        outcome="conflict",
+                        reason=msg,
+                        extra={"active_digest": run.latest_revision.package_digest},
                     )
+                    raise ConflictError(msg)
 
                 if (
                     run.latest_gate.outcome != "ready_for_human_review"
@@ -789,7 +866,11 @@ class SqliteProvisioningStore:
                     or not (run.latest_gate.passed_deterministic and run.latest_gate.passed_agent_reviews)
                 ):
                     conn.execute("ROLLBACK;")
-                    raise ConflictError(f"run '{run_id}' has unresolved blocking findings and cannot be approved")
+                    msg = f"run '{run_id}' has unresolved blocking findings and cannot be approved"
+                    deferred_audit = _make_decision_audit(
+                        run, action="provisioning.decision_conflict", outcome="conflict", reason=msg
+                    )
+                    raise ConflictError(msg)
 
                 hd = HumanApprovalDecision(
                     decision_id=stable_prefixed_id(
@@ -831,7 +912,11 @@ class SqliteProvisioningStore:
                 )
                 if cur.rowcount != 1:
                     conn.execute("ROLLBACK;")
-                    raise ConflictError(f"optimistic version_lock conflict while deciding run '{run_id}'")
+                    msg = f"optimistic version_lock conflict while deciding run '{run_id}'"
+                    deferred_audit = _make_decision_audit(
+                        run, action="provisioning.decision_conflict", outcome="conflict", reason=msg
+                    )
+                    raise ConflictError(msg)
 
                 conn.execute("COMMIT;")
                 return hd, False
@@ -841,6 +926,8 @@ class SqliteProvisioningStore:
                 raise
             finally:
                 self._close_if_needed(conn)
+                if deferred_audit is not None:
+                    self.append_audit_event(deferred_audit)
 
     def expire_overdue_runs(self, *, now_iso: str | None = None) -> list[tuple[str, str, str]]:
         """Expire overdue `review` (-> `expired`) and `needs_clarification` (-> `validation_failed`) runs."""
@@ -857,7 +944,7 @@ class SqliteProvisioningStore:
                 rows = conn.execute(
                     """
                     SELECT run_id, state, review_expires_at, clarification_expires_at,
-                           budget_units_used, version_lock, run_json
+                           budget_units_used, active_elapsed_seconds, version_lock, run_json
                     FROM provisioning_runs
                     WHERE state IN ('review', 'needs_clarification');
                     """
@@ -880,6 +967,7 @@ class SqliteProvisioningStore:
                     run = _deserialize_run(
                         json.loads(row["run_json"]),
                         budget_units_used=int(row["budget_units_used"]),
+                        active_elapsed_seconds=float(row["active_elapsed_seconds"]),
                         telemetry_rows=telemetry_rows if telemetry_rows else None,
                     )
                     run.state = new_state
