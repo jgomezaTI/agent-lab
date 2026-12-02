@@ -1,0 +1,201 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://agentlab.local/contracts/provisioning-run.schema.json",
+  "title": "Provisioning Run",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "run_id",
+    "trace_id",
+    "customer_id",
+    "product_id",
+    "environment",
+    "proposal_id",
+    "graph_id",
+    "source_commit",
+    "policy",
+    "state",
+    "current_iteration",
+    "orchestrator_agent_id",
+    "orchestrator_decisions",
+    "revisions",
+    "gate_decisions",
+    "escalation_required",
+    "started_at"
+  ],
+  "properties": {
+    "run_id": { "type": "string", "minLength": 4 },
+    "trace_id": { "type": "string", "minLength": 4 },
+    "customer_id": { "type": "string", "minLength": 1 },
+    "product_id": { "type": "string", "minLength": 1 },
+    "environment": { "enum": ["local", "sandbox", "staging", "production"] },
+    "proposal_id": { "type": "string", "minLength": 8 },
+    "graph_id": { "type": "string", "minLength": 8 },
+    "source_commit": { "type": "string", "minLength": 1 },
+    "state": {
+      "enum": [
+        "initialized",
+        "generating",
+        "validating",
+        "revision_required",
+        "review",
+        "validation_failed",
+        "approved",
+        "rejected",
+        "published"
+      ]
+    },
+    "current_iteration": { "type": "integer", "minimum": 0 },
+    "orchestrator_agent_id": { "type": "string", "minLength": 1 },
+    "orchestrator_decisions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "decision_id",
+          "run_id",
+          "step_number",
+          "orchestrator_agent_id",
+          "action",
+          "rationale",
+          "guardrail_status",
+          "created_at"
+        ],
+        "properties": {
+          "decision_id": { "type": "string", "minLength": 4 },
+          "run_id": { "type": "string", "minLength": 4 },
+          "step_number": { "type": "integer", "minimum": 1 },
+          "orchestrator_agent_id": { "type": "string", "minLength": 1 },
+          "action": {
+            "enum": [
+              "dispatch_generation",
+              "dispatch_reviews",
+              "request_revision",
+              "advance_to_human_review",
+              "escalate_failure"
+            ]
+          },
+          "rationale": { "type": "string", "minLength": 1 },
+          "selected_optional_reviewers": {
+            "type": "array",
+            "items": { "type": "string", "minLength": 1 }
+          },
+          "remediation_brief": { "type": "string" },
+          "executive_summary": { "type": "string" },
+          "guardrail_status": { "enum": ["accepted", "rejected_by_guardrail"] },
+          "guardrail_note": { "type": "string" },
+          "created_at": { "type": "string", "minLength": 10 }
+        }
+      }
+    },
+    "escalation_required": { "type": "boolean" },
+    "escalation_reason": { "type": "string" },
+    "started_at": { "type": "string", "minLength": 10 },
+    "completed_at": { "type": "string" },
+    "policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "policy_id",
+        "mandatory_deterministic_checks",
+        "mandatory_reviewer_roles",
+        "max_iterations",
+        "step_timeout_seconds",
+        "total_timeout_seconds",
+        "max_budget_units",
+        "priority_order",
+        "require_human_approval"
+      ],
+      "properties": {
+        "policy_id": { "type": "string", "minLength": 1 },
+        "mandatory_deterministic_checks": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+        "mandatory_reviewer_roles": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+        "max_iterations": { "type": "integer", "minimum": 1, "maximum": 10 },
+        "step_timeout_seconds": { "type": "number", "exclusiveMinimum": 0 },
+        "total_timeout_seconds": { "type": "number", "exclusiveMinimum": 0 },
+        "max_budget_units": { "type": "integer", "minimum": 1 },
+        "priority_order": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+        "require_human_approval": { "type": "boolean" }
+      }
+    },
+    "revisions": {
+      "type": "array",
+      "items": { "$ref": "./artifact-revision.schema.json" }
+    },
+    "gate_decisions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "gate_id",
+          "run_id",
+          "artifact_id",
+          "revision_number",
+          "package_digest",
+          "reports",
+          "outcome",
+          "blocking_findings",
+          "advisory_findings",
+          "conflicts_detected",
+          "passed_deterministic",
+          "passed_agent_reviews",
+          "created_at"
+        ],
+        "properties": {
+          "gate_id": { "type": "string", "minLength": 4 },
+          "run_id": { "type": "string", "minLength": 4 },
+          "artifact_id": { "type": "string", "minLength": 8 },
+          "revision_number": { "type": "integer", "minimum": 1 },
+          "package_digest": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+          "reports": {
+            "type": "array",
+            "items": { "$ref": "./review-report.schema.json" }
+          },
+          "outcome": { "enum": ["ready_for_human_review", "revision_required", "validation_failed"] },
+          "blocking_findings": {
+            "type": "array",
+            "items": { "$ref": "./review-report.schema.json#/properties/findings/items" }
+          },
+          "advisory_findings": {
+            "type": "array",
+            "items": { "$ref": "./review-report.schema.json#/properties/findings/items" }
+          },
+          "conflicts_detected": { "type": "array", "items": { "type": "string" } },
+          "passed_deterministic": { "type": "boolean" },
+          "passed_agent_reviews": { "type": "boolean" },
+          "created_at": { "type": "string", "minLength": 10 }
+        }
+      }
+    },
+    "human_decision": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "required": [
+        "decision_id",
+        "run_id",
+        "artifact_id",
+        "revision_number",
+        "package_digest",
+        "gate_id",
+        "decision",
+        "decided_by",
+        "rationale",
+        "decided_at"
+      ],
+      "properties": {
+        "decision_id": { "type": "string", "minLength": 4 },
+        "run_id": { "type": "string", "minLength": 4 },
+        "artifact_id": { "type": "string", "minLength": 8 },
+        "revision_number": { "type": "integer", "minimum": 1 },
+        "package_digest": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+        "gate_id": { "type": "string", "minLength": 4 },
+        "decision": { "enum": ["approved", "rejected"] },
+        "decided_by": { "type": "string", "minLength": 1 },
+        "rationale": { "type": "string" },
+        "decided_at": { "type": "string", "minLength": 10 }
+      }
+    }
+  }
+}

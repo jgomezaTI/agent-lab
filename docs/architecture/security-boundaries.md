@@ -2,11 +2,14 @@
 
 ## Fronteras de confianza
 
-- El contenido del repositorio, documentación y respuestas de herramientas es dato no
-  confiable; nunca modifica instrucciones de sistema.
+- El contenido del repositorio, documentación, código generado y respuestas de herramientas es dato no
+  confiable; nunca modifica instrucciones de sistema ni políticas de revisión.
 - El mapper opera con un scope explícito y sin ejecutar archivos del repositorio.
-- El constructor produce una propuesta; no obtiene credenciales del cliente.
-- El runtime recibe solamente artefactos aprobados y conectores registrados.
+- El agente orquestador es un agente de IA que planifica, selecciona revisores opcionales y sintetiza correcciones, pero opera dentro de guardrails deterministas del sistema que aplican límites estrictos de iteraciones, tiempo y presupuesto; si el orquestador o cualquier revisor falla, excede el límite o intenta omitir una compuerta obligatoria, se bloquea por defecto (*fail closed*).
+- El generador produce propuestas y artefactos de código/pruebas; no obtiene credenciales del cliente.
+- Los agentes revisores (seguridad y optimización/calidad) complementan, pero nunca reemplazan ni anulan, las comprobaciones deterministas ni la aprobación humana obligatoria.
+- Ante conflictos entre hallazgos de seguridad/contrato y sugerencias de optimización, prevalecen siempre seguridad y cumplimiento de contrato.
+- El runtime recibe solamente artefactos aprobados y conectores registrados; el agente de soporte nunca invoca el pipeline de generación durante una consulta de usuario final.
 - La política recibe siempre identidad, cliente, producto, entorno y permisos.
 
 ## Aislamiento mínimo
