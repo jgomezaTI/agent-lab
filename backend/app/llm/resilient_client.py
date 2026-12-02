@@ -30,15 +30,23 @@ _CODE_FENCE_RE = re.compile(r"^```(?:json)?\s*|\s*```$", re.MULTILINE)
 class LLMInvocationError(RuntimeError):
     """Raised when an LLM invocation fails closed after exhausting retries/failover."""
 
-    def __init__(self, message: str, *, telemetry: ModelInvocationTelemetry) -> None:
+    def __init__(
+        self,
+        message: str,
+        *,
+        telemetry: ModelInvocationTelemetry,
+        attempt_telemetry: tuple[ModelInvocationTelemetry, ...] = (),
+    ) -> None:
         super().__init__(message)
         self.telemetry = telemetry
+        self.attempt_telemetry = attempt_telemetry or (telemetry,)
 
 
 @dataclass(frozen=True)
 class StructuredLLMResult:
     data: dict[str, Any]
     telemetry: ModelInvocationTelemetry
+    attempt_telemetry: tuple[ModelInvocationTelemetry, ...] = ()
 
 
 class ResilientLLMClient:
@@ -72,7 +80,9 @@ class ResilientLLMClient:
         sections: dict[str, Any],
         validator: OutputValidator,
         cancel_check: Callable[[], bool] | None = None,
+        remaining_timeout_seconds: float | None = None,
     ) -> StructuredLLMResult:
+        call_started = time.monotonic()
         primary = self.profile_registry.resolve(role, risk_tier)
         if cancel_check and cancel_check():
             telemetry = self._record_telemetry(
@@ -91,6 +101,24 @@ class ResilientLLMClient:
                 reasoning_summary="Invocation cancelled before outbound request.",
             )
             raise LLMInvocationError("provisioning run cancelled", telemetry=telemetry)
+
+        if remaining_timeout_seconds is not None and remaining_timeout_seconds <= 0:
+            telemetry = self._record_telemetry(
+                run_id=run_id,
+                trace_id=trace_id,
+                profile=primary,
+                model_version=primary.model_name,
+                used_backup=False,
+                input_tokens=0,
+                output_tokens=0,
+                latency_ms=0.0,
+                format_retries=0,
+                transient_retries=0,
+                contract_valid=False,
+                outcome="timed_out",
+                reasoning_summary="Remaining run timeout exhausted before outbound model request.",
+            )
+            raise LLMInvocationError("remaining run timeout exceeded", telemetry=telemetry)
 
         try:
             sanitized = self.sanitizer.sanitize_and_frame(
@@ -117,7 +145,7 @@ class ResilientLLMClient:
             raise LLMInvocationError(str(exc), telemetry=telemetry) from exc
 
         try:
-            return self._execute_with_profile(
+            primary_res = self._execute_with_profile(
                 run_id=run_id,
                 trace_id=trace_id,
                 profile=primary,
@@ -125,10 +153,21 @@ class ResilientLLMClient:
                 validator=validator,
                 used_backup=False,
                 cancel_check=cancel_check,
+                remaining_timeout_seconds=remaining_timeout_seconds,
+                call_started=call_started,
+            )
+            return StructuredLLMResult(
+                data=primary_res.data,
+                telemetry=primary_res.telemetry,
+                attempt_telemetry=(primary_res.telemetry,),
             )
         except LLMInvocationError as primary_err:
             if primary_err.telemetry.outcome not in {"provider_failed", "timed_out"}:
                 raise
+            if remaining_timeout_seconds is not None:
+                rem_after_primary = remaining_timeout_seconds - (time.monotonic() - call_started)
+                if rem_after_primary <= 0:
+                    raise
             # Single audited failover to a pre-approved, security-evaluated backup ModelProfile
             try:
                 backup = self.profile_registry.resolve_backup(primary)
@@ -136,6 +175,7 @@ class ResilientLLMClient:
                 raise LLMInvocationError(
                     f"primary failed and backup ineligible: {backup_policy_err}",
                     telemetry=primary_err.telemetry,
+                    attempt_telemetry=primary_err.attempt_telemetry,
                 ) from backup_policy_err
 
             if backup is None:
@@ -146,14 +186,29 @@ class ResilientLLMClient:
                 sections=sections,
                 max_input_tokens=backup.max_input_tokens,
             )
-            return self._execute_with_profile(
-                run_id=run_id,
-                trace_id=trace_id,
-                profile=backup,
-                sanitized_text=backup_sanitized.rendered_text,
-                validator=validator,
-                used_backup=True,
-                cancel_check=cancel_check,
+            try:
+                backup_res = self._execute_with_profile(
+                    run_id=run_id,
+                    trace_id=trace_id,
+                    profile=backup,
+                    sanitized_text=backup_sanitized.rendered_text,
+                    validator=validator,
+                    used_backup=True,
+                    cancel_check=cancel_check,
+                    remaining_timeout_seconds=remaining_timeout_seconds,
+                    call_started=call_started,
+                )
+            except LLMInvocationError as backup_err:
+                raise LLMInvocationError(
+                    str(backup_err),
+                    telemetry=backup_err.telemetry,
+                    attempt_telemetry=(*primary_err.attempt_telemetry, *backup_err.attempt_telemetry),
+                ) from backup_err
+
+            return StructuredLLMResult(
+                data=backup_res.data,
+                telemetry=backup_res.telemetry,
+                attempt_telemetry=(*primary_err.attempt_telemetry, backup_res.telemetry),
             )
 
     def _execute_with_profile(
@@ -166,7 +221,16 @@ class ResilientLLMClient:
         validator: OutputValidator,
         used_backup: bool,
         cancel_check: Callable[[], bool] | None,
+        remaining_timeout_seconds: float | None = None,
+        call_started: float | None = None,
     ) -> StructuredLLMResult:
+        started_ref = call_started if call_started is not None else time.monotonic()
+
+        def _remaining_budget() -> float | None:
+            if remaining_timeout_seconds is None:
+                return None
+            return remaining_timeout_seconds - (time.monotonic() - started_ref)
+
         provider = self.providers.get(profile.provider)
         if provider is None:
             telemetry = self._record_telemetry(
@@ -214,6 +278,26 @@ class ResilientLLMClient:
                 )
                 raise LLMInvocationError("provisioning run cancelled", telemetry=telemetry)
 
+            rem = _remaining_budget()
+            if rem is not None and rem <= 0:
+                telemetry = self._record_telemetry(
+                    run_id=run_id,
+                    trace_id=trace_id,
+                    profile=profile,
+                    model_version=last_model_version,
+                    used_backup=used_backup,
+                    input_tokens=total_in,
+                    output_tokens=total_out,
+                    latency_ms=total_latency,
+                    format_retries=format_retries,
+                    transient_retries=transient_retries,
+                    contract_valid=False,
+                    outcome="timed_out",
+                    reasoning_summary="Remaining run timeout exhausted before model attempt.",
+                )
+                raise LLMInvocationError("remaining run timeout exceeded", telemetry=telemetry)
+
+            effective_timeout = min(profile.timeout_seconds, rem) if rem is not None else profile.timeout_seconds
             payload_text = sanitized_text if not repair_hint else f"{sanitized_text}\n\nFORMAT_REPAIR_ERRORS: {repair_hint}"
             req = LLMRequest(
                 system_prompt=template.system_instructions,
@@ -221,7 +305,7 @@ class ResilientLLMClient:
                 model_name=profile.model_name,
                 max_output_tokens=profile.max_output_tokens,
                 temperature=profile.temperature,
-                timeout_seconds=profile.timeout_seconds,
+                timeout_seconds=max(0.01, effective_timeout),
                 role=profile.role,
                 json_mode=True,
             )
@@ -232,11 +316,46 @@ class ResilientLLMClient:
                     response = provider.invoke(req)
                     break
                 except ProviderTransientError as exc:
-                    if trans_attempt < profile.max_transient_retries:
+                    rem_retry = _remaining_budget()
+                    if trans_attempt < profile.max_transient_retries and (rem_retry is None or rem_retry > 0):
                         transient_retries += 1
                         if self.backoff_base_seconds > 0:
-                            time.sleep(self.backoff_base_seconds * (2**trans_attempt))
+                            sleep_duration = self.backoff_base_seconds * (2**trans_attempt)
+                            if rem_retry is not None:
+                                sleep_duration = min(sleep_duration, max(0.0, rem_retry))
+                            if sleep_duration > 0:
+                                time.sleep(sleep_duration)
+                        rem_after_sleep = _remaining_budget()
+                        if rem_after_sleep is not None and rem_after_sleep <= 0:
+                            telemetry = self._record_telemetry(
+                                run_id=run_id,
+                                trace_id=trace_id,
+                                profile=profile,
+                                model_version=last_model_version,
+                                used_backup=used_backup,
+                                input_tokens=total_in,
+                                output_tokens=total_out,
+                                latency_ms=total_latency,
+                                format_retries=format_retries,
+                                transient_retries=transient_retries,
+                                contract_valid=False,
+                                outcome="timed_out",
+                                reasoning_summary="Remaining run timeout exhausted during transient retry backoff.",
+                            )
+                            raise LLMInvocationError("remaining run timeout exceeded", telemetry=telemetry) from exc
+                        if rem_after_sleep is not None:
+                            req = LLMRequest(
+                                system_prompt=req.system_prompt,
+                                user_payload=req.user_payload,
+                                model_name=req.model_name,
+                                max_output_tokens=req.max_output_tokens,
+                                temperature=req.temperature,
+                                timeout_seconds=max(0.01, min(profile.timeout_seconds, rem_after_sleep)),
+                                role=req.role,
+                                json_mode=req.json_mode,
+                            )
                         continue
+                    is_timeout = "timeout" in str(exc).lower() or (rem_retry is not None and rem_retry <= 0)
                     telemetry = self._record_telemetry(
                         run_id=run_id,
                         trace_id=trace_id,
@@ -249,7 +368,7 @@ class ResilientLLMClient:
                         format_retries=format_retries,
                         transient_retries=transient_retries,
                         contract_valid=False,
-                        outcome="timed_out" if "timeout" in str(exc).lower() else "provider_failed",
+                        outcome="timed_out" if is_timeout else "provider_failed",
                         reasoning_summary=f"Transient provider failure exhausted retries: {exc}",
                     )
                     raise LLMInvocationError(str(exc), telemetry=telemetry) from exc

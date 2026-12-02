@@ -88,14 +88,24 @@ class GeminiProvider:
         *,
         base_url: str = "https://generativelanguage.googleapis.com/v1beta",
         api_key_env: str = "AGENTLAB_GEMINI_API_KEY",
+        fallback_api_key_env: str = "AGENTLAB_LLM_API_KEY",
     ) -> None:
         self.base_url = base_url.rstrip("/")
         self.api_key_env = api_key_env
+        self.fallback_api_key_env = fallback_api_key_env
+
+    def resolve_api_key(self) -> str:
+        primary = os.environ.get(self.api_key_env, "").strip()
+        if primary:
+            return primary
+        return os.environ.get(self.fallback_api_key_env, "").strip()
 
     def invoke(self, request: LLMRequest) -> LLMResponse:
-        api_key = os.environ.get(self.api_key_env, "").strip()
+        api_key = self.resolve_api_key()
         if not api_key:
-            raise ProviderPermanentError(f"missing Gemini credentials in environment variable '{self.api_key_env}'")
+            raise ProviderPermanentError(
+                f"missing Gemini credentials in environment variables '{self.api_key_env}' or '{self.fallback_api_key_env}'"
+            )
 
         body: dict[str, Any] = {
             "system_instruction": {"parts": [{"text": request.system_prompt}]},
@@ -192,3 +202,23 @@ class StubLLMProvider:
             output_tokens=est_out,
             latency_ms=1.5,
         )
+
+
+def build_provider_from_env() -> OpenAICompatibleProvider | GeminiProvider:
+    """Instantiate a live LLM provider adapter strictly from external environment variables."""
+    provider_kind = os.environ.get("AGENTLAB_LLM_PROVIDER", "openai_compatible").strip().lower()
+    base_url = os.environ.get("AGENTLAB_LLM_BASE_URL", "").strip()
+    if provider_kind == "openai_compatible":
+        return OpenAICompatibleProvider(
+            base_url=base_url or None,
+            api_key_env="AGENTLAB_LLM_API_KEY",
+        )
+    if provider_kind == "gemini":
+        return GeminiProvider(
+            base_url=base_url or "https://generativelanguage.googleapis.com/v1beta",
+            api_key_env="AGENTLAB_GEMINI_API_KEY",
+            fallback_api_key_env="AGENTLAB_LLM_API_KEY",
+        )
+    raise ValueError(
+        f"unsupported AGENTLAB_LLM_PROVIDER: {provider_kind!r} (expected 'openai_compatible' or 'gemini')"
+    )

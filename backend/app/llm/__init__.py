@@ -18,7 +18,7 @@ from .ports import (
     ProviderTransientError,
 )
 from .prompt_registry import PromptRegistry
-from .providers import GeminiProvider, OpenAICompatibleProvider, StubLLMProvider
+from .providers import GeminiProvider, OpenAICompatibleProvider, StubLLMProvider, build_provider_from_env
 from .resilient_client import LLMInvocationError, ResilientLLMClient, StructuredLLMResult
 from .sanitizer import EgressBlockedError, PreEgressSanitizer, SanitizedPromptPayload
 
@@ -47,5 +47,6 @@ __all__ = [
     "StructuredLLMResult",
     "StubLLMProvider",
     "TELEMETRY_OUTCOMES",
+    "build_provider_from_env",
     "default_expiry_iso",
 ]

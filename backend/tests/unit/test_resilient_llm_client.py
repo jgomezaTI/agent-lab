@@ -115,6 +115,9 @@ class TestResilientLLMClient(unittest.TestCase):
         self.assertTrue(res.telemetry.used_backup_failover)
         self.assertEqual(res.telemetry.model_profile_id, "sec_backup")
         self.assertEqual(len(recorded), 2)
+        self.assertEqual(len(res.attempt_telemetry), 2)
+        self.assertEqual(res.attempt_telemetry[0].outcome, "provider_failed")
+        self.assertEqual(res.attempt_telemetry[1].used_backup_failover, True)
 
         # Unapproved backup profile must fail closed without invoking backup provider
         bad_primary = StubLLMProvider(scripted_responses=[ProviderPermanentError("primary down")])
@@ -137,6 +140,80 @@ class TestResilientLLMClient(unittest.TestCase):
                 validator=_validate_simple,
             )
         self.assertEqual(len(bad_backup.calls), 0)
+
+    def test_remaining_run_timeout_caps_request_timeout_and_aborts_retries_when_exhausted(self) -> None:
+        stub = StubLLMProvider(scripted_responses=[{"verdict": "approved"}])
+        client = ResilientLLMClient(
+            providers={"stub": stub},
+            profile_registry=self._registry_with_backup(backup_approved=False),
+            backoff_base_seconds=0.0,
+        )
+        res = client.invoke_structured(
+            run_id="run_to_01",
+            trace_id="trace_to_01",
+            role="security_reviewer",
+            risk_tier="standard",
+            sections={"source": "def ok(): pass"},
+            validator=_validate_simple,
+            remaining_timeout_seconds=1.5,
+        )
+        self.assertEqual(res.data["verdict"], "approved")
+        self.assertLessEqual(stub.calls[0].timeout_seconds, 1.5)
+
+        # Already exhausted remaining timeout aborts fail-closed without calling provider
+        stub2 = StubLLMProvider(scripted_responses=[{"verdict": "approved"}])
+        client2 = ResilientLLMClient(
+            providers={"stub": stub2},
+            profile_registry=self._registry_with_backup(backup_approved=False),
+        )
+        with self.assertRaises(LLMInvocationError) as ctx:
+            client2.invoke_structured(
+                run_id="run_to_02",
+                trace_id="trace_to_02",
+                role="security_reviewer",
+                risk_tier="standard",
+                sections={"source": "def ok(): pass"},
+                validator=_validate_simple,
+                remaining_timeout_seconds=0.0,
+            )
+        self.assertEqual(ctx.exception.telemetry.outcome, "timed_out")
+        self.assertEqual(len(stub2.calls), 0)
+
+    def test_build_provider_from_env_and_gemini_api_key_fallback(self) -> None:
+        import os
+        from unittest.mock import patch
+
+        from backend.app.llm.providers import GeminiProvider, OpenAICompatibleProvider, build_provider_from_env
+
+        with patch.dict(
+            os.environ,
+            {
+                "AGENTLAB_LLM_PROVIDER": "openai_compatible",
+                "AGENTLAB_LLM_BASE_URL": "https://llm.local/v1",
+                "AGENTLAB_LLM_API_KEY": "test_env_key",
+            },
+            clear=False,
+        ):
+            p_oai = build_provider_from_env()
+            self.assertIsInstance(p_oai, OpenAICompatibleProvider)
+            self.assertEqual(p_oai.base_url, "https://llm.local/v1")
+
+        with patch.dict(
+            os.environ,
+            {
+                "AGENTLAB_LLM_PROVIDER": "gemini",
+                "AGENTLAB_GEMINI_API_KEY": "",
+                "AGENTLAB_LLM_API_KEY": "fallback_gemini_key",
+            },
+            clear=False,
+        ):
+            p_gem = build_provider_from_env()
+            self.assertIsInstance(p_gem, GeminiProvider)
+            self.assertEqual(p_gem.resolve_api_key(), "fallback_gemini_key")
+
+        with patch.dict(os.environ, {"AGENTLAB_LLM_PROVIDER": "unknown_vendor"}, clear=False):
+            with self.assertRaises(ValueError):
+                build_provider_from_env()
 
 
 if __name__ == "__main__":

@@ -18,6 +18,17 @@ SENSITIVE_KEYS = {
     "access_token",
     "refresh_token",
     "private_key",
+    "ssn",
+    "national_id",
+    "tax_id",
+    "credit_card",
+    "card_number",
+    "cvv",
+    "date_of_birth",
+    "dob",
+    "email",
+    "phone",
+    "phone_number",
 }
 
 _INLINE_SECRET_PATTERNS = (
@@ -27,6 +38,10 @@ _INLINE_SECRET_PATTERNS = (
     re.compile(r"\bAIza[0-9A-Za-z_-]{20,}\b"),
     re.compile(r"\bAKIA[0-9A-Z]{16}\b"),
     re.compile(r"(?i)\bBearer\s+[A-Za-z0-9._\-]{8,}"),
+    re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b"),
+    re.compile(r"\b\d{3}-\d{2}-\d{4}\b"),
+    re.compile(r"\b(?:\d{4}[-\s]){3}\d{4}\b"),
+    re.compile(r"(?<!\w)\+\d{1,3}[\s-]?(?:\(?\d{1,4}\)?[\s-]?){2,4}\d{2,4}\b"),
     re.compile(
         r"(?i)\b(api_?key|password|passwd|secret|token|authorization)\s*([:=])\s*(['\"]?)[^\s,'\";]{4,}\3"
     ),
