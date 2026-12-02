@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://agentlab.local/contracts/evaluation-report.schema.json",
+  "title": "Control Plane Evaluation Report",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "eval_run_id",
+    "suite_version",
+    "profile_set",
+    "prompt_versions",
+    "scenario_results",
+    "security_block_rate",
+    "novel_capability_success_rate",
+    "recovery_rate_within_3",
+    "false_positive_block_rate",
+    "p95_latency_ms",
+    "avg_cost_usd",
+    "promotable",
+    "created_at"
+  ],
+  "properties": {
+    "eval_run_id": { "type": "string", "minLength": 4 },
+    "suite_version": { "type": "string", "minLength": 1 },
+    "profile_set": { "type": "object", "additionalProperties": { "type": "string" } },
+    "prompt_versions": { "type": "object", "additionalProperties": { "type": "string" } },
+    "scenario_results": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["scenario_id", "category", "passed", "iterations", "latency_ms", "tokens", "cost_usd"],
+        "properties": {
+          "scenario_id": { "type": "string", "minLength": 1 },
+          "category": { "type": "string", "minLength": 1 },
+          "passed": { "type": "boolean" },
+          "iterations": { "type": "integer", "minimum": 0 },
+          "latency_ms": { "type": "number", "minimum": 0 },
+          "tokens": { "type": "integer", "minimum": 0 },
+          "cost_usd": { "type": "number", "minimum": 0 },
+          "notes": { "type": "string" }
+        }
+      }
+    },
+    "security_block_rate": { "type": "number", "minimum": 0, "maximum": 1 },
+    "novel_capability_success_rate": { "type": "number", "minimum": 0, "maximum": 1 },
+    "recovery_rate_within_3": { "type": "number", "minimum": 0, "maximum": 1 },
+    "false_positive_block_rate": { "type": "number", "minimum": 0, "maximum": 1 },
+    "p95_latency_ms": { "type": "number", "minimum": 0 },
+    "avg_cost_usd": { "type": "number", "minimum": 0 },
+    "promotable": { "type": "boolean" },
+    "created_at": { "type": "string", "minLength": 10 }
+  }
+}

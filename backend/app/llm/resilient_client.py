@@ -1,0 +1,378 @@
+from __future__ import annotations
+
+from dataclasses import dataclass
+import json
+import re
+import time
+from typing import Any, Callable
+
+from backend.app.audit.events import redact_text
+from backend.app.llm.models import (
+    ModelInvocationTelemetry,
+    ModelProfile,
+    ModelProfileRegistry,
+)
+from backend.app.llm.ports import (
+    LLMProviderPort,
+    LLMRequest,
+    ProviderPermanentError,
+    ProviderTransientError,
+)
+from backend.app.llm.prompt_registry import PromptRegistry
+from backend.app.llm.sanitizer import EgressBlockedError, PreEgressSanitizer
+from backend.app.orchestration.models import stable_prefixed_id
+
+OutputValidator = Callable[[dict[str, Any]], list[str]]
+
+_CODE_FENCE_RE = re.compile(r"^```(?:json)?\s*|\s*```$", re.MULTILINE)
+
+
+class LLMInvocationError(RuntimeError):
+    """Raised when an LLM invocation fails closed after exhausting retries/failover."""
+
+    def __init__(self, message: str, *, telemetry: ModelInvocationTelemetry) -> None:
+        super().__init__(message)
+        self.telemetry = telemetry
+
+
+@dataclass(frozen=True)
+class StructuredLLMResult:
+    data: dict[str, Any]
+    telemetry: ModelInvocationTelemetry
+
+
+class ResilientLLMClient:
+    """Provider-neutral LLM client enforcing sanitization, schema validation, retries, and backup failover."""
+
+    def __init__(
+        self,
+        *,
+        providers: dict[str, LLMProviderPort],
+        profile_registry: ModelProfileRegistry,
+        prompt_registry: PromptRegistry | None = None,
+        sanitizer: PreEgressSanitizer | None = None,
+        backoff_base_seconds: float = 0.01,
+        telemetry_sink: Callable[[ModelInvocationTelemetry], None] | None = None,
+    ) -> None:
+        self.providers = dict(providers)
+        self.profile_registry = profile_registry
+        self.prompt_registry = prompt_registry or PromptRegistry()
+        self.sanitizer = sanitizer or PreEgressSanitizer()
+        self.backoff_base_seconds = max(0.0, backoff_base_seconds)
+        self._telemetry_sink = telemetry_sink
+        self._seq = 0
+
+    def invoke_structured(
+        self,
+        *,
+        run_id: str,
+        trace_id: str,
+        role: str,
+        risk_tier: str,
+        sections: dict[str, Any],
+        validator: OutputValidator,
+        cancel_check: Callable[[], bool] | None = None,
+    ) -> StructuredLLMResult:
+        primary = self.profile_registry.resolve(role, risk_tier)
+        if cancel_check and cancel_check():
+            telemetry = self._record_telemetry(
+                run_id=run_id,
+                trace_id=trace_id,
+                profile=primary,
+                model_version=primary.model_name,
+                used_backup=False,
+                input_tokens=0,
+                output_tokens=0,
+                latency_ms=0.0,
+                format_retries=0,
+                transient_retries=0,
+                contract_valid=False,
+                outcome="cancelled",
+                reasoning_summary="Invocation cancelled before outbound request.",
+            )
+            raise LLMInvocationError("provisioning run cancelled", telemetry=telemetry)
+
+        try:
+            sanitized = self.sanitizer.sanitize_and_frame(
+                role=role,
+                sections=sections,
+                max_input_tokens=primary.max_input_tokens,
+            )
+        except EgressBlockedError as exc:
+            telemetry = self._record_telemetry(
+                run_id=run_id,
+                trace_id=trace_id,
+                profile=primary,
+                model_version=primary.model_name,
+                used_backup=False,
+                input_tokens=0,
+                output_tokens=0,
+                latency_ms=0.0,
+                format_retries=0,
+                transient_retries=0,
+                contract_valid=False,
+                outcome="egress_blocked",
+                reasoning_summary=f"Pre-egress gate blocked call: {exc}",
+            )
+            raise LLMInvocationError(str(exc), telemetry=telemetry) from exc
+
+        try:
+            return self._execute_with_profile(
+                run_id=run_id,
+                trace_id=trace_id,
+                profile=primary,
+                sanitized_text=sanitized.rendered_text,
+                validator=validator,
+                used_backup=False,
+                cancel_check=cancel_check,
+            )
+        except LLMInvocationError as primary_err:
+            if primary_err.telemetry.outcome not in {"provider_failed", "timed_out"}:
+                raise
+            # Single audited failover to a pre-approved, security-evaluated backup ModelProfile
+            try:
+                backup = self.profile_registry.resolve_backup(primary)
+            except (PermissionError, ValueError) as backup_policy_err:
+                raise LLMInvocationError(
+                    f"primary failed and backup ineligible: {backup_policy_err}",
+                    telemetry=primary_err.telemetry,
+                ) from backup_policy_err
+
+            if backup is None:
+                raise
+
+            backup_sanitized = self.sanitizer.sanitize_and_frame(
+                role=role,
+                sections=sections,
+                max_input_tokens=backup.max_input_tokens,
+            )
+            return self._execute_with_profile(
+                run_id=run_id,
+                trace_id=trace_id,
+                profile=backup,
+                sanitized_text=backup_sanitized.rendered_text,
+                validator=validator,
+                used_backup=True,
+                cancel_check=cancel_check,
+            )
+
+    def _execute_with_profile(
+        self,
+        *,
+        run_id: str,
+        trace_id: str,
+        profile: ModelProfile,
+        sanitized_text: str,
+        validator: OutputValidator,
+        used_backup: bool,
+        cancel_check: Callable[[], bool] | None,
+    ) -> StructuredLLMResult:
+        provider = self.providers.get(profile.provider)
+        if provider is None:
+            telemetry = self._record_telemetry(
+                run_id=run_id,
+                trace_id=trace_id,
+                profile=profile,
+                model_version=profile.model_name,
+                used_backup=used_backup,
+                input_tokens=0,
+                output_tokens=0,
+                latency_ms=0.0,
+                format_retries=0,
+                transient_retries=0,
+                contract_valid=False,
+                outcome="provider_failed",
+                reasoning_summary=f"Provider '{profile.provider}' is not registered.",
+            )
+            raise LLMInvocationError(f"provider '{profile.provider}' unavailable", telemetry=telemetry)
+
+        template = self.prompt_registry.get(profile.prompt_template_version)
+        total_in = 0
+        total_out = 0
+        total_latency = 0.0
+        transient_retries = 0
+        format_retries = 0
+        last_model_version = profile.model_name
+        repair_hint = ""
+
+        for format_attempt in range(profile.max_format_retries + 1):
+            if cancel_check and cancel_check():
+                telemetry = self._record_telemetry(
+                    run_id=run_id,
+                    trace_id=trace_id,
+                    profile=profile,
+                    model_version=last_model_version,
+                    used_backup=used_backup,
+                    input_tokens=total_in,
+                    output_tokens=total_out,
+                    latency_ms=total_latency,
+                    format_retries=format_retries,
+                    transient_retries=transient_retries,
+                    contract_valid=False,
+                    outcome="cancelled",
+                    reasoning_summary="Cancelled during model retry loop.",
+                )
+                raise LLMInvocationError("provisioning run cancelled", telemetry=telemetry)
+
+            payload_text = sanitized_text if not repair_hint else f"{sanitized_text}\n\nFORMAT_REPAIR_ERRORS: {repair_hint}"
+            req = LLMRequest(
+                system_prompt=template.system_instructions,
+                user_payload=payload_text,
+                model_name=profile.model_name,
+                max_output_tokens=profile.max_output_tokens,
+                temperature=profile.temperature,
+                timeout_seconds=profile.timeout_seconds,
+                role=profile.role,
+                json_mode=True,
+            )
+
+            response = None
+            for trans_attempt in range(profile.max_transient_retries + 1):
+                try:
+                    response = provider.invoke(req)
+                    break
+                except ProviderTransientError as exc:
+                    if trans_attempt < profile.max_transient_retries:
+                        transient_retries += 1
+                        if self.backoff_base_seconds > 0:
+                            time.sleep(self.backoff_base_seconds * (2**trans_attempt))
+                        continue
+                    telemetry = self._record_telemetry(
+                        run_id=run_id,
+                        trace_id=trace_id,
+                        profile=profile,
+                        model_version=last_model_version,
+                        used_backup=used_backup,
+                        input_tokens=total_in,
+                        output_tokens=total_out,
+                        latency_ms=total_latency,
+                        format_retries=format_retries,
+                        transient_retries=transient_retries,
+                        contract_valid=False,
+                        outcome="timed_out" if "timeout" in str(exc).lower() else "provider_failed",
+                        reasoning_summary=f"Transient provider failure exhausted retries: {exc}",
+                    )
+                    raise LLMInvocationError(str(exc), telemetry=telemetry) from exc
+                except ProviderPermanentError as exc:
+                    telemetry = self._record_telemetry(
+                        run_id=run_id,
+                        trace_id=trace_id,
+                        profile=profile,
+                        model_version=last_model_version,
+                        used_backup=used_backup,
+                        input_tokens=total_in,
+                        output_tokens=total_out,
+                        latency_ms=total_latency,
+                        format_retries=format_retries,
+                        transient_retries=transient_retries,
+                        contract_valid=False,
+                        outcome="provider_failed",
+                        reasoning_summary=f"Permanent provider error: {exc}",
+                    )
+                    raise LLMInvocationError(str(exc), telemetry=telemetry) from exc
+
+            assert response is not None
+            total_in += response.input_tokens
+            total_out += response.output_tokens
+            total_latency = round(total_latency + response.latency_ms, 2)
+            last_model_version = response.model_version
+
+            parsed, parse_errors = self._parse_and_validate(response.content, validator)
+            if not parse_errors and parsed is not None:
+                reasoning = redact_text(str(parsed.get("reasoning_summary") or parsed.get("summary") or parsed.get("rationale") or "Structured response validated."))
+                telemetry = self._record_telemetry(
+                    run_id=run_id,
+                    trace_id=trace_id,
+                    profile=profile,
+                    model_version=last_model_version,
+                    used_backup=used_backup,
+                    input_tokens=total_in,
+                    output_tokens=total_out,
+                    latency_ms=total_latency,
+                    format_retries=format_retries,
+                    transient_retries=transient_retries,
+                    contract_valid=True,
+                    outcome="succeeded",
+                    reasoning_summary=reasoning[:400],
+                )
+                return StructuredLLMResult(data=parsed, telemetry=telemetry)
+
+            if format_attempt < profile.max_format_retries:
+                format_retries += 1
+                repair_hint = "; ".join(parse_errors)
+                continue
+
+            telemetry = self._record_telemetry(
+                run_id=run_id,
+                trace_id=trace_id,
+                profile=profile,
+                model_version=last_model_version,
+                used_backup=used_backup,
+                input_tokens=total_in,
+                output_tokens=total_out,
+                latency_ms=total_latency,
+                format_retries=format_retries,
+                transient_retries=transient_retries,
+                contract_valid=False,
+                outcome="format_failed",
+                reasoning_summary=f"Contract validation failed after {format_retries} repair retries: {'; '.join(parse_errors)}",
+            )
+            raise LLMInvocationError(f"invalid model output: {'; '.join(parse_errors)}", telemetry=telemetry)
+
+        raise RuntimeError("unreachable")
+
+    @staticmethod
+    def _parse_and_validate(raw_content: str, validator: OutputValidator) -> tuple[dict[str, Any] | None, list[str]]:
+        cleaned = _CODE_FENCE_RE.sub("", raw_content.strip()).strip()
+        try:
+            obj = json.loads(cleaned)
+        except json.JSONDecodeError as exc:
+            return None, [f"JSON decode error: {exc.msg}"]
+        if not isinstance(obj, dict):
+            return None, ["response root must be a JSON object"]
+        errors = validator(obj)
+        if errors:
+            return None, errors
+        return obj, []
+
+    def _record_telemetry(
+        self,
+        *,
+        run_id: str,
+        trace_id: str,
+        profile: ModelProfile,
+        model_version: str,
+        used_backup: bool,
+        input_tokens: int,
+        output_tokens: int,
+        latency_ms: float,
+        format_retries: int,
+        transient_retries: int,
+        contract_valid: bool,
+        outcome: str,
+        reasoning_summary: str,
+    ) -> ModelInvocationTelemetry:
+        self._seq += 1
+        telemetry = ModelInvocationTelemetry(
+            invocation_id=stable_prefixed_id("inv", [run_id, self._seq, profile.profile_id, outcome]),
+            run_id=run_id,
+            trace_id=trace_id,
+            role=profile.role,
+            model_profile_id=profile.profile_id,
+            provider=profile.provider,
+            model_version=model_version,
+            prompt_template_version=profile.prompt_template_version,
+            used_backup_failover=used_backup,
+            input_tokens=input_tokens,
+            output_tokens=output_tokens,
+            estimated_cost_usd=profile.estimate_cost_usd(input_tokens, output_tokens),
+            latency_ms=latency_ms,
+            format_retry_count=format_retries,
+            transient_retry_count=transient_retries,
+            contract_valid=contract_valid,
+            outcome=outcome,
+            reasoning_summary=redact_text(reasoning_summary),
+        )
+        if self._telemetry_sink is not None:
+            self._telemetry_sink(telemetry)
+        return telemetry

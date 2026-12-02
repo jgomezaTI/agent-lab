@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://agentlab.local/contracts/model-profile.schema.json",
+  "title": "Model Profile",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "profile_id",
+    "role",
+    "risk_tier",
+    "provider",
+    "model_name",
+    "prompt_template_version",
+    "max_input_tokens",
+    "max_output_tokens",
+    "temperature",
+    "timeout_seconds",
+    "max_format_retries",
+    "max_transient_retries",
+    "cost_per_1k_input_usd",
+    "cost_per_1k_output_usd",
+    "security_eval_passed"
+  ],
+  "properties": {
+    "profile_id": { "type": "string", "pattern": "^[a-z][a-z0-9_.-]{2,63}$" },
+    "role": { "type": "string", "pattern": "^[a-z][a-z0-9_]{2,63}$" },
+    "risk_tier": { "enum": ["low", "standard", "high"] },
+    "provider": { "enum": ["openai_compatible", "gemini", "anthropic", "stub"] },
+    "model_name": { "type": "string", "minLength": 1 },
+    "prompt_template_version": { "type": "string", "minLength": 3 },
+    "max_input_tokens": { "type": "integer", "minimum": 512 },
+    "max_output_tokens": { "type": "integer", "minimum": 128 },
+    "temperature": { "type": "number", "minimum": 0.0, "maximum": 1.0 },
+    "timeout_seconds": { "type": "number", "exclusiveMinimum": 0 },
+    "max_format_retries": { "type": "integer", "minimum": 0, "maximum": 5 },
+    "max_transient_retries": { "type": "integer", "minimum": 0, "maximum": 5 },
+    "cost_per_1k_input_usd": { "type": "number", "minimum": 0 },
+    "cost_per_1k_output_usd": { "type": "number", "minimum": 0 },
+    "backup_profile_id": { "type": ["string", "null"] },
+    "security_eval_passed": { "type": "boolean" }
+  }
+}

@@ -1,0 +1,165 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://agentlab.local/contracts/persisted-provisioning-record.schema.json",
+  "title": "Persisted Provisioning Record",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "run_id",
+    "trace_id",
+    "customer_id",
+    "product_id",
+    "environment",
+    "proposal_id",
+    "graph_id",
+    "source_commit",
+    "requested_by",
+    "risk_tier",
+    "request_text",
+    "policy",
+    "state",
+    "current_iteration",
+    "orchestrator_agent_id",
+    "orchestrator_decisions",
+    "revisions",
+    "gate_decisions",
+    "clarifications",
+    "telemetry",
+    "total_tokens_used",
+    "total_estimated_cost_usd",
+    "max_cost_usd",
+    "last_checkpoint_stage",
+    "version_lock",
+    "escalation_required",
+    "started_at"
+  ],
+  "properties": {
+    "run_id": { "type": "string", "minLength": 4 },
+    "trace_id": { "type": "string", "minLength": 4 },
+    "customer_id": { "type": "string", "minLength": 1 },
+    "product_id": { "type": "string", "minLength": 1 },
+    "environment": { "enum": ["local", "sandbox", "staging", "production"] },
+    "proposal_id": { "type": "string", "minLength": 8 },
+    "graph_id": { "type": "string", "minLength": 8 },
+    "source_commit": { "type": "string", "minLength": 1 },
+    "requested_by": { "type": "string", "minLength": 1 },
+    "risk_tier": { "enum": ["low", "standard", "high"] },
+    "request_text": { "type": "string" },
+    "policy": { "type": "object" },
+    "state": {
+      "enum": [
+        "queued",
+        "running",
+        "initialized",
+        "generating",
+        "validating",
+        "needs_clarification",
+        "revision_required",
+        "review",
+        "validation_failed",
+        "approved",
+        "rejected",
+        "cancelled",
+        "expired",
+        "published"
+      ]
+    },
+    "current_iteration": { "type": "integer", "minimum": 0 },
+    "orchestrator_agent_id": { "type": "string", "minLength": 1 },
+    "orchestrator_decisions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "decision_id",
+          "run_id",
+          "step_number",
+          "orchestrator_agent_id",
+          "action",
+          "rationale",
+          "guardrail_status",
+          "created_at"
+        ],
+        "properties": {
+          "decision_id": { "type": "string", "minLength": 4 },
+          "run_id": { "type": "string", "minLength": 4 },
+          "step_number": { "type": "integer", "minimum": 1 },
+          "orchestrator_agent_id": { "type": "string", "minLength": 1 },
+          "action": {
+            "enum": [
+              "dispatch_generation",
+              "dispatch_reviews",
+              "request_revision",
+              "request_clarification",
+              "advance_to_human_review",
+              "escalate_failure"
+            ]
+          },
+          "rationale": { "type": "string", "minLength": 1 },
+          "selected_optional_reviewers": { "type": "array", "items": { "type": "string" } },
+          "remediation_brief": { "type": "string" },
+          "executive_summary": { "type": "string" },
+          "conflict_resolution_rationale": { "type": "string" },
+          "guardrail_status": { "enum": ["accepted", "rejected_by_guardrail"] },
+          "guardrail_note": { "type": "string" },
+          "created_at": { "type": "string", "minLength": 10 }
+        }
+      }
+    },
+    "revisions": { "type": "array", "items": { "type": "object" } },
+    "gate_decisions": { "type": "array", "items": { "type": "object" } },
+    "human_decision": { "type": ["object", "null"] },
+    "clarifications": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "escalation_id",
+          "escalation_type",
+          "blocking_reason",
+          "missing_evidence_items",
+          "concrete_questions_for_human",
+          "expires_at"
+        ],
+        "properties": {
+          "escalation_id": { "type": "string", "minLength": 4 },
+          "escalation_type": {
+            "enum": [
+              "clarification_needed",
+              "conflict_oscillation",
+              "budget_exhausted",
+              "reviewer_outage",
+              "guardrail_rejected",
+              "policy_blocked"
+            ]
+          },
+          "blocking_reason": { "type": "string", "minLength": 1 },
+          "missing_evidence_items": { "type": "array", "items": { "type": "string" } },
+          "concrete_questions_for_human": { "type": "array", "items": { "type": "string" } },
+          "conflict_resolution_rationale": { "type": "string" },
+          "answered_by": { "type": ["string", "null"] },
+          "answers": { "type": "object", "additionalProperties": { "type": "string" } },
+          "answered_at": { "type": ["string", "null"] },
+          "expires_at": { "type": "string", "minLength": 10 }
+        }
+      }
+    },
+    "telemetry": {
+      "type": "array",
+      "items": { "$ref": "./model-telemetry.schema.json" }
+    },
+    "total_tokens_used": { "type": "integer", "minimum": 0 },
+    "total_estimated_cost_usd": { "type": "number", "minimum": 0 },
+    "max_cost_usd": { "type": "number", "exclusiveMinimum": 0 },
+    "last_checkpoint_stage": { "type": "string", "minLength": 1 },
+    "review_expires_at": { "type": ["string", "null"] },
+    "clarification_expires_at": { "type": ["string", "null"] },
+    "version_lock": { "type": "integer", "minimum": 1 },
+    "escalation_required": { "type": "boolean" },
+    "escalation_reason": { "type": "string" },
+    "started_at": { "type": "string", "minLength": 10 },
+    "completed_at": { "type": "string" }
+  }
+}

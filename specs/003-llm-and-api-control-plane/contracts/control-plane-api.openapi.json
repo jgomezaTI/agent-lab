@@ -1,0 +1,183 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "AgentLab Control Plane API",
+    "version": "0.1.0",
+    "description": "Authenticated asynchronous API for multi-agent LLM tool provisioning, clarification resumption, and digest-bound human approval."
+  },
+  "paths": {
+    "/v1/provisioning/runs": {
+      "post": {
+        "summary": "Create and enqueue an asynchronous provisioning run",
+        "operationId": "createProvisioningRun",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["customer_id", "product_id", "environment", "request_text", "proposal", "graph", "source_commit"],
+                "properties": {
+                  "customer_id": { "type": "string", "minLength": 1 },
+                  "product_id": { "type": "string", "minLength": 1 },
+                  "environment": { "enum": ["local", "sandbox", "staging", "production"] },
+                  "request_text": { "type": "string", "minLength": 5 },
+                  "risk_tier": { "enum": ["low", "standard", "high"], "default": "standard" },
+                  "max_cost_usd": { "type": "number", "exclusiveMinimum": 0 },
+                  "proposal": { "type": "object" },
+                  "graph": { "type": "object" },
+                  "source_commit": { "type": "string", "minLength": 1 }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": { "description": "Accepted and queued or running; returns run_id and initial state" },
+          "400": { "description": "Invalid request payload" },
+          "403": { "description": "Forbidden for caller role or customer/product scope" },
+          "429": { "description": "Customer queue capacity exceeded" }
+        }
+      },
+      "get": {
+        "summary": "List provisioning runs scoped to the authenticated caller's authorized customers and products",
+        "operationId": "listProvisioningRuns",
+        "responses": {
+          "200": { "description": "List of scoped runs" },
+          "403": { "description": "Forbidden" }
+        }
+      }
+    },
+    "/v1/provisioning/runs/{run_id}": {
+      "get": {
+        "summary": "Fetch full persisted run state, checkpoints, telemetry, and decisions",
+        "operationId": "getProvisioningRun",
+        "responses": {
+          "200": { "description": "Persisted provisioning run" },
+          "403": { "description": "Forbidden or cross-customer isolation" },
+          "404": { "description": "Run not found" }
+        }
+      }
+    },
+    "/v1/provisioning/runs/{run_id}/summary": {
+      "get": {
+        "summary": "Fetch consolidated human review summary (code, tests, findings, executive summary, cost, digest)",
+        "operationId": "getHumanReviewSummary",
+        "responses": {
+          "200": { "description": "Consolidated review summary" },
+          "403": { "description": "Forbidden" }
+        }
+      }
+    },
+    "/v1/provisioning/runs/{run_id}/clarifications": {
+      "post": {
+        "summary": "Submit operator clarification answers to resume a needs_clarification run under the same run_id/trace_id",
+        "operationId": "submitClarificationAnswers",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["escalation_id", "answers"],
+                "properties": {
+                  "escalation_id": { "type": "string", "minLength": 4 },
+                  "answers": {
+                    "type": "object",
+                    "minProperties": 1,
+                    "additionalProperties": { "type": "string", "minLength": 1 }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": { "description": "Run resumed and re-queued" },
+          "400": { "description": "Invalid clarification payload" },
+          "409": { "description": "Run is not in needs_clarification state or expired" },
+          "403": { "description": "Forbidden" }
+        }
+      }
+    },
+    "/v1/provisioning/runs/{run_id}/cancel": {
+      "post": {
+        "summary": "Cancel an in-flight provisioning run cleanly without publishing partial artifacts",
+        "operationId": "cancelProvisioningRun",
+        "responses": {
+          "200": { "description": "Run cancelled" },
+          "409": { "description": "Run already in terminal state" },
+          "403": { "description": "Forbidden" }
+        }
+      }
+    },
+    "/v1/provisioning/runs/{run_id}/approve": {
+      "post": {
+        "summary": "Atomically approve a review run bound to expected_digest (enforces four-eyes in staging/production and 24h TTL)",
+        "operationId": "approveProvisioningRun",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["expected_digest"],
+                "properties": {
+                  "expected_digest": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+                  "rationale": { "type": "string" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Approved (idempotent on identical duplicate submission)" },
+          "400": { "description": "Invalid digest format" },
+          "403": { "description": "Missing approver role or four-eyes violation" },
+          "409": { "description": "Digest mismatch, expired/cancelled review, or conflicting concurrent decision" }
+        }
+      }
+    },
+    "/v1/provisioning/runs/{run_id}/reject": {
+      "post": {
+        "summary": "Atomically reject a review run bound to expected_digest with mandatory rationale",
+        "operationId": "rejectProvisioningRun",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["expected_digest", "rationale"],
+                "properties": {
+                  "expected_digest": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+                  "rationale": { "type": "string", "minLength": 1 }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Rejected" },
+          "400": { "description": "Missing rejection rationale or invalid digest" },
+          "403": { "description": "Missing approver role" },
+          "409": { "description": "Digest mismatch, expired/cancelled review, or conflicting concurrent decision" }
+        }
+      }
+    },
+    "/v1/provisioning/runs/{run_id}/audit": {
+      "get": {
+        "summary": "Fetch redacted chronological audit trail and model telemetry for the run's trace_id",
+        "operationId": "getProvisioningAudit",
+        "responses": {
+          "200": { "description": "Chronological redacted audit events and telemetry" },
+          "403": { "description": "Forbidden" }
+        }
+      }
+    }
+  }
+}
