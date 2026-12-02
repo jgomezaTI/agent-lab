@@ -11,11 +11,17 @@ build/
 .env
 .env.*
 .agentlab/
+.specify/
+.agents/
 *.graph.json
 *.proposal.json
 *.artifact.json
 *.registry.json
 *.audit.jsonl
+*.db
+*.db-wal
+*.db-shm
+*.sqlite*
 .DS_Store
 Thumbs.db
 *.log
