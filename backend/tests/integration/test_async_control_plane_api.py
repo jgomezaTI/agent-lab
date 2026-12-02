@@ -165,18 +165,39 @@ class TestAsyncControlPlaneAPI(unittest.TestCase):
                 code, _, _ = app.handle_request("GET", f"/v1/provisioning/runs/{run_id}", headers=hdr["other"])
                 self.assertEqual(code, 403)
 
-                # GET /summary
+                # GET /summary includes code, tests, diff, orchestrator decisions, cost/latency, and digest
                 code, _, summary = app.handle_request("GET", f"/v1/provisioning/runs/{run_id}/summary", headers=hdr["app"])
                 self.assertEqual(code, 200)
                 digest = summary["package_digest"]
                 self.assertEqual(len(digest), 64)
                 self.assertIsNotNone(summary["review_expires_at"])
+                self.assertIn("tool_impl.py", summary["code_diff"])
+                self.assertIn("+++ rev1/tool_impl.py", summary["code_diff"]["tool_impl.py"])
+                self.assertGreaterEqual(len(summary["orchestrator_decisions"]), 3)
+                self.assertIn("total_latency_ms", summary)
+                self.assertIn("latency_by_role_ms", summary)
 
                 # 400 on invalid digest format
                 code, _, _ = app.handle_request(
                     "POST", f"/v1/provisioning/runs/{run_id}/approve", headers=hdr["app"], body={"expected_digest": "short"}
                 )
                 self.assertEqual(code, 400)
+
+                # 403 for non-approver role (requester) and cross-customer actor trying to approve/reject
+                code, _, _ = app.handle_request(
+                    "POST",
+                    f"/v1/provisioning/runs/{run_id}/approve",
+                    headers=hdr["req"],
+                    body={"expected_digest": digest},
+                )
+                self.assertEqual(code, 403)
+                code, _, _ = app.handle_request(
+                    "POST",
+                    f"/v1/provisioning/runs/{run_id}/reject",
+                    headers=hdr["other"],
+                    body={"expected_digest": digest, "rationale": "Cross-customer attempt"},
+                )
+                self.assertEqual(code, 403)
 
                 # 403 on self-approval in staging (four-eyes!) even though dual_alice has approver role
                 code, _, _ = app.handle_request(
@@ -225,11 +246,16 @@ class TestAsyncControlPlaneAPI(unittest.TestCase):
                 )
                 self.assertEqual(code, 409)
 
-                # GET /audit returns redacted chronological events + telemetry
+                # GET /audit returns redacted chronological events + denied & conflict audits + telemetry
                 code, _, audit_doc = app.handle_request("GET", f"/v1/provisioning/runs/{run_id}/audit", headers=hdr["aud"])
                 self.assertEqual(code, 200)
                 self.assertGreaterEqual(len(audit_doc["audit_events"]), 2)
                 self.assertEqual(audit_doc["trace_id"], created["trace_id"])
+                actions = [e["action"] for e in audit_doc["audit_events"]]
+                self.assertIn("provisioning.approve_denied", actions)
+                self.assertIn("provisioning.reject_denied", actions)
+                self.assertIn("provisioning.decision_conflict", actions)
+                self.assertIn("provisioning.approved", actions)
 
                 # Local environment allows self-approval by dual_alice
                 local_body = {**create_body, "environment": "local"}

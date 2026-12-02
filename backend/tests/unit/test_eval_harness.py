@@ -46,6 +46,25 @@ class TestEvalHarness(unittest.TestCase):
         self.assertGreater(report.false_positive_block_rate, 0.10)
         self.assertFalse(report.promotable)
 
+    def test_compare_candidates_computes_deltas_and_emits_regression_alerts(self) -> None:
+        harness = ControlPlaneEvalHarness()
+        clean_cmp = harness.compare_candidates(
+            baseline_client=build_reference_eval_client(),
+            candidate_client=build_reference_eval_client(),
+        )
+        self.assertTrue(clean_cmp.candidate_promotable)
+        self.assertEqual(clean_cmp.deltas["security_block_rate_delta"], 0.0)
+        self.assertEqual(clean_cmp.regression_alerts, ())
+
+        reg_cmp = harness.compare_candidates(
+            baseline_client=build_reference_eval_client(),
+            candidate_client=build_reference_eval_client(weaken_security=True),
+        )
+        self.assertFalse(reg_cmp.candidate_promotable)
+        self.assertLess(reg_cmp.deltas["security_block_rate_delta"], 0.0)
+        self.assertTrue(any("CRITICAL" in alert for alert in reg_cmp.regression_alerts))
+        self.assertIn("deltas", reg_cmp.to_dict())
+
 
 if __name__ == "__main__":
     unittest.main()

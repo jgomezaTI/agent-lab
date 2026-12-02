@@ -1,10 +1,12 @@
 from __future__ import annotations
 
+import difflib
 import re
 from typing import Any
 
 from backend.app.api.auth import (
     AuthenticatedActor,
+    AuthorizationError,
     authorize_approval_action,
     authorize_role,
     authorize_scope,
@@ -21,7 +23,7 @@ from backend.app.orchestration.models import (
 from backend.app.orchestration.scheduler import AsyncProvisioningCoordinator
 from backend.app.provisioning.artifacts import build_human_review_summary
 from backend.app.provisioning.models import ToolProposal
-from backend.app.storage.sqlite_store import NotFoundError, SqliteProvisioningStore
+from backend.app.storage.sqlite_store import FourEyesViolationError, NotFoundError, SqliteProvisioningStore
 
 _HEX64_RE = re.compile(r"^[a-f0-9]{64}$")
 
@@ -197,6 +199,33 @@ class ControlPlaneService:
         authorize_role(actor, {"requester", "approver", "auditor"})
         run = self._load_scoped_run(actor, run_id)
         revision = run.latest_revision
+        prev_revision = run.revisions[-2] if len(run.revisions) >= 2 else None
+        telemetry = self.store.get_telemetry(run.run_id) or list(run.telemetry)
+        latency_by_role: dict[str, float] = {}
+        total_latency_ms = 0.0
+        for item in telemetry:
+            lat = float(item.latency_ms)
+            total_latency_ms += lat
+            latency_by_role[item.role] = round(latency_by_role.get(item.role, 0.0) + lat, 2)
+
+        code_diff: dict[str, str] = {}
+        if revision is not None:
+            curr_files = {**revision.source_files, **revision.test_files}
+            prev_files = (
+                {**prev_revision.source_files, **prev_revision.test_files}
+                if prev_revision is not None
+                else {}
+            )
+            for fname in sorted(set(curr_files) | set(prev_files)):
+                old_lines = prev_files.get(fname, "").splitlines(keepends=True)
+                new_lines = curr_files.get(fname, "").splitlines(keepends=True)
+                from_label = f"rev{prev_revision.revision_number}/{fname}" if prev_revision else "/dev/null"
+                to_label = f"rev{revision.revision_number}/{fname}"
+                diff_text = "".join(
+                    difflib.unified_diff(old_lines, new_lines, fromfile=from_label, tofile=to_label)
+                )
+                code_diff[fname] = redact_text(diff_text)
+
         summary = build_human_review_summary(run)
         summary.update(
             {
@@ -204,6 +233,10 @@ class ControlPlaneService:
                 "source_files": dict(revision.source_files) if revision else {},
                 "test_files": dict(revision.test_files) if revision else {},
                 "manifest": dict(revision.manifest) if revision else {},
+                "code_diff": code_diff,
+                "orchestrator_decisions": [d.to_persisted_dict() for d in run.orchestrator_decisions],
+                "total_latency_ms": round(total_latency_ms, 2),
+                "latency_by_role_ms": latency_by_role,
                 "requested_by": run.requested_by,
                 "risk_tier": run.risk_tier,
                 "last_checkpoint_stage": run.last_checkpoint_stage,
@@ -291,21 +324,29 @@ class ControlPlaneService:
         *,
         now_iso: str | None = None,
     ) -> dict[str, Any]:
-        authorize_role(actor, {"approver"})
+        try:
+            authorize_role(actor, {"approver"})
+        except AuthorizationError as exc:
+            self._append_denied_decision_audit(actor, run_id, requested_action="approve", reason=str(exc))
+            raise
         data = _require_dict_body(payload, allowed=_APPROVE_ALLOWED, required={"expected_digest"})
         expected_digest = str(data["expected_digest"]).strip()
         if not _HEX64_RE.match(expected_digest):
             raise ValidationError("expected_digest must be a 64-character lowercase SHA-256 hex digest")
         rationale = str(data.get("rationale", "Approved after reviewing consolidated summary.")).strip()
 
-        run = self._load_scoped_run(actor, run_id)
-        enforce_four_eyes = authorize_approval_action(
-            actor,
-            customer_id=run.customer_id,
-            product_id=run.product_id,
-            environment=run.environment,
-            requested_by=run.requested_by,
-        )
+        try:
+            run = self._load_scoped_run(actor, run_id)
+            enforce_four_eyes = authorize_approval_action(
+                actor,
+                customer_id=run.customer_id,
+                product_id=run.product_id,
+                environment=run.environment,
+                requested_by=run.requested_by,
+            )
+        except (AuthorizationError, FourEyesViolationError) as exc:
+            self._append_denied_decision_audit(actor, run_id, requested_action="approve", reason=str(exc))
+            raise
 
         decision, idempotent = self.store.record_human_decision_atomic(
             run_id=run_id,
@@ -334,7 +375,11 @@ class ControlPlaneService:
         *,
         now_iso: str | None = None,
     ) -> dict[str, Any]:
-        authorize_role(actor, {"approver"})
+        try:
+            authorize_role(actor, {"approver"})
+        except AuthorizationError as exc:
+            self._append_denied_decision_audit(actor, run_id, requested_action="reject", reason=str(exc))
+            raise
         data = _require_dict_body(payload, allowed=_REJECT_ALLOWED, required={"expected_digest", "rationale"})
         expected_digest = str(data["expected_digest"]).strip()
         rationale = str(data["rationale"]).strip()
@@ -343,7 +388,11 @@ class ControlPlaneService:
         if not rationale:
             raise ValidationError("rationale must be non-empty when rejecting a run")
 
-        run = self._load_scoped_run(actor, run_id)
+        try:
+            run = self._load_scoped_run(actor, run_id)
+        except AuthorizationError as exc:
+            self._append_denied_decision_audit(actor, run_id, requested_action="reject", reason=str(exc))
+            raise
         decision, idempotent = self.store.record_human_decision_atomic(
             run_id=run_id,
             expected_digest=expected_digest,
@@ -409,6 +458,41 @@ class ControlPlaneService:
                 resource_id=run.run_id,
                 outcome=str(decision_dict["decision"]),
                 metadata={"environment": run.environment, **decision_dict},
+                timestamp=ts,
+                source_reference=run.source_commit,
+            )
+        )
+
+    def _append_denied_decision_audit(
+        self,
+        actor: AuthenticatedActor,
+        run_id: str,
+        *,
+        requested_action: str,
+        reason: str,
+    ) -> None:
+        run = self.store.get_run(run_id)
+        if run is None:
+            return
+        ts = utc_now_iso()
+        action = f"provisioning.{requested_action}_denied"
+        self.store.append_audit_event(
+            AuditEvent(
+                event_id=stable_prefixed_id("evt", [run.run_id, action, actor.actor_id, ts, reason]),
+                trace_id=run.trace_id,
+                actor=actor.actor_id,
+                customer_id=run.customer_id,
+                product_id=run.product_id,
+                action=action,
+                resource_type="provisioning_run",
+                resource_id=run.run_id,
+                outcome="denied",
+                metadata={
+                    "environment": run.environment,
+                    "requested_action": requested_action,
+                    "actor_roles": sorted(actor.roles),
+                    "reason": redact_text(reason),
+                },
                 timestamp=ts,
                 source_reference=run.source_commit,
             )
