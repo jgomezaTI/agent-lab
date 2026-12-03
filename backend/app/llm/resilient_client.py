@@ -25,6 +25,7 @@ from backend.app.orchestration.models import stable_prefixed_id
 OutputValidator = Callable[[dict[str, Any]], list[str]]
 
 _CODE_FENCE_RE = re.compile(r"^```(?:json)?\s*|\s*```$", re.MULTILINE)
+_THINK_BLOCK_RE = re.compile(r"<think>.*?</think>", re.DOTALL | re.IGNORECASE)
 
 
 class LLMInvocationError(RuntimeError):
@@ -442,7 +443,8 @@ class ResilientLLMClient:
 
     @staticmethod
     def _parse_and_validate(raw_content: str, validator: OutputValidator) -> tuple[dict[str, Any] | None, list[str]]:
-        cleaned = _CODE_FENCE_RE.sub("", raw_content.strip()).strip()
+        stripped = _THINK_BLOCK_RE.sub("", raw_content).strip()
+        cleaned = _CODE_FENCE_RE.sub("", stripped).strip()
         try:
             obj = json.loads(cleaned)
         except json.JSONDecodeError as exc:

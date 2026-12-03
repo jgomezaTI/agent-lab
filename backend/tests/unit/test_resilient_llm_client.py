@@ -215,6 +215,41 @@ class TestResilientLLMClient(unittest.TestCase):
             with self.assertRaises(ValueError):
                 build_provider_from_env()
 
+        with patch.dict(
+            os.environ,
+            {
+                "AGENTLAB_LLM_PROVIDER": "bedrock",
+                "AGENTLAB_BEDROCK_REGION": "us-east-1",
+                "AGENTLAB_LLM_BASE_URL": "",
+                "AGENTLAB_LLM_API_KEY": "",
+                "AWS_BEARER_TOKEN_BEDROCK": "bedrock_bearer_test",
+            },
+            clear=False,
+        ):
+            p_bed = build_provider_from_env()
+            self.assertIsInstance(p_bed, OpenAICompatibleProvider)
+            self.assertEqual(p_bed.base_url, "https://bedrock-runtime.us-east-1.amazonaws.com/openai/v1")
+            self.assertEqual(p_bed.resolve_api_key(), "bedrock_bearer_test")
+
+    def test_strips_deepseek_think_block_before_json_validation(self) -> None:
+        stub = StubLLMProvider(
+            scripted_responses=['<think>reasoning internally about security</think>\n{"verdict": "approved"}']
+        )
+        client = ResilientLLMClient(
+            providers={"stub": stub},
+            profile_registry=self._registry_with_backup(backup_approved=False),
+        )
+        res = client.invoke_structured(
+            run_id="run_think_01",
+            trace_id="trace_think_01",
+            role="security_reviewer",
+            risk_tier="standard",
+            sections={"source": "def ok(): pass"},
+            validator=_validate_simple,
+        )
+        self.assertEqual(res.data["verdict"], "approved")
+        self.assertEqual(res.telemetry.format_retry_count, 0)
+
 
 if __name__ == "__main__":
     unittest.main()

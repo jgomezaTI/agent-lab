@@ -7,6 +7,7 @@ from typing import Any, Callable
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
+from backend.app.audit.events import redact_text
 from backend.app.llm.ports import (
     LLMRequest,
     LLMResponse,
@@ -15,8 +16,18 @@ from backend.app.llm.ports import (
 )
 
 
+def _http_error_detail(exc: HTTPError) -> str:
+    try:
+        raw = exc.read().decode("utf-8", errors="replace").strip()
+    except Exception:  # noqa: BLE001
+        raw = ""
+    if not raw:
+        return f"HTTP {exc.code}"
+    return f"HTTP {exc.code}: {redact_text(raw[:240])}"
+
+
 class OpenAICompatibleProvider:
-    """Stdlib HTTP adapter for OpenAI-compatible `/v1/chat/completions` endpoints."""
+    """Stdlib HTTP adapter for OpenAI-compatible `/chat/completions` endpoints (incl. Amazon Bedrock)."""
 
     provider_name = "openai_compatible"
 
@@ -25,14 +36,24 @@ class OpenAICompatibleProvider:
         *,
         base_url: str | None = None,
         api_key_env: str = "AGENTLAB_LLM_API_KEY",
+        fallback_api_key_env: str = "AWS_BEARER_TOKEN_BEDROCK",
     ) -> None:
         self.base_url = (base_url or os.environ.get("AGENTLAB_LLM_BASE_URL", "https://api.openai.com/v1")).rstrip("/")
         self.api_key_env = api_key_env
+        self.fallback_api_key_env = fallback_api_key_env
+
+    def resolve_api_key(self) -> str:
+        primary = os.environ.get(self.api_key_env, "").strip()
+        if primary:
+            return primary
+        return os.environ.get(self.fallback_api_key_env, "").strip()
 
     def invoke(self, request: LLMRequest) -> LLMResponse:
-        api_key = os.environ.get(self.api_key_env, "").strip()
+        api_key = self.resolve_api_key()
         if not api_key:
-            raise ProviderPermanentError(f"missing LLM credentials in environment variable '{self.api_key_env}'")
+            raise ProviderPermanentError(
+                f"missing LLM credentials in environment variables '{self.api_key_env}' or '{self.fallback_api_key_env}'"
+            )
 
         body: dict[str, Any] = {
             "model": request.model_name,
@@ -43,31 +64,55 @@ class OpenAICompatibleProvider:
                 {"role": "user", "content": request.user_payload},
             ],
         }
-        if request.json_mode:
+        use_json_mode = request.json_mode and os.environ.get("AGENTLAB_LLM_JSON_MODE", "true").strip().lower() not in {
+            "0",
+            "false",
+            "no",
+        }
+        if use_json_mode:
             body["response_format"] = {"type": "json_object"}
 
-        req = Request(
-            url=f"{self.base_url}/chat/completions",
-            data=json.dumps(body).encode("utf-8"),
-            headers={
-                "Content-Type": "application/json",
-                "Authorization": f"Bearer {api_key}",
-            },
-            method="POST",
-        )
+        def _post(payload: dict[str, Any]) -> dict[str, Any]:
+            req = Request(
+                url=f"{self.base_url}/chat/completions",
+                data=json.dumps(payload).encode("utf-8"),
+                headers={
+                    "Content-Type": "application/json",
+                    "Authorization": f"Bearer {api_key}",
+                },
+                method="POST",
+            )
+            with urlopen(req, timeout=request.timeout_seconds) as resp:
+                return json.loads(resp.read().decode("utf-8"))
+
         started = time.monotonic()
         try:
-            with urlopen(req, timeout=request.timeout_seconds) as resp:
-                raw = json.loads(resp.read().decode("utf-8"))
+            raw = _post(body)
         except HTTPError as exc:
-            if exc.code in {408, 429, 500, 502, 503, 504}:
-                raise ProviderTransientError(f"provider HTTP {exc.code}") from exc
-            raise ProviderPermanentError(f"provider HTTP {exc.code}") from exc
+            detail = _http_error_detail(exc)
+            # Some OpenAI-compatible proxies (e.g. LiteLLM -> Bedrock) reject `response_format` with HTTP 400;
+            # retry once without `response_format` because prompts already require strict JSON + schema validation.
+            if exc.code == 400 and "response_format" in body and "response_format" in detail.lower():
+                fallback_body = {k: v for k, v in body.items() if k != "response_format"}
+                try:
+                    raw = _post(fallback_body)
+                except HTTPError as exc2:
+                    detail2 = _http_error_detail(exc2)
+                    if exc2.code in {408, 429, 500, 502, 503, 504}:
+                        raise ProviderTransientError(f"provider {detail2}") from exc2
+                    raise ProviderPermanentError(f"provider {detail2}") from exc2
+                except (URLError, TimeoutError) as exc2:
+                    raise ProviderTransientError(f"provider network/timeout error: {type(exc2).__name__}") from exc2
+            elif exc.code in {408, 429, 500, 502, 503, 504}:
+                raise ProviderTransientError(f"provider {detail}") from exc
+            else:
+                raise ProviderPermanentError(f"provider {detail}") from exc
         except (URLError, TimeoutError) as exc:
             raise ProviderTransientError(f"provider network/timeout error: {type(exc).__name__}") from exc
 
         latency_ms = round((time.monotonic() - started) * 1000.0, 2)
-        content = raw["choices"][0]["message"]["content"]
+        message = raw["choices"][0]["message"]
+        content = message.get("content") or ""
         usage = raw.get("usage", {})
         return LLMResponse(
             content=content,
@@ -208,10 +253,18 @@ def build_provider_from_env() -> OpenAICompatibleProvider | GeminiProvider:
     """Instantiate a live LLM provider adapter strictly from external environment variables."""
     provider_kind = os.environ.get("AGENTLAB_LLM_PROVIDER", "openai_compatible").strip().lower()
     base_url = os.environ.get("AGENTLAB_LLM_BASE_URL", "").strip()
-    if provider_kind == "openai_compatible":
+    if provider_kind in {"openai_compatible", "bedrock"}:
+        if provider_kind == "bedrock" and not base_url:
+            region = (
+                os.environ.get("AGENTLAB_BEDROCK_REGION")
+                or os.environ.get("AWS_REGION")
+                or "us-east-1"
+            ).strip()
+            base_url = f"https://bedrock-runtime.{region}.amazonaws.com/openai/v1"
         return OpenAICompatibleProvider(
             base_url=base_url or None,
             api_key_env="AGENTLAB_LLM_API_KEY",
+            fallback_api_key_env="AWS_BEARER_TOKEN_BEDROCK",
         )
     if provider_kind == "gemini":
         return GeminiProvider(
@@ -220,5 +273,5 @@ def build_provider_from_env() -> OpenAICompatibleProvider | GeminiProvider:
             fallback_api_key_env="AGENTLAB_LLM_API_KEY",
         )
     raise ValueError(
-        f"unsupported AGENTLAB_LLM_PROVIDER: {provider_kind!r} (expected 'openai_compatible' or 'gemini')"
+        f"unsupported AGENTLAB_LLM_PROVIDER: {provider_kind!r} (expected 'openai_compatible', 'bedrock', or 'gemini')"
     )
