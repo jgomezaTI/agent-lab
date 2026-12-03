@@ -15,26 +15,31 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 
 
 class TestRuntimeBoundary(unittest.TestCase):
-    def test_runtime_packages_never_import_orchestration_or_agents(self) -> None:
+    def test_runtime_packages_never_import_control_plane_or_repo_mapper(self) -> None:
         forbidden_prefixes = (
             "backend.app.orchestration",
             "backend.app.agents",
             "backend.app.llm",
+            "backend.app.provisioning",
             "backend.app.storage",
             "backend.app.api",
             "backend.app.evals",
             "orchestration",
             "agents",
             "llm",
+            "provisioning",
             "storage",
             "api",
             "evals",
+            "repository_mapper",
         )
         runtime_dirs = [
             REPO_ROOT / "backend" / "app" / "mcp",
             REPO_ROOT / "backend" / "app" / "capabilities",
+            REPO_ROOT / "backend" / "app" / "connectors",
         ]
         for directory in runtime_dirs:
+            self.assertTrue(directory.exists(), msg=f"Expected runtime directory {directory}")
             for py_file in sorted(directory.rglob("*.py")):
                 tree = ast.parse(py_file.read_text(encoding="utf-8"), filename=str(py_file))
                 for node in ast.walk(tree):
