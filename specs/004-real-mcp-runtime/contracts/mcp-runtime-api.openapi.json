@@ -1,0 +1,619 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "AgentLab Governed MCP Runtime API",
+    "version": "0.1.0",
+    "description": "Standards-compliant MCP Streamable HTTP (JSON-RPC 2.0) runtime interface and REST interoperability + lifecycle governance endpoints."
+  },
+  "security": [
+    {
+      "AudienceBoundBearerAuth": []
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "AudienceBoundBearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "description": "Signed audience-bound JWT carrying verified sub (actor_id), iss, aud, exp/nbf, customer_id, product_id, environment, permissions, and roles."
+      }
+    },
+    "schemas": {
+      "SemanticRuntimeError": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["category", "retryable", "safe_message", "trace_id"],
+        "properties": {
+          "category": {
+            "type": "string",
+            "enum": [
+              "authentication_failed",
+              "permission_denied",
+              "tool_unavailable",
+              "validation_error",
+              "payload_too_large",
+              "timeout",
+              "rate_limited",
+              "quota_exceeded",
+              "circuit_open",
+              "egress_blocked",
+              "connector_error",
+              "integrity_violation",
+              "cancelled",
+              "internal_error"
+            ]
+          },
+          "retryable": { "type": "boolean" },
+          "safe_message": { "type": "string" },
+          "retry_after_seconds": { "type": ["number", "null"] },
+          "total_available": { "type": ["integer", "null"] },
+          "hint": { "type": ["object", "null"] },
+          "trace_id": { "type": "string" }
+        }
+      },
+      "JsonRpcRequest": {
+        "type": "object",
+        "required": ["jsonrpc", "method"],
+        "properties": {
+          "jsonrpc": { "const": "2.0" },
+          "id": { "type": ["string", "integer", "null"] },
+          "method": {
+            "type": "string",
+            "enum": ["initialize", "notifications/initialized", "ping", "tools/list", "tools/call"]
+          },
+          "params": { "type": "object" }
+        }
+      },
+      "JsonRpcResponse": {
+        "type": "object",
+        "required": ["jsonrpc", "id"],
+        "properties": {
+          "jsonrpc": { "const": "2.0" },
+          "id": { "type": ["string", "integer", "null"] },
+          "result": { "type": "object" },
+          "error": {
+            "type": "object",
+            "required": ["code", "message"],
+            "properties": {
+              "code": { "type": "integer" },
+              "message": { "type": "string" },
+              "data": { "$ref": "#/components/schemas/SemanticRuntimeError" }
+            }
+          }
+        }
+      },
+      "ToolDescriptor": {
+        "type": "object",
+        "required": [
+          "name",
+          "version",
+          "product_id",
+          "description",
+          "input_schema",
+          "output_schema",
+          "risk_level",
+          "idempotent",
+          "max_items",
+          "max_payload_bytes",
+          "timeout_seconds"
+        ],
+        "properties": {
+          "name": { "type": "string" },
+          "version": { "type": "string" },
+          "product_id": { "type": "string" },
+          "description": { "type": "string" },
+          "input_schema": { "type": "object" },
+          "output_schema": { "type": "object" },
+          "risk_level": { "type": "string", "enum": ["read_only", "sensitive_read"] },
+          "idempotent": { "type": "boolean" },
+          "max_items": { "type": "integer" },
+          "max_payload_bytes": { "type": "integer" },
+          "timeout_seconds": { "type": "number" },
+          "cache_enabled": { "type": "boolean" },
+          "package_digest": { "type": "string" }
+        }
+      },
+      "InvokeToolRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["arguments"],
+        "properties": {
+          "arguments": { "type": "object" },
+          "timeout_seconds": { "type": "number", "exclusiveMinimum": 0, "maximum": 30 }
+        }
+      },
+      "InvokeToolResponse": {
+        "type": "object",
+        "required": ["status", "tool_name", "tool_version", "trace_id", "content_trust", "source", "data"],
+        "properties": {
+          "status": { "const": "ok" },
+          "tool_name": { "type": "string" },
+          "tool_version": { "type": "string" },
+          "trace_id": { "type": "string" },
+          "content_trust": { "const": "untrusted_external_data" },
+          "source": { "type": "string", "enum": ["connector", "cache"] },
+          "cache_hit": { "type": "boolean" },
+          "latency_ms": { "type": "number" },
+          "payload_bytes": { "type": "integer" },
+          "injection_signals_detected": {
+            "type": "array",
+            "items": { "type": "string" }
+          },
+          "data": { "type": "object" }
+        }
+      },
+      "ActivateDeploymentRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["package"],
+        "properties": {
+          "package": { "type": "object" },
+          "reason": { "type": "string" }
+        }
+      },
+      "RevokeDeploymentRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["reason"],
+        "properties": {
+          "reason": { "type": "string", "minLength": 1 }
+        }
+      },
+      "RollbackDeploymentRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["target_version", "reason"],
+        "properties": {
+          "target_version": { "type": "string", "minLength": 1 },
+          "reason": { "type": "string", "minLength": 1 }
+        }
+      },
+      "DeprecateDeploymentRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["reason"],
+        "properties": {
+          "reason": { "type": "string", "minLength": 1 }
+        }
+      },
+      "CapabilityRequestPayload": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["requested_capability", "reason"],
+        "properties": {
+          "requested_capability": { "type": "string", "minLength": 2 },
+          "reason": { "type": "string", "minLength": 1 }
+        }
+      }
+    }
+  },
+  "paths": {
+    "/mcp": {
+      "post": {
+        "summary": "MCP Streamable HTTP JSON-RPC 2.0 endpoint",
+        "description": "Handles MCP initialize, notifications/initialized, ping, tools/list, and tools/call over authenticated Streamable HTTP.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/JsonRpcRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "JSON-RPC 2.0 response envelope",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/JsonRpcResponse" }
+              }
+            }
+          },
+          "202": {
+            "description": "Accepted JSON-RPC notification (no response body)"
+          },
+          "401": {
+            "description": "Authentication or audience verification failed",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/SemanticRuntimeError" }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Terminate MCP Streamable HTTP session",
+        "responses": {
+          "204": { "description": "Session terminated" },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/SemanticRuntimeError" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/runtime/health": {
+      "get": {
+        "summary": "Independent runtime health check",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Runtime operational status (independent of control plane)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["status", "runtime_id", "control_plane_dependency"],
+                  "properties": {
+                    "status": { "const": "ok" },
+                    "runtime_id": { "type": "string" },
+                    "control_plane_dependency": { "const": false }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/runtime/tools": {
+      "get": {
+        "summary": "Discover authorized active tools (REST interoperability)",
+        "responses": {
+          "200": {
+            "description": "Authorized active tool descriptors for caller scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["trace_id", "tools"],
+                  "properties": {
+                    "trace_id": { "type": "string" },
+                    "tools": {
+                      "type": "array",
+                      "items": { "$ref": "#/components/schemas/ToolDescriptor" }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/SemanticRuntimeError" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/runtime/tools/{name}/invoke": {
+      "post": {
+        "summary": "Invoke an authorized active tool (REST interoperability)",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/InvokeToolRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Projected, redacted, untrusted-framed tool output",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/InvokeToolResponse" }
+              }
+            }
+          },
+          "400": {
+            "description": "Input contract validation failed",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/SemanticRuntimeError" }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication or audience validation failed",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/SemanticRuntimeError" }
+              }
+            }
+          },
+          "404": {
+            "description": "Tool unavailable or outside caller scope (indistinguishable)",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/SemanticRuntimeError" }
+              }
+            }
+          },
+          "413": {
+            "description": "Projected payload exceeded max_items or max_payload_bytes (retryable with pagination/limit hint)",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/SemanticRuntimeError" }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit or trace loop quota exceeded",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/SemanticRuntimeError" }
+              }
+            }
+          },
+          "503": {
+            "description": "Downstream connector circuit open or unavailable",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/SemanticRuntimeError" }
+              }
+            }
+          },
+          "504": {
+            "description": "Tool execution or connector call timed out",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/SemanticRuntimeError" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/runtime/capabilities/requests": {
+      "post": {
+        "summary": "Enqueue a pending capability request without inline code generation",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/CapabilityRequestPayload" }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Capability request queued for control plane",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["status", "request_id", "trace_id"],
+                  "properties": {
+                    "status": { "const": "pending_provisioning" },
+                    "request_id": { "type": "string" },
+                    "trace_id": { "type": "string" }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/runtime/deployments/activate": {
+      "post": {
+        "summary": "Atomically activate a verified, human-approved tool package version",
+        "description": "Requires runtime_operator or approver role within target (customer_id, product_id, environment) scope, valid human approval, and matching SHA-256 package_digest.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/ActivateDeploymentRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Tool version activated atomically" },
+          "403": {
+            "description": "Caller lacks runtime_operator or approver role for target scope",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/SemanticRuntimeError" }
+              }
+            }
+          },
+          "422": {
+            "description": "Package integrity digest or human approval verification failed",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/SemanticRuntimeError" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/runtime/deployments/{name}/revoke": {
+      "post": {
+        "summary": "Immediately revoke an active tool in caller scope",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/RevokeDeploymentRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Tool immediately revoked and slot cache purged" },
+          "403": {
+            "description": "Caller lacks runtime_operator or approver role",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/SemanticRuntimeError" }
+              }
+            }
+          },
+          "404": {
+            "description": "Tool slot not found in caller scope",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/SemanticRuntimeError" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/runtime/deployments/{name}/rollback": {
+      "post": {
+        "summary": "Atomically rollback a tool slot to a previously approved intact version",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/RollbackDeploymentRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Rollback completed atomically with re-verified digest and purged cache" },
+          "403": {
+            "description": "Caller lacks runtime_operator or approver role",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/SemanticRuntimeError" }
+              }
+            }
+          },
+          "404": {
+            "description": "Target previously approved version not found in caller scope",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/SemanticRuntimeError" }
+              }
+            }
+          },
+          "422": {
+            "description": "Stored version failed cryptographic digest re-verification",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/SemanticRuntimeError" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/runtime/deployments/{name}/deprecate": {
+      "post": {
+        "summary": "Deprecate a tool slot in caller scope",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/DeprecateDeploymentRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Tool slot marked deprecated and cache purged" },
+          "403": {
+            "description": "Caller lacks runtime_operator or approver role",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/SemanticRuntimeError" }
+              }
+            }
+          },
+          "404": {
+            "description": "Tool slot not found in caller scope",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/SemanticRuntimeError" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/runtime/audit/{trace_id}": {
+      "get": {
+        "summary": "Retrieve secret-redacted runtime audit events and metrics for a trace_id",
+        "parameters": [
+          {
+            "name": "trace_id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Scoped, redacted runtime audit trail for trace_id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["trace_id", "events"],
+                  "properties": {
+                    "trace_id": { "type": "string" },
+                    "events": {
+                      "type": "array",
+                      "items": { "type": "object" }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/SemanticRuntimeError" }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

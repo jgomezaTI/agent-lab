@@ -1,0 +1,148 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://agentlab.local/contracts/deployed-tool-package.schema.json",
+  "title": "Deployed Tool Package",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "package_id",
+    "artifact_id",
+    "name",
+    "version",
+    "revision_number",
+    "customer_id",
+    "product_id",
+    "environment",
+    "proposal_id",
+    "graph_id",
+    "source_commit",
+    "package_digest",
+    "manifest",
+    "source_files",
+    "test_files",
+    "approval_decision",
+    "lifecycle_state"
+  ],
+  "properties": {
+    "package_id": { "type": "string", "minLength": 8 },
+    "artifact_id": { "type": "string", "minLength": 8 },
+    "name": { "type": "string", "pattern": "^[a-z][a-z0-9_]{2,63}$" },
+    "version": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+([-.][A-Za-z0-9.]+)?$" },
+    "revision_number": { "type": "integer", "minimum": 1 },
+    "customer_id": { "type": "string", "minLength": 1 },
+    "product_id": { "type": "string", "minLength": 1 },
+    "environment": { "enum": ["local", "sandbox", "staging", "production"] },
+    "proposal_id": { "type": "string", "minLength": 8 },
+    "graph_id": { "type": "string", "minLength": 8 },
+    "source_commit": { "type": "string", "minLength": 1 },
+    "package_digest": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+    "manifest": {
+      "type": "object",
+      "required": [
+        "name",
+        "permissions",
+        "data_sources",
+        "risk_level",
+        "input_schema",
+        "output_schema"
+      ],
+      "properties": {
+        "name": { "type": "string", "pattern": "^[a-z][a-z0-9_]{2,63}$" },
+        "description": { "type": "string", "minLength": 1 },
+        "permissions": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "data_sources": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "object" }
+        },
+        "risk_level": { "enum": ["read_only", "sensitive_read", "write", "irreversible"] },
+        "input_schema": { "type": "object" },
+        "output_schema": { "type": "object" },
+        "dependencies": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "entrypoint": { "type": "string", "minLength": 3 },
+        "idempotent": { "type": "boolean" },
+        "max_items": { "type": "integer", "minimum": 1, "maximum": 10000 },
+        "max_payload_bytes": { "type": "integer", "minimum": 256, "maximum": 1048576 },
+        "timeout_seconds": { "type": "number", "exclusiveMinimum": 0, "maximum": 30 },
+        "cache_policy": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["enabled"],
+          "properties": {
+            "enabled": { "type": "boolean" },
+            "ttl_seconds": { "type": "number", "exclusiveMinimum": 0, "maximum": 3600 }
+          }
+        }
+      }
+    },
+    "runtime_metadata": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Optional non-hashed runtime hints (e.g. description or cache_policy) used without mutating an approved 002/003 manifest hashed by package_digest.",
+      "properties": {
+        "description": { "type": "string", "minLength": 1 },
+        "entrypoint": { "type": "string", "minLength": 3 },
+        "idempotent": { "type": "boolean" },
+        "max_items": { "type": "integer", "minimum": 1, "maximum": 10000 },
+        "max_payload_bytes": { "type": "integer", "minimum": 256, "maximum": 1048576 },
+        "timeout_seconds": { "type": "number", "exclusiveMinimum": 0, "maximum": 30 },
+        "cache_policy": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["enabled"],
+          "properties": {
+            "enabled": { "type": "boolean" },
+            "ttl_seconds": { "type": "number", "exclusiveMinimum": 0, "maximum": 3600 }
+          }
+        }
+      }
+    },
+    "source_files": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": { "type": "string" }
+    },
+    "test_files": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": { "type": "string" }
+    },
+    "approval_decision": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "decision_id",
+        "run_id",
+        "artifact_id",
+        "revision_number",
+        "package_digest",
+        "gate_id",
+        "decision",
+        "decided_by",
+        "decided_at"
+      ],
+      "properties": {
+        "decision_id": { "type": "string", "minLength": 4 },
+        "run_id": { "type": "string", "minLength": 4 },
+        "artifact_id": { "type": "string", "minLength": 8 },
+        "revision_number": { "type": "integer", "minimum": 1 },
+        "package_digest": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+        "gate_id": { "type": "string", "minLength": 4 },
+        "decision": { "const": "approved" },
+        "decided_by": { "type": "string", "minLength": 1 },
+        "decided_at": { "type": "string", "minLength": 10 },
+        "rationale": { "type": "string" }
+      }
+    },
+    "lifecycle_state": { "enum": ["approved", "published"] },
+    "deployed_at": { "type": "string", "minLength": 10 },
+    "deployed_by": { "type": "string", "minLength": 1 }
+  }
+}

@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://agentlab.local/contracts/operational-connector-binding.schema.json",
+  "title": "Operational Connector Binding",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "binding_id",
+    "customer_id",
+    "product_id",
+    "environment",
+    "interface_name",
+    "connector_type",
+    "base_url",
+    "allowed_domains",
+    "allowed_methods",
+    "secret_ref"
+  ],
+  "properties": {
+    "binding_id": { "type": "string", "minLength": 6 },
+    "customer_id": { "type": "string", "minLength": 1 },
+    "product_id": { "type": "string", "minLength": 1 },
+    "environment": { "enum": ["local", "sandbox", "staging", "production"] },
+    "interface_name": { "type": "string", "minLength": 2 },
+    "connector_type": { "enum": ["http_api", "read_only_view", "parameterized_service"] },
+    "base_url": { "type": "string", "pattern": "^https?://.+" },
+    "allowed_domains": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "allowed_methods": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["http_method", "path_template"],
+        "properties": {
+          "http_method": { "enum": ["GET", "HEAD"] },
+          "path_template": { "type": "string", "pattern": "^/.*" },
+          "query_params": {
+            "type": "array",
+            "items": { "type": "string", "minLength": 1 }
+          },
+          "items_field": { "type": "string" },
+          "total_field": { "type": "string" }
+        }
+      }
+    },
+    "secret_ref": {
+      "type": "string",
+      "pattern": "^secret://[A-Za-z0-9._/-]+$"
+    },
+    "auth_header_name": { "type": "string", "minLength": 1 },
+    "auth_scheme": { "type": "string" },
+    "timeout_seconds": { "type": "number", "exclusiveMinimum": 0, "maximum": 30 },
+    "rate_limit_rpm": { "type": "integer", "minimum": 1, "maximum": 100000 },
+    "cb_failure_threshold": { "type": "integer", "minimum": 1, "maximum": 100 },
+    "cb_cooldown_seconds": { "type": "number", "exclusiveMinimum": 0, "maximum": 600 },
+    "allow_insecure_local_http": { "type": "boolean" },
+    "local_test_hosts": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 }
+    }
+  }
+}
