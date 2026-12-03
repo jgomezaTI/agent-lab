@@ -62,7 +62,7 @@ def _validate_orchestrator_json(data: dict[str, Any]) -> list[str]:
     errors: list[str] = []
     action = data.get("action")
     if action not in ORCHESTRATOR_ACTIONS:
-        errors.append(f"invalid action: {action!r}")
+        errors.append(f"invalid action: {action!r}; allowed actions: {sorted(ORCHESTRATOR_ACTIONS)}")
     if not str(data.get("rationale", "")).strip():
         errors.append("missing non-empty rationale")
     if action == "request_clarification":
@@ -78,10 +78,10 @@ def _validate_generator_json(data: dict[str, Any]) -> list[str]:
     errors: list[str] = []
     src = data.get("source_files")
     tst = data.get("test_files")
-    if not isinstance(src, dict) or not src:
-        errors.append("source_files must be a non-empty object")
-    if not isinstance(tst, dict) or not tst:
-        errors.append("test_files must be a non-empty object")
+    if not isinstance(src, dict) or not src or not all(isinstance(k, str) and isinstance(v, str) and v.strip() for k, v in src.items()):
+        errors.append("source_files must be a non-empty object mapping relative filenames (e.g. 'tool_impl.py') to Python code strings")
+    if not isinstance(tst, dict) or not tst or not all(isinstance(k, str) and isinstance(v, str) and v.strip() for k, v in tst.items()):
+        errors.append("test_files must be a non-empty object mapping relative test filenames (e.g. 'test_tool_impl.py') to unittest code strings")
     overrides = data.get("manifest_overrides")
     if overrides is not None and not isinstance(overrides, dict):
         errors.append("manifest_overrides must be a JSON object when provided")
@@ -92,7 +92,7 @@ def _validate_reviewer_json(data: dict[str, Any]) -> list[str]:
     errors: list[str] = []
     verdict = data.get("verdict")
     if verdict not in REVIEW_VERDICTS:
-        errors.append(f"invalid verdict: {verdict!r}")
+        errors.append(f"invalid verdict: {verdict!r}; allowed verdicts: {sorted(REVIEW_VERDICTS)}")
     if not str(data.get("summary", "")).strip():
         errors.append("missing non-empty summary")
     findings = data.get("findings")
@@ -105,16 +105,16 @@ def _validate_reviewer_json(data: dict[str, Any]) -> list[str]:
             errors.append(f"finding[{idx}] must be an object")
             continue
         if f.get("category") not in FINDING_CATEGORIES:
-            errors.append(f"finding[{idx}] invalid category: {f.get('category')!r}")
+            errors.append(f"finding[{idx}] invalid category: {f.get('category')!r}; allowed: {sorted(FINDING_CATEGORIES)}")
         if f.get("severity") not in FINDING_SEVERITIES:
-            errors.append(f"finding[{idx}] invalid severity: {f.get('severity')!r}")
+            errors.append(f"finding[{idx}] invalid severity: {f.get('severity')!r}; allowed: {sorted(FINDING_SEVERITIES)}")
         if f.get("severity") == "blocking":
             has_blocking = True
         for req in ("target", "rationale", "remediation"):
             if not str(f.get(req, "")).strip():
                 errors.append(f"finding[{idx}] missing {req}")
     if verdict == "approved" and has_blocking:
-        errors.append("verdict 'approved' forbidden when blocking findings exist")
+        errors.append("verdict 'approved' forbidden when blocking findings exist; use 'changes_requested' or 'rejected'")
     return errors
 
 
