@@ -145,7 +145,9 @@ class KnowledgeHTTPApp:
                     "locale": query.get("locale", [""])[0],
                     "document_id": query.get("document_id", [""])[0],
                 }
-                return 200, resp_headers, self.jsonrpc.invoke_knowledge_tool(auth, "get_document_section", args)
+                return 200, resp_headers, self.jsonrpc.invoke_knowledge_tool(
+                    auth, "get_document_section", args, require_document_id=False
+                )
 
             if path == "/v1/knowledge/products" and verb == "GET":
                 return 200, resp_headers, self.jsonrpc.invoke_knowledge_tool(auth, "list_supported_products", {})
@@ -313,10 +315,12 @@ class KnowledgeHTTPApp:
 
             m_audit = _AUDIT_RE.match(path)
             if m_audit and verb == "GET":
+                role = resolve_product_role(auth.roles)
                 events = self.service.store.query_audit_by_trace(
                     tenant_id=auth.customer_id,
                     product_id=auth.product_id,
                     trace_id=m_audit.group(1),
+                    actor_id=auth.actor_id if role == "end_user" else None,
                 )
                 return 200, resp_headers, {"trace_id": m_audit.group(1), "events": events}
 

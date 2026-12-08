@@ -180,7 +180,7 @@ class SupportHTTPApp:
                     context_params=dict(parsed.get("context_params") or {}),
                     thread_history=history,
                 )
-                if channel_id and thread_id:
+                if channel_id and thread_id and answer.status != "denied":
                     role = resolve_product_role(auth.roles)
                     self.memory.record_turn(
                         tenant_id=auth.customer_id,
@@ -293,10 +293,12 @@ class SupportHTTPApp:
 
             m_audit = _AUDIT_RE.match(path)
             if m_audit and verb == "GET":
+                role = resolve_product_role(auth.roles)
                 events = self.agent.store.query_audit_by_trace(
                     tenant_id=auth.customer_id,
                     product_id=auth.product_id,
                     trace_id=m_audit.group(1),
+                    actor_id=auth.actor_id if role == "end_user" else None,
                 )
                 return 200, resp_headers, {"trace_id": m_audit.group(1), "events": events}
 
@@ -309,6 +311,14 @@ class SupportHTTPApp:
 
         except RuntimeErrorException as exc:
             return exc.error.http_status, resp_headers, exc.error.to_dict()
+        except PermissionError as exc:
+            err = SemanticRuntimeError(
+                category="permission_denied",
+                retryable=False,
+                safe_message=str(exc),
+                trace_id=trace_fallback,
+            )
+            return 403, resp_headers, err.to_dict()
         except (ValueError, json.JSONDecodeError) as exc:
             err = SemanticRuntimeError(
                 category="validation_error",

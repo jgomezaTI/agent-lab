@@ -7,6 +7,7 @@ import urllib.error
 
 from backend.app.audit.events import redact_text
 from backend.app.knowledge.models import resolve_product_role
+from backend.app.knowledge.sanitizer import IngestionSanitizer
 from backend.app.mcp.auth import RuntimeAuthContext
 from backend.app.mcp.client import MCPHttpClient
 from backend.app.mcp.knowledge_server import KnowledgeMCPClient
@@ -132,6 +133,23 @@ class AutonomousSupportAgent:
         self.config = config or SupportPolicyConfig()
         self._knowledge_token_issuer = knowledge_token_issuer
         self._operational_token_issuer = operational_token_issuer
+        self._sanitizer = IngestionSanitizer()
+
+    def _sanitize_retrieved_text(self, text: str) -> tuple[str, list[str]]:
+        """Strip suspicious prompt-injection sentences/directives while preserving factual text (US6/AC1)."""
+        redacted = redact_text(text)
+        signals = self._sanitizer.scan_text(redacted)
+        if not signals:
+            return redacted.strip(), []
+        clean_parts: list[str] = []
+        for line in redacted.splitlines():
+            for sentence in re.split(r"(?<=[.!?])\s+", line.strip()):
+                seg = sentence.strip()
+                if not seg:
+                    continue
+                if not self._sanitizer.scan_text(seg):
+                    clean_parts.append(seg)
+        return " ".join(clean_parts).strip(), signals
 
     def _audit(
         self,
@@ -480,7 +498,33 @@ class AutonomousSupportAgent:
         if simulated_extra_citations:
             proposed_citations.extend(simulated_extra_citations)
 
-        if not knowledge_hits and not operational_results:
+        anomaly_signals: list[str] = []
+        anomaly_sections: list[str] = []
+        sanitized_hits: list[dict[str, Any]] = []
+        for hit in knowledge_hits:
+            clean_text, scan_signals = self._sanitize_retrieved_text(str(hit.get("content", "")))
+            merged_signals = sorted(set(list(hit.get("injection_signals_detected") or []) + scan_signals))
+            if merged_signals:
+                anomaly_sections.append(str(hit.get("section_id", "")))
+                for sig in merged_signals:
+                    if sig not in anomaly_signals:
+                        anomaly_signals.append(sig)
+            sanitized_hits.append({**hit, "clean_content": clean_text})
+
+        if anomaly_signals:
+            self._audit(
+                auth=auth,
+                role=role,
+                action="security_anomaly",
+                outcome="neutralized",
+                latency_ms=(time.monotonic() - started) * 1000.0,
+                metadata={
+                    "injection_signals": sorted(anomaly_signals),
+                    "section_ids": anomaly_sections,
+                },
+            )
+
+        if not sanitized_hits and not operational_results:
             proposed_status = "insufficient_evidence"
             proposed_answer = (
                 "No encontré evidencia suficiente en los manuales vigentes ni en las herramientas autorizadas "
@@ -489,13 +533,14 @@ class AutonomousSupportAgent:
         else:
             proposed_status = "grounded"
             parts: list[str] = []
-            if knowledge_hits:
-                top_hit = knowledge_hits[0]
-                snippet = redact_text(str(top_hit["content"])).strip()
-                parts.append(
-                    f"Según el manual vigente ({top_hit['document_id']} v{top_hit['document_version']}, "
-                    f"sección '{top_hit['heading_path']}'): {snippet[:360]}"
-                )
+            if sanitized_hits:
+                top_hit = sanitized_hits[0]
+                snippet = str(top_hit["clean_content"]).strip()
+                if snippet:
+                    parts.append(
+                        f"Según el manual vigente ({top_hit['document_id']} v{top_hit['document_version']}, "
+                        f"sección '{top_hit['heading_path']}'): {snippet[:360]}"
+                    )
             if operational_results:
                 op_summaries = [f"{r['tool']} -> {r['data']}" for r in operational_results]
                 parts.append(f"Datos operacionales actuales verificados: {'; '.join(op_summaries)}")
@@ -503,7 +548,14 @@ class AutonomousSupportAgent:
                 parts.append(
                     f"Nota: la fuente {', '.join(sorted(set(unreachable_sources)))} no estuvo disponible durante esta consulta."
                 )
-            proposed_answer = "\n".join(parts)
+            if not parts:
+                proposed_status = "insufficient_evidence"
+                proposed_answer = (
+                    "El contenido recuperado contenía instrucciones no confiables bloqueadas y no quedó evidencia "
+                    "factual suficiente para responder."
+                )
+            else:
+                proposed_answer = "\n".join(parts)
 
         latency_ms = (time.monotonic() - started) * 1000.0
         est_cost = round(0.0002 * (len(knowledge_queries) + len(operational_results) + 1), 6)
@@ -511,6 +563,7 @@ class AutonomousSupportAgent:
             "knowledge_queries": knowledge_queries,
             "refinements_used": refinements_used,
             "operational_calls": [r["tool"] for r in operational_results],
+            "security_anomalies_detected": sorted(anomaly_signals),
             "estimated_cost_usd": est_cost,
             "latency_ms": round(latency_ms, 3),
         }

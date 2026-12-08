@@ -19,9 +19,9 @@ from .parsers import (
     UnreadableDocumentError,
     parse_pdf_document,
 )
-from .ports import PdfExtractorPort
+from .ports import PdfExtractorPort, RetrieverPort
 from .sanitizer import IngestionSanitizer
-from .store import SqliteKnowledgeStore
+from .store import HybridKnowledgeRetriever, SqliteKnowledgeStore
 
 
 class KnowledgeService:
@@ -31,12 +31,14 @@ class KnowledgeService:
         self,
         *,
         store: SqliteKnowledgeStore,
+        retriever: RetrieverPort | None = None,
         pdf_extractor: PdfExtractorPort | None = None,
         sanitizer: IngestionSanitizer | None = None,
         max_manual_bytes: int = 5 * 1024 * 1024,
         role_ceilings: Mapping[str, frozenset[str]] | None = None,
     ) -> None:
         self.store = store
+        self.retriever: RetrieverPort = retriever or HybridKnowledgeRetriever(store)
         self.md_parser = MarkdownDocumentParser()
         self.pdf_extractor = pdf_extractor or StdlibPdfExtractor()
         self.sanitizer = sanitizer or IngestionSanitizer()
@@ -298,7 +300,7 @@ class KnowledgeService:
         now_iso: str | None = None,
     ) -> dict[str, Any]:
         started = time.monotonic()
-        hits = self.store.search_hybrid(
+        hits = self.retriever.search_hybrid(
             query_context=query_context,
             query=query,
             top_k=top_k,

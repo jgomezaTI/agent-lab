@@ -68,6 +68,16 @@ KNOWLEDGE_MCP_TOOLS: tuple[dict[str, Any], ...] = (
 )
 
 
+_TOOL_ALLOWED_ARGS: dict[str, frozenset[str]] = {
+    "search_product_knowledge": frozenset(
+        {"product_id", "product_version", "locale", "query", "top_k", "max_context_tokens"}
+    ),
+    "get_document_section": frozenset({"product_id", "product_version", "locale", "document_id", "section_id"}),
+    "list_supported_products": frozenset(),
+    "get_product_versions": frozenset({"product_id"}),
+}
+
+
 class KnowledgeMCPJsonRpcHandler:
     """Read-only Knowledge MCP Streamable HTTP JSON-RPC 2.0 dispatcher (FR-003, FR-004)."""
 
@@ -142,7 +152,23 @@ class KnowledgeMCPJsonRpcHandler:
         auth: RuntimeAuthContext,
         tool_name: str,
         arguments: dict[str, Any],
+        *,
+        require_document_id: bool = True,
     ) -> dict[str, Any]:
+        if tool_name in _TOOL_ALLOWED_ARGS:
+            extra = sorted(set(arguments.keys()) - _TOOL_ALLOWED_ARGS[tool_name])
+            if extra:
+                raise RuntimeErrorException(
+                    SemanticRuntimeError(
+                        category="validation_error",
+                        retryable=True,
+                        safe_message=f"{tool_name} contains unexpected arguments: {', '.join(extra)}.",
+                        trace_id=auth.trace_id,
+                        hint={"invalid_fields": extra},
+                    ),
+                    internal_reason=f"unexpected_tool_args:{tool_name}:{','.join(extra)}",
+                )
+
         if tool_name == "list_supported_products":
             role = self._validate_scope_and_role(auth, action="list_supported_products")
             products = self.service.list_supported_products(
@@ -230,12 +256,16 @@ class KnowledgeMCPJsonRpcHandler:
             locale = str(arguments.get("locale", "")).strip()
             doc_id = str(arguments.get("document_id", "")).strip()
             sec_id = str(arguments.get("section_id", "")).strip()
-            if not (prod_id and prod_ver and locale and sec_id):
+            if not (prod_id and prod_ver and locale and sec_id) or (require_document_id and not doc_id):
                 raise RuntimeErrorException(
                     SemanticRuntimeError(
                         category="validation_error",
                         retryable=True,
-                        safe_message="get_document_section requires product_id, product_version, locale, and section_id.",
+                        safe_message=(
+                            "get_document_section requires product_id, product_version, locale, document_id, and section_id."
+                            if require_document_id
+                            else "get_document_section requires product_id, product_version, locale, and section_id."
+                        ),
                         trace_id=auth.trace_id,
                     ),
                     internal_reason="missing_section_filters",

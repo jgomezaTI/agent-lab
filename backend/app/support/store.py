@@ -325,14 +325,25 @@ class SqliteSupportStore:
         tenant_id: str,
         product_id: str,
         trace_id: str,
+        actor_id: str | None = None,
     ) -> list[dict[str, Any]]:
         with self._lock:
-            rows = self._conn.execute(
-                """
-                SELECT event_json FROM support_audit_events
-                WHERE tenant_id = ? AND product_id = ? AND trace_id = ?
-                ORDER BY seq ASC
-                """,
-                (tenant_id, product_id, trace_id),
-            ).fetchall()
+            if actor_id is not None:
+                rows = self._conn.execute(
+                    """
+                    SELECT event_json FROM support_audit_events
+                    WHERE tenant_id = ? AND product_id = ? AND trace_id = ? AND actor_id = ?
+                    ORDER BY seq ASC
+                    """,
+                    (tenant_id, product_id, trace_id, actor_id),
+                ).fetchall()
+            else:
+                rows = self._conn.execute(
+                    """
+                    SELECT event_json FROM support_audit_events
+                    WHERE tenant_id = ? AND product_id = ? AND trace_id = ?
+                    ORDER BY seq ASC
+                    """,
+                    (tenant_id, product_id, trace_id),
+                ).fetchall()
         return [json.loads(r["event_json"]) for r in rows]

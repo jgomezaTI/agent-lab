@@ -737,14 +737,49 @@ class SqliteKnowledgeStore:
         tenant_id: str,
         product_id: str,
         trace_id: str,
+        actor_id: str | None = None,
     ) -> list[dict[str, Any]]:
         with self._lock:
-            rows = self._conn.execute(
-                """
-                SELECT event_json FROM knowledge_audit_events
-                WHERE tenant_id = ? AND product_id = ? AND trace_id = ?
-                ORDER BY seq ASC
-                """,
-                (tenant_id, product_id, trace_id),
-            ).fetchall()
+            if actor_id is not None:
+                rows = self._conn.execute(
+                    """
+                    SELECT event_json FROM knowledge_audit_events
+                    WHERE tenant_id = ? AND product_id = ? AND trace_id = ? AND actor_id = ?
+                    ORDER BY seq ASC
+                    """,
+                    (tenant_id, product_id, trace_id, actor_id),
+                ).fetchall()
+            else:
+                rows = self._conn.execute(
+                    """
+                    SELECT event_json FROM knowledge_audit_events
+                    WHERE tenant_id = ? AND product_id = ? AND trace_id = ?
+                    ORDER BY seq ASC
+                    """,
+                    (tenant_id, product_id, trace_id),
+                ).fetchall()
         return [json.loads(r["event_json"]) for r in rows]
+
+
+class HybridKnowledgeRetriever:
+    """Default zero-dependency RetrieverPort adapter combining SQLite FTS5 BM25 + semantic vectors."""
+
+    def __init__(self, store: SqliteKnowledgeStore) -> None:
+        self.store = store
+
+    def search_hybrid(
+        self,
+        *,
+        query_context: KnowledgeQueryContext,
+        query: str,
+        top_k: int = 5,
+        max_context_tokens: int = 2048,
+        now_iso: str | None = None,
+    ) -> list[dict[str, Any]]:
+        return self.store.search_hybrid(
+            query_context=query_context,
+            query=query,
+            top_k=top_k,
+            max_context_tokens=max_context_tokens,
+            now_iso=now_iso,
+        )

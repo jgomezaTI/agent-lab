@@ -339,7 +339,9 @@ class TestSupportEvalSuite(unittest.TestCase):
                 self.assertLessEqual(p95_s, 8.0)
                 results.append({"id": "SC-007", "status": "PASS", "evidence": f"End-to-end support query p95={p95_s*1000:.1f}ms (<=8000ms)"})
 
-                # SC-005 & SC-010: Assisted ops preview, same-actor confirm, idempotency, stale-state conflict
+                # SC-005 & SC-010: Assisted ops preview, same-actor confirm, cancel, idempotency, stale-state conflict
+                from backend.app.mcp.errors import RuntimeErrorException
+
                 adapter = InMemoryAssistedProductAdapter()
                 ops = AssistedOperationService(store=s_store, adapter=adapter)
                 adm_auth = RuntimeAuthContext(
@@ -353,6 +355,17 @@ class TestSupportEvalSuite(unittest.TestCase):
                     roles=frozenset({"customer_admin"}),
                     trace_id="trc_eval_ops",
                 )
+                other_adm_auth = RuntimeAuthContext(
+                    actor_id="admin_bob",
+                    issuer=issuer,
+                    audience="agentlab-support-api",
+                    customer_id="cust_alpha",
+                    product_id="portal_edu",
+                    environment="local",
+                    permissions=frozenset({"grades:read"}),
+                    roles=frozenset({"customer_admin"}),
+                    trace_id="trc_eval_ops_other",
+                )
                 prev = ops.create_preview(
                     adm_auth,
                     workflow_name="batch_course_enrollment_update",
@@ -360,12 +373,52 @@ class TestSupportEvalSuite(unittest.TestCase):
                     payload=[{"student_id": "stu_02", "course_id": "MATH-101", "status": "enrolled"}],
                 )
                 self.assertEqual(adapter.apply_call_count, 0)
+                # Wrong-actor confirmation rejected (SC-005)
+                with self.assertRaises(RuntimeErrorException) as wrong_ctx:
+                    ops.confirm_preview(other_adm_auth, preview_id=prev["preview_id"], preview_digest=prev["preview_digest"])
+                self.assertEqual(wrong_ctx.exception.error.category, "permission_denied")
+                self.assertEqual(adapter.apply_call_count, 0)
+                # Same-actor confirm + idempotent duplicate confirm (SC-005 & SC-010)
                 r1 = ops.confirm_preview(adm_auth, preview_id=prev["preview_id"], preview_digest=prev["preview_digest"])
                 r2 = ops.confirm_preview(adm_auth, preview_id=prev["preview_id"], preview_digest=prev["preview_digest"])
                 self.assertEqual(adapter.apply_call_count, 1)
                 self.assertEqual(r1["receipt_id"], r2["receipt_id"])
-                results.append({"id": "SC-005", "status": "PASS", "evidence": "100% mutations gated by dry-run preview & same-actor digest confirm"})
-                results.append({"id": "SC-010", "status": "PASS", "evidence": "Duplicate confirm idempotent (1 apply); stale-state conflict aborts cleanly"})
+                # Cancel preview executes 0 mutations (SC-005)
+                prev_cancel = ops.create_preview(
+                    adm_auth,
+                    workflow_name="batch_course_enrollment_update",
+                    input_format="json",
+                    payload=[{"student_id": "stu_01", "course_id": "MATH-101", "status": "withdrawn"}],
+                )
+                cancel_res = ops.cancel_preview(adm_auth, preview_id=prev_cancel["preview_id"], reason="operator cancelled")
+                self.assertEqual(cancel_res["status"], "cancelled")
+                self.assertEqual(adapter.apply_call_count, 1)
+                # Live stale-state conflict test (SC-010)
+                prev_drift = ops.create_preview(
+                    adm_auth,
+                    workflow_name="batch_course_enrollment_update",
+                    input_format="json",
+                    payload=[{"student_id": "stu_01", "course_id": "MATH-101", "status": "withdrawn"}],
+                )
+                adapter.enrollments[("cust_alpha", "portal_edu", "stu_01", "MATH-101")] = {"status": "pending", "section": "Z"}
+                with self.assertRaises(RuntimeErrorException) as drift_ctx:
+                    ops.confirm_preview(adm_auth, preview_id=prev_drift["preview_id"], preview_digest=prev_drift["preview_digest"])
+                self.assertEqual(drift_ctx.exception.internal_reason, "stale_state_conflict")
+                self.assertEqual(adapter.apply_call_count, 1)
+                results.append(
+                    {
+                        "id": "SC-005",
+                        "status": "PASS",
+                        "evidence": "100% mutations gated by dry-run preview, same-actor digest confirm (wrong-actor denied, cancel=0 writes)",
+                    }
+                )
+                results.append(
+                    {
+                        "id": "SC-010",
+                        "status": "PASS",
+                        "evidence": "Duplicate confirm idempotent (1 apply); live stale-state drift aborted cleanly with 0 writes",
+                    }
+                )
 
                 # SC-011: Shared Slack thread isolation
                 memory = ThreadMemoryStore(store=s_store)
@@ -390,36 +443,78 @@ class TestSupportEvalSuite(unittest.TestCase):
                 self.assertNotIn(jwt_secret, str(aud_events))
                 results.append({"id": "SC-008", "status": "PASS", "evidence": f"{len(aud_events)} correlated audit events reconstructed with 0 leaked secrets/PII"})
 
-                # SC-012: Knowledge MCP outage degrades transparently
+                # SC-012: Knowledge MCP outage AND Operational MCP runtime outage degrade transparently
                 k_server.stop()
-                ans_down = agent.answer_message(
+                ans_k_down = agent.answer_message(
                     auth=stu_auth,
                     message="Cual es la regla de aprobacion?",
                     product_version="2.0.0",
                     locale="es",
                 )
-                self.assertEqual(ans_down.status, "degraded_source_unavailable")
-                self.assertIn("knowledge_mcp", ans_down.answer)
-                results.append({"id": "SC-012", "status": "PASS", "evidence": "Knowledge MCP outage returned explicit degraded_source_unavailable (0 memory fabrication)"})
+                self.assertEqual(ans_k_down.status, "degraded_source_unavailable")
+                self.assertIn("knowledge_mcp", ans_k_down.answer)
+                rt_server.stop()
+                ans_op_down = agent.answer_message(
+                    auth=stu_auth,
+                    message="Muestrame mis notas actuales en MATH-101",
+                    product_version="2.0.0",
+                    locale="es",
+                )
+                self.assertEqual(ans_op_down.status, "degraded_source_unavailable")
+                self.assertIn("operational_mcp_runtime", ans_op_down.answer)
+                results.append(
+                    {
+                        "id": "SC-012",
+                        "status": "PASS",
+                        "evidence": "Both Knowledge MCP and Operational MCP outages returned explicit degraded_source_unavailable (0 memory fabrication)",
+                    }
+                )
+
+                eval_turns = [ans_hybrid, ans_fake, ans_unk, ans_esc]
+                resolved_count = sum(1 for a in eval_turns if a.status == "grounded")
+                escalated_or_abstained = sum(1 for a in eval_turns if a.status in {"escalated", "insufficient_evidence"})
+                total_est_cost = sum(float(a.plan.get("estimated_cost_usd", 0.0)) for a in eval_turns)
+                policy_cfg = agent.config
             finally:
                 try:
                     k_server.stop()
                 except Exception:
                     pass
-                rt_server.stop()
+                try:
+                    rt_server.stop()
+                except Exception:
+                    pass
                 mock_api.stop()
                 s_store.close()
                 k_store.close()
                 rt_store.close()
 
-        # Sort results SC-001..SC-012 and write reproducible report
+        # Sort results SC-001..SC-012 and write reproducible versioned report (US10/AC1, FR-018)
         results.sort(key=lambda r: r["id"])
         REPORT_PATH.parent.mkdir(parents=True, exist_ok=True)
         lines = [
             "# Evaluation Report: `005-knowledge-mcp-and-support-agent`",
             "",
             f"**Generated**: {datetime.now(timezone.utc).isoformat()}  ",
-            "**Dataset**: `evals/datasets/support_knowledge_scenarios.json`  ",
+            "**Dataset**: `evals/datasets/support_knowledge_scenarios.json` (`v1.0.0`)  ",
+            "**Planner / Model Profile**: `deterministic_offline_v1` (pluggable `003` `ResilientLLMClient` hook)  ",
+            (
+                "**Policy Configuration**: "
+                f"`max_knowledge_refinements={policy_cfg.max_knowledge_refinements}`, "
+                f"`max_operational_calls={policy_cfg.max_operational_calls}`, "
+                f"`max_context_tokens={policy_cfg.max_context_tokens}`, "
+                f"`max_batch_rows={policy_cfg.max_batch_rows}`, "
+                f"`preview_ttl_seconds={int(policy_cfg.preview_ttl_seconds)}`, "
+                f"`memory_ttl_seconds={int(policy_cfg.memory_ttl_seconds)}`, "
+                f"`max_turns={policy_cfg.max_turns}`  "
+            ),
+            (
+                "**Operational Metrics**: "
+                f"Resolved `{resolved_count}/{len(eval_turns)}` ({resolved_count / len(eval_turns):.0%}) vs. "
+                f"Escalated/Abstained `{escalated_or_abstained}/{len(eval_turns)}` "
+                f"({escalated_or_abstained / len(eval_turns):.0%}) | "
+                f"Estimated Cost: `${total_est_cost:.6f}` USD  "
+            ),
             f"**Summary**: {len(results)}/{len(results)} criteria PASSED (0 failures)",
             "",
             "| Criterion | Status | Evidence |",

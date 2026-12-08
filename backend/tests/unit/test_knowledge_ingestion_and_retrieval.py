@@ -254,6 +254,63 @@ class TestKnowledgeIngestionAndRetrieval(unittest.TestCase):
         recall = hits_ok / len(queries_and_expected)
         self.assertGreaterEqual(recall, 0.90)
 
+    def test_pluggable_retriever_port_and_hybrid_retriever_adapter_t043(self) -> None:
+        from backend.app.knowledge.models import sha256_hex
+        from backend.app.knowledge.store import HybridKnowledgeRetriever
+
+        # Default retriever is HybridKnowledgeRetriever
+        self.assertIsInstance(self.service.retriever, HybridKnowledgeRetriever)
+
+        # Custom RetrieverPort adapter can be injected into KnowledgeService cleanly
+        class _CustomStubRetriever:
+            def __init__(self) -> None:
+                self.calls = 0
+
+            def search_hybrid(self, *, query_context, query, top_k, max_context_tokens, now_iso=None):
+                self.calls += 1
+                txt = f"Custom pgvector hit for {query}"
+                return [
+                    {
+                        "section_id": "sec_custom_01",
+                        "document_id": "doc_custom",
+                        "document_title": "Custom Vector Doc",
+                        "document_version": query_context.product_version,
+                        "classification": "public",
+                        "heading_path": "Custom > Vector",
+                        "anchor": "custom-vector",
+                        "page_number": None,
+                        "content": txt,
+                        "token_count": 12,
+                        "score": 0.99,
+                        "lexical_score": 0.0,
+                        "semantic_score": 0.99,
+                        "citation": {
+                            "source_type": "document",
+                            "document_id": "doc_custom",
+                            "document_version": query_context.product_version,
+                            "section_id": "sec_custom_01",
+                            "page_or_anchor": "custom-vector",
+                            "retrieved_chunk_hash": sha256_hex(txt),
+                        },
+                    }
+                ]
+
+        stub = _CustomStubRetriever()
+        custom_svc = KnowledgeService(store=self.store, retriever=stub)
+        qctx = custom_svc.build_query_context(
+            tenant_id="cust_alpha",
+            product_id="portal_edu",
+            product_version="2.0.0",
+            locale="es",
+            role="end_user",
+            trace_id="trc_custom_ret",
+        )
+        res = custom_svc.search(query_context=qctx, query="vector test")
+        self.assertEqual(stub.calls, 1)
+        self.assertEqual(len(res["results"]), 1)
+        self.assertEqual(res["results"][0]["section_id"], "sec_custom_01")
+        self.assertIn("<untrusted_knowledge_chunk", res["results"][0]["framed_content"])
+
 
 if __name__ == "__main__":
     unittest.main()

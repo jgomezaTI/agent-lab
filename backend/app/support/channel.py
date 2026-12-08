@@ -191,18 +191,22 @@ class SlackEventsChannelAdapter:
             context_params=dict(event.get("context_params") or {}),
             thread_history=safe_history,
         )
-        role = resolve_product_role(caller_auth.roles)
-        self.memory.record_turn(
-            tenant_id=caller_auth.customer_id,
-            product_id=caller_auth.product_id,
-            channel_id=channel_id,
-            thread_id=thread_id,
-            actor_id=caller_auth.actor_id,
-            role=role,
-            user_message=text,
-            assistant_status=answer.status,
-            assistant_summary=answer.answer if answer.status == "grounded" else answer.status,
-        )
+        try:
+            role = resolve_product_role(caller_auth.roles)
+        except PermissionError:
+            role = "unknown"
+        if answer.status != "denied" and role != "unknown":
+            self.memory.record_turn(
+                tenant_id=caller_auth.customer_id,
+                product_id=caller_auth.product_id,
+                channel_id=channel_id,
+                thread_id=thread_id,
+                actor_id=caller_auth.actor_id,
+                role=role,
+                user_message=text,
+                assistant_status=answer.status,
+                assistant_summary=answer.answer if answer.status == "grounded" else answer.status,
+            )
         return 200, {
             "channel_id": channel_id,
             "thread_id": thread_id,
