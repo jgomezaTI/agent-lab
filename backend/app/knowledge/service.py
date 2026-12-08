@@ -1,0 +1,458 @@
+from __future__ import annotations
+
+import time
+from typing import Any, Mapping
+
+from .models import (
+    DocumentVersion,
+    KnowledgeQueryContext,
+    Section,
+    allowed_classifications_for_role,
+    estimate_tokens,
+    sha256_hex,
+    stable_prefixed_id,
+    utc_now_iso,
+)
+from .parsers import (
+    MarkdownDocumentParser,
+    StdlibPdfExtractor,
+    UnreadableDocumentError,
+    parse_pdf_document,
+)
+from .ports import PdfExtractorPort
+from .sanitizer import IngestionSanitizer
+from .store import SqliteKnowledgeStore
+
+
+class KnowledgeService:
+    """Transport-neutral Knowledge Platform service for ingestion, lifecycle, and permission-filtered retrieval."""
+
+    def __init__(
+        self,
+        *,
+        store: SqliteKnowledgeStore,
+        pdf_extractor: PdfExtractorPort | None = None,
+        sanitizer: IngestionSanitizer | None = None,
+        max_manual_bytes: int = 5 * 1024 * 1024,
+        role_ceilings: Mapping[str, frozenset[str]] | None = None,
+    ) -> None:
+        self.store = store
+        self.md_parser = MarkdownDocumentParser()
+        self.pdf_extractor = pdf_extractor or StdlibPdfExtractor()
+        self.sanitizer = sanitizer or IngestionSanitizer()
+        self.max_manual_bytes = max_manual_bytes
+        self.role_ceilings = dict(role_ceilings) if role_ceilings else None
+
+    def _audit(
+        self,
+        *,
+        trace_id: str,
+        tenant_id: str,
+        product_id: str,
+        actor_id: str,
+        role: str,
+        action: str,
+        outcome: str,
+        latency_ms: float | None = None,
+        metadata: dict[str, Any] | None = None,
+    ) -> None:
+        self.store.append_audit_event(
+            {
+                "trace_id": trace_id,
+                "tenant_id": tenant_id,
+                "product_id": product_id,
+                "actor_id": actor_id,
+                "role": role,
+                "action": action,
+                "outcome": outcome,
+                "latency_ms": round(latency_ms, 3) if latency_ms is not None else None,
+                "metadata": metadata or {},
+            }
+        )
+
+    def build_query_context(
+        self,
+        *,
+        tenant_id: str,
+        product_id: str,
+        product_version: str,
+        locale: str,
+        role: str,
+        trace_id: str,
+        actor_id: str = "",
+    ) -> KnowledgeQueryContext:
+        allowed = allowed_classifications_for_role(role, self.role_ceilings)
+        return KnowledgeQueryContext(
+            tenant_id=tenant_id,
+            product_id=product_id,
+            product_version=product_version,
+            locale=locale,
+            role=role,
+            allowed_classifications=allowed,
+            trace_id=trace_id,
+            actor_id=actor_id,
+        )
+
+    def ingest_document(
+        self,
+        *,
+        document_id: str,
+        tenant_id: str,
+        product_id: str,
+        product_version: str,
+        locale: str,
+        title: str,
+        classification: str,
+        source_format: str,
+        source_uri: str,
+        raw_bytes: bytes,
+        owner: str,
+        actor_role: str = "operator",
+        trace_id: str = "trc_ingest",
+        publish: bool = True,
+        effective_from: str | None = None,
+        effective_until: str | None = None,
+    ) -> dict[str, Any]:
+        started = time.monotonic()
+        if len(raw_bytes) > self.max_manual_bytes:
+            raise ValueError(f"Manual exceeds maximum allowed size ({self.max_manual_bytes} bytes)")
+
+        source_sha = sha256_hex(raw_bytes)
+        now = utc_now_iso()
+
+        # 1. Parse source format (Markdown or PDF) — fail closed into failed_unreadable on error
+        try:
+            if source_format == "markdown":
+                drafts = self.md_parser.parse(raw_bytes, default_title=title)
+            elif source_format == "pdf":
+                drafts = parse_pdf_document(raw_bytes, extractor=self.pdf_extractor, default_title=title)
+            else:
+                raise ValueError(f"Unsupported source_format: {source_format!r}")
+        except UnreadableDocumentError as exc:
+            failed_doc = DocumentVersion(
+                document_id=document_id,
+                tenant_id=tenant_id,
+                product_id=product_id,
+                product_version=product_version,
+                locale=locale,
+                title=title,
+                classification=classification,
+                lifecycle_status="failed_unreadable",
+                source_format=source_format,
+                source_uri=source_uri,
+                source_sha256=source_sha,
+                owner=owner,
+                effective_from=effective_from,
+                effective_until=effective_until,
+                requires_ocr=exc.requires_ocr,
+                created_at=now,
+                updated_at=now,
+            )
+            self.store.upsert_document_with_sections(failed_doc, [])
+            self._audit(
+                trace_id=trace_id,
+                tenant_id=tenant_id,
+                product_id=product_id,
+                actor_id=owner,
+                role=actor_role,
+                action="ingest",
+                outcome="failed_unreadable",
+                latency_ms=(time.monotonic() - started) * 1000.0,
+                metadata={"document_id": document_id, "requires_ocr": exc.requires_ocr, "reason": str(exc)},
+            )
+            return {
+                "document": failed_doc.to_dict(),
+                "section_count": 0,
+                "error": str(exc),
+            }
+
+        # 2. Scan sections for prompt injection & strip invisible/hidden comment payloads (FR-010)
+        all_findings: list[str] = []
+        cleaned_sections: list[Section] = []
+        quarantine = False
+        for idx, draft in enumerate(drafts, 1):
+            san = self.sanitizer.inspect_and_clean(f"{draft.heading_path}\n{draft.content}")
+            for finding in san.security_findings:
+                if finding not in all_findings:
+                    all_findings.append(finding)
+            if san.should_quarantine:
+                quarantine = True
+            body_san = self.sanitizer.inspect_and_clean(draft.content)
+            clean_body = body_san.cleaned_text or draft.content.strip()
+            chunk_hash = sha256_hex(clean_body)
+            sec_id = stable_prefixed_id(
+                "sec",
+                [tenant_id, product_id, document_id, product_version, locale, idx, draft.anchor],
+            )
+            cleaned_sections.append(
+                Section(
+                    section_id=sec_id,
+                    document_id=document_id,
+                    document_version=product_version,
+                    heading_path=draft.heading_path,
+                    anchor=draft.anchor,
+                    page_number=draft.page_number,
+                    content=clean_body,
+                    chunk_hash=chunk_hash,
+                    token_count=estimate_tokens(clean_body),
+                )
+            )
+
+        status = "quarantined_suspicious" if quarantine else ("published" if publish else "ingested")
+        doc = DocumentVersion(
+            document_id=document_id,
+            tenant_id=tenant_id,
+            product_id=product_id,
+            product_version=product_version,
+            locale=locale,
+            title=title,
+            classification=classification,
+            lifecycle_status=status,
+            source_format=source_format,
+            source_uri=source_uri,
+            source_sha256=source_sha,
+            owner=owner,
+            effective_from=effective_from,
+            effective_until=effective_until,
+            requires_ocr=False,
+            security_findings=tuple(all_findings),
+            created_at=now,
+            updated_at=now,
+        )
+        # Do not expose quarantined sections to active index (stored only as metadata/quarantine)
+        self.store.upsert_document_with_sections(doc, [] if quarantine else cleaned_sections)
+        self._audit(
+            trace_id=trace_id,
+            tenant_id=tenant_id,
+            product_id=product_id,
+            actor_id=owner,
+            role=actor_role,
+            action="ingest",
+            outcome=status,
+            latency_ms=(time.monotonic() - started) * 1000.0,
+            metadata={
+                "document_id": document_id,
+                "product_version": product_version,
+                "section_count": 0 if quarantine else len(cleaned_sections),
+                "security_findings": all_findings,
+            },
+        )
+        return {
+            "document": doc.to_dict(),
+            "section_count": 0 if quarantine else len(cleaned_sections),
+            "security_findings": all_findings,
+        }
+
+    def retire_version(
+        self,
+        *,
+        tenant_id: str,
+        product_id: str,
+        document_id: str,
+        product_version: str,
+        actor_id: str,
+        actor_role: str,
+        trace_id: str,
+        reason: str,
+        locale: str | None = None,
+    ) -> dict[str, Any]:
+        started = time.monotonic()
+        updated = self.store.update_lifecycle_status(
+            tenant_id=tenant_id,
+            product_id=product_id,
+            document_id=document_id,
+            product_version=product_version,
+            new_status="retired",
+            locale=locale,
+        )
+        self._audit(
+            trace_id=trace_id,
+            tenant_id=tenant_id,
+            product_id=product_id,
+            actor_id=actor_id,
+            role=actor_role,
+            action="retire",
+            outcome="retired" if updated > 0 else "not_found",
+            latency_ms=(time.monotonic() - started) * 1000.0,
+            metadata={
+                "document_id": document_id,
+                "product_version": product_version,
+                "updated_rows": updated,
+                "reason": reason,
+            },
+        )
+        return {
+            "status": "retired" if updated > 0 else "not_found",
+            "document_id": document_id,
+            "product_version": product_version,
+            "updated_rows": updated,
+        }
+
+    def search(
+        self,
+        *,
+        query_context: KnowledgeQueryContext,
+        query: str,
+        top_k: int = 5,
+        max_context_tokens: int = 2048,
+        now_iso: str | None = None,
+    ) -> dict[str, Any]:
+        started = time.monotonic()
+        hits = self.store.search_hybrid(
+            query_context=query_context,
+            query=query,
+            top_k=top_k,
+            max_context_tokens=max_context_tokens,
+            now_iso=now_iso,
+        )
+        framed_results: list[dict[str, Any]] = []
+        total_signals: list[str] = []
+        for hit in hits:
+            framed, signals = self.sanitizer.frame_retrieved_chunk(
+                document_id=hit["document_id"],
+                document_version=hit["document_version"],
+                section_id=hit["section_id"],
+                content=hit["content"],
+            )
+            for s in signals:
+                if s not in total_signals:
+                    total_signals.append(s)
+            framed_results.append(
+                {
+                    **hit,
+                    "content_trust": "untrusted_external_data",
+                    "framed_content": framed,
+                    "injection_signals_detected": signals,
+                }
+            )
+        latency_ms = (time.monotonic() - started) * 1000.0
+        self._audit(
+            trace_id=query_context.trace_id,
+            tenant_id=query_context.tenant_id,
+            product_id=query_context.product_id,
+            actor_id=query_context.actor_id,
+            role=query_context.role,
+            action="search_product_knowledge",
+            outcome="allowed",
+            latency_ms=latency_ms,
+            metadata={
+                "product_version": query_context.product_version,
+                "locale": query_context.locale,
+                "result_count": len(framed_results),
+                "injection_signals_detected": total_signals,
+            },
+        )
+        return {
+            "trace_id": query_context.trace_id,
+            "product_id": query_context.product_id,
+            "product_version": query_context.product_version,
+            "locale": query_context.locale,
+            "content_trust": "untrusted_external_data",
+            "results": framed_results,
+            "latency_ms": round(latency_ms, 3),
+        }
+
+    def get_section(
+        self,
+        *,
+        query_context: KnowledgeQueryContext,
+        section_id: str,
+        document_id: str | None = None,
+        now_iso: str | None = None,
+    ) -> dict[str, Any] | None:
+        started = time.monotonic()
+        hit = self.store.get_section_authorized(
+            query_context=query_context,
+            section_id=section_id,
+            document_id=document_id,
+            now_iso=now_iso,
+        )
+        latency_ms = (time.monotonic() - started) * 1000.0
+        if hit is None:
+            self._audit(
+                trace_id=query_context.trace_id,
+                tenant_id=query_context.tenant_id,
+                product_id=query_context.product_id,
+                actor_id=query_context.actor_id,
+                role=query_context.role,
+                action="get_document_section",
+                outcome="denied_or_not_found",
+                latency_ms=latency_ms,
+                metadata={"section_id": section_id, "document_id": document_id or ""},
+            )
+            return None
+
+        framed, signals = self.sanitizer.frame_retrieved_chunk(
+            document_id=hit["document_id"],
+            document_version=hit["document_version"],
+            section_id=hit["section_id"],
+            content=hit["content"],
+        )
+        self._audit(
+            trace_id=query_context.trace_id,
+            tenant_id=query_context.tenant_id,
+            product_id=query_context.product_id,
+            actor_id=query_context.actor_id,
+            role=query_context.role,
+            action="get_document_section",
+            outcome="allowed",
+            latency_ms=latency_ms,
+            metadata={"section_id": section_id, "injection_signals_detected": signals},
+        )
+        return {
+            **hit,
+            "trace_id": query_context.trace_id,
+            "content_trust": "untrusted_external_data",
+            "framed_content": framed,
+            "injection_signals_detected": signals,
+        }
+
+    def list_supported_products(
+        self,
+        *,
+        tenant_id: str,
+        product_id: str,
+        role: str,
+        actor_id: str,
+        trace_id: str,
+    ) -> list[dict[str, Any]]:
+        allowed = allowed_classifications_for_role(role, self.role_ceilings)
+        products = self.store.list_supported_products(tenant_id=tenant_id, allowed_classifications=allowed)
+        self._audit(
+            trace_id=trace_id,
+            tenant_id=tenant_id,
+            product_id=product_id,
+            actor_id=actor_id,
+            role=role,
+            action="list_supported_products",
+            outcome="allowed",
+            metadata={"product_count": len(products)},
+        )
+        return products
+
+    def get_product_versions(
+        self,
+        *,
+        tenant_id: str,
+        product_id: str,
+        role: str,
+        actor_id: str,
+        trace_id: str,
+    ) -> list[dict[str, Any]]:
+        allowed = allowed_classifications_for_role(role, self.role_ceilings)
+        versions = self.store.get_product_versions(
+            tenant_id=tenant_id,
+            product_id=product_id,
+            allowed_classifications=allowed,
+        )
+        self._audit(
+            trace_id=trace_id,
+            tenant_id=tenant_id,
+            product_id=product_id,
+            actor_id=actor_id,
+            role=role,
+            action="get_product_versions",
+            outcome="allowed",
+            metadata={"version_count": len(versions)},
+        )
+        return versions
