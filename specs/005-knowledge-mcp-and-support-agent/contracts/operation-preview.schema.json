@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://agentlab.local/contracts/operation-preview.schema.json",
+  "title": "Assisted Operation Preview",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "preview_id",
+    "preview_digest",
+    "tenant_id",
+    "product_id",
+    "workflow_name",
+    "authorized_actor_id",
+    "valid_rows",
+    "invalid_rows",
+    "expected_state_fingerprint",
+    "status",
+    "expires_at"
+  ],
+  "properties": {
+    "preview_id": { "type": "string", "minLength": 8 },
+    "preview_digest": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+    "tenant_id": { "type": "string", "minLength": 1 },
+    "product_id": { "type": "string", "minLength": 1 },
+    "workflow_name": { "type": "string", "minLength": 2 },
+    "authorized_actor_id": { "type": "string", "minLength": 1 },
+    "valid_rows": { "type": "array", "items": { "type": "object" } },
+    "invalid_rows": { "type": "array", "items": { "type": "object" } },
+    "expected_state_fingerprint": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+    "status": {
+      "enum": ["pending_confirmation", "executed", "cancelled", "expired", "stale_conflict"]
+    },
+    "expires_at": { "type": "string", "minLength": 10 },
+    "receipt": { "type": ["object", "null"] }
+  }
+}

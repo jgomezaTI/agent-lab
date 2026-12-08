@@ -1,0 +1,175 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "AgentLab Knowledge MCP & Ingestion API",
+    "version": "0.1.0",
+    "description": "Read-only Knowledge MCP Streamable HTTP (JSON-RPC 2.0) and REST endpoints with server-side role/classification filtering and document lifecycle APIs."
+  },
+  "security": [{ "AudienceBoundBearerAuth": [] }],
+  "components": {
+    "securitySchemes": {
+      "AudienceBoundBearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    },
+    "schemas": {
+      "JsonRpcRequest": {
+        "type": "object",
+        "required": ["jsonrpc", "method"],
+        "properties": {
+          "jsonrpc": { "const": "2.0" },
+          "id": { "type": ["string", "integer", "null"] },
+          "method": { "type": "string", "enum": ["initialize", "notifications/initialized", "ping", "tools/list", "tools/call"] },
+          "params": { "type": "object" }
+        }
+      },
+      "KnowledgeSearchRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["product_id", "product_version", "locale", "query"],
+        "properties": {
+          "product_id": { "type": "string", "minLength": 1 },
+          "product_version": { "type": "string", "minLength": 1 },
+          "locale": { "type": "string", "minLength": 2 },
+          "query": { "type": "string", "minLength": 1 },
+          "top_k": { "type": "integer", "minimum": 1, "maximum": 20 },
+          "max_context_tokens": { "type": "integer", "minimum": 64, "maximum": 16384 }
+        }
+      },
+      "IngestDocumentRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["document_id", "product_id", "product_version", "locale", "title", "classification", "source_format", "source_uri", "content_base64"],
+        "properties": {
+          "document_id": { "type": "string", "minLength": 3 },
+          "product_id": { "type": "string", "minLength": 1 },
+          "product_version": { "type": "string", "minLength": 1 },
+          "locale": { "type": "string", "minLength": 2 },
+          "title": { "type": "string", "minLength": 1 },
+          "classification": { "enum": ["public", "internal", "confidential", "restricted"] },
+          "source_format": { "enum": ["markdown", "pdf"] },
+          "source_uri": { "type": "string", "minLength": 1 },
+          "content_base64": { "type": "string", "minLength": 1 },
+          "publish": { "type": "boolean" },
+          "effective_from": { "type": ["string", "null"] },
+          "effective_until": { "type": ["string", "null"] }
+        }
+      },
+      "RetireVersionRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["reason"],
+        "properties": {
+          "reason": { "type": "string", "minLength": 1 }
+        }
+      }
+    }
+  },
+  "paths": {
+    "/mcp": {
+      "post": {
+        "summary": "Knowledge MCP Streamable HTTP JSON-RPC 2.0 endpoint",
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/JsonRpcRequest" } } }
+        },
+        "responses": {
+          "200": { "description": "JSON-RPC 2.0 response" },
+          "202": { "description": "Accepted notification" },
+          "401": { "description": "Unauthorized" }
+        }
+      },
+      "delete": {
+        "summary": "Close Knowledge MCP session",
+        "responses": { "204": { "description": "Session closed" } }
+      }
+    },
+    "/v1/knowledge/health": {
+      "get": {
+        "summary": "Knowledge MCP health endpoint",
+        "security": [],
+        "responses": { "200": { "description": "Healthy" } }
+      }
+    },
+    "/v1/knowledge/search": {
+      "post": {
+        "summary": "Hybrid search with mandatory server-side scope & classification filtering",
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/KnowledgeSearchRequest" } } }
+        },
+        "responses": {
+          "200": { "description": "Ranked, untrusted-framed sections with citations" },
+          "400": { "description": "Missing mandatory context filter" },
+          "403": { "description": "Scope or classification denied" }
+        }
+      }
+    },
+    "/v1/knowledge/sections/{section_id}": {
+      "get": {
+        "summary": "Fetch specific section with mandatory product/version/locale query params",
+        "parameters": [
+          { "name": "section_id", "in": "path", "required": true, "schema": { "type": "string" } },
+          { "name": "product_id", "in": "query", "required": true, "schema": { "type": "string" } },
+          { "name": "product_version", "in": "query", "required": true, "schema": { "type": "string" } },
+          { "name": "locale", "in": "query", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": { "200": { "description": "Section content with citation" }, "404": { "description": "Not found or unauthorized" } }
+      }
+    },
+    "/v1/knowledge/products": {
+      "get": {
+        "summary": "List supported products in caller tenant scope",
+        "responses": { "200": { "description": "Supported products" } }
+      }
+    },
+    "/v1/knowledge/versions": {
+      "get": {
+        "summary": "List active versions for a product",
+        "parameters": [
+          { "name": "product_id", "in": "query", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": { "200": { "description": "Product versions" } }
+      }
+    },
+    "/v1/knowledge/documents/ingest": {
+      "post": {
+        "summary": "Ingest and optionally publish a Markdown or PDF manual (operator/customer_admin)",
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/IngestDocumentRequest" } } }
+        },
+        "responses": {
+          "200": { "description": "Ingested/published document summary" },
+          "403": { "description": "Insufficient role" },
+          "422": { "description": "Unreadable PDF or quarantined suspicious content" }
+        }
+      }
+    },
+    "/v1/knowledge/documents/{document_id}/versions/{version}/retire": {
+      "post": {
+        "summary": "Retire an obsolete document version",
+        "parameters": [
+          { "name": "document_id", "in": "path", "required": true, "schema": { "type": "string" } },
+          { "name": "version", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/RetireVersionRequest" } } }
+        },
+        "responses": { "200": { "description": "Retired" } }
+      }
+    },
+    "/v1/knowledge/audit/{trace_id}": {
+      "get": {
+        "summary": "Retrieve redacted Knowledge MCP audit events for trace_id",
+        "parameters": [
+          { "name": "trace_id", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": { "200": { "description": "Scoped redacted knowledge audit trail" } }
+      }
+    }
+  }
+}

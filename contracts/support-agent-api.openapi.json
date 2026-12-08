@@ -1,0 +1,134 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "AgentLab Autonomous Support Agent & Assisted Operations API",
+    "version": "0.1.0",
+    "description": "Support Agent conversational endpoints (Slack-compatible Events + REST), confirmation-gated assisted operations, and redacted trace audit."
+  },
+  "security": [{ "AudienceBoundBearerAuth": [] }],
+  "components": {
+    "securitySchemes": {
+      "AudienceBoundBearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    },
+    "schemas": {
+      "SupportMessageRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["message", "product_version", "locale"],
+        "properties": {
+          "message": { "type": "string", "minLength": 1 },
+          "product_version": { "type": "string", "minLength": 1 },
+          "locale": { "type": "string", "minLength": 2 },
+          "channel_id": { "type": "string" },
+          "thread_id": { "type": "string" },
+          "context_params": { "type": "object" }
+        }
+      },
+      "SlackEventRequest": {
+        "type": "object",
+        "required": ["type"],
+        "properties": {
+          "type": { "enum": ["url_verification", "event_callback"] },
+          "challenge": { "type": "string" },
+          "event": { "type": "object" },
+          "product_version": { "type": "string" },
+          "locale": { "type": "string" }
+        }
+      },
+      "OperationPreviewRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["workflow_name", "input_format", "payload"],
+        "properties": {
+          "workflow_name": { "type": "string", "minLength": 2 },
+          "input_format": { "enum": ["json", "csv"] },
+          "payload": { "type": ["string", "array"] }
+        }
+      },
+      "OperationConfirmRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["preview_id", "preview_digest"],
+        "properties": {
+          "preview_id": { "type": "string", "minLength": 8 },
+          "preview_digest": { "type": "string", "pattern": "^[a-f0-9]{64}$" }
+        }
+      },
+      "OperationCancelRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["preview_id"],
+        "properties": {
+          "preview_id": { "type": "string", "minLength": 8 },
+          "reason": { "type": "string" }
+        }
+      }
+    }
+  },
+  "paths": {
+    "/v1/support/health": {
+      "get": { "summary": "Support service health", "security": [], "responses": { "200": { "description": "Healthy" } } }
+    },
+    "/v1/support/messages": {
+      "post": {
+        "summary": "Send a support query to the Autonomous Support Agent",
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/SupportMessageRequest" } } }
+        },
+        "responses": { "200": { "description": "Verified support response" } }
+      }
+    },
+    "/v1/support/channels/slack/events": {
+      "post": {
+        "summary": "Slack-compatible HTTP Events adapter with per-message identity resolution",
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/SlackEventRequest" } } }
+        },
+        "responses": { "200": { "description": "Challenge or support response" } }
+      }
+    },
+    "/v1/support/operations/preview": {
+      "post": {
+        "summary": "Dry-run validate and preview a bounded assisted operation (customer_admin/operator)",
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/OperationPreviewRequest" } } }
+        },
+        "responses": { "200": { "description": "Immutable preview summary" }, "400": { "description": "Batch size or format error" }, "403": { "description": "Role denied or excluded MVP rule" } }
+      }
+    },
+    "/v1/support/operations/confirm": {
+      "post": {
+        "summary": "Execute a previewed assisted operation with same-actor, expiry, anti-drift, and idempotency checks",
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/OperationConfirmRequest" } } }
+        },
+        "responses": { "200": { "description": "Itemized operation receipt" }, "403": { "description": "Actor mismatch" }, "409": { "description": "Stale state conflict or expired/cancelled preview" } }
+      }
+    },
+    "/v1/support/operations/cancel": {
+      "post": {
+        "summary": "Cancel a pending operation preview without applying changes",
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/OperationCancelRequest" } } }
+        },
+        "responses": { "200": { "description": "Preview cancelled" } }
+      }
+    },
+    "/v1/support/audit/{trace_id}": {
+      "get": {
+        "summary": "Retrieve redacted support & assisted-operation audit events for trace_id",
+        "parameters": [{ "name": "trace_id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": { "200": { "description": "Scoped redacted audit trail" } }
+      }
+    }
+  }
+}
