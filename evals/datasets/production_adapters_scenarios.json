@@ -1,0 +1,13 @@
+{
+  "suite": "006-production-adapters-and-oidc",
+  "version": "1.0.0",
+  "scenarios": [
+    {"id": "SC-001", "name": "Immutable object custody integrity & atomic re-indexing without re-upload", "target": "100% SHA-256 verified & re-indexed"},
+    {"id": "SC-002", "name": "Asynchronous Markdown/text/LaTeX jobs idempotent with lease recovery, dead-letter & quarantine", "target": "100% idempotent, 0 empty indexed"},
+    {"id": "SC-003", "name": "Zero-downtime OIDC/JWKS RS256 key rotation & cross-audience/HS256 rejection", "target": "0 downtime, 0% invalid tokens accepted"},
+    {"id": "SC-004", "name": "Slack webhook HMAC-SHA256 verification, anti-replay window & dual-key rotation", "target": "100% forged/stale webhooks blocked pre-parse"},
+    {"id": "SC-005", "name": "Vault KV v2 secret rotation (<60s, no restart), tenant ownership & TLS enforcement", "target": "<60s rotation, 0% cross-tenant secret leaks"},
+    {"id": "SC-006", "name": "Automated retention purge & operator-confirmed tenant/user erasure with redacted tombstone", "target": "100% expired/erased purged, 0 cross-tenant impact"},
+    {"id": "SC-007", "name": "Full parity with 005 security & quality invariants under production adapters", "target": "0% leaks, >=90% recall, 0 fabricated citations"}
+  ]
+}
