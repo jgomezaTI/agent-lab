@@ -25,6 +25,7 @@ class TestRuntimeBoundary(unittest.TestCase):
             "backend.app.api",
             "backend.app.evals",
             "backend.app.support",
+            "backend.app.ops_console",
             "orchestration",
             "agents",
             "llm",
@@ -33,6 +34,7 @@ class TestRuntimeBoundary(unittest.TestCase):
             "api",
             "evals",
             "support",
+            "ops_console",
             "repository_mapper",
         )
         runtime_dirs = [
@@ -40,6 +42,8 @@ class TestRuntimeBoundary(unittest.TestCase):
             REPO_ROOT / "backend" / "app" / "capabilities",
             REPO_ROOT / "backend" / "app" / "connectors",
             REPO_ROOT / "backend" / "app" / "knowledge",
+            REPO_ROOT / "backend" / "app" / "gateway",
+            REPO_ROOT / "backend" / "app" / "observability",
         ]
         for directory in runtime_dirs:
             self.assertTrue(directory.exists(), msg=f"Expected runtime directory {directory}")
