@@ -1,0 +1,112 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-all
+  namespace: agentlab
+spec:
+  podSelector: {}
+  policyTypes:
+    - Ingress
+    - Egress
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-support-agent-to-mcp-gateway
+  namespace: agentlab
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/component: mcp-gateway
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/component: support-agent
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/component: control-plane-ops-console
+      ports:
+        - protocol: TCP
+          port: 8082
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/component: knowledge-mcp
+      ports:
+        - protocol: TCP
+          port: 8083
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/component: operational-mcp-runtime
+      ports:
+        - protocol: TCP
+          port: 8084
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: isolate-knowledge-mcp-ingress
+  namespace: agentlab
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/component: knowledge-mcp
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/component: mcp-gateway
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/component: control-plane-ops-console
+      ports:
+        - protocol: TCP
+          port: 8083
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: isolate-operational-mcp-ingress
+  namespace: agentlab
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/component: operational-mcp-runtime
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/component: mcp-gateway
+      ports:
+        - protocol: TCP
+          port: 8084
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: isolate-ops-console-ingress
+  namespace: agentlab
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/component: control-plane-ops-console
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              agentlab.io/role: operator-ingress
+      ports:
+        - protocol: TCP
+          port: 8081
