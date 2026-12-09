@@ -40,6 +40,7 @@ class KnowledgeService:
         max_manual_bytes: int = 5 * 1024 * 1024,
         role_ceilings: Mapping[str, frozenset[str]] | None = None,
         embedding_model_version: str = DEFAULT_EMBEDDING_MODEL_VERSION,
+        siem: Any | None = None,
     ) -> None:
         self.store = store
         self.retriever: RetrieverPort = retriever or HybridKnowledgeRetriever(store)
@@ -51,6 +52,7 @@ class KnowledgeService:
         self.max_manual_bytes = max_manual_bytes
         self.role_ceilings = dict(role_ceilings) if role_ceilings else None
         self.embedding_model_version = embedding_model_version
+        self.siem = siem
 
     def _audit(
         self,
@@ -248,6 +250,18 @@ class KnowledgeService:
         )
         # Do not expose quarantined sections to active index (stored only as metadata/quarantine)
         self.store.upsert_document_with_sections(doc, [] if quarantine else cleaned_sections)
+        if quarantine and self.siem is not None:
+            self.siem.emit_event(
+                severity="high",
+                category="prompt_injection_quarantined",
+                plane="knowledge_mcp",
+                trace_id=trace_id,
+                tenant_id=tenant_id,
+                product_id=product_id,
+                actor_id=owner,
+                summary=f"Manual {document_id}@{product_version} quarantined for prompt injection",
+                metadata={"document_id": document_id, "product_version": product_version, "finding_count": len(all_findings)},
+            )
         self._audit(
             trace_id=trace_id,
             tenant_id=tenant_id,
@@ -336,6 +350,154 @@ class KnowledgeService:
             },
         )
         return res
+
+    def release_quarantined_version(
+        self,
+        *,
+        tenant_id: str,
+        product_id: str,
+        document_id: str,
+        product_version: str,
+        locale: str,
+        expected_updated_at: str,
+        actor_id: str,
+        actor_role: str,
+        trace_id: str,
+        reason: str,
+        remediated_bytes: bytes | None = None,
+    ) -> dict[str, Any]:
+        """Release a quarantined/unreadable manual after operator remediation by atomically re-indexing sanitized sections."""
+        doc = self.store.get_document(
+            tenant_id=tenant_id,
+            product_id=product_id,
+            document_id=document_id,
+            product_version=product_version,
+            locale=locale,
+        )
+        if doc is None:
+            raise FileNotFoundError("Document version not found")
+        if doc.updated_at != expected_updated_at:
+            raise ValueError(
+                f"stale_state_conflict: expected updated_at '{expected_updated_at}', current '{doc.updated_at}'"
+            )
+        if doc.lifecycle_status == "failed_unreadable" and not remediated_bytes:
+            raise ValueError("Cannot release failed_unreadable document without clean remediated_content_base64")
+        if doc.lifecycle_status not in {"quarantined_suspicious", "failed_unreadable"}:
+            raise ValueError(f"Document status '{doc.lifecycle_status}' is not awaiting remediation release")
+
+        raw_bytes = remediated_bytes
+        if raw_bytes is None:
+            if self.object_store is None or not doc.object_key:
+                raise ValueError("Remediated content or custodied object is required to re-index quarantined document")
+            raw_bytes = self.object_store.get_object(
+                tenant_id=tenant_id,
+                object_key=doc.object_key,
+                expected_sha256=doc.source_sha256,
+            )
+
+        drafts = self.parser_registry.parse(
+            source_format=doc.source_format,
+            raw_bytes=raw_bytes,
+            default_title=doc.title,
+        )
+        cleaned_sections: list[Section] = []
+        for idx, draft in enumerate(drafts, 1):
+            san = self.sanitizer.inspect_and_clean(draft.content)
+            # Strip flagged injection lines when operator explicitly approves sanitized release
+            clean_lines = [
+                ln
+                for ln in (san.cleaned_text or draft.content).splitlines()
+                if not self.sanitizer.inspect_and_clean(ln).should_quarantine
+            ]
+            clean_body = "\n".join(clean_lines).strip()
+            if not clean_body:
+                continue
+            chunk_hash = sha256_hex(clean_body)
+            sec_id = stable_prefixed_id(
+                "sec",
+                [tenant_id, product_id, document_id, product_version, locale, idx, draft.anchor],
+            )
+            cleaned_sections.append(
+                Section(
+                    section_id=sec_id,
+                    document_id=document_id,
+                    document_version=product_version,
+                    heading_path=draft.heading_path,
+                    anchor=draft.anchor,
+                    page_number=draft.page_number,
+                    content=clean_body,
+                    chunk_hash=chunk_hash,
+                    token_count=estimate_tokens(clean_body),
+                    embedding_model_version=self.embedding_model_version,
+                )
+            )
+        if not cleaned_sections:
+            raise ValueError("Remediated manual produced zero safe publishable sections")
+
+        # Re-check optimistic concurrency token before publishing
+        latest = self.store.get_document(
+            tenant_id=tenant_id,
+            product_id=product_id,
+            document_id=document_id,
+            product_version=product_version,
+            locale=locale,
+        )
+        if latest is None or latest.updated_at != expected_updated_at:
+            raise ValueError("stale_state_conflict: document modified concurrently")
+
+        now = utc_now_iso()
+        new_sha = sha256_hex(raw_bytes)
+        new_obj_key = doc.object_key
+        if remediated_bytes is not None and self.object_store is not None:
+            art = self.object_store.put_object(
+                tenant_id=tenant_id,
+                product_id=product_id,
+                document_id=document_id,
+                product_version=product_version,
+                locale=locale,
+                source_format=doc.source_format,
+                raw_bytes=raw_bytes,
+            )
+            new_obj_key = art.object_key
+
+        published_doc = DocumentVersion(
+            document_id=doc.document_id,
+            tenant_id=doc.tenant_id,
+            product_id=doc.product_id,
+            product_version=doc.product_version,
+            locale=doc.locale,
+            title=doc.title,
+            classification=doc.classification,
+            lifecycle_status="published",
+            source_format=doc.source_format,
+            source_uri=doc.source_uri,
+            source_sha256=new_sha,
+            owner=doc.owner,
+            effective_from=doc.effective_from,
+            effective_until=doc.effective_until,
+            requires_ocr=False,
+            security_findings=(),
+            object_key=new_obj_key,
+            created_at=doc.created_at,
+            updated_at=now,
+        )
+        self.store.upsert_document_with_sections(published_doc, cleaned_sections)
+        self._audit(
+            trace_id=trace_id,
+            tenant_id=tenant_id,
+            product_id=product_id,
+            actor_id=actor_id,
+            role=actor_role,
+            action="release_after_remediation",
+            outcome="published",
+            metadata={
+                "document_id": document_id,
+                "product_version": product_version,
+                "section_count": len(cleaned_sections),
+                "reason": reason,
+            },
+        )
+        return {"document": published_doc.to_dict(), "section_count": len(cleaned_sections)}
 
     def retire_version(
         self,

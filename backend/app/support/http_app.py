@@ -6,12 +6,15 @@ import json
 import re
 import threading
 from typing import Any, Callable, Mapping
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 
 from backend.app.knowledge.models import resolve_product_role
 from backend.app.mcp.auth import JwtRuntimeTokenVerifier
 from backend.app.mcp.errors import RuntimeErrorException, SemanticRuntimeError
 from backend.app.mcp.ports import RuntimeTokenVerifierPort
+from backend.app.observability.health import HealthProbeEvaluator
+from backend.app.observability.metrics import MetricsRegistry
+from backend.app.observability.siem import AsyncBoundedSiemDispatcher
 
 from .agent import AutonomousSupportAgent
 from .assisted_ops import AssistedOperationService
@@ -36,6 +39,9 @@ class SupportHTTPApp:
         slack_signature_verifier: SlackSignatureVerifier | None = None,
         retention_service: RetentionAndErasureService | None = None,
         production_mode: bool = False,
+        metrics: MetricsRegistry | None = None,
+        siem: AsyncBoundedSiemDispatcher | None = None,
+        health_evaluator: HealthProbeEvaluator | None = None,
     ) -> None:
         if production_mode and slack_adapter is not None and slack_signature_verifier is None:
             raise ValueError("production_mode requires slack_signature_verifier when slack_adapter is configured (FR-008)")
@@ -47,6 +53,12 @@ class SupportHTTPApp:
         self.slack_signature_verifier = slack_signature_verifier
         self.retention_service = retention_service
         self.production_mode = production_mode
+        self.metrics = metrics or MetricsRegistry(service_name="support-agent")
+        self.siem = siem
+        self.health_evaluator = health_evaluator or HealthProbeEvaluator(
+            plane="support_agent",
+            checks={"support_store": lambda: (True, self.agent.config.service_id)},
+        )
 
     @staticmethod
     def _decode_body(body: bytes | str | dict[str, Any] | None) -> Any:
@@ -84,12 +96,24 @@ class SupportHTTPApp:
     ) -> tuple[int, dict[str, str], dict[str, Any] | None]:
         resp_headers = {"Content-Type": "application/json; charset=utf-8"}
         verb = method.upper()
-        path = urlsplit(raw_path).path.rstrip("/") or "/"
+        parsed_url = urlsplit(raw_path)
+        path = parsed_url.path.rstrip("/") or "/"
+        query = parse_qs(parsed_url.query)
         hdrs = headers or {}
         trace_fallback = next((v.strip() for k, v in hdrs.items() if k.lower() == "x-trace-id"), "") or "trc_unknown"
 
         if path == "/v1/support/health" and verb == "GET":
             return 200, resp_headers, {"status": "ok", "service_id": self.agent.config.service_id}
+        if path == "/health/live" and verb == "GET":
+            st, payload = self.health_evaluator.liveness()
+            return st, resp_headers, payload
+        if path == "/health/ready" and verb == "GET":
+            st, payload = self.health_evaluator.readiness()
+            return st, resp_headers, payload
+        if path == "/metrics" and verb == "GET":
+            if query.get("format", [""])[0].lower() == "json":
+                return 200, resp_headers, self.metrics.snapshot_json()
+            return 200, {"Content-Type": "text/plain; version=0.0.4; charset=utf-8"}, self.metrics.export_prometheus()
 
         try:
             # Slack Events endpoint supports cryptographic signature verification (FR-008) pre-parse
@@ -131,6 +155,18 @@ class SupportHTTPApp:
                                 "metadata": {"internal_reason": sig_exc.internal_reason, "path": path},
                             }
                         )
+                        if self.siem is not None:
+                            self.siem.emit_event(
+                                severity="high",
+                                category="webhook_signature_denied",
+                                plane="support_agent",
+                                trace_id=sig_exc.error.trace_id,
+                                tenant_id="_webhook",
+                                product_id="_webhook",
+                                actor_id="unauthenticated_webhook",
+                                summary=f"Slack webhook signature verification failed ({sig_exc.internal_reason})",
+                                metadata={"path": path, "internal_reason": sig_exc.internal_reason},
+                            )
                         raise
                 parsed = self._decode_body(body)
                 if not isinstance(parsed, dict):
@@ -455,7 +491,11 @@ class SupportHTTPApp:
         body = environ["wsgi.input"].read(length) if length > 0 else b""
         status, resp_headers, resp_body = self.handle_request(method, raw_path, headers=headers, body=body)
         reason = HTTPStatus(status).phrase if status in {s.value for s in HTTPStatus} else "Status"
-        raw_out = b"" if resp_body is None else json.dumps(resp_body, ensure_ascii=False).encode("utf-8")
+        raw_out = (
+            b""
+            if resp_body is None
+            else (resp_body.encode("utf-8") if isinstance(resp_body, str) else json.dumps(resp_body, ensure_ascii=False).encode("utf-8"))
+        )
         resp_headers["Content-Length"] = str(len(raw_out))
         start_response(f"{status} {reason}", list(resp_headers.items()))
         return [raw_out]

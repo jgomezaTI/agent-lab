@@ -10,6 +10,8 @@ from urllib.parse import parse_qs, urlsplit
 from backend.app.knowledge.jobs import AsyncIngestionJobQueue
 from backend.app.knowledge.models import resolve_product_role
 from backend.app.knowledge.service import KnowledgeService
+from backend.app.observability.health import HealthProbeEvaluator
+from backend.app.observability.metrics import MetricsRegistry
 
 from .auth import JwtRuntimeTokenVerifier
 from .errors import RuntimeErrorException, SemanticRuntimeError
@@ -33,11 +35,18 @@ class KnowledgeHTTPApp:
         verifier: RuntimeTokenVerifierPort | JwtRuntimeTokenVerifier,
         server_name: str = "agentlab_knowledge_mcp_v1",
         job_queue: AsyncIngestionJobQueue | None = None,
+        metrics: MetricsRegistry | None = None,
+        health_evaluator: HealthProbeEvaluator | None = None,
     ) -> None:
         self.service = service
         self.verifier = verifier
         self.server_name = server_name
         self.job_queue = job_queue
+        self.metrics = metrics or MetricsRegistry(service_name="knowledge-mcp")
+        self.health_evaluator = health_evaluator or HealthProbeEvaluator(
+            plane="knowledge_mcp",
+            checks={"knowledge_store": lambda: (True, self.server_name)},
+        )
         self.jsonrpc = KnowledgeMCPJsonRpcHandler(service, server_name=server_name)
 
     @staticmethod
@@ -83,6 +92,16 @@ class KnowledgeHTTPApp:
 
         if path == "/v1/knowledge/health" and verb == "GET":
             return 200, resp_headers, {"status": "ok", "server_name": self.server_name}
+        if path == "/health/live" and verb == "GET":
+            st, payload = self.health_evaluator.liveness()
+            return st, resp_headers, payload
+        if path == "/health/ready" and verb == "GET":
+            st, payload = self.health_evaluator.readiness()
+            return st, resp_headers, payload
+        if path == "/metrics" and verb == "GET":
+            if query.get("format", [""])[0].lower() == "json":
+                return 200, resp_headers, self.metrics.snapshot_json()
+            return 200, {"Content-Type": "text/plain; version=0.0.4; charset=utf-8"}, self.metrics.export_prometheus()
 
         trace_fallback = next((v.strip() for k, v in hdrs.items() if k.lower() == "x-trace-id"), "") or "trc_unknown"
 
@@ -606,7 +625,11 @@ class KnowledgeHTTPApp:
         body = environ["wsgi.input"].read(length) if length > 0 else b""
         status, resp_headers, resp_body = self.handle_request(method, raw_path, headers=headers, body=body)
         reason = HTTPStatus(status).phrase if status in {s.value for s in HTTPStatus} else "Status"
-        raw_out = b"" if resp_body is None else json.dumps(resp_body, ensure_ascii=False).encode("utf-8")
+        raw_out = (
+            b""
+            if resp_body is None
+            else (resp_body.encode("utf-8") if isinstance(resp_body, str) else json.dumps(resp_body, ensure_ascii=False).encode("utf-8"))
+        )
         resp_headers["Content-Length"] = str(len(raw_out))
         start_response(f"{status} {reason}", list(resp_headers.items()))
         return [raw_out]

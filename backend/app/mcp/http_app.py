@@ -5,7 +5,10 @@ import json
 import re
 import threading
 from typing import Any, Callable, Mapping
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
+
+from backend.app.observability.health import HealthProbeEvaluator
+from backend.app.observability.metrics import MetricsRegistry
 
 from .auth import JwtRuntimeTokenVerifier
 from .errors import RuntimeErrorException, SemanticRuntimeError
@@ -27,10 +30,17 @@ class RuntimeHTTPApp:
         runtime: GovernedMCPRuntime,
         verifier: RuntimeTokenVerifierPort | JwtRuntimeTokenVerifier,
         secret_provider: Any | None = None,
+        metrics: MetricsRegistry | None = None,
+        health_evaluator: HealthProbeEvaluator | None = None,
     ) -> None:
         self.runtime = runtime
         self.verifier = verifier
         self.secret_provider = secret_provider or getattr(runtime.connector, "secret_provider", None)
+        self.metrics = metrics or MetricsRegistry(service_name="operational-mcp-runtime")
+        self.health_evaluator = health_evaluator or HealthProbeEvaluator(
+            plane="operational_mcp",
+            checks={"runtime": lambda: (True, self.runtime.health().get("status", "ok"))},
+        )
         self.jsonrpc = MCPJsonRpcHandler(runtime)
 
     @staticmethod
@@ -76,12 +86,24 @@ class RuntimeHTTPApp:
     ) -> tuple[int, dict[str, str], dict[str, Any] | None]:
         resp_headers = {"Content-Type": "application/json; charset=utf-8"}
         verb = method.upper()
-        path = urlsplit(raw_path).path.rstrip("/") or "/"
+        parsed_url = urlsplit(raw_path)
+        path = parsed_url.path.rstrip("/") or "/"
+        query = parse_qs(parsed_url.query)
         hdrs = headers or {}
 
-        # Unauthenticated health endpoint proving control-plane independence
+        # Unauthenticated health & observability endpoints (FR-011, FR-012)
         if path == "/v1/runtime/health" and verb == "GET":
             return 200, resp_headers, self.runtime.health()
+        if path == "/health/live" and verb == "GET":
+            st, payload = self.health_evaluator.liveness()
+            return st, resp_headers, payload
+        if path == "/health/ready" and verb == "GET":
+            st, payload = self.health_evaluator.readiness()
+            return st, resp_headers, payload
+        if path == "/metrics" and verb == "GET":
+            if query.get("format", [""])[0].lower() == "json":
+                return 200, resp_headers, self.metrics.snapshot_json()
+            return 200, {"Content-Type": "text/plain; version=0.0.4; charset=utf-8"}, self.metrics.export_prometheus()
 
         trace_fallback = next((v.strip() for k, v in hdrs.items() if k.lower() == "x-trace-id"), "") or "trc_unknown"
 
@@ -420,7 +442,11 @@ class RuntimeHTTPApp:
 
         status, resp_headers, resp_body = self.handle_request(method, raw_path, headers=headers, body=body)
         reason = HTTPStatus(status).phrase if status in {s.value for s in HTTPStatus} else "Status"
-        raw_out = b"" if resp_body is None else json.dumps(resp_body, ensure_ascii=False).encode("utf-8")
+        raw_out = (
+            b""
+            if resp_body is None
+            else (resp_body.encode("utf-8") if isinstance(resp_body, str) else json.dumps(resp_body, ensure_ascii=False).encode("utf-8"))
+        )
         resp_headers["Content-Length"] = str(len(raw_out))
         start_response(f"{status} {reason}", list(resp_headers.items()))
         return [raw_out]

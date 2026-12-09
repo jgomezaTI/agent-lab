@@ -984,6 +984,102 @@ class SqliteKnowledgeStore:
                 self._conn.execute("ROLLBACK;")
                 raise
 
+    def list_documents_by_status(
+        self,
+        *,
+        tenant_id: str | None = None,
+        statuses: tuple[str, ...] | list[str] | None = None,
+    ) -> list[DocumentVersion]:
+        sql = "SELECT * FROM knowledge_documents WHERE 1=1"
+        params: list[Any] = []
+        if tenant_id is not None:
+            sql += " AND tenant_id = ?"
+            params.append(tenant_id)
+        if statuses:
+            ph = ",".join("?" for _ in statuses)
+            sql += f" AND lifecycle_status IN ({ph})"
+            params.extend(statuses)
+        sql += " ORDER BY updated_at DESC"
+        with self._lock:
+            rows = self._conn.execute(sql, tuple(params)).fetchall()
+        return [
+            DocumentVersion(
+                document_id=r["document_id"],
+                tenant_id=r["tenant_id"],
+                product_id=r["product_id"],
+                product_version=r["product_version"],
+                locale=r["locale"],
+                title=r["title"],
+                classification=r["classification"],
+                lifecycle_status=r["lifecycle_status"],
+                source_format=r["source_format"],
+                source_uri=r["source_uri"],
+                source_sha256=r["source_sha256"],
+                owner=r["owner"],
+                effective_from=r["effective_from"],
+                effective_until=r["effective_until"],
+                requires_ocr=bool(r["requires_ocr"]),
+                security_findings=tuple(json.loads(r["security_findings_json"])),
+                object_key=r["object_key"] if "object_key" in r.keys() else None,
+                created_at=r["created_at"],
+                updated_at=r["updated_at"],
+            )
+            for r in rows
+        ]
+
+    def transition_document_status(
+        self,
+        *,
+        tenant_id: str,
+        product_id: str,
+        document_id: str,
+        product_version: str,
+        locale: str,
+        expected_updated_at: str,
+        new_status: str,
+    ) -> DocumentVersion:
+        """Optimistic-concurrency status transition (raises ValueError on stale expected_updated_at)."""
+        now = utc_now_iso()
+        with self._lock:
+            self._conn.execute("BEGIN IMMEDIATE;")
+            try:
+                row = self._conn.execute(
+                    """
+                    SELECT * FROM knowledge_documents
+                    WHERE tenant_id = ? AND product_id = ? AND document_id = ?
+                      AND product_version = ? AND locale = ?
+                    """,
+                    (tenant_id, product_id, document_id, product_version, locale),
+                ).fetchone()
+                if row is None:
+                    raise FileNotFoundError("Document version not found")
+                if row["updated_at"] != expected_updated_at:
+                    raise ValueError(
+                        f"stale_state_conflict: expected updated_at '{expected_updated_at}', current '{row['updated_at']}'"
+                    )
+                self._conn.execute(
+                    """
+                    UPDATE knowledge_documents
+                    SET lifecycle_status = ?, updated_at = ?
+                    WHERE tenant_id = ? AND product_id = ? AND document_id = ?
+                      AND product_version = ? AND locale = ?
+                    """,
+                    (new_status, now, tenant_id, product_id, document_id, product_version, locale),
+                )
+                self._conn.execute("COMMIT;")
+            except Exception:
+                self._conn.execute("ROLLBACK;")
+                raise
+        doc = self.get_document(
+            tenant_id=tenant_id,
+            product_id=product_id,
+            document_id=document_id,
+            product_version=product_version,
+            locale=locale,
+        )
+        assert doc is not None
+        return doc
+
 
 class HybridKnowledgeRetriever:
     """Default zero-dependency RetrieverPort adapter combining SQLite FTS5 BM25 + semantic vectors."""
