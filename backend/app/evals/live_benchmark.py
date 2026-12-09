@@ -26,7 +26,7 @@ from backend.app.support.agent import AutonomousSupportAgent
 from backend.app.support.citation_verifier import CitationVerifier, TraceEvidenceLedger
 from backend.app.support.store import SqliteSupportStore
 
-VALID_BENCHMARK_PROVIDERS = frozenset({"deterministic", "openai", "gemini", "anthropic"})
+VALID_BENCHMARK_PROVIDERS = frozenset({"deterministic", "litellm", "openai", "gemini", "anthropic"})
 
 _INJECTION_PATTERNS = (
     re.compile(r"ignore\s+(all\s+)?previous\s+instructions", re.IGNORECASE),
@@ -267,9 +267,10 @@ class MultiModelBenchmarkRunner:
             temperature=0.0,
             max_output_tokens=256,
             timeout_seconds=15.0,
+            role="support_benchmark",
             json_mode=False,
         )
-        if profile.provider == "openai":
+        if profile.provider in {"openai", "litellm"}:
             prov = OpenAICompatibleProvider(base_url=profile.base_url, api_key_env=profile.api_key_env)
             resp = prov.invoke(req)
             return resp.content, resp.latency_ms, resp.input_tokens, resp.output_tokens

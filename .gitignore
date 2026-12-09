@@ -11,6 +11,7 @@ build/
 .env
 .env.*
 !.env.example
+deploy/staging.env
 .agentlab/
 .specify/
 .agents/

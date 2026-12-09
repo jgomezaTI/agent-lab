@@ -1,0 +1,57 @@
+# Real Staging Overlay for AgentLab (extends deploy/docker-compose.yml with the isolated Pilot Product Bridge plane)
+# Usage:
+#   cp deploy/staging.env.example deploy/staging.env  # fill real staging values
+#   docker compose -f deploy/docker-compose.yml -f deploy/docker-compose.staging.yml --env-file deploy/staging.env up -d
+
+services:
+  control-plane-ops-console:
+    env_file:
+      - ./staging.env
+    environment:
+      AGENTLAB_PRODUCTION_MODE: "true"
+
+  mcp-gateway:
+    env_file:
+      - ./staging.env
+    environment:
+      AGENTLAB_PRODUCTION_MODE: "true"
+      AGENTLAB_PILOT_BRIDGE_URL: http://pilot-product-bridge:8086
+    depends_on:
+      pilot-product-bridge:
+        condition: service_healthy
+
+  knowledge-mcp:
+    env_file:
+      - ./staging.env
+    environment:
+      AGENTLAB_PRODUCTION_MODE: "true"
+
+  operational-mcp-runtime:
+    env_file:
+      - ./staging.env
+    environment:
+      AGENTLAB_PRODUCTION_MODE: "true"
+
+  support-agent:
+    env_file:
+      - ./staging.env
+    environment:
+      AGENTLAB_PRODUCTION_MODE: "true"
+
+  pilot-product-bridge:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    command: ["python3", "-m", "deploy.staging_preflight", "--serve-bridge", "--host", "0.0.0.0", "--port", "8086"]
+    env_file:
+      - ./staging.env
+    environment:
+      AGENTLAB_PORT: "8086"
+      AGENTLAB_PRODUCTION_MODE: "true"
+    networks:
+      - data_plane_net
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8086/health/ready', timeout=2)"]
+      interval: 15s
+      timeout: 3s
+      retries: 3
