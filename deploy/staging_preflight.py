@@ -65,10 +65,12 @@ def parse_env_file(path: str | Path) -> dict[str, str]:
 
 
 def _effective_env(env_file: str | Path | None = None, base_env: Mapping[str, str] | None = None) -> dict[str, str]:
-    merged: dict[str, str] = {}
+    merged: dict[str, str] = dict(base_env if base_env is not None else os.environ)
     if env_file is not None:
-        merged.update(parse_env_file(env_file))
-    merged.update(dict(base_env if base_env is not None else os.environ))
+        for key, value in parse_env_file(env_file).items():
+            # Explicit --env-file values take precedence over stale ambient shell exports
+            if value != "" or key not in merged:
+                merged[key] = value
     return merged
 
 

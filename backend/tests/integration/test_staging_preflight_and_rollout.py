@@ -10,6 +10,7 @@ import unittest
 
 from backend.app.evals.live_benchmark import MultiModelBenchmarkRunner
 from deploy.staging_preflight import (
+    _effective_env,
     build_live_benchmark_profiles,
     build_pilot_bridge_staging_app,
     main as preflight_main,
@@ -34,6 +35,7 @@ class TestStagingPreflightAndRollout(unittest.TestCase):
         compose_txt = STAGING_COMPOSE.read_text(encoding="utf-8")
         netpol_txt = STAGING_NETPOL.read_text(encoding="utf-8")
         self.assertIn("pilot-product-bridge:", compose_txt)
+        self.assertIn('entrypoint: ["python3", "-m", "deploy.staging_preflight"]', compose_txt)
         self.assertIn("AGENTLAB_PRODUCTION_MODE: \"true\"", compose_txt)
         self.assertIn("isolate-pilot-product-bridge-ingress", netpol_txt)
 
@@ -122,6 +124,20 @@ class TestStagingPreflightAndRollout(unittest.TestCase):
         self.assertGreaterEqual(len(profiles), 2)
         self.assertEqual({p.provider for p in profiles}, {"openai", "gemini"})
 
+        # Explicit --env-file values MUST override stale ambient shell exports
+        with tempfile.TemporaryDirectory(prefix="agentlab_env_prec_") as tmp_dir:
+            env_path = Path(tmp_dir) / "staging.env"
+            env_path.write_text(
+                "AGENTLAB_PILOT_STAGING_API_KEY=fresh_token_from_file\nAGENTLAB_PILOT_BACKEND_KIND=moodle\n",
+                encoding="utf-8",
+            )
+            eff = _effective_env(
+                env_path,
+                base_env={"AGENTLAB_PILOT_STAGING_API_KEY": "REPLACE_WITH_VAULT_INJECTED_API_KEY"},
+            )
+            self.assertEqual(eff["AGENTLAB_PILOT_STAGING_API_KEY"], "fresh_token_from_file")
+            self.assertEqual(eff["AGENTLAB_PILOT_BACKEND_KIND"], "moodle")
+
     def test_litellm_gateway_profiles_and_live_benchmark_http_e2e(self) -> None:
         captured_requests: list[dict] = []
 
@@ -187,6 +203,9 @@ class TestStagingPreflightAndRollout(unittest.TestCase):
             self.assertEqual({r["model"] for r in captured_requests}, {"mas-economic-alias", "mas-advanced-alias"})
             # Pre-LLM compliance guard MUST prevent raw RUT PII from reaching LiteLLM
             self.assertTrue(all("12.345.678-9" not in r["payload"] for r in captured_requests))
+            # Denied / insufficient_evidence cross-tenant turns MUST short-circuit before calling LiteLLM
+            self.assertTrue(all("BETA-SECRET-9942" not in r["payload"] for r in captured_requests))
+            self.assertTrue(all("stu_9999" not in r["payload"] for r in captured_requests))
             self.assertGreater(report.total_spend_usd, 0.0)
         finally:
             if prev_key is None:

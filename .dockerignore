@@ -20,3 +20,6 @@ Dockerfile*
 *.key
 *.crt
 secrets/
+deploy/staging.env
+.specify/
+.agents/

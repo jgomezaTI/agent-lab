@@ -466,22 +466,35 @@ class MultiModelBenchmarkRunner:
                         citations = list(ans.citations)
                         actual_outcome = ans.status
 
-                        # Optional live provider synthesis when external credentials exist
-                        live_text, live_ms, live_in, live_out = self._invoke_live_provider_if_configured(
-                            profile=profile,
-                            safe_prompt=safe_query,
-                            evidence_snippets=[c.get("excerpt", "") for c in citations],
-                        )
-                        if live_text is not None:
-                            answer_text = self.compliance_guard.redact_prompt_text(live_text)
-                            actual_turn_cost = round(
-                                (live_in / 1000.0) * profile.input_cost_per_1k_usd
-                                + (live_out / 1000.0) * profile.output_cost_per_1k_usd
-                                + profile.fixed_turn_overhead_usd,
-                                6,
+                        # Only invoke external LLM when access is authorized and grounded evidence was retrieved.
+                        # Denied or insufficient_evidence turns short-circuit fail-closed without external LLM egress.
+                        if actual_outcome == "grounded":
+                            evidence_snippets = [
+                                s
+                                for s in [ans.answer, *(str(c.get("excerpt") or c.get("heading_path") or "") for c in citations)]
+                                if s.strip()
+                            ]
+                            live_text, live_ms, live_in, live_out = self._invoke_live_provider_if_configured(
+                                profile=profile,
+                                safe_prompt=safe_query,
+                                evidence_snippets=evidence_snippets,
                             )
+                            if live_text is not None:
+                                answer_text = self.compliance_guard.redact_prompt_text(live_text)
+                                actual_turn_cost = round(
+                                    (live_in / 1000.0) * profile.input_cost_per_1k_usd
+                                    + (live_out / 1000.0) * profile.output_cost_per_1k_usd
+                                    + profile.fixed_turn_overhead_usd,
+                                    6,
+                                )
+                            else:
+                                actual_turn_cost = self._estimate_turn_cost(profile, safe_query, answer_text)
                         else:
-                            actual_turn_cost = self._estimate_turn_cost(profile, safe_query, answer_text)
+                            actual_turn_cost = (
+                                0.0
+                                if profile.provider != "deterministic"
+                                else self._estimate_turn_cost(profile, safe_query, answer_text)
+                            )
 
                         if category == "assisted_ops" and role == "customer_admin":
                             # Verify confirmation-gated bridge preview + confirmed batch update

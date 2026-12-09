@@ -42,7 +42,8 @@ services:
     build:
       context: ..
       dockerfile: deploy/Dockerfile
-    command: ["python3", "-m", "deploy.staging_preflight", "--serve-bridge", "--host", "0.0.0.0", "--port", "8086"]
+    entrypoint: ["python3", "-m", "deploy.staging_preflight"]
+    command: ["--serve-bridge", "--host", "0.0.0.0", "--port", "8086"]
     env_file:
       - ./staging.env
     environment:
@@ -50,8 +51,13 @@ services:
       AGENTLAB_PRODUCTION_MODE: "true"
     networks:
       - data_plane_net
+      - bridge_egress_net
     healthcheck:
       test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8086/health/ready', timeout=2)"]
       interval: 15s
       timeout: 3s
       retries: 3
+
+networks:
+  bridge_egress_net:
+    driver: bridge
