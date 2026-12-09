@@ -1,0 +1,16 @@
+{
+  "release_version": "008-staging-rc1",
+  "product_id": "portal_edu",
+  "threat_model_path": "docs/production-readiness/threat-model.md",
+  "compliance_matrix_path": "docs/production-readiness/compliance-matrix.md",
+  "incident_runbook_path": "docs/production-readiness/incident-response-runbook.md",
+  "mcp_separation_guide_path": "docs/production-readiness/mcp-separation-decision-matrix.md",
+  "security_suite_passed": true,
+  "eval_report_path": "evals/reports/008-pilot-product-bridge-and-load-evals.md",
+  "signed_off_by": [
+    "security_owner_staging",
+    "platform_ops_owner_staging",
+    "pilot_product_owner_staging"
+  ],
+  "created_at": "2026-12-09T19:00:00Z"
+}
