@@ -1,0 +1,102 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://agentlab.local/contracts/gateway-server.schema.json",
+  "title": "RegisteredUpstreamServer",
+  "description": "Allowlisted MCP, REST, or internal capability server managed by the Unified MCP Gateway (FR-001, FR-002, FR-005).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "server_id",
+    "display_name",
+    "transport_type",
+    "target_audience",
+    "allowed_tenants",
+    "allowed_products",
+    "allowed_tools",
+    "status",
+    "timeout_seconds",
+    "cb_failure_threshold",
+    "cb_cooldown_seconds",
+    "version_token",
+    "updated_by",
+    "updated_at"
+  ],
+  "properties": {
+    "server_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.-]{2,63}$"
+    },
+    "display_name": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 120
+    },
+    "transport_type": {
+      "type": "string",
+      "enum": ["mcp_http", "rest", "internal"]
+    },
+    "endpoint_url": {
+      "type": ["string", "null"],
+      "minLength": 8
+    },
+    "target_audience": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 128
+    },
+    "allowed_tenants": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "allowed_products": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "allowed_tools": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9][a-z0-9_.-]{1,63}$"
+      }
+    },
+    "status": {
+      "type": "string",
+      "enum": ["active", "degraded", "disabled", "revoked"]
+    },
+    "timeout_seconds": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "maximum": 30
+    },
+    "cb_failure_threshold": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 50
+    },
+    "cb_cooldown_seconds": {
+      "type": "number",
+      "minimum": 0.1,
+      "maximum": 600
+    },
+    "version_token": {
+      "type": "string",
+      "pattern": "^v[0-9]+_[a-f0-9]{12}$"
+    },
+    "updated_by": {
+      "type": "string",
+      "minLength": 1
+    },
+    "updated_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  }
+}

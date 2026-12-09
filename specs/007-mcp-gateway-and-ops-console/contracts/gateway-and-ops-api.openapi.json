@@ -1,0 +1,619 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "AgentLab Unified MCP Gateway & Governance Operations Console API",
+    "version": "1.0.0",
+    "description": "Contracts for 007-mcp-gateway-and-ops-console: unified MCP/REST/internal Gateway, centralized quotas, Governance Ops Console queues & decisions, forensic trace viewer, health probes, and metrics."
+  },
+  "paths": {
+    "/mcp": {
+      "post": {
+        "operationId": "handleGatewayMcpJsonRpc",
+        "summary": "Streamable HTTP MCP JSON-RPC entrypoint (initialize, tools/list, tools/call) backed by unified Gateway (FR-001, FR-003)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/McpJsonRpcRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "JSON-RPC response"
+          },
+          "401": {
+            "description": "Authentication failed"
+          }
+        }
+      }
+    },
+    "/v1/gateway/capabilities": {
+      "get": {
+        "operationId": "discoverGatewayCapabilities",
+        "summary": "Discover authorized active capabilities across allowlisted MCP, REST, and internal servers (FR-001, FR-003)",
+        "responses": {
+          "200": {
+            "description": "Authorized capabilities for caller scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiscoverCapabilitiesResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication failed"
+          }
+        }
+      }
+    },
+    "/v1/gateway/invoke": {
+      "post": {
+        "operationId": "invokeGatewayCapability",
+        "summary": "Invoke an allowlisted capability through unified transport abstraction with quota & circuit-breaker enforcement (FR-001..FR-004)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GatewayInvokeRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Capability invocation result"
+          },
+          "403": {
+            "description": "Server/tool not allowlisted or permission denied"
+          },
+          "429": {
+            "description": "Quota or budget exceeded with retry_after_seconds"
+          },
+          "503": {
+            "description": "Upstream circuit breaker open or server revoked/disabled"
+          }
+        }
+      }
+    },
+    "/v1/gateway/servers": {
+      "get": {
+        "operationId": "listGatewayServers",
+        "summary": "List registered upstream servers (operator or customer_admin tenant-scoped)",
+        "responses": {
+          "200": {
+            "description": "Registered servers list"
+          }
+        }
+      },
+      "post": {
+        "operationId": "registerGatewayServer",
+        "summary": "Register an allowlisted upstream server (operator-only; consumer agents denied, FR-002)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterServerRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Server registered"
+          },
+          "403": {
+            "description": "Operator role required"
+          }
+        }
+      }
+    },
+    "/v1/gateway/servers/{server_id}/status": {
+      "post": {
+        "operationId": "updateGatewayServerStatus",
+        "summary": "Enable, disable, or revoke an upstream server immediately with optimistic concurrency (FR-005, FR-008)",
+        "parameters": [
+          {
+            "name": "server_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ServerStatusChangeRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Server status updated"
+          },
+          "409": {
+            "description": "Stale version_token conflict"
+          }
+        }
+      }
+    },
+    "/v1/gateway/capabilities/{capability_id}/status": {
+      "post": {
+        "operationId": "updateGatewayCapabilityStatus",
+        "summary": "Enable, disable, or revoke an individual registered tool/capability immediately with optimistic concurrency (FR-005, SC-006)",
+        "parameters": [
+          {
+            "name": "capability_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CapabilityStatusChangeRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Capability status updated"
+          },
+          "409": {
+            "description": "Stale version_token conflict"
+          }
+        }
+      }
+    },
+    "/v1/gateway/quotas": {
+      "post": {
+        "operationId": "upsertGatewayQuotaPolicy",
+        "summary": "Configure rate, concurrency, and daily cost budget policy (operator-only, FR-004)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpsertQuotaPolicyRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Quota policy persisted"
+          }
+        }
+      }
+    },
+    "/v1/ops/queues": {
+      "get": {
+        "operationId": "listOpsReviewQueues",
+        "summary": "List unified governance review queues (tool proposals, quarantined/unreadable docs, versions, previews, servers) scoped by role (FR-006, FR-007)",
+        "responses": {
+          "200": {
+            "description": "Scoped governance queues"
+          },
+          "403": {
+            "description": "end_user denied by default"
+          }
+        }
+      }
+    },
+    "/v1/ops/decisions": {
+      "post": {
+        "operationId": "submitOpsGovernanceDecision",
+        "summary": "Execute an optimistic-concurrency guarded governance decision with mandatory reason (FR-008)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GovernanceDecisionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Decision applied and audited"
+          },
+          "403": {
+            "description": "Insufficient role or cross-tenant scope denied"
+          },
+          "409": {
+            "description": "Optimistic concurrency version_token conflict"
+          }
+        }
+      }
+    },
+    "/v1/ops/traces": {
+      "get": {
+        "operationId": "searchForensicTraces",
+        "summary": "Search correlated traces by time range, tenant, product, actor, outcome, or security anomaly (FR-010)",
+        "responses": {
+          "200": {
+            "description": "Matching trace summaries"
+          }
+        }
+      }
+    },
+    "/v1/ops/traces/{trace_id}": {
+      "get": {
+        "operationId": "getForensicTraceTimeline",
+        "summary": "Reconstruct full redacted cross-plane timeline for trace_id with strict tenant isolation (FR-010, SC-004)",
+        "parameters": [
+          {
+            "name": "trace_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Correlated trace timeline"
+          },
+          "404": {
+            "description": "Trace not found in authorized scope"
+          }
+        }
+      }
+    },
+    "/ops": {
+      "get": {
+        "operationId": "renderOpsConsoleHtml",
+        "summary": "Minimal XSS-safe server-rendered Governance Operations Console HTML UI (FR-006, FR-009, SC-005)",
+        "responses": {
+          "200": {
+            "description": "Escaped HTML with strict Content-Security-Policy header"
+          },
+          "403": {
+            "description": "end_user denied"
+          }
+        }
+      }
+    },
+    "/health/live": {
+      "get": {
+        "operationId": "getLivenessProbe",
+        "summary": "Standard process liveness probe across all 5 planes (FR-011)",
+        "responses": {
+          "200": {
+            "description": "Service process alive"
+          }
+        }
+      }
+    },
+    "/health/ready": {
+      "get": {
+        "operationId": "getReadinessProbe",
+        "summary": "Standard dependency readiness probe across all 5 planes (FR-011)",
+        "responses": {
+          "200": {
+            "description": "Service ready"
+          },
+          "503": {
+            "description": "Dependency degraded or unavailable"
+          }
+        }
+      }
+    },
+    "/metrics": {
+      "get": {
+        "operationId": "getObservabilityMetrics",
+        "summary": "Export structured operational metrics in Prometheus text or JSON format (FR-012)",
+        "responses": {
+          "200": {
+            "description": "Metrics snapshot"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "McpJsonRpcRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["jsonrpc", "method"],
+        "properties": {
+          "jsonrpc": {
+            "type": "string",
+            "enum": ["2.0"]
+          },
+          "id": {
+            "type": ["string", "integer", "null"]
+          },
+          "method": {
+            "type": "string",
+            "minLength": 1
+          },
+          "params": {
+            "type": "object"
+          }
+        }
+      },
+      "DiscoverCapabilitiesResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["trace_id", "capabilities"],
+        "properties": {
+          "trace_id": {
+            "type": "string"
+          },
+          "capabilities": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          }
+        }
+      },
+      "GatewayInvokeRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["tool_name", "arguments"],
+        "properties": {
+          "server_id": {
+            "type": "string"
+          },
+          "tool_name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "arguments": {
+            "type": "object"
+          },
+          "timeout_seconds": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "maximum": 30
+          }
+        }
+      },
+      "RegisterServerRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "server_id",
+          "display_name",
+          "transport_type",
+          "target_audience",
+          "allowed_tenants",
+          "allowed_products",
+          "allowed_tools"
+        ],
+        "properties": {
+          "server_id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_.-]{2,63}$"
+          },
+          "display_name": {
+            "type": "string",
+            "minLength": 2
+          },
+          "transport_type": {
+            "type": "string",
+            "enum": ["mcp_http", "rest", "internal"]
+          },
+          "endpoint_url": {
+            "type": ["string", "null"]
+          },
+          "target_audience": {
+            "type": "string",
+            "minLength": 3
+          },
+          "allowed_tenants": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string"
+            }
+          },
+          "allowed_products": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string"
+            }
+          },
+          "allowed_tools": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "timeout_seconds": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "maximum": 30
+          },
+          "cb_failure_threshold": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "cb_cooldown_seconds": {
+            "type": "number",
+            "minimum": 0.1
+          }
+        }
+      },
+      "ServerStatusChangeRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["status", "expected_version_token", "reason"],
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": ["active", "disabled", "revoked"]
+          },
+          "expected_version_token": {
+            "type": "string",
+            "minLength": 3
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 3
+          }
+        }
+      },
+      "CapabilityStatusChangeRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["status", "expected_version_token", "reason"],
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": ["active", "disabled", "revoked"]
+          },
+          "expected_version_token": {
+            "type": "string",
+            "minLength": 3
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 3
+          }
+        }
+      },
+      "UpsertQuotaPolicyRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "tenant_id",
+          "product_id",
+          "agent_id",
+          "role",
+          "max_requests_per_minute",
+          "max_concurrent_requests",
+          "max_daily_calls",
+          "max_daily_cost_usd"
+        ],
+        "properties": {
+          "tenant_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "product_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "agent_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "actor_id": {
+            "type": "string",
+            "minLength": 1,
+            "default": "*"
+          },
+          "role": {
+            "type": "string",
+            "enum": ["end_user", "customer_admin", "operator", "*"]
+          },
+          "max_requests_per_minute": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "max_concurrent_requests": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "max_daily_calls": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "max_daily_tokens": {
+            "type": ["integer", "null"],
+            "minimum": 1
+          },
+          "max_daily_cost_usd": {
+            "type": "number",
+            "minimum": 0
+          }
+        }
+      },
+      "GovernanceDecisionRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "item_type",
+          "item_id",
+          "action",
+          "expected_version_token",
+          "reason"
+        ],
+        "properties": {
+          "item_type": {
+            "type": "string",
+            "enum": [
+              "tool_proposal",
+              "quarantined_document",
+              "unreadable_document",
+              "published_document",
+              "registered_server",
+              "capability"
+            ]
+          },
+          "item_id": {
+            "type": "string",
+            "minLength": 2
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "approve",
+              "reject",
+              "revoke",
+              "retire",
+              "release_after_remediation",
+              "disable_server",
+              "revoke_server",
+              "enable_server",
+              "disable_tool",
+              "revoke_tool",
+              "enable_tool"
+            ]
+          },
+          "expected_version_token": {
+            "type": "string",
+            "minLength": 3
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 3
+          },
+          "tenant_id": {
+            "type": "string"
+          },
+          "product_id": {
+            "type": "string"
+          },
+          "remediated_content_base64": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

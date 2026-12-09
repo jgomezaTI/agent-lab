@@ -114,7 +114,7 @@ Como responsable de infraestructura y seguridad operativa (SecOps), quiero dispo
 
 - **Registered Upstream Server**: Allowlisted capability provider entry (`server_id`, `transport_type` in `{mcp_http, rest, internal}`, `allowed_tenants`, `allowed_products`, `status` in `{active, degraded, disabled, revoked}`, timeout, and circuit-breaker policy).
 - **Gateway Quota Policy**: Scoped rate, concurrency, and cost-budget ceiling keyed by `(tenant_id, product_id, agent_id, role)` with rolling enforcement counters.
-- **Governance Review Item**: Unified queue item representing a pending human decision (`item_type` in `{tool_proposal, quarantined_document, unreadable_document, server_registration}`, `tenant_id`, `product_id`, `status`, `version_token`, `findings`, `created_at`).
+- **Governance Review Item**: Unified queue item representing a pending human decision (`item_type` in `{tool_proposal, quarantined_document, unreadable_document, published_document, retired_document, assisted_operation_preview, registered_server, capability}`, `tenant_id`, `product_id`, `status`, `version_token`, `findings`, `created_at`).
 - **Correlated Trace Timeline**: Chronological assembly of redacted audit events across all AgentLab planes sharing a `trace_id`, summarizing caller context, sources cited, tools executed, latency breakdown, estimated cost, and security anomalies.
 - **Security Alert Event**: Structured SIEM-compatible notification (`alert_id`, `severity`, `category`, `trace_id`, `tenant_id`, `product_id`, `occurred_at`, `redacted_summary`) triggered by critical security or availability thresholds.
 

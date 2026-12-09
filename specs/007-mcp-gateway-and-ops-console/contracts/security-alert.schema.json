@@ -1,0 +1,84 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://agentlab.local/contracts/security-alert.schema.json",
+  "title": "SecurityAlertEvent",
+  "description": "Structured, secret- and PII-redacted SIEM-compatible security alert emitted by AgentLab planes (FR-012, SC-007).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "alert_id",
+    "severity",
+    "category",
+    "plane",
+    "trace_id",
+    "tenant_id",
+    "product_id",
+    "actor_id",
+    "occurred_at",
+    "redacted_summary",
+    "metadata"
+  ],
+  "properties": {
+    "alert_id": {
+      "type": "string",
+      "pattern": "^alt_[a-f0-9]{16}$"
+    },
+    "severity": {
+      "type": "string",
+      "enum": ["low", "medium", "high", "critical"]
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "cross_tenant_denied",
+        "prompt_injection_quarantined",
+        "webhook_signature_denied",
+        "circuit_breaker_open",
+        "auth_failure_spike",
+        "quota_exceeded",
+        "server_revoked",
+        "shadow_server_blocked"
+      ]
+    },
+    "plane": {
+      "type": "string",
+      "enum": [
+        "control_plane",
+        "mcp_gateway",
+        "knowledge_mcp",
+        "operational_mcp",
+        "support_agent",
+        "ops_console"
+      ]
+    },
+    "trace_id": {
+      "type": "string",
+      "minLength": 4
+    },
+    "tenant_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "product_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "actor_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "occurred_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "redacted_summary": {
+      "type": "string",
+      "minLength": 5,
+      "maxLength": 512
+    },
+    "metadata": {
+      "type": "object",
+      "additionalProperties": true
+    }
+  }
+}
