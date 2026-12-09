@@ -1,0 +1,194 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "AgentLab Production Adapters, Async Ingestion & Retention API",
+    "version": "0.1.0",
+    "description": "Asynchronous Markdown-first manual ingestion jobs, atomic re-indexing from custodied object storage, secret-cache rotation invalidation, and operator-gated retention/erasure endpoints."
+  },
+  "security": [{ "OidcAudienceBoundBearerAuth": [] }],
+  "components": {
+    "securitySchemes": {
+      "OidcAudienceBoundBearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    },
+    "schemas": {
+      "AsyncIngestJobRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "document_id",
+          "product_id",
+          "product_version",
+          "locale",
+          "title",
+          "classification",
+          "source_format",
+          "source_uri",
+          "content_base64"
+        ],
+        "properties": {
+          "document_id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9_.-]{2,127}$" },
+          "product_id": { "type": "string", "minLength": 1 },
+          "product_version": { "type": "string", "minLength": 1 },
+          "locale": { "type": "string", "minLength": 2 },
+          "title": { "type": "string", "minLength": 1 },
+          "classification": { "enum": ["public", "internal", "confidential", "restricted"] },
+          "source_format": { "enum": ["markdown", "text", "latex", "pdf"] },
+          "source_uri": { "type": "string", "minLength": 1 },
+          "content_base64": { "type": "string", "minLength": 1 },
+          "publish": { "type": "boolean" },
+          "effective_from": { "type": ["string", "null"] },
+          "effective_until": { "type": ["string", "null"] }
+        }
+      },
+      "ReindexVersionRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["locale", "reason"],
+        "properties": {
+          "locale": { "type": "string", "minLength": 2 },
+          "reason": { "type": "string", "minLength": 1 },
+          "embedding_model_version": { "type": "string", "minLength": 1 }
+        }
+      },
+      "RetentionRunRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["reason"],
+        "properties": {
+          "tenant_id": { "type": ["string", "null"] },
+          "reason": { "type": "string", "minLength": 1 }
+        }
+      },
+      "ErasureExecuteRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["scope", "tenant_id", "confirm", "reason"],
+        "properties": {
+          "scope": { "enum": ["tenant", "user"] },
+          "tenant_id": { "type": "string", "minLength": 1 },
+          "target_actor_id": { "type": ["string", "null"] },
+          "confirm": { "type": "boolean" },
+          "reason": { "type": "string", "minLength": 3 }
+        }
+      },
+      "SecretCacheInvalidateRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["reason"],
+        "properties": {
+          "secret_ref": { "type": ["string", "null"] },
+          "tenant_id": { "type": ["string", "null"] },
+          "reason": { "type": "string", "minLength": 1 }
+        }
+      }
+    }
+  },
+  "paths": {
+    "/v1/knowledge/jobs/ingest": {
+      "post": {
+        "summary": "Enqueue an idempotent asynchronous manual ingestion job (customer_admin/operator)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/AsyncIngestJobRequest" } }
+          }
+        },
+        "responses": {
+          "202": { "description": "Job enqueued (or existing active job returned idempotently)" },
+          "400": { "description": "Validation error" },
+          "403": { "description": "Insufficient role or product scope mismatch" }
+        }
+      }
+    },
+    "/v1/knowledge/jobs/{job_id}": {
+      "get": {
+        "summary": "Get asynchronous ingestion job status within caller tenant/product scope",
+        "parameters": [
+          { "name": "job_id", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": { "description": "Current job state" },
+          "404": { "description": "Job not found in authorized scope" }
+        }
+      }
+    },
+    "/v1/knowledge/jobs/dead-letter": {
+      "get": {
+        "summary": "List terminally failed or quarantined ingestion jobs for owner review (customer_admin/operator)",
+        "responses": {
+          "200": { "description": "Dead-letter and quarantined jobs list" },
+          "403": { "description": "Insufficient role" }
+        }
+      }
+    },
+    "/v1/knowledge/documents/{document_id}/versions/{version}/reindex": {
+      "post": {
+        "summary": "Enqueue or execute atomic re-indexing from immutable custodied artifact (customer_admin/operator)",
+        "parameters": [
+          { "name": "document_id", "in": "path", "required": true, "schema": { "type": "string" } },
+          { "name": "version", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/ReindexVersionRequest" } }
+          }
+        },
+        "responses": {
+          "202": { "description": "Re-index job enqueued" },
+          "404": { "description": "Custodied artifact not found" }
+        }
+      }
+    },
+    "/v1/support/retention/run": {
+      "post": {
+        "summary": "Execute an idempotent retention purge cycle (operator only)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/RetentionRunRequest" } }
+          }
+        },
+        "responses": {
+          "200": { "description": "Redacted purge receipt" },
+          "403": { "description": "Operator role required" }
+        }
+      }
+    },
+    "/v1/support/erasure/execute": {
+      "post": {
+        "summary": "Physically erase tenant or user data and store redacted erasure tombstone receipt (operator only)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/ErasureExecuteRequest" } }
+          }
+        },
+        "responses": {
+          "200": { "description": "Redacted erasure tombstone receipt" },
+          "400": { "description": "Missing explicit confirmation or target_actor_id" },
+          "403": { "description": "Operator role required" }
+        }
+      }
+    },
+    "/v1/runtime/secrets/invalidate": {
+      "post": {
+        "summary": "Immediately invalidate cached external secrets after rotation without service restart (operator only)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/SecretCacheInvalidateRequest" } }
+          }
+        },
+        "responses": {
+          "200": { "description": "Cache entries invalidated" },
+          "403": { "description": "Operator role required" }
+        }
+      }
+    }
+  }
+}

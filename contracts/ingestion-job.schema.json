@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://agentlab.local/contracts/ingestion-job.schema.json",
+  "title": "Knowledge Asynchronous Ingestion Job",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "job_id",
+    "trace_id",
+    "job_type",
+    "tenant_id",
+    "product_id",
+    "document_id",
+    "product_version",
+    "locale",
+    "source_format",
+    "source_sha256",
+    "object_key",
+    "status",
+    "attempt_count",
+    "max_attempts",
+    "embedding_model_version",
+    "created_at",
+    "updated_at"
+  ],
+  "properties": {
+    "job_id": { "type": "string", "pattern": "^job_[a-f0-9]{16}$" },
+    "trace_id": { "type": "string", "minLength": 1 },
+    "job_type": { "enum": ["ingest", "reindex"] },
+    "tenant_id": { "type": "string", "minLength": 1 },
+    "product_id": { "type": "string", "minLength": 1 },
+    "document_id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9_.-]{2,127}$" },
+    "product_version": { "type": "string", "minLength": 1 },
+    "locale": { "type": "string", "minLength": 2 },
+    "source_format": { "enum": ["markdown", "text", "latex", "pdf"] },
+    "source_sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+    "object_key": { "type": "string", "minLength": 1 },
+    "status": {
+      "enum": [
+        "queued",
+        "processing",
+        "published",
+        "failed_unreadable",
+        "quarantined_suspicious",
+        "cancelled"
+      ]
+    },
+    "attempt_count": { "type": "integer", "minimum": 0 },
+    "max_attempts": { "type": "integer", "minimum": 1, "maximum": 10 },
+    "lease_expires_at": { "type": ["string", "null"] },
+    "embedding_model_version": { "type": "string", "minLength": 1 },
+    "security_findings": { "type": "array", "items": { "type": "string" } },
+    "error_summary": { "type": ["string", "null"] },
+    "created_at": { "type": "string", "minLength": 10 },
+    "updated_at": { "type": "string", "minLength": 10 },
+    "completed_at": { "type": ["string", "null"] }
+  }
+}

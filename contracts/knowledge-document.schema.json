@@ -29,9 +29,10 @@
     "lifecycle_status": {
       "enum": ["draft", "ingested", "failed_unreadable", "quarantined_suspicious", "published", "retired"]
     },
-    "source_format": { "enum": ["markdown", "pdf"] },
+    "source_format": { "enum": ["markdown", "text", "latex", "pdf"] },
     "source_uri": { "type": "string", "minLength": 1 },
     "source_sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+    "object_key": { "type": ["string", "null"] },
     "owner": { "type": "string", "minLength": 1 },
     "effective_from": { "type": ["string", "null"] },
     "effective_until": { "type": ["string", "null"] },

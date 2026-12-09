@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://agentlab.local/contracts/erasure-receipt.schema.json",
+  "title": "Retention Purge or Erasure Tombstone Receipt",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "receipt_id",
+    "operation_type",
+    "trace_id",
+    "tenant_id",
+    "executed_by",
+    "reason",
+    "deleted_counts",
+    "occurred_at",
+    "tombstone_retained_until"
+  ],
+  "properties": {
+    "receipt_id": { "type": "string", "pattern": "^(prg|ers)_[a-f0-9]{16}$" },
+    "operation_type": {
+      "enum": ["retention_cycle", "tenant_offboarding", "user_erasure"]
+    },
+    "trace_id": { "type": "string", "minLength": 1 },
+    "tenant_id": { "type": "string", "minLength": 1 },
+    "target_actor_id": { "type": ["string", "null"] },
+    "executed_by": { "type": "string", "minLength": 1 },
+    "reason": { "type": "string", "minLength": 1 },
+    "deleted_counts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "documents",
+        "sections",
+        "custodied_objects",
+        "ingestion_jobs",
+        "thread_turns",
+        "operation_previews",
+        "audit_events"
+      ],
+      "properties": {
+        "documents": { "type": "integer", "minimum": 0 },
+        "sections": { "type": "integer", "minimum": 0 },
+        "custodied_objects": { "type": "integer", "minimum": 0 },
+        "ingestion_jobs": { "type": "integer", "minimum": 0 },
+        "thread_turns": { "type": "integer", "minimum": 0 },
+        "operation_previews": { "type": "integer", "minimum": 0 },
+        "audit_events": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "occurred_at": { "type": "string", "minLength": 10 },
+    "tombstone_retained_until": { "type": "string", "minLength": 10 }
+  }
+}
