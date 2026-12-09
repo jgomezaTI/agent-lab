@@ -51,8 +51,31 @@ class KnowledgeService:
         self.sanitizer = sanitizer or IngestionSanitizer()
         self.max_manual_bytes = max_manual_bytes
         self.role_ceilings = dict(role_ceilings) if role_ceilings else None
+        self._product_role_ceilings: dict[tuple[str, str], dict[str, frozenset[str]]] = {}
         self.embedding_model_version = embedding_model_version
         self.siem = siem
+
+    def set_product_role_ceilings(
+        self,
+        *,
+        tenant_id: str,
+        product_id: str,
+        role_ceilings: Mapping[str, frozenset[str] | tuple[str, ...] | list[str]],
+    ) -> None:
+        """Configure per-(tenant_id, product_id) classification ceilings without affecting other products (008 FR-008)."""
+        normalized: dict[str, frozenset[str]] = {
+            str(role): frozenset(str(c) for c in classes)
+            for role, classes in role_ceilings.items()
+        }
+        self._product_role_ceilings[(tenant_id, product_id)] = normalized
+
+    def _effective_role_ceilings(
+        self,
+        *,
+        tenant_id: str,
+        product_id: str,
+    ) -> dict[str, frozenset[str]] | None:
+        return self._product_role_ceilings.get((tenant_id, product_id), self.role_ceilings)
 
     def _audit(
         self,
@@ -92,7 +115,8 @@ class KnowledgeService:
         trace_id: str,
         actor_id: str = "",
     ) -> KnowledgeQueryContext:
-        allowed = allowed_classifications_for_role(role, self.role_ceilings)
+        ceilings = self._effective_role_ceilings(tenant_id=tenant_id, product_id=product_id)
+        allowed = allowed_classifications_for_role(role, ceilings)
         return KnowledgeQueryContext(
             tenant_id=tenant_id,
             product_id=product_id,
@@ -672,7 +696,8 @@ class KnowledgeService:
         actor_id: str,
         trace_id: str,
     ) -> list[dict[str, Any]]:
-        allowed = allowed_classifications_for_role(role, self.role_ceilings)
+        ceilings = self._effective_role_ceilings(tenant_id=tenant_id, product_id=product_id)
+        allowed = allowed_classifications_for_role(role, ceilings)
         products = self.store.list_supported_products(tenant_id=tenant_id, allowed_classifications=allowed)
         self._audit(
             trace_id=trace_id,
@@ -695,7 +720,8 @@ class KnowledgeService:
         actor_id: str,
         trace_id: str,
     ) -> list[dict[str, Any]]:
-        allowed = allowed_classifications_for_role(role, self.role_ceilings)
+        ceilings = self._effective_role_ceilings(tenant_id=tenant_id, product_id=product_id)
+        allowed = allowed_classifications_for_role(role, ceilings)
         versions = self.store.get_product_versions(
             tenant_id=tenant_id,
             product_id=product_id,

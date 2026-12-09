@@ -1,0 +1,79 @@
+{
+  "product_id": "campus_finance",
+  "tenant_id": "cust_alpha",
+  "display_name": "Campus Finance Billing & Scholarships",
+  "isolation_tier": "dedicated_product_mcp",
+  "role_ceilings": {
+    "end_user": ["public"],
+    "customer_admin": ["public", "internal", "confidential"],
+    "operator": ["public", "internal", "confidential", "restricted"]
+  },
+  "manuals": [
+    {
+      "document_id": "doc_shared_001",
+      "product_version": "1.0.0",
+      "locale": "es-CL",
+      "title": "Guia de Pagos y Cuotas Campus Finance",
+      "classification": "public",
+      "source_format": "markdown",
+      "content_markdown": "# Campus Finance Pagos\n\n## Calendario de Cuotas y Becas\nEl vencimiento de cuotas arancelarias en Campus Finance ocurre el dia 05 de cada mes con codigo de producto FINANCE-LEDGER-2026 y comprobante electronico emitido en 15 minutos."
+    },
+    {
+      "document_id": "doc_finance_internal_rules",
+      "product_version": "1.0.0",
+      "locale": "es-CL",
+      "title": "Reglas Internas de Condonacion de Mora",
+      "classification": "internal",
+      "source_format": "markdown",
+      "content_markdown": "# Reglas Internas de Tesoreria\n\n## Autorizacion de Condonacion\nSolo los perfiles customer_admin y operator pueden consultar el codigo interno FINANCE-INTERNAL-WAIVER-778 para condonacion excepcional de intereses."
+    }
+  ],
+  "gateway_server": {
+    "server_id": "srv_campus_finance_mcp",
+    "display_name": "Dedicated Campus Finance Operational MCP",
+    "transport_type": "internal",
+    "endpoint_url": null,
+    "target_audience": "campus-finance-mcp",
+    "allowed_tools": [
+      "get_billing_summary",
+      "list_scholarship_deadlines"
+    ]
+  },
+  "capabilities": [
+    {
+      "tool_name": "get_billing_summary",
+      "description": "Retrieve read-only billing balance and payment status for an authorized Campus Finance account.",
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["entity_id"],
+        "properties": {
+          "entity_id": { "type": "string", "minLength": 2 }
+        }
+      },
+      "required_permissions": ["finance:read"],
+      "allowed_roles": ["end_user", "customer_admin", "operator"],
+      "estimated_cost_usd": 0.0002
+    },
+    {
+      "tool_name": "list_scholarship_deadlines",
+      "description": "List approved scholarship and tuition installment milestones for Campus Finance.",
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {}
+      },
+      "required_permissions": ["finance:read"],
+      "allowed_roles": ["end_user", "customer_admin", "operator"],
+      "estimated_cost_usd": 0.0001
+    }
+  ],
+  "quota_policy": {
+    "agent_id": "autonomous_support_agent_v1",
+    "role": "end_user",
+    "max_requests_per_minute": 60,
+    "max_concurrent_requests": 20,
+    "max_daily_calls": 2000,
+    "max_daily_cost_usd": 15.0
+  }
+}
