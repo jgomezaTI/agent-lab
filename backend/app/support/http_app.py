@@ -16,6 +16,8 @@ from backend.app.mcp.ports import RuntimeTokenVerifierPort
 from .agent import AutonomousSupportAgent
 from .assisted_ops import AssistedOperationService
 from .channel import SlackEventsChannelAdapter, ThreadMemoryStore
+from .retention import RetentionAndErasureService
+from .webhook_security import SlackSignatureVerifier
 
 _AUDIT_RE = re.compile(r"^/v1/support/audit/([^/]+)$")
 
@@ -31,12 +33,20 @@ class SupportHTTPApp:
         verifier: RuntimeTokenVerifierPort | JwtRuntimeTokenVerifier,
         memory: ThreadMemoryStore | None = None,
         slack_adapter: SlackEventsChannelAdapter | None = None,
+        slack_signature_verifier: SlackSignatureVerifier | None = None,
+        retention_service: RetentionAndErasureService | None = None,
+        production_mode: bool = False,
     ) -> None:
+        if production_mode and slack_adapter is not None and slack_signature_verifier is None:
+            raise ValueError("production_mode requires slack_signature_verifier when slack_adapter is configured (FR-008)")
         self.agent = agent
         self.assisted_ops = assisted_ops
         self.verifier = verifier
         self.memory = memory or ThreadMemoryStore(store=agent.store, config=agent.config)
         self.slack_adapter = slack_adapter
+        self.slack_signature_verifier = slack_signature_verifier
+        self.retention_service = retention_service
+        self.production_mode = production_mode
 
     @staticmethod
     def _decode_body(body: bytes | str | dict[str, Any] | None) -> Any:
@@ -82,7 +92,7 @@ class SupportHTTPApp:
             return 200, resp_headers, {"status": "ok", "service_id": self.agent.config.service_id}
 
         try:
-            # Slack Events endpoint supports url_verification & per-message SlackIdentityResolver (or Bearer JWT)
+            # Slack Events endpoint supports cryptographic signature verification (FR-008) pre-parse
             if path == "/v1/support/channels/slack/events" and verb == "POST":
                 if self.slack_adapter is None:
                     raise RuntimeErrorException(
@@ -93,6 +103,35 @@ class SupportHTTPApp:
                             trace_id=trace_fallback,
                         )
                     )
+                if self.slack_signature_verifier is not None:
+                    if isinstance(body, bytes):
+                        raw_body_bytes = body
+                    elif isinstance(body, str):
+                        raw_body_bytes = body.encode("utf-8")
+                    elif isinstance(body, dict):
+                        raw_body_bytes = json.dumps(body, sort_keys=True, separators=(",", ":")).encode("utf-8")
+                    else:
+                        raw_body_bytes = b""
+                    try:
+                        self.slack_signature_verifier.verify_raw_request(
+                            headers=hdrs,
+                            raw_body=raw_body_bytes,
+                            trace_id=trace_fallback,
+                        )
+                    except RuntimeErrorException as sig_exc:
+                        self.agent.store.append_audit_event(
+                            {
+                                "trace_id": sig_exc.error.trace_id,
+                                "tenant_id": "_webhook",
+                                "product_id": "_webhook",
+                                "actor_id": "unauthenticated_webhook",
+                                "role": "none",
+                                "action": "webhook_signature_denied",
+                                "outcome": "denied",
+                                "metadata": {"internal_reason": sig_exc.internal_reason, "path": path},
+                            }
+                        )
+                        raise
                 parsed = self._decode_body(body)
                 if not isinstance(parsed, dict):
                     raise RuntimeErrorException(
@@ -290,6 +329,75 @@ class SupportHTTPApp:
                     reason=str(parsed.get("reason") or "Cancelled by actor."),
                 )
                 return 200, resp_headers, res
+
+            if path == "/v1/support/retention/run" and verb == "POST":
+                if self.retention_service is None:
+                    raise RuntimeErrorException(
+                        SemanticRuntimeError(
+                            category="tool_unavailable",
+                            retryable=False,
+                            safe_message="Retention service is not configured.",
+                            trace_id=auth.trace_id,
+                        )
+                    )
+                parsed = self._decode_body(body)
+                if not isinstance(parsed, dict):
+                    raise RuntimeErrorException(
+                        SemanticRuntimeError(
+                            category="validation_error",
+                            retryable=True,
+                            safe_message="Retention request must be a JSON object.",
+                            trace_id=auth.trace_id,
+                        )
+                    )
+                self._reject_extra(
+                    parsed,
+                    frozenset({"tenant_id", "reason"}),
+                    trace_id=auth.trace_id,
+                    name="RetentionRunRequest",
+                )
+                receipt = self.retention_service.run_retention_cycle(
+                    auth,
+                    tenant_id=parsed.get("tenant_id"),
+                    reason=str(parsed.get("reason", "")).strip(),
+                )
+                return 200, resp_headers, receipt
+
+            if path == "/v1/support/erasure/execute" and verb == "POST":
+                if self.retention_service is None:
+                    raise RuntimeErrorException(
+                        SemanticRuntimeError(
+                            category="tool_unavailable",
+                            retryable=False,
+                            safe_message="Erasure service is not configured.",
+                            trace_id=auth.trace_id,
+                        )
+                    )
+                parsed = self._decode_body(body)
+                if not isinstance(parsed, dict):
+                    raise RuntimeErrorException(
+                        SemanticRuntimeError(
+                            category="validation_error",
+                            retryable=True,
+                            safe_message="Erasure request must be a JSON object.",
+                            trace_id=auth.trace_id,
+                        )
+                    )
+                self._reject_extra(
+                    parsed,
+                    frozenset({"scope", "tenant_id", "target_actor_id", "confirm", "reason"}),
+                    trace_id=auth.trace_id,
+                    name="ErasureExecuteRequest",
+                )
+                receipt = self.retention_service.execute_erasure(
+                    auth,
+                    scope=str(parsed.get("scope", "")),
+                    tenant_id=str(parsed.get("tenant_id", "")),
+                    target_actor_id=parsed.get("target_actor_id"),
+                    confirm=bool(parsed.get("confirm", False)),
+                    reason=str(parsed.get("reason", "")),
+                )
+                return 200, resp_headers, receipt
 
             m_audit = _AUDIT_RE.match(path)
             if m_audit and verb == "GET":

@@ -94,6 +94,19 @@ class SqliteSupportStore:
 
                 CREATE INDEX IF NOT EXISTS idx_support_audit_trace
                     ON support_audit_events (trace_id, seq);
+
+                CREATE TABLE IF NOT EXISTS erasure_tombstones (
+                    receipt_id TEXT PRIMARY KEY,
+                    operation_type TEXT NOT NULL,
+                    trace_id TEXT NOT NULL,
+                    tenant_id TEXT NOT NULL,
+                    target_actor_id TEXT,
+                    executed_by TEXT NOT NULL,
+                    reason TEXT NOT NULL,
+                    deleted_counts_json TEXT NOT NULL,
+                    occurred_at TEXT NOT NULL,
+                    tombstone_retained_until TEXT NOT NULL
+                );
                 """
             )
 
@@ -347,3 +360,176 @@ class SqliteSupportStore:
                     (tenant_id, product_id, trace_id),
                 ).fetchall()
         return [json.loads(r["event_json"]) for r in rows]
+
+    def save_tombstone(self, receipt: dict[str, Any]) -> None:
+        redacted = redact_value(dict(receipt))
+        with self._lock:
+            self._conn.execute("BEGIN IMMEDIATE;")
+            try:
+                self._conn.execute(
+                    """
+                    INSERT INTO erasure_tombstones (
+                        receipt_id, operation_type, trace_id, tenant_id, target_actor_id,
+                        executed_by, reason, deleted_counts_json, occurred_at, tombstone_retained_until
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (
+                        str(redacted["receipt_id"]),
+                        str(redacted["operation_type"]),
+                        str(redacted["trace_id"]),
+                        str(redacted["tenant_id"]),
+                        redacted.get("target_actor_id"),
+                        str(redacted["executed_by"]),
+                        str(redacted["reason"]),
+                        json.dumps(redacted["deleted_counts"], sort_keys=True, separators=(",", ":")),
+                        str(redacted["occurred_at"]),
+                        str(redacted["tombstone_retained_until"]),
+                    ),
+                )
+                self._conn.execute("COMMIT;")
+            except Exception:
+                self._conn.execute("ROLLBACK;")
+                raise
+
+    def list_tombstones(self, *, tenant_id: str | None = None) -> list[dict[str, Any]]:
+        with self._lock:
+            if tenant_id is not None:
+                rows = self._conn.execute(
+                    "SELECT * FROM erasure_tombstones WHERE tenant_id = ? ORDER BY occurred_at DESC",
+                    (tenant_id,),
+                ).fetchall()
+            else:
+                rows = self._conn.execute(
+                    "SELECT * FROM erasure_tombstones ORDER BY occurred_at DESC"
+                ).fetchall()
+        return [
+            {
+                "receipt_id": r["receipt_id"],
+                "operation_type": r["operation_type"],
+                "trace_id": r["trace_id"],
+                "tenant_id": r["tenant_id"],
+                "target_actor_id": r["target_actor_id"],
+                "executed_by": r["executed_by"],
+                "reason": r["reason"],
+                "deleted_counts": json.loads(r["deleted_counts_json"]),
+                "occurred_at": r["occurred_at"],
+                "tombstone_retained_until": r["tombstone_retained_until"],
+            }
+            for r in rows
+        ]
+
+    def purge_expired_memory(self, *, cutoff_iso: str, tenant_id: str | None = None) -> int:
+        with self._lock:
+            self._conn.execute("BEGIN IMMEDIATE;")
+            try:
+                if tenant_id:
+                    cur = self._conn.execute(
+                        "DELETE FROM thread_memory_turns WHERE tenant_id = ? AND expires_at < ?",
+                        (tenant_id, cutoff_iso),
+                    )
+                else:
+                    cur = self._conn.execute(
+                        "DELETE FROM thread_memory_turns WHERE expires_at < ?",
+                        (cutoff_iso,),
+                    )
+                self._conn.execute("COMMIT;")
+                return cur.rowcount
+            except Exception:
+                self._conn.execute("ROLLBACK;")
+                raise
+
+    def purge_expired_previews(self, *, cutoff_iso: str, tenant_id: str | None = None) -> int:
+        with self._lock:
+            self._conn.execute("BEGIN IMMEDIATE;")
+            try:
+                if tenant_id:
+                    cur = self._conn.execute(
+                        """
+                        DELETE FROM operation_previews
+                        WHERE tenant_id = ?
+                          AND (expires_at < ? OR (status IN ('cancelled', 'expired', 'stale_conflict') AND updated_at < ?))
+                        """,
+                        (tenant_id, cutoff_iso, cutoff_iso),
+                    )
+                else:
+                    cur = self._conn.execute(
+                        """
+                        DELETE FROM operation_previews
+                        WHERE expires_at < ? OR (status IN ('cancelled', 'expired', 'stale_conflict') AND updated_at < ?)
+                        """,
+                        (cutoff_iso, cutoff_iso),
+                    )
+                self._conn.execute("COMMIT;")
+                return cur.rowcount
+            except Exception:
+                self._conn.execute("ROLLBACK;")
+                raise
+
+    def purge_audit_older_than(self, *, cutoff_iso: str, tenant_id: str | None = None) -> int:
+        with self._lock:
+            self._conn.execute("BEGIN IMMEDIATE;")
+            try:
+                if tenant_id:
+                    cur = self._conn.execute(
+                        "DELETE FROM support_audit_events WHERE tenant_id = ? AND occurred_at < ?",
+                        (tenant_id, cutoff_iso),
+                    )
+                else:
+                    cur = self._conn.execute(
+                        "DELETE FROM support_audit_events WHERE occurred_at < ?",
+                        (cutoff_iso,),
+                    )
+                self._conn.execute("COMMIT;")
+                return cur.rowcount
+            except Exception:
+                self._conn.execute("ROLLBACK;")
+                raise
+
+    def erase_tenant_data(self, *, tenant_id: str) -> dict[str, int]:
+        with self._lock:
+            self._conn.execute("BEGIN IMMEDIATE;")
+            try:
+                c_turns = self._conn.execute(
+                    "DELETE FROM thread_memory_turns WHERE tenant_id = ?", (tenant_id,)
+                ).rowcount
+                c_prevs = self._conn.execute(
+                    "DELETE FROM operation_previews WHERE tenant_id = ?", (tenant_id,)
+                ).rowcount
+                c_aud = self._conn.execute(
+                    "DELETE FROM support_audit_events WHERE tenant_id = ?", (tenant_id,)
+                ).rowcount
+                self._conn.execute("COMMIT;")
+                return {
+                    "thread_turns": c_turns,
+                    "operation_previews": c_prevs,
+                    "audit_events": c_aud,
+                }
+            except Exception:
+                self._conn.execute("ROLLBACK;")
+                raise
+
+    def erase_user_data(self, *, tenant_id: str, actor_id: str) -> dict[str, int]:
+        with self._lock:
+            self._conn.execute("BEGIN IMMEDIATE;")
+            try:
+                c_turns = self._conn.execute(
+                    "DELETE FROM thread_memory_turns WHERE tenant_id = ? AND actor_id = ?",
+                    (tenant_id, actor_id),
+                ).rowcount
+                c_prevs = self._conn.execute(
+                    "DELETE FROM operation_previews WHERE tenant_id = ? AND authorized_actor_id = ?",
+                    (tenant_id, actor_id),
+                ).rowcount
+                c_aud = self._conn.execute(
+                    "DELETE FROM support_audit_events WHERE tenant_id = ? AND actor_id = ?",
+                    (tenant_id, actor_id),
+                ).rowcount
+                self._conn.execute("COMMIT;")
+                return {
+                    "thread_turns": c_turns,
+                    "operation_previews": c_prevs,
+                    "audit_events": c_aud,
+                }
+            except Exception:
+                self._conn.execute("ROLLBACK;")
+                raise

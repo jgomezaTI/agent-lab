@@ -5,9 +5,10 @@ import io
 import re
 import zlib
 
-from .ports import PdfExtractorPort
+from .ports import DocumentParserPort, PdfExtractorPort
 
 _HEADING_RE = re.compile(r"^(#{1,6})\s+(.+?)\s*#*\s*$")
+_LATEX_SECTION_RE = re.compile(r"^\\(section|subsection|subsubsection)\*?\{(.+?)\}\s*$")
 _SLUG_RE = re.compile(r"[^a-z0-9]+")
 
 
@@ -83,6 +84,110 @@ class MarkdownDocumentParser:
         if not sections:
             raise UnreadableDocumentError("Markdown document produced no readable sections")
         return sections
+
+
+class PlainTextDocumentParser:
+    """Splits plain text (.txt) manuals by blank-line paragraphs preserving reproducible anchors."""
+
+    def parse(self, raw_bytes: bytes, *, default_title: str = "Text Manual") -> list[ParsedSectionDraft]:
+        try:
+            text = raw_bytes.decode("utf-8")
+        except UnicodeDecodeError as exc:
+            raise UnreadableDocumentError("Plain text file is not valid UTF-8") from exc
+        stripped = text.strip()
+        if not stripped:
+            raise UnreadableDocumentError("Plain text document is empty")
+
+        paragraphs = [p.strip() for p in re.split(r"\r?\n\s*\r?\n", stripped) if p.strip()]
+        drafts: list[ParsedSectionDraft] = []
+        for idx, para in enumerate(paragraphs, 1):
+            first_line = para.splitlines()[0].strip()[:60]
+            drafts.append(
+                ParsedSectionDraft(
+                    heading_path=f"{default_title} > {first_line}" if len(paragraphs) > 1 else default_title,
+                    anchor=f"para-{idx}-{_slugify(first_line)[:24]}",
+                    content=para,
+                    page_number=None,
+                )
+            )
+        return drafts
+
+
+class LatexDocumentParser:
+    """Splits LaTeX (.tex) manuals by \\section / \\subsection / \\subsubsection hierarchy."""
+
+    def parse(self, raw_bytes: bytes, *, default_title: str = "LaTeX Manual") -> list[ParsedSectionDraft]:
+        try:
+            text = raw_bytes.decode("utf-8")
+        except UnicodeDecodeError as exc:
+            raise UnreadableDocumentError("LaTeX file is not valid UTF-8") from exc
+        if not text.strip():
+            raise UnreadableDocumentError("LaTeX document is empty")
+
+        level_map = {"section": 1, "subsection": 2, "subsubsection": 3}
+        stack: list[tuple[int, str]] = []
+        sections: list[ParsedSectionDraft] = []
+        current_path = default_title
+        current_anchor = _slugify(default_title)
+        buf: list[str] = []
+
+        def _flush() -> None:
+            body = "\n".join(buf).strip()
+            if body:
+                sections.append(
+                    ParsedSectionDraft(
+                        heading_path=current_path,
+                        anchor=current_anchor,
+                        content=body,
+                        page_number=None,
+                    )
+                )
+            buf.clear()
+
+        for line in text.splitlines():
+            clean_line = line.strip()
+            # Ignore LaTeX preamble commands when outside body
+            if clean_line.startswith(("\\documentclass", "\\usepackage", "\\begin{document}", "\\end{document}")):
+                continue
+            m = _LATEX_SECTION_RE.match(clean_line)
+            if m:
+                _flush()
+                lvl = level_map[m.group(1)]
+                title = m.group(2).strip()
+                while stack and stack[-1][0] >= lvl:
+                    stack.pop()
+                stack.append((lvl, title))
+                current_path = " > ".join(item[1] for item in stack)
+                current_anchor = _slugify(title)
+            else:
+                buf.append(line)
+        _flush()
+        if not sections:
+            raise UnreadableDocumentError("LaTeX document produced no readable sections")
+        return sections
+
+
+class ParserRegistry:
+    """Markdown-first pluggable DocumentParserPort registry extensible to .txt, .tex, and optional .pdf."""
+
+    def __init__(self, *, pdf_extractor: PdfExtractorPort | None = None) -> None:
+        self._parsers: dict[str, DocumentParserPort] = {
+            "markdown": MarkdownDocumentParser(),
+            "text": PlainTextDocumentParser(),
+            "latex": LatexDocumentParser(),
+        }
+        self._pdf_extractor = pdf_extractor or StdlibPdfExtractor()
+
+    def register(self, source_format: str, parser: DocumentParserPort) -> None:
+        self._parsers[source_format] = parser
+
+    def parse(self, *, source_format: str, raw_bytes: bytes, default_title: str = "Document") -> list[ParsedSectionDraft]:
+        if source_format == "pdf":
+            return parse_pdf_document(raw_bytes, extractor=self._pdf_extractor, default_title=default_title)
+        parser = self._parsers.get(source_format)
+        if parser is None:
+            raise ValueError(f"Unsupported source_format: {source_format!r}")
+        return parser.parse(raw_bytes, default_title=default_title)
 
 
 def _unescape_pdf_literal(raw: bytes) -> str:

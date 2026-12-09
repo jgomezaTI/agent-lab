@@ -5,7 +5,7 @@ from typing import Any, Protocol
 
 
 class SecretProviderPort(Protocol):
-    def resolve(self, secret_ref: str) -> str: ...
+    def resolve(self, secret_ref: str, *, tenant_id: str | None = None) -> str: ...
 
 
 class CustomerConnectorPort(Protocol):

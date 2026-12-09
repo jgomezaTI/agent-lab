@@ -7,6 +7,7 @@ import re
 from typing import Any, Callable, Mapping
 from urllib.parse import parse_qs, urlsplit
 
+from backend.app.knowledge.jobs import AsyncIngestionJobQueue
 from backend.app.knowledge.models import resolve_product_role
 from backend.app.knowledge.service import KnowledgeService
 
@@ -17,6 +18,8 @@ from .ports import RuntimeTokenVerifierPort
 
 _SECTION_RE = re.compile(r"^/v1/knowledge/sections/([^/]+)$")
 _RETIRE_RE = re.compile(r"^/v1/knowledge/documents/([^/]+)/versions/([^/]+)/retire$")
+_REINDEX_RE = re.compile(r"^/v1/knowledge/documents/([^/]+)/versions/([^/]+)/reindex$")
+_JOB_RE = re.compile(r"^/v1/knowledge/jobs/([^/]+)$")
 _AUDIT_RE = re.compile(r"^/v1/knowledge/audit/([^/]+)$")
 
 
@@ -29,10 +32,12 @@ class KnowledgeHTTPApp:
         service: KnowledgeService,
         verifier: RuntimeTokenVerifierPort | JwtRuntimeTokenVerifier,
         server_name: str = "agentlab_knowledge_mcp_v1",
+        job_queue: AsyncIngestionJobQueue | None = None,
     ) -> None:
         self.service = service
         self.verifier = verifier
         self.server_name = server_name
+        self.job_queue = job_queue
         self.jsonrpc = KnowledgeMCPJsonRpcHandler(service, server_name=server_name)
 
     @staticmethod
@@ -312,6 +317,238 @@ class KnowledgeHTTPApp:
                         trace_id=auth.trace_id,
                     ).to_dict()
                 return 200, resp_headers, res
+
+            if path == "/v1/knowledge/jobs/ingest" and verb == "POST":
+                role = resolve_product_role(auth.roles)
+                if role not in {"operator", "customer_admin"}:
+                    raise RuntimeErrorException(
+                        SemanticRuntimeError(
+                            category="permission_denied",
+                            retryable=False,
+                            safe_message="Async ingestion requires customer_admin or operator role.",
+                            trace_id=auth.trace_id,
+                        )
+                    )
+                if self.job_queue is None:
+                    raise RuntimeErrorException(
+                        SemanticRuntimeError(
+                            category="tool_unavailable",
+                            retryable=False,
+                            safe_message="Async ingestion job queue is not configured.",
+                            trace_id=auth.trace_id,
+                        )
+                    )
+                parsed = self._decode_body(body)
+                if not isinstance(parsed, dict):
+                    raise RuntimeErrorException(
+                        SemanticRuntimeError(
+                            category="validation_error",
+                            retryable=True,
+                            safe_message="Async ingest request must be a JSON object.",
+                            trace_id=auth.trace_id,
+                        )
+                    )
+                self._reject_extra(
+                    parsed,
+                    frozenset(
+                        {
+                            "document_id",
+                            "product_id",
+                            "product_version",
+                            "locale",
+                            "title",
+                            "classification",
+                            "source_format",
+                            "source_uri",
+                            "content_base64",
+                            "publish",
+                            "effective_from",
+                            "effective_until",
+                        }
+                    ),
+                    trace_id=auth.trace_id,
+                    name="AsyncIngestJobRequest",
+                )
+                req_fields = (
+                    "document_id",
+                    "product_id",
+                    "product_version",
+                    "locale",
+                    "title",
+                    "classification",
+                    "source_format",
+                    "source_uri",
+                    "content_base64",
+                )
+                missing = [f for f in req_fields if f not in parsed or (f != "content_base64" and not str(parsed.get(f, "")).strip())]
+                if missing:
+                    raise RuntimeErrorException(
+                        SemanticRuntimeError(
+                            category="validation_error",
+                            retryable=True,
+                            safe_message=f"Async ingest request missing required fields: {', '.join(missing)}.",
+                            trace_id=auth.trace_id,
+                        )
+                    )
+                if str(parsed["product_id"]) != auth.product_id:
+                    raise RuntimeErrorException(
+                        SemanticRuntimeError(
+                            category="permission_denied",
+                            retryable=False,
+                            safe_message="Cannot enqueue ingestion outside caller product scope.",
+                            trace_id=auth.trace_id,
+                        )
+                    )
+                try:
+                    raw_bytes = base64.b64decode(str(parsed["content_base64"]), validate=True)
+                except Exception as exc:
+                    raise RuntimeErrorException(
+                        SemanticRuntimeError(
+                            category="validation_error",
+                            retryable=True,
+                            safe_message="content_base64 must be valid base64.",
+                            trace_id=auth.trace_id,
+                        )
+                    ) from exc
+                job = self.job_queue.enqueue_ingest(
+                    document_id=str(parsed["document_id"]),
+                    tenant_id=auth.customer_id,
+                    product_id=str(parsed["product_id"]),
+                    product_version=str(parsed["product_version"]),
+                    locale=str(parsed["locale"]),
+                    title=str(parsed["title"]),
+                    classification=str(parsed["classification"]),
+                    source_format=str(parsed["source_format"]),
+                    source_uri=str(parsed["source_uri"]),
+                    raw_bytes=raw_bytes,
+                    owner=auth.actor_id,
+                    actor_role=role,
+                    trace_id=auth.trace_id,
+                    publish=bool(parsed.get("publish", True)),
+                    effective_from=parsed.get("effective_from"),
+                    effective_until=parsed.get("effective_until"),
+                )
+                return 202, resp_headers, job.to_dict()
+
+            if path == "/v1/knowledge/jobs/dead-letter" and verb == "GET":
+                role = resolve_product_role(auth.roles)
+                if role not in {"operator", "customer_admin"}:
+                    raise RuntimeErrorException(
+                        SemanticRuntimeError(
+                            category="permission_denied",
+                            retryable=False,
+                            safe_message="Dead-letter inspection requires customer_admin or operator role.",
+                            trace_id=auth.trace_id,
+                        )
+                    )
+                if self.job_queue is None:
+                    return 200, resp_headers, {"jobs": []}
+                jobs = self.job_queue.list_dead_letter(tenant_id=auth.customer_id, product_id=auth.product_id)
+                return 200, resp_headers, {"jobs": [j.to_dict() for j in jobs]}
+
+            m_job = _JOB_RE.match(path)
+            if m_job and verb == "GET":
+                role = resolve_product_role(auth.roles)
+                if role not in {"operator", "customer_admin"}:
+                    raise RuntimeErrorException(
+                        SemanticRuntimeError(
+                            category="permission_denied",
+                            retryable=False,
+                            safe_message="Job inspection requires customer_admin or operator role.",
+                            trace_id=auth.trace_id,
+                        ),
+                        internal_reason="job_inspect_role_denied",
+                    )
+                if self.job_queue is None:
+                    return 404, resp_headers, SemanticRuntimeError(
+                        category="tool_unavailable",
+                        retryable=False,
+                        safe_message="Job not found.",
+                        trace_id=auth.trace_id,
+                    ).to_dict()
+                job = self.job_queue.get_job(
+                    tenant_id=auth.customer_id,
+                    product_id=auth.product_id,
+                    job_id=m_job.group(1),
+                )
+                if job is None:
+                    return 404, resp_headers, SemanticRuntimeError(
+                        category="tool_unavailable",
+                        retryable=False,
+                        safe_message="Job not found in authorized scope.",
+                        trace_id=auth.trace_id,
+                    ).to_dict()
+                return 200, resp_headers, job.to_dict()
+
+            m_reindex = _REINDEX_RE.match(path)
+            if m_reindex and verb == "POST":
+                role = resolve_product_role(auth.roles)
+                if role not in {"operator", "customer_admin"}:
+                    raise RuntimeErrorException(
+                        SemanticRuntimeError(
+                            category="permission_denied",
+                            retryable=False,
+                            safe_message="Document re-indexing requires customer_admin or operator role.",
+                            trace_id=auth.trace_id,
+                        )
+                    )
+                if self.job_queue is None:
+                    raise RuntimeErrorException(
+                        SemanticRuntimeError(
+                            category="tool_unavailable",
+                            retryable=False,
+                            safe_message="Async ingestion job queue is not configured.",
+                            trace_id=auth.trace_id,
+                        )
+                    )
+                parsed = self._decode_body(body)
+                if not isinstance(parsed, dict):
+                    raise RuntimeErrorException(
+                        SemanticRuntimeError(
+                            category="validation_error",
+                            retryable=True,
+                            safe_message="Reindex request must be a JSON object.",
+                            trace_id=auth.trace_id,
+                        )
+                    )
+                self._reject_extra(
+                    parsed,
+                    frozenset({"locale", "reason", "embedding_model_version"}),
+                    trace_id=auth.trace_id,
+                    name="ReindexVersionRequest",
+                )
+                loc = str(parsed.get("locale", "")).strip()
+                reason = str(parsed.get("reason", "")).strip()
+                if not (loc and reason):
+                    raise RuntimeErrorException(
+                        SemanticRuntimeError(
+                            category="validation_error",
+                            retryable=True,
+                            safe_message="Reindex request requires 'locale' and 'reason'.",
+                            trace_id=auth.trace_id,
+                        )
+                    )
+                try:
+                    job = self.job_queue.enqueue_reindex(
+                        tenant_id=auth.customer_id,
+                        product_id=auth.product_id,
+                        document_id=m_reindex.group(1),
+                        product_version=m_reindex.group(2),
+                        locale=loc,
+                        actor_id=auth.actor_id,
+                        actor_role=role,
+                        trace_id=auth.trace_id,
+                        reason=reason,
+                        embedding_model_version=parsed.get("embedding_model_version"),
+                    )
+                except FileNotFoundError:
+                    return 404, resp_headers, SemanticRuntimeError(
+                        category="tool_unavailable",
+                        retryable=False,
+                        safe_message="Custodied artifact for document version not found.",
+                        trace_id=auth.trace_id,
+                    ).to_dict()
+                return 202, resp_headers, job.to_dict()
 
             m_audit = _AUDIT_RE.match(path)
             if m_audit and verb == "GET":

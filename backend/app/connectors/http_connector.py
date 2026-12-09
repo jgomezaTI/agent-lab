@@ -28,11 +28,13 @@ class HttpOperationalConnector:
         egress_guard: EgressPolicyGuard | None = None,
         circuit_breaker: ConnectorCircuitBreaker | None = None,
         max_redirects: int = 3,
+        production_mode: bool = False,
     ) -> None:
         self.secret_provider = secret_provider
         self.egress_guard = egress_guard or EgressPolicyGuard()
         self.circuit_breaker = circuit_breaker or ConnectorCircuitBreaker()
         self.max_redirects = max_redirects
+        self.production_mode = production_mode
 
     @staticmethod
     def _cb_key(binding: OperationalConnectorBinding) -> tuple[str, str, str, str]:
@@ -114,6 +116,16 @@ class HttpOperationalConnector:
                 query_dict[key] = str(value)
 
         base = binding.base_url.rstrip("/")
+        if self.production_mode and urlsplit(base).scheme.lower() != "https":
+            raise RuntimeErrorException(
+                SemanticRuntimeError(
+                    category="permission_denied",
+                    retryable=False,
+                    safe_message="Plaintext HTTP customer API endpoints are forbidden in production mode (TLS required).",
+                    trace_id=trace_id,
+                ),
+                internal_reason="production_mode_tls_required",
+            )
         url = f"{base}{rendered_path}"
         if query_dict:
             sep = "&" if "?" in url else "?"

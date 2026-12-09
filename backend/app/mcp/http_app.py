@@ -26,9 +26,11 @@ class RuntimeHTTPApp:
         *,
         runtime: GovernedMCPRuntime,
         verifier: RuntimeTokenVerifierPort | JwtRuntimeTokenVerifier,
+        secret_provider: Any | None = None,
     ) -> None:
         self.runtime = runtime
         self.verifier = verifier
+        self.secret_provider = secret_provider or getattr(runtime.connector, "secret_provider", None)
         self.jsonrpc = MCPJsonRpcHandler(runtime)
 
     @staticmethod
@@ -296,6 +298,72 @@ class RuntimeHTTPApp:
                     target_version=target_version,
                     reason=reason,
                 )
+
+            if path == "/v1/runtime/secrets/invalidate" and verb == "POST":
+                if not (auth.has_lifecycle_operator_role() or "operator" in auth.roles):
+                    raise RuntimeErrorException(
+                        SemanticRuntimeError(
+                            category="permission_denied",
+                            retryable=False,
+                            safe_message="Secret cache invalidation requires operator or runtime_operator role.",
+                            trace_id=auth.trace_id,
+                        ),
+                        internal_reason="secret_invalidate_role_denied",
+                    )
+                parsed = self._decode_body(body)
+                if not isinstance(parsed, dict):
+                    raise RuntimeErrorException(
+                        SemanticRuntimeError(
+                            category="validation_error",
+                            retryable=True,
+                            safe_message="Secret invalidation request must be a JSON object.",
+                            trace_id=auth.trace_id,
+                        )
+                    )
+                self._reject_extra_fields(
+                    parsed,
+                    frozenset({"secret_ref", "tenant_id", "reason"}),
+                    trace_id=auth.trace_id,
+                    schema_name="SecretCacheInvalidateRequest",
+                )
+                reason = str(parsed.get("reason", "")).strip()
+                if not reason:
+                    raise RuntimeErrorException(
+                        SemanticRuntimeError(
+                            category="validation_error",
+                            retryable=True,
+                            safe_message="Secret invalidation requires a non-empty 'reason'.",
+                            trace_id=auth.trace_id,
+                        )
+                    )
+                provider = self.secret_provider
+                invalidated = 0
+                if provider is not None:
+                    sec_ref = parsed.get("secret_ref")
+                    tid = parsed.get("tenant_id")
+                    if sec_ref and hasattr(provider, "invalidate"):
+                        invalidated = int(provider.invalidate(str(sec_ref)))
+                    elif tid and hasattr(provider, "invalidate_tenant"):
+                        invalidated = int(provider.invalidate_tenant(str(tid)))
+                    elif hasattr(provider, "invalidate_all"):
+                        invalidated = int(provider.invalidate_all())
+                self.runtime.store.append_audit_event(
+                    {
+                        "trace_id": auth.trace_id,
+                        "customer_id": auth.customer_id,
+                        "product_id": auth.product_id,
+                        "environment": auth.environment,
+                        "actor_id": auth.actor_id,
+                        "action": "secret_cache_invalidate",
+                        "outcome": "invalidated",
+                        "metadata": {"invalidated_entries": invalidated, "reason": reason},
+                    }
+                )
+                return 200, resp_headers, {
+                    "status": "invalidated",
+                    "invalidated_entries": invalidated,
+                    "trace_id": auth.trace_id,
+                }
 
             m_audit = _AUDIT_RE.match(path)
             if m_audit and verb == "GET":

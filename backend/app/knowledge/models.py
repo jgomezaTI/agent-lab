@@ -11,8 +11,27 @@ VALID_CLASSIFICATIONS = frozenset({"public", "internal", "confidential", "restri
 VALID_LIFECYCLE_STATUSES = frozenset(
     {"draft", "ingested", "failed_unreadable", "quarantined_suspicious", "published", "retired"}
 )
-VALID_SOURCE_FORMATS = frozenset({"markdown", "pdf"})
+VALID_SOURCE_FORMATS = frozenset({"markdown", "text", "latex", "pdf"})
+VALID_JOB_STATUSES = frozenset(
+    {"queued", "processing", "published", "failed_unreadable", "quarantined_suspicious", "cancelled"}
+)
+VALID_JOB_TYPES = frozenset({"ingest", "reindex"})
 VALID_PRODUCT_ROLES = frozenset({"end_user", "customer_admin", "operator"})
+DEFAULT_EMBEDDING_MODEL_VERSION = "det-ngram-256-v1"
+
+SOURCE_FORMAT_EXTENSIONS: dict[str, str] = {
+    "markdown": "md",
+    "text": "txt",
+    "latex": "tex",
+    "pdf": "pdf",
+}
+
+SOURCE_FORMAT_CONTENT_TYPES: dict[str, str] = {
+    "markdown": "text/markdown",
+    "text": "text/plain",
+    "latex": "application/x-tex",
+    "pdf": "application/pdf",
+}
 
 DEFAULT_ROLE_CLASSIFICATION_CEILINGS: dict[str, frozenset[str]] = {
     "end_user": frozenset({"public", "internal"}),
@@ -82,6 +101,7 @@ class DocumentVersion:
     effective_until: str | None = None
     requires_ocr: bool = False
     security_findings: tuple[str, ...] = ()
+    object_key: str | None = None
     created_at: str = field(default_factory=utc_now_iso)
     updated_at: str = field(default_factory=utc_now_iso)
 
@@ -120,6 +140,7 @@ class DocumentVersion:
             "effective_until": self.effective_until,
             "requires_ocr": self.requires_ocr,
             "security_findings": list(self.security_findings),
+            "object_key": self.object_key,
             "created_at": self.created_at,
             "updated_at": self.updated_at,
         }
@@ -141,6 +162,7 @@ class Section:
     token_count: int
     page_number: int | None = None
     vector: tuple[float, ...] = ()
+    embedding_model_version: str = DEFAULT_EMBEDDING_MODEL_VERSION
 
     @property
     def page_or_anchor(self) -> str:
@@ -220,3 +242,135 @@ class KnowledgeQueryContext:
             raise ValueError(f"unsupported role: {self.role!r}")
         if not self.allowed_classifications or not self.allowed_classifications.issubset(VALID_CLASSIFICATIONS):
             raise ValueError("allowed_classifications must be a non-empty subset of valid classifications")
+
+
+def build_custodied_object_key(
+    *,
+    tenant_id: str,
+    product_id: str,
+    document_id: str,
+    product_version: str,
+    locale: str,
+    source_sha256: str,
+    source_format: str,
+) -> str:
+    if source_format not in SOURCE_FORMAT_EXTENSIONS:
+        raise ValueError(f"unsupported source_format: {source_format!r}")
+    if not _HEX64_RE.match(source_sha256):
+        raise ValueError("source_sha256 must be a 64-char lowercase hex SHA-256")
+    for name, val in (
+        ("tenant_id", tenant_id),
+        ("product_id", product_id),
+        ("document_id", document_id),
+        ("product_version", product_version),
+        ("locale", locale),
+    ):
+        clean = str(val).strip()
+        if not clean or ".." in clean or "/" in clean or "\\" in clean:
+            raise ValueError(f"invalid object key component {name}: {val!r}")
+    ext = SOURCE_FORMAT_EXTENSIONS[source_format]
+    return f"tenants/{tenant_id}/products/{product_id}/docs/{document_id}/{product_version}/{locale}/{source_sha256}.{ext}"
+
+
+@dataclass(frozen=True)
+class CustodiedArtifact:
+    object_key: str
+    tenant_id: str
+    product_id: str
+    document_id: str
+    product_version: str
+    locale: str
+    source_format: str
+    source_sha256: str
+    byte_size: int
+    content_type: str
+    storage_uri: str
+    stored_at: str = field(default_factory=utc_now_iso)
+
+    def __post_init__(self) -> None:
+        if not self.object_key.startswith(f"tenants/{self.tenant_id}/"):
+            raise ValueError("object_key must be scoped under tenants/{tenant_id}/")
+        if self.source_format not in VALID_SOURCE_FORMATS:
+            raise ValueError(f"unsupported source_format: {self.source_format!r}")
+        if not _HEX64_RE.match(self.source_sha256):
+            raise ValueError("source_sha256 must be a 64-char lowercase hex SHA-256")
+        if self.byte_size < 1:
+            raise ValueError("byte_size must be >= 1")
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "object_key": self.object_key,
+            "tenant_id": self.tenant_id,
+            "product_id": self.product_id,
+            "document_id": self.document_id,
+            "product_version": self.product_version,
+            "locale": self.locale,
+            "source_format": self.source_format,
+            "source_sha256": self.source_sha256,
+            "byte_size": self.byte_size,
+            "content_type": self.content_type,
+            "storage_uri": self.storage_uri,
+            "stored_at": self.stored_at,
+        }
+
+
+@dataclass(frozen=True)
+class IngestionJob:
+    job_id: str
+    trace_id: str
+    job_type: str
+    tenant_id: str
+    product_id: str
+    document_id: str
+    product_version: str
+    locale: str
+    source_format: str
+    source_sha256: str
+    object_key: str
+    status: str
+    attempt_count: int
+    max_attempts: int
+    embedding_model_version: str = DEFAULT_EMBEDDING_MODEL_VERSION
+    lease_expires_at: str | None = None
+    security_findings: tuple[str, ...] = ()
+    error_summary: str | None = None
+    created_at: str = field(default_factory=utc_now_iso)
+    updated_at: str = field(default_factory=utc_now_iso)
+    completed_at: str | None = None
+
+    def __post_init__(self) -> None:
+        if self.job_type not in VALID_JOB_TYPES:
+            raise ValueError(f"unsupported job_type: {self.job_type!r}")
+        if self.status not in VALID_JOB_STATUSES:
+            raise ValueError(f"unsupported job status: {self.status!r}")
+        if self.source_format not in VALID_SOURCE_FORMATS:
+            raise ValueError(f"unsupported source_format: {self.source_format!r}")
+        if not _HEX64_RE.match(self.source_sha256):
+            raise ValueError("source_sha256 must be a 64-char lowercase hex SHA-256")
+        if self.attempt_count < 0 or self.max_attempts < 1:
+            raise ValueError("invalid attempt_count or max_attempts")
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "job_id": self.job_id,
+            "trace_id": self.trace_id,
+            "job_type": self.job_type,
+            "tenant_id": self.tenant_id,
+            "product_id": self.product_id,
+            "document_id": self.document_id,
+            "product_version": self.product_version,
+            "locale": self.locale,
+            "source_format": self.source_format,
+            "source_sha256": self.source_sha256,
+            "object_key": self.object_key,
+            "status": self.status,
+            "attempt_count": self.attempt_count,
+            "max_attempts": self.max_attempts,
+            "lease_expires_at": self.lease_expires_at,
+            "embedding_model_version": self.embedding_model_version,
+            "security_findings": list(self.security_findings),
+            "error_summary": self.error_summary,
+            "created_at": self.created_at,
+            "updated_at": self.updated_at,
+            "completed_at": self.completed_at,
+        }

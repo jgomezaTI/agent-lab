@@ -138,6 +138,7 @@ class SqliteKnowledgeStore:
                     source_format TEXT NOT NULL,
                     source_uri TEXT NOT NULL,
                     source_sha256 TEXT NOT NULL,
+                    object_key TEXT,
                     owner TEXT NOT NULL,
                     effective_from TEXT,
                     effective_until TEXT,
@@ -162,6 +163,7 @@ class SqliteKnowledgeStore:
                     content TEXT NOT NULL,
                     chunk_hash TEXT NOT NULL,
                     token_count INTEGER NOT NULL,
+                    embedding_model_version TEXT NOT NULL DEFAULT 'det-ngram-256-v1',
                     vector_json TEXT NOT NULL
                 );
 
@@ -174,6 +176,35 @@ class SqliteKnowledgeStore:
                     content,
                     tokenize = 'unicode61'
                 );
+
+                CREATE TABLE IF NOT EXISTS knowledge_ingestion_jobs (
+                    job_id TEXT PRIMARY KEY,
+                    trace_id TEXT NOT NULL,
+                    job_type TEXT NOT NULL,
+                    tenant_id TEXT NOT NULL,
+                    product_id TEXT NOT NULL,
+                    document_id TEXT NOT NULL,
+                    product_version TEXT NOT NULL,
+                    locale TEXT NOT NULL,
+                    source_format TEXT NOT NULL,
+                    source_sha256 TEXT NOT NULL,
+                    object_key TEXT NOT NULL,
+                    status TEXT NOT NULL,
+                    attempt_count INTEGER NOT NULL DEFAULT 0,
+                    max_attempts INTEGER NOT NULL DEFAULT 3,
+                    lease_expires_at TEXT,
+                    next_attempt_at TEXT,
+                    embedding_model_version TEXT NOT NULL DEFAULT 'det-ngram-256-v1',
+                    payload_meta_json TEXT NOT NULL,
+                    security_findings_json TEXT NOT NULL DEFAULT '[]',
+                    error_summary TEXT,
+                    created_at TEXT NOT NULL,
+                    updated_at TEXT NOT NULL,
+                    completed_at TEXT
+                );
+
+                CREATE INDEX IF NOT EXISTS idx_jobs_status
+                    ON knowledge_ingestion_jobs (status, lease_expires_at, created_at);
 
                 CREATE TABLE IF NOT EXISTS knowledge_audit_events (
                     seq INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -194,6 +225,18 @@ class SqliteKnowledgeStore:
                     ON knowledge_audit_events (trace_id, seq);
                 """
             )
+            # Idempotent upgrades for databases created prior to 006
+            doc_cols = {r["name"] for r in self._conn.execute("PRAGMA table_info(knowledge_documents)").fetchall()}
+            if "object_key" not in doc_cols:
+                self._conn.execute("ALTER TABLE knowledge_documents ADD COLUMN object_key TEXT;")
+            sec_cols = {r["name"] for r in self._conn.execute("PRAGMA table_info(knowledge_sections)").fetchall()}
+            if "embedding_model_version" not in sec_cols:
+                self._conn.execute(
+                    "ALTER TABLE knowledge_sections ADD COLUMN embedding_model_version TEXT NOT NULL DEFAULT 'det-ngram-256-v1';"
+                )
+            job_cols = {r["name"] for r in self._conn.execute("PRAGMA table_info(knowledge_ingestion_jobs)").fetchall()}
+            if "next_attempt_at" not in job_cols:
+                self._conn.execute("ALTER TABLE knowledge_ingestion_jobs ADD COLUMN next_attempt_at TEXT;")
 
     def upsert_document_with_sections(
         self,
@@ -220,9 +263,9 @@ class SqliteKnowledgeStore:
                     INSERT INTO knowledge_documents (
                         tenant_id, product_id, document_id, product_version, locale,
                         title, classification, lifecycle_status, source_format, source_uri,
-                        source_sha256, owner, effective_from, effective_until, requires_ocr,
+                        source_sha256, object_key, owner, effective_from, effective_until, requires_ocr,
                         security_findings_json, created_at, updated_at
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     ON CONFLICT(tenant_id, product_id, document_id, product_version, locale) DO UPDATE SET
                         title = excluded.title,
                         classification = excluded.classification,
@@ -230,6 +273,7 @@ class SqliteKnowledgeStore:
                         source_format = excluded.source_format,
                         source_uri = excluded.source_uri,
                         source_sha256 = excluded.source_sha256,
+                        object_key = COALESCE(excluded.object_key, knowledge_documents.object_key),
                         owner = excluded.owner,
                         effective_from = excluded.effective_from,
                         effective_until = excluded.effective_until,
@@ -249,6 +293,7 @@ class SqliteKnowledgeStore:
                         doc.source_format,
                         doc.source_uri,
                         doc.source_sha256,
+                        doc.object_key,
                         doc.owner,
                         doc.effective_from,
                         doc.effective_until,
@@ -289,8 +334,8 @@ class SqliteKnowledgeStore:
                         INSERT INTO knowledge_sections (
                             section_id, tenant_id, product_id, document_id, product_version,
                             locale, classification, heading_path, anchor, page_number,
-                            content, chunk_hash, token_count, vector_json
-                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                            content, chunk_hash, token_count, embedding_model_version, vector_json
+                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                         """,
                         (
                             sec.section_id,
@@ -306,6 +351,7 @@ class SqliteKnowledgeStore:
                             sec.content,
                             sec.chunk_hash,
                             sec.token_count,
+                            sec.embedding_model_version,
                             json.dumps(vec, separators=(",", ":")),
                         ),
                     )
@@ -396,6 +442,7 @@ class SqliteKnowledgeStore:
             effective_until=row["effective_until"],
             requires_ocr=bool(row["requires_ocr"]),
             security_findings=tuple(json.loads(row["security_findings_json"])),
+            object_key=row["object_key"] if "object_key" in row.keys() else None,
             created_at=row["created_at"],
             updated_at=row["updated_at"],
         )
@@ -539,6 +586,11 @@ class SqliteKnowledgeStore:
             "page_number": page_num,
             "content": row["content"],
             "token_count": int(row["token_count"]),
+            "embedding_model_version": (
+                row["embedding_model_version"]
+                if "embedding_model_version" in row.keys() and row["embedding_model_version"]
+                else "det-ngram-256-v1"
+            ),
             "score": round(score, 5),
             "lexical_score": round(lexical_score, 5),
             "semantic_score": round(semantic_score, 5),
@@ -759,6 +811,178 @@ class SqliteKnowledgeStore:
                     (tenant_id, product_id, trace_id),
                 ).fetchall()
         return [json.loads(r["event_json"]) for r in rows]
+
+    def list_retired_documents_older_than(
+        self,
+        *,
+        cutoff_iso: str,
+        tenant_id: str | None = None,
+    ) -> list[dict[str, Any]]:
+        with self._lock:
+            if tenant_id:
+                rows = self._conn.execute(
+                    """
+                    SELECT tenant_id, product_id, document_id, product_version, locale, object_key
+                    FROM knowledge_documents
+                    WHERE tenant_id = ? AND lifecycle_status = 'retired' AND updated_at < ?
+                    """,
+                    (tenant_id, cutoff_iso),
+                ).fetchall()
+            else:
+                rows = self._conn.execute(
+                    """
+                    SELECT tenant_id, product_id, document_id, product_version, locale, object_key
+                    FROM knowledge_documents
+                    WHERE lifecycle_status = 'retired' AND updated_at < ?
+                    """,
+                    (cutoff_iso,),
+                ).fetchall()
+        return [dict(r) for r in rows]
+
+    def purge_document_version(
+        self,
+        *,
+        tenant_id: str,
+        product_id: str,
+        document_id: str,
+        product_version: str,
+        locale: str,
+    ) -> dict[str, Any]:
+        with self._lock:
+            self._conn.execute("BEGIN IMMEDIATE;")
+            try:
+                doc_row = self._conn.execute(
+                    """
+                    SELECT object_key FROM knowledge_documents
+                    WHERE tenant_id = ? AND product_id = ? AND document_id = ?
+                      AND product_version = ? AND locale = ?
+                    """,
+                    (tenant_id, product_id, document_id, product_version, locale),
+                ).fetchone()
+                sec_ids = [
+                    r["section_id"]
+                    for r in self._conn.execute(
+                        """
+                        SELECT section_id FROM knowledge_sections
+                        WHERE tenant_id = ? AND product_id = ? AND document_id = ?
+                          AND product_version = ? AND locale = ?
+                        """,
+                        (tenant_id, product_id, document_id, product_version, locale),
+                    ).fetchall()
+                ]
+                for sid in sec_ids:
+                    self._conn.execute("DELETE FROM knowledge_sections_fts WHERE section_id = ?", (sid,))
+                c_sec = self._conn.execute(
+                    """
+                    DELETE FROM knowledge_sections
+                    WHERE tenant_id = ? AND product_id = ? AND document_id = ?
+                      AND product_version = ? AND locale = ?
+                    """,
+                    (tenant_id, product_id, document_id, product_version, locale),
+                ).rowcount
+                c_doc = self._conn.execute(
+                    """
+                    DELETE FROM knowledge_documents
+                    WHERE tenant_id = ? AND product_id = ? AND document_id = ?
+                      AND product_version = ? AND locale = ?
+                    """,
+                    (tenant_id, product_id, document_id, product_version, locale),
+                ).rowcount
+                self._conn.execute("COMMIT;")
+                return {
+                    "documents": c_doc,
+                    "sections": c_sec,
+                    "object_key": doc_row["object_key"] if doc_row else None,
+                }
+            except Exception:
+                self._conn.execute("ROLLBACK;")
+                raise
+
+    def purge_tenant_knowledge(self, *, tenant_id: str) -> dict[str, Any]:
+        with self._lock:
+            self._conn.execute("BEGIN IMMEDIATE;")
+            try:
+                obj_keys = [
+                    r["object_key"]
+                    for r in self._conn.execute(
+                        "SELECT DISTINCT object_key FROM knowledge_documents WHERE tenant_id = ? AND object_key IS NOT NULL",
+                        (tenant_id,),
+                    ).fetchall()
+                ]
+                job_obj_keys = [
+                    r["object_key"]
+                    for r in self._conn.execute(
+                        "SELECT DISTINCT object_key FROM knowledge_ingestion_jobs WHERE tenant_id = ? AND object_key != ''",
+                        (tenant_id,),
+                    ).fetchall()
+                ]
+                all_keys = sorted(set(obj_keys + job_obj_keys))
+                sec_ids = [
+                    r["section_id"]
+                    for r in self._conn.execute(
+                        "SELECT section_id FROM knowledge_sections WHERE tenant_id = ?",
+                        (tenant_id,),
+                    ).fetchall()
+                ]
+                for sid in sec_ids:
+                    self._conn.execute("DELETE FROM knowledge_sections_fts WHERE section_id = ?", (sid,))
+                c_sec = self._conn.execute(
+                    "DELETE FROM knowledge_sections WHERE tenant_id = ?", (tenant_id,)
+                ).rowcount
+                c_doc = self._conn.execute(
+                    "DELETE FROM knowledge_documents WHERE tenant_id = ?", (tenant_id,)
+                ).rowcount
+                c_jobs = self._conn.execute(
+                    "DELETE FROM knowledge_ingestion_jobs WHERE tenant_id = ?", (tenant_id,)
+                ).rowcount
+                c_aud = self._conn.execute(
+                    "DELETE FROM knowledge_audit_events WHERE tenant_id = ?", (tenant_id,)
+                ).rowcount
+                self._conn.execute("COMMIT;")
+                return {
+                    "documents": c_doc,
+                    "sections": c_sec,
+                    "ingestion_jobs": c_jobs,
+                    "audit_events": c_aud,
+                    "object_keys": all_keys,
+                }
+            except Exception:
+                self._conn.execute("ROLLBACK;")
+                raise
+
+    def purge_audit_older_than(self, *, cutoff_iso: str, tenant_id: str | None = None) -> int:
+        with self._lock:
+            self._conn.execute("BEGIN IMMEDIATE;")
+            try:
+                if tenant_id:
+                    cur = self._conn.execute(
+                        "DELETE FROM knowledge_audit_events WHERE tenant_id = ? AND occurred_at < ?",
+                        (tenant_id, cutoff_iso),
+                    )
+                else:
+                    cur = self._conn.execute(
+                        "DELETE FROM knowledge_audit_events WHERE occurred_at < ?",
+                        (cutoff_iso,),
+                    )
+                self._conn.execute("COMMIT;")
+                return cur.rowcount
+            except Exception:
+                self._conn.execute("ROLLBACK;")
+                raise
+
+    def erase_user_audit(self, *, tenant_id: str, actor_id: str) -> int:
+        with self._lock:
+            self._conn.execute("BEGIN IMMEDIATE;")
+            try:
+                cur = self._conn.execute(
+                    "DELETE FROM knowledge_audit_events WHERE tenant_id = ? AND actor_id = ?",
+                    (tenant_id, actor_id),
+                )
+                self._conn.execute("COMMIT;")
+                return cur.rowcount
+            except Exception:
+                self._conn.execute("ROLLBACK;")
+                raise
 
 
 class HybridKnowledgeRetriever:

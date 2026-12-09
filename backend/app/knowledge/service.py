@@ -4,6 +4,7 @@ import time
 from typing import Any, Mapping
 
 from .models import (
+    DEFAULT_EMBEDDING_MODEL_VERSION,
     DocumentVersion,
     KnowledgeQueryContext,
     Section,
@@ -15,11 +16,11 @@ from .models import (
 )
 from .parsers import (
     MarkdownDocumentParser,
+    ParserRegistry,
     StdlibPdfExtractor,
     UnreadableDocumentError,
-    parse_pdf_document,
 )
-from .ports import PdfExtractorPort, RetrieverPort
+from .ports import ObjectStoragePort, PdfExtractorPort, RetrieverPort
 from .sanitizer import IngestionSanitizer
 from .store import HybridKnowledgeRetriever, SqliteKnowledgeStore
 
@@ -32,18 +33,24 @@ class KnowledgeService:
         *,
         store: SqliteKnowledgeStore,
         retriever: RetrieverPort | None = None,
+        object_store: ObjectStoragePort | None = None,
+        parser_registry: ParserRegistry | None = None,
         pdf_extractor: PdfExtractorPort | None = None,
         sanitizer: IngestionSanitizer | None = None,
         max_manual_bytes: int = 5 * 1024 * 1024,
         role_ceilings: Mapping[str, frozenset[str]] | None = None,
+        embedding_model_version: str = DEFAULT_EMBEDDING_MODEL_VERSION,
     ) -> None:
         self.store = store
         self.retriever: RetrieverPort = retriever or HybridKnowledgeRetriever(store)
+        self.object_store = object_store
         self.md_parser = MarkdownDocumentParser()
         self.pdf_extractor = pdf_extractor or StdlibPdfExtractor()
+        self.parser_registry = parser_registry or ParserRegistry(pdf_extractor=self.pdf_extractor)
         self.sanitizer = sanitizer or IngestionSanitizer()
         self.max_manual_bytes = max_manual_bytes
         self.role_ceilings = dict(role_ceilings) if role_ceilings else None
+        self.embedding_model_version = embedding_model_version
 
     def _audit(
         self,
@@ -114,6 +121,7 @@ class KnowledgeService:
         publish: bool = True,
         effective_from: str | None = None,
         effective_until: str | None = None,
+        embedding_model_version: str | None = None,
     ) -> dict[str, Any]:
         started = time.monotonic()
         if len(raw_bytes) > self.max_manual_bytes:
@@ -121,15 +129,29 @@ class KnowledgeService:
 
         source_sha = sha256_hex(raw_bytes)
         now = utc_now_iso()
+        emb_ver = embedding_model_version or self.embedding_model_version
 
-        # 1. Parse source format (Markdown or PDF) — fail closed into failed_unreadable on error
+        # Custody original bytes in ObjectStoragePort when configured and non-empty (FR-001)
+        custodied_object_key: str | None = None
+        if self.object_store is not None and raw_bytes:
+            artifact = self.object_store.put_object(
+                tenant_id=tenant_id,
+                product_id=product_id,
+                document_id=document_id,
+                product_version=product_version,
+                locale=locale,
+                source_format=source_format,
+                raw_bytes=raw_bytes,
+            )
+            custodied_object_key = artifact.object_key
+
+        # 1. Parse source format (Markdown primary + text/latex + optional pdf) — fail closed on error
         try:
-            if source_format == "markdown":
-                drafts = self.md_parser.parse(raw_bytes, default_title=title)
-            elif source_format == "pdf":
-                drafts = parse_pdf_document(raw_bytes, extractor=self.pdf_extractor, default_title=title)
-            else:
-                raise ValueError(f"Unsupported source_format: {source_format!r}")
+            drafts = self.parser_registry.parse(
+                source_format=source_format,
+                raw_bytes=raw_bytes,
+                default_title=title,
+            )
         except UnreadableDocumentError as exc:
             failed_doc = DocumentVersion(
                 document_id=document_id,
@@ -147,6 +169,7 @@ class KnowledgeService:
                 effective_from=effective_from,
                 effective_until=effective_until,
                 requires_ocr=exc.requires_ocr,
+                object_key=custodied_object_key,
                 created_at=now,
                 updated_at=now,
             )
@@ -197,6 +220,7 @@ class KnowledgeService:
                     content=clean_body,
                     chunk_hash=chunk_hash,
                     token_count=estimate_tokens(clean_body),
+                    embedding_model_version=emb_ver,
                 )
             )
 
@@ -218,6 +242,7 @@ class KnowledgeService:
             effective_until=effective_until,
             requires_ocr=False,
             security_findings=tuple(all_findings),
+            object_key=custodied_object_key,
             created_at=now,
             updated_at=now,
         )
@@ -244,6 +269,73 @@ class KnowledgeService:
             "section_count": 0 if quarantine else len(cleaned_sections),
             "security_findings": all_findings,
         }
+
+    def reindex_version(
+        self,
+        *,
+        tenant_id: str,
+        product_id: str,
+        document_id: str,
+        product_version: str,
+        locale: str,
+        actor_id: str,
+        actor_role: str,
+        trace_id: str,
+        reason: str,
+        embedding_model_version: str | None = None,
+    ) -> dict[str, Any]:
+        """Atomically rebuild sections from immutable custodied ObjectStoragePort artifact (FR-001, FR-003)."""
+        if self.object_store is None:
+            raise RuntimeError("ObjectStoragePort is not configured on KnowledgeService")
+        doc = self.store.get_document(
+            tenant_id=tenant_id,
+            product_id=product_id,
+            document_id=document_id,
+            product_version=product_version,
+            locale=locale,
+        )
+        if doc is None or not doc.object_key:
+            raise FileNotFoundError("Custodied document version not found")
+        raw_bytes = self.object_store.get_object(
+            tenant_id=tenant_id,
+            object_key=doc.object_key,
+            expected_sha256=doc.source_sha256,
+        )
+        res = self.ingest_document(
+            document_id=doc.document_id,
+            tenant_id=doc.tenant_id,
+            product_id=doc.product_id,
+            product_version=doc.product_version,
+            locale=doc.locale,
+            title=doc.title,
+            classification=doc.classification,
+            source_format=doc.source_format,
+            source_uri=doc.source_uri,
+            raw_bytes=raw_bytes,
+            owner=doc.owner,
+            actor_role=actor_role,
+            trace_id=trace_id,
+            publish=doc.lifecycle_status == "published",
+            effective_from=doc.effective_from,
+            effective_until=doc.effective_until,
+            embedding_model_version=embedding_model_version or self.embedding_model_version,
+        )
+        self._audit(
+            trace_id=trace_id,
+            tenant_id=tenant_id,
+            product_id=product_id,
+            actor_id=actor_id,
+            role=actor_role,
+            action="reindex",
+            outcome=res["document"]["lifecycle_status"],
+            metadata={
+                "document_id": document_id,
+                "product_version": product_version,
+                "embedding_model_version": embedding_model_version or self.embedding_model_version,
+                "reason": reason,
+            },
+        )
+        return res
 
     def retire_version(
         self,
