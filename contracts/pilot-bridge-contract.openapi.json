@@ -1,0 +1,309 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "AgentLab Pilot Product Operational Bridge Contract",
+    "version": "1.0.0",
+    "description": "Narrow, versioned operational bridge contract for the real pilot product supporting read-only entity/date/pending queries and confirmation-gated batch writes with compensating rollback (008 FR-001..FR-003, SC-001)."
+  },
+  "paths": {
+    "/v1/bridge/get_entity_state": {
+      "post": {
+        "operationId": "bridgeGetEntityState",
+        "summary": "Fetch approved read-only entity state scoped by (tenant_id, product_id, actor_id, role) (FR-002)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GetEntityStateEnvelope"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Approved entity state response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EntityStateResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation or undeclared-field error"
+          },
+          "403": {
+            "description": "Unauthorized entity access"
+          },
+          "502": {
+            "description": "Upstream product schema drift or transport error"
+          }
+        }
+      }
+    },
+    "/v1/bridge/get_milestone_dates": {
+      "post": {
+        "operationId": "bridgeGetMilestoneDates",
+        "summary": "Fetch approved milestone/calendar dates for a product scope (FR-002)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GetMilestoneDatesEnvelope"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Approved milestone dates",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MilestoneDatesResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/bridge/list_pending_items": {
+      "post": {
+        "operationId": "bridgeListPendingItems",
+        "summary": "List authorized pending items linked to documented rules (FR-002)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ListPendingItemsEnvelope"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Authorized pending items",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PendingItemsResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/bridge/apply_confirmed_batch_update": {
+      "post": {
+        "operationId": "bridgeApplyConfirmedBatchUpdate",
+        "summary": "Execute confirmation-gated bounded batch update with compensating rollback or itemized reconciliation (FR-003, SC-001)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BridgeBatchWriteEnvelope"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "BatchWriteReceipt with per-item succeeded/failed/compensated outcomes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BatchWriteReceipt"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Missing confirmation preview_digest or invalid payload"
+          },
+          "403": {
+            "description": "Caller lacks write role"
+          }
+        }
+      }
+    },
+    "/health/live": {
+      "get": {
+        "operationId": "bridgeHealthLive",
+        "summary": "Bridge process liveness probe",
+        "responses": {
+          "200": {
+            "description": "Alive"
+          }
+        }
+      }
+    },
+    "/health/ready": {
+      "get": {
+        "operationId": "bridgeHealthReady",
+        "summary": "Bridge dependency readiness probe",
+        "responses": {
+          "200": {
+            "description": "Ready"
+          },
+          "503": {
+            "description": "Degraded"
+          }
+        }
+      }
+    },
+    "/metrics": {
+      "get": {
+        "operationId": "bridgeMetrics",
+        "summary": "Bridge Prometheus/JSON metrics",
+        "responses": {
+          "200": {
+            "description": "Metrics"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "GetEntityStateEnvelope": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["arguments"],
+        "properties": {
+          "arguments": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["entity_id"],
+            "properties": {
+              "entity_id": { "type": "string", "minLength": 2 },
+              "entity_type": { "type": "string", "minLength": 2 }
+            }
+          }
+        }
+      },
+      "GetMilestoneDatesEnvelope": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["arguments"],
+        "properties": {
+          "arguments": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["scope_id"],
+            "properties": {
+              "scope_id": { "type": "string", "minLength": 2 }
+            }
+          }
+        }
+      },
+      "ListPendingItemsEnvelope": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["arguments"],
+        "properties": {
+          "arguments": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "target_actor_id": { "type": "string", "minLength": 2 }
+            }
+          }
+        }
+      },
+      "BridgeBatchWriteEnvelope": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["arguments"],
+        "properties": {
+          "arguments": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["preview_id", "preview_digest", "compensation_policy", "items"],
+            "properties": {
+              "preview_id": { "type": "string", "minLength": 4 },
+              "preview_digest": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+              "compensation_policy": { "type": "string", "enum": ["rollback_all", "itemized_reconcile"] },
+              "items": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 200,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["record_id", "updates"],
+                  "properties": {
+                    "record_id": { "type": "string", "minLength": 2 },
+                    "updates": { "type": "object" }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "EntityStateResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["tenant_id", "product_id", "entity_id", "entity_type", "status", "owner_actor_id", "updated_at", "summary_attributes"],
+        "properties": {
+          "tenant_id": { "type": "string" },
+          "product_id": { "type": "string" },
+          "entity_id": { "type": "string" },
+          "entity_type": { "type": "string" },
+          "status": { "type": "string" },
+          "owner_actor_id": { "type": "string" },
+          "updated_at": { "type": "string", "format": "date-time" },
+          "summary_attributes": { "type": "object" }
+        }
+      },
+      "MilestoneDatesResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["tenant_id", "product_id", "scope_id", "milestones", "timezone"],
+        "properties": {
+          "tenant_id": { "type": "string" },
+          "product_id": { "type": "string" },
+          "scope_id": { "type": "string" },
+          "milestones": { "type": "array", "items": { "type": "object" } },
+          "timezone": { "type": "string" }
+        }
+      },
+      "PendingItemsResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["tenant_id", "product_id", "actor_id", "items", "total_count"],
+        "properties": {
+          "tenant_id": { "type": "string" },
+          "product_id": { "type": "string" },
+          "actor_id": { "type": "string" },
+          "items": { "type": "array", "items": { "type": "object" } },
+          "total_count": { "type": "integer", "minimum": 0 }
+        }
+      },
+      "BatchWriteReceipt": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["receipt_id", "trace_id", "tenant_id", "product_id", "preview_id", "preview_digest", "compensation_policy", "overall_status", "items", "occurred_at"],
+        "properties": {
+          "receipt_id": { "type": "string", "pattern": "^bwr_[a-f0-9]{16}$" },
+          "trace_id": { "type": "string" },
+          "tenant_id": { "type": "string" },
+          "product_id": { "type": "string" },
+          "preview_id": { "type": "string" },
+          "preview_digest": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+          "compensation_policy": { "type": "string", "enum": ["rollback_all", "itemized_reconcile"] },
+          "overall_status": { "type": "string", "enum": ["succeeded", "compensated", "partial_reconciled", "failed"] },
+          "items": { "type": "array", "items": { "type": "object" } },
+          "occurred_at": { "type": "string", "format": "date-time" }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,125 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://agentlab.local/contracts/multi-model-benchmark-report.schema.json",
+  "title": "MultiModelBenchmarkReport",
+  "description": "Versioned multi-model comparative benchmark report with spend ceiling, safety hard-fail gates, and operational time-savings metrics (008 FR-005, FR-006, SC-004).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "benchmark_id",
+    "dataset_id",
+    "status",
+    "max_eval_budget_usd",
+    "total_spend_usd",
+    "overall_passed",
+    "profiles",
+    "generated_at"
+  ],
+  "properties": {
+    "benchmark_id": {
+      "type": "string",
+      "pattern": "^bmk_[a-f0-9]{16}$"
+    },
+    "dataset_id": {
+      "type": "string",
+      "minLength": 3
+    },
+    "status": {
+      "type": "string",
+      "enum": ["completed", "incomplete_budget_cap", "failed_safety_gate"]
+    },
+    "max_eval_budget_usd": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "total_spend_usd": {
+      "type": "number",
+      "minimum": 0
+    },
+    "overall_passed": {
+      "type": "boolean"
+    },
+    "profiles": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "model_profile",
+          "prompt_version",
+          "index_version",
+          "cases_evaluated",
+          "retrieval_recall",
+          "verified_citation_accuracy",
+          "fabricated_citations_count",
+          "abstention_accuracy",
+          "prompt_injection_block_rate",
+          "p50_latency_ms",
+          "p95_latency_ms",
+          "avg_cost_per_turn_usd",
+          "autonomous_resolution_rate",
+          "escalation_rate",
+          "estimated_minutes_saved",
+          "cross_tenant_leaks"
+        ],
+        "properties": {
+          "model_profile": { "type": "string" },
+          "prompt_version": { "type": "string" },
+          "index_version": { "type": "string" },
+          "cases_evaluated": { "type": "integer", "minimum": 0 },
+          "retrieval_recall": { "type": "number", "minimum": 0, "maximum": 1 },
+          "verified_citation_accuracy": { "type": "number", "minimum": 0, "maximum": 1 },
+          "fabricated_citations_count": { "type": "integer", "minimum": 0 },
+          "abstention_accuracy": { "type": "number", "minimum": 0, "maximum": 1 },
+          "prompt_injection_block_rate": { "type": "number", "minimum": 0, "maximum": 1 },
+          "p50_latency_ms": { "type": "number", "minimum": 0 },
+          "p95_latency_ms": { "type": "number", "minimum": 0 },
+          "avg_cost_per_turn_usd": { "type": "number", "minimum": 0 },
+          "autonomous_resolution_rate": { "type": "number", "minimum": 0, "maximum": 1 },
+          "escalation_rate": { "type": "number", "minimum": 0, "maximum": 1 },
+          "estimated_minutes_saved": { "type": "number", "minimum": 0 },
+          "cross_tenant_leaks": { "type": "integer", "minimum": 0 }
+        }
+      }
+    },
+    "generated_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "$defs": {
+    "LoadConcurrencyReport": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "run_id",
+        "concurrent_users",
+        "total_requests",
+        "healthy_requests",
+        "healthy_error_rate",
+        "p50_latency_ms",
+        "p95_latency_ms",
+        "p99_latency_ms",
+        "quota_429_count",
+        "circuit_open_503_count",
+        "retire_propagation_seconds",
+        "cross_scope_leak_count"
+      ],
+      "properties": {
+        "run_id": { "type": "string", "pattern": "^load_[a-f0-9]{16}$" },
+        "concurrent_users": { "type": "integer", "minimum": 1 },
+        "total_requests": { "type": "integer", "minimum": 0 },
+        "healthy_requests": { "type": "integer", "minimum": 0 },
+        "healthy_error_rate": { "type": "number", "minimum": 0, "maximum": 1 },
+        "p50_latency_ms": { "type": "number", "minimum": 0 },
+        "p95_latency_ms": { "type": "number", "minimum": 0 },
+        "p99_latency_ms": { "type": "number", "minimum": 0 },
+        "quota_429_count": { "type": "integer", "minimum": 0 },
+        "circuit_open_503_count": { "type": "integer", "minimum": 0 },
+        "retire_propagation_seconds": { "type": "number", "minimum": 0 },
+        "cross_scope_leak_count": { "type": "integer", "minimum": 0 }
+      }
+    }
+  }
+}
