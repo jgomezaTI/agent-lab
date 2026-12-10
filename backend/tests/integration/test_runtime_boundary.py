@@ -28,6 +28,7 @@ class TestRuntimeBoundary(unittest.TestCase):
             "backend.app.ops_console",
             "backend.app.repo_registry",
             "backend.app.code_change",
+            "backend.app.pr_governance",
             "orchestration",
             "agents",
             "llm",
@@ -39,6 +40,7 @@ class TestRuntimeBoundary(unittest.TestCase):
             "ops_console",
             "repo_registry",
             "code_change",
+            "pr_governance",
             "repository_mapper",
         )
         runtime_dirs = [
