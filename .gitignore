@@ -27,3 +27,5 @@ deploy/staging.env
 .DS_Store
 Thumbs.db
 *.log
+node_modules/
+frontend/dist/

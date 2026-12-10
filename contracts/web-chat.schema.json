@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://agentlab.local/contracts/web-chat.schema.json",
+  "title": "WebChatResponse",
+  "description": "Governed chat response shared by the Web Playground and masclientadmin embedded chat widget proxy.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "answer",
+    "status",
+    "citations",
+    "change_request_id",
+    "pending_confirmation",
+    "trace_id",
+    "estimated_cost_usd",
+    "latency_ms"
+  ],
+  "properties": {
+    "answer": { "type": "string" },
+    "status": {
+      "type": "string",
+      "enum": [
+        "answered",
+        "insufficient_evidence",
+        "change_request_queued",
+        "confirmation_required",
+        "denied"
+      ]
+    },
+    "citations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["document_id", "version", "section", "excerpt"],
+        "properties": {
+          "document_id": { "type": "string" },
+          "version": { "type": "string" },
+          "section": { "type": "string" },
+          "excerpt": { "type": "string" }
+        }
+      }
+    },
+    "change_request_id": {
+      "type": ["string", "null"],
+      "pattern": "^pcr_[a-f0-9]{16}$"
+    },
+    "pending_confirmation": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "required": ["confirmation_token", "action_summary", "target_entity"],
+      "properties": {
+        "confirmation_token": { "type": "string", "minLength": 8 },
+        "action_summary": { "type": "string", "minLength": 1 },
+        "target_entity": { "type": "string", "minLength": 1 }
+      }
+    },
+    "trace_id": { "type": "string", "minLength": 4 },
+    "estimated_cost_usd": { "type": "number", "minimum": 0 },
+    "latency_ms": { "type": "number", "minimum": 0 }
+  }
+}

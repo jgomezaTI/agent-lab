@@ -1,0 +1,626 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "AgentLab Unified Web Application & Configuration Console API",
+    "version": "1.0.0",
+    "description": "FastAPI REST layer wrapping hexagonal services (005-011) with OIDC/signed-cookie sessions, CSRF, RBAC, write-only Vault UI, visual PR/FrontReviewer governance, append-only Audit Explorer, and Live Chat Playground / masclientadmin widget compatibility."
+  },
+  "paths": {
+    "/healthz": {
+      "get": {
+        "operationId": "healthz",
+        "summary": "Liveness probe",
+        "responses": { "200": { "description": "Alive" } }
+      }
+    },
+    "/readyz": {
+      "get": {
+        "operationId": "readyz",
+        "summary": "Readiness probe checking SQLite stores and Vault initialization",
+        "responses": { "200": { "description": "Ready" }, "503": { "description": "Degraded" } }
+      }
+    },
+    "/api/v1/auth/login": {
+      "post": {
+        "operationId": "webLogin",
+        "summary": "Authenticate user and issue HMAC-signed HttpOnly session cookie + CSRF token",
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/LoginRequest" } } }
+        },
+        "responses": {
+          "200": { "description": "Authenticated", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WebSessionContext" } } } },
+          "401": { "description": "Invalid credentials" }
+        }
+      }
+    },
+    "/api/v1/auth/logout": {
+      "post": {
+        "operationId": "webLogout",
+        "summary": "Invalidate current session cookie and emit logout audit event",
+        "requestBody": {
+          "required": false,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/EmptyRequest" } } }
+        },
+        "responses": { "200": { "description": "Logged out" } }
+      }
+    },
+    "/api/v1/auth/me": {
+      "get": {
+        "operationId": "getCurrentSession",
+        "summary": "Return authenticated WebSessionContext",
+        "responses": {
+          "200": { "description": "Current session", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WebSessionContext" } } } },
+          "401": { "description": "Unauthenticated or expired session" }
+        }
+      }
+    },
+    "/api/v1/connectors/health": {
+      "get": {
+        "operationId": "getConnectorsHealth",
+        "summary": "Return degraded-connector status summary across Vault, Git, Moodle, Dev Server, and LLM connectors",
+        "responses": { "200": { "description": "Connector health summary" }, "401": { "description": "Unauthenticated" } }
+      }
+    },
+    "/api/v1/products": {
+      "get": { "operationId": "listProducts", "summary": "List tenant-scoped products", "responses": { "200": { "description": "Products list" }, "403": { "description": "Forbidden" } } },
+      "post": {
+        "operationId": "createProduct",
+        "summary": "Register a new product via Web Console",
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/CreateProductRequest" } } } },
+        "responses": { "201": { "description": "Product created", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WebConfigMutationReceipt" } } } }, "403": { "description": "Forbidden" } }
+      }
+    },
+    "/api/v1/repositories": {
+      "get": { "operationId": "listWebRepositories", "summary": "List registered Git repositories", "responses": { "200": { "description": "Repositories" }, "403": { "description": "Forbidden" } } },
+      "post": {
+        "operationId": "createWebRepository",
+        "summary": "Register Git repository with master/testing protection and /gitPull dev config",
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WebRepoCreateRequest" } } } },
+        "responses": { "201": { "description": "Registered", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WebConfigMutationReceipt" } } } }, "400": { "description": "Validation error" }, "403": { "description": "Forbidden" } }
+      }
+    },
+    "/api/v1/repositories/{repo_id}": {
+      "patch": {
+        "operationId": "updateWebRepository",
+        "summary": "Update allowed_paths, forbidden_paths, dev server /gitPull, or FrontReviewer routes with optimistic version_token",
+        "parameters": [{ "name": "repo_id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WebRepoUpdateRequest" } } } },
+        "responses": { "200": { "description": "Updated", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WebConfigMutationReceipt" } } } }, "403": { "description": "Forbidden" }, "409": { "description": "Stale version_token" } }
+      },
+      "delete": {
+        "operationId": "disableWebRepository",
+        "summary": "Disable or soft-delete a registered Git repository with optimistic version_token",
+        "parameters": [
+          { "name": "repo_id", "in": "path", "required": true, "schema": { "type": "string" } },
+          { "name": "tenant_id", "in": "query", "required": true, "schema": { "type": "string" } },
+          { "name": "expected_version_token", "in": "query", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": { "200": { "description": "Disabled", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WebConfigMutationReceipt" } } } }, "403": { "description": "Forbidden" }, "409": { "description": "Stale version_token" } }
+      }
+    },
+    "/api/v1/repositories/{repo_id}/scan": {
+      "post": {
+        "operationId": "scanWebRepository",
+        "summary": "Test repository connectivity and run static AST repository-mapper scan without executing repo code",
+        "parameters": [{ "name": "repo_id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WebRepoScanRequest" } } } },
+        "responses": { "200": { "description": "Scan completed" }, "403": { "description": "Forbidden" } }
+      }
+    },
+    "/api/v1/vault/secrets": {
+      "get": { "operationId": "listWebVaultSecrets", "summary": "List write-only Vault secret metadata (never returns raw values)", "responses": { "200": { "description": "Metadata list" }, "403": { "description": "Forbidden" } } },
+      "post": {
+        "operationId": "writeWebVaultSecret",
+        "summary": "Write an encrypted Vault secret; returns non-sensitive metadata only",
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WebVaultWriteRequest" } } } },
+        "responses": { "201": { "description": "Stored encrypted", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WebConfigMutationReceipt" } } } }, "403": { "description": "Forbidden" } }
+      }
+    },
+    "/api/v1/vault/secrets/rotate": {
+      "put": {
+        "operationId": "rotateWebVaultSecret",
+        "summary": "Rotate an existing Vault secret (secret_ref passed in JSON body, never URL path); returns metadata only",
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WebVaultWriteRequest" } } } },
+        "responses": { "200": { "description": "Rotated", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WebConfigMutationReceipt" } } } }, "403": { "description": "Forbidden" } }
+      }
+    },
+    "/api/v1/vault/secrets/revoke": {
+      "post": {
+        "operationId": "revokeWebVaultSecret",
+        "summary": "Revoke a Vault secret (secret_ref passed in JSON body, never URL path)",
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WebVaultRefActionRequest" } } } },
+        "responses": { "200": { "description": "Revoked", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WebConfigMutationReceipt" } } } }, "403": { "description": "Forbidden" } }
+      }
+    },
+    "/api/v1/vault/secrets/test-connection": {
+      "post": {
+        "operationId": "testWebVaultConnection",
+        "summary": "Test connectivity of a Vault-backed credential without exposing raw secret (secret_ref in JSON body)",
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WebVaultRefActionRequest" } } } },
+        "responses": { "200": { "description": "Connection health status" }, "403": { "description": "Forbidden" } }
+      }
+    },
+    "/api/v1/manuals": {
+      "get": { "operationId": "listWebManuals", "summary": "List ingested knowledge manuals & quarantine states", "responses": { "200": { "description": "Manuals list" }, "403": { "description": "Forbidden" } } },
+      "post": {
+        "operationId": "uploadWebManual",
+        "summary": "Upload Markdown/text/LaTeX manual through KnowledgeService quarantine pipeline",
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/UploadManualRequest" } } } },
+        "responses": { "201": { "description": "Manual ingested", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WebConfigMutationReceipt" } } } }, "403": { "description": "Forbidden" } }
+      }
+    },
+    "/api/v1/manuals/{document_id}/remediate": {
+      "post": {
+        "operationId": "remediateWebManual",
+        "summary": "Remediate and re-approve a quarantined manual with sanitized content",
+        "parameters": [{ "name": "document_id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ManualLifecycleRequest" } } } },
+        "responses": { "200": { "description": "Remediated", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WebConfigMutationReceipt" } } } }, "403": { "description": "Forbidden" } }
+      }
+    },
+    "/api/v1/manuals/{document_id}/retire": {
+      "post": {
+        "operationId": "retireWebManual",
+        "summary": "Retire an obsolete manual version",
+        "parameters": [{ "name": "document_id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ManualLifecycleRequest" } } } },
+        "responses": { "200": { "description": "Retired", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WebConfigMutationReceipt" } } } }, "403": { "description": "Forbidden" } }
+      }
+    },
+    "/api/v1/mcp/servers": {
+      "get": { "operationId": "listWebMcpServers", "summary": "List registered MCP servers, quotas, and kill-switch states", "responses": { "200": { "description": "Servers list" }, "403": { "description": "Forbidden" } } },
+      "post": {
+        "operationId": "createWebMcpServer",
+        "summary": "Register an MCP server in the Web Console allowlist",
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/CreateMcpServerRequest" } } } },
+        "responses": { "201": { "description": "Registered", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WebConfigMutationReceipt" } } } }, "403": { "description": "Forbidden" } }
+      }
+    },
+    "/api/v1/mcp/servers/{server_id}": {
+      "patch": {
+        "operationId": "updateWebMcpServer",
+        "summary": "Enable/disable or update invocation quotas for an MCP server with optimistic concurrency",
+        "parameters": [{ "name": "server_id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/UpdateMcpServerRequest" } } } },
+        "responses": { "200": { "description": "Updated", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WebConfigMutationReceipt" } } } }, "403": { "description": "Forbidden" }, "409": { "description": "Stale version_token" } }
+      }
+    },
+    "/api/v1/mcp/servers/{server_id}/kill-switch": {
+      "post": {
+        "operationId": "toggleMcpKillSwitch",
+        "summary": "Activate or release emergency kill-switch on an MCP server with optimistic concurrency",
+        "parameters": [{ "name": "server_id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/McpKillSwitchRequest" } } } },
+        "responses": { "200": { "description": "Updated", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WebConfigMutationReceipt" } } } }, "403": { "description": "Forbidden" }, "409": { "description": "Stale version_token" } }
+      }
+    },
+    "/api/v1/changes": {
+      "get": { "operationId": "listWebChanges", "summary": "List ProductChangeRequests with latest revisions, FrontReviews, and PRs", "responses": { "200": { "description": "Change queue" }, "403": { "description": "Forbidden" } } },
+      "post": {
+        "operationId": "createWebChange",
+        "summary": "Create a ProductChangeRequest from Web Console",
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/CreateWebChangeRequest" } } } },
+        "responses": { "201": { "description": "Queued", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WebConfigMutationReceipt" } } } }, "403": { "description": "Forbidden" } }
+      }
+    },
+    "/api/v1/changes/{request_id}": {
+      "get": {
+        "operationId": "getWebChangeDetail",
+        "summary": "Return full ProductChangeRequest detail with revisions, diffs, dev deployments, FrontReview results, and PR records",
+        "parameters": [{ "name": "request_id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": { "200": { "description": "Change detail" }, "403": { "description": "Forbidden" }, "404": { "description": "Not found" } }
+      }
+    },
+    "/api/v1/changes/{request_id}/run": {
+      "post": {
+        "operationId": "runWebChangeEngine",
+        "summary": "Execute CodeChangeEngine on a queued ProductChangeRequest",
+        "parameters": [{ "name": "request_id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WebChangeActionRequest" } } } },
+        "responses": { "200": { "description": "Revision generated" }, "403": { "description": "Forbidden" } }
+      }
+    },
+    "/api/v1/changes/{request_id}/dev-deploy": {
+      "post": {
+        "operationId": "deployWebChangeToDev",
+        "summary": "Deploy feature branch to demo.<producto>.grupomasconsultores.cl/gitPull (auto_http or manual_assisted)",
+        "parameters": [{ "name": "request_id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WebChangeActionRequest" } } } },
+        "responses": { "200": { "description": "Dev deployment recorded" }, "403": { "description": "Forbidden" } }
+      }
+    },
+    "/api/v1/changes/{request_id}/dev-deploy/{deployment_id}/confirm": {
+      "post": {
+        "operationId": "confirmManualDevDeploy",
+        "summary": "Confirm manual /gitPull selection on dev server",
+        "parameters": [
+          { "name": "request_id", "in": "path", "required": true, "schema": { "type": "string" } },
+          { "name": "deployment_id", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WebChangeActionRequest" } } } },
+        "responses": { "200": { "description": "Deployment confirmed" }, "403": { "description": "Forbidden" } }
+      }
+    },
+    "/api/v1/changes/{request_id}/dev-verify": {
+      "post": {
+        "operationId": "verifyWebChangeOnDev",
+        "summary": "Run HTTP/smoke functional verification against deployed dev server",
+        "parameters": [{ "name": "request_id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WebChangeActionRequest" } } } },
+        "responses": { "200": { "description": "Functional verification result" }, "403": { "description": "Forbidden" } }
+      }
+    },
+    "/api/v1/changes/{request_id}/front-review": {
+      "post": {
+        "operationId": "runWebFrontReview",
+        "summary": "Run conditional FrontReviewerAgent (skipped_not_applicable on backend-only diffs)",
+        "parameters": [{ "name": "request_id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WebChangeActionRequest" } } } },
+        "responses": { "200": { "description": "FrontReviewResult" }, "403": { "description": "Forbidden" } }
+      }
+    },
+    "/api/v1/front-reviews/{front_review_id}/screenshots/{idx}": {
+      "get": {
+        "operationId": "getFrontReviewScreenshot",
+        "summary": "Serve redacted screenshot artifact for a FrontReviewResult (tenant-scoped)",
+        "parameters": [
+          { "name": "front_review_id", "in": "path", "required": true, "schema": { "type": "string" } },
+          { "name": "idx", "in": "path", "required": true, "schema": { "type": "integer", "minimum": 0 } }
+        ],
+        "responses": { "200": { "description": "PNG/SVG image artifact" }, "403": { "description": "Forbidden" }, "404": { "description": "Not found" } }
+      }
+    },
+    "/api/v1/changes/{request_id}/open-pr": {
+      "post": {
+        "operationId": "openWebTestingPr",
+        "summary": "Open Pull Request from feature branch into testing",
+        "parameters": [{ "name": "request_id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WebChangeActionRequest" } } } },
+        "responses": { "201": { "description": "Testing PR opened" }, "403": { "description": "Forbidden" } }
+      }
+    },
+    "/api/v1/pull-requests/{pr_record_id}/merge-testing": {
+      "post": {
+        "operationId": "mergeWebTestingPr",
+        "summary": "Merge approved feature PR into testing",
+        "parameters": [{ "name": "pr_record_id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WebChangeActionRequest" } } } },
+        "responses": { "200": { "description": "Merged to testing" }, "403": { "description": "Forbidden" } }
+      }
+    },
+    "/api/v1/pull-requests/{pr_record_id}/open-promotion": {
+      "post": {
+        "operationId": "openWebMasterPromotionPr",
+        "summary": "Open promotion PR from testing to master",
+        "parameters": [{ "name": "pr_record_id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WebChangeActionRequest" } } } },
+        "responses": { "201": { "description": "Master promotion PR opened" }, "403": { "description": "Forbidden" } }
+      }
+    },
+    "/api/v1/pull-requests/{pr_record_id}/promote": {
+      "post": {
+        "operationId": "webPromotePullRequest",
+        "summary": "Execute 4-eyes anti-TOCTOU master promotion from Web Console",
+        "parameters": [{ "name": "pr_record_id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WebPromoteRequest" } } } },
+        "responses": { "200": { "description": "Promoted to master" }, "403": { "description": "4-eyes or RBAC denied" }, "409": { "description": "TOCTOU expected_head_sha mismatch" }, "412": { "description": "Preconditions failed" } }
+      }
+    },
+    "/api/v1/pull-requests/{pr_record_id}/reject": {
+      "post": {
+        "operationId": "webRejectPullRequest",
+        "summary": "Reject a master promotion PR with mandatory rationale",
+        "parameters": [{ "name": "pr_record_id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WebDecisionRequest" } } } },
+        "responses": { "200": { "description": "Promotion rejected" }, "403": { "description": "Forbidden" } }
+      }
+    },
+    "/api/v1/pull-requests/{pr_record_id}/rollback": {
+      "post": {
+        "operationId": "webRollbackPullRequest",
+        "summary": "Create non-destructive git revert rollback PR against master",
+        "parameters": [{ "name": "pr_record_id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WebDecisionRequest" } } } },
+        "responses": { "201": { "description": "Rollback revert PR created" }, "403": { "description": "Forbidden" } }
+      }
+    },
+    "/api/v1/audit/events": {
+      "get": { "operationId": "queryWebAuditEvents", "summary": "Query immutable Constitution v1.1.0 structured audit logs (append-only, GET only)", "responses": { "200": { "description": "Audit events" }, "403": { "description": "Forbidden" } } }
+    },
+    "/api/v1/audit/export": {
+      "get": { "operationId": "exportWebAuditEvents", "summary": "Export redacted structured audit bundle as JSONL or CSV", "responses": { "200": { "description": "Redacted JSONL or CSV stream" }, "403": { "description": "Forbidden" } } }
+    },
+    "/api/v1/chat": {
+      "post": {
+        "operationId": "webChatTurn",
+        "summary": "Execute grounded support/bridge/intake chat turn (Playground & masclientadmin widget compatible)",
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WebChatRequest" } } } },
+        "responses": {
+          "200": { "description": "Grounded response with verified citations and trace_id", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WebChatResponse" } } } },
+          "401": { "description": "Unauthenticated" },
+          "403": { "description": "Cross-tenant denied" }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "EmptyRequest": { "type": "object", "additionalProperties": false, "properties": {} },
+      "LoginRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["email", "password"],
+        "properties": {
+          "email": { "type": "string", "minLength": 3 },
+          "password": { "type": "string", "minLength": 1 }
+        }
+      },
+      "WebSessionContext": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["actor_id", "email", "roles", "tenant_ids", "product_ids", "csrf_token", "auth_method", "expires_at"],
+        "properties": {
+          "actor_id": { "type": "string" },
+          "email": { "type": "string" },
+          "roles": { "type": "array", "items": { "type": "string" } },
+          "tenant_ids": { "type": "array", "items": { "type": "string" } },
+          "product_ids": { "type": "array", "items": { "type": "string" } },
+          "csrf_token": { "type": "string" },
+          "auth_method": { "type": "string" },
+          "expires_at": { "type": "string" }
+        }
+      },
+      "WebConfigMutationReceipt": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["resource_id", "version_token", "audit_event_id", "trace_id", "updated_at", "data"],
+        "properties": {
+          "resource_id": { "type": "string" },
+          "version_token": { "type": ["string", "null"] },
+          "audit_event_id": { "type": "string" },
+          "trace_id": { "type": "string" },
+          "updated_at": { "type": "string" },
+          "data": { "type": "object" }
+        }
+      },
+      "CreateProductRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["tenant_id", "product_id", "display_name"],
+        "properties": {
+          "tenant_id": { "type": "string" },
+          "product_id": { "type": "string" },
+          "display_name": { "type": "string" },
+          "description": { "type": "string" }
+        }
+      },
+      "WebRepoCreateRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["tenant_id", "product_id", "repo_id", "repo_url", "allowed_paths", "vault_token_ref", "languages", "verification_profile"],
+        "properties": {
+          "tenant_id": { "type": "string" },
+          "product_id": { "type": "string" },
+          "repo_id": { "type": "string" },
+          "repo_url": { "type": "string" },
+          "production_branch": { "type": "string" },
+          "testing_branch": { "type": "string" },
+          "allowed_paths": { "type": "array", "items": { "type": "string" } },
+          "forbidden_paths": { "type": "array", "items": { "type": "string" } },
+          "vault_token_ref": { "type": "string" },
+          "languages": { "type": "array", "items": { "type": "string" } },
+          "verification_profile": { "type": "string" },
+          "dev_server_base_url": { "type": ["string", "null"] },
+          "dev_git_pull_path": { "type": "string" },
+          "dev_git_pull_mode": { "type": "string" },
+          "dev_auth_secret_ref": { "type": ["string", "null"] },
+          "review_routes": { "type": "array", "items": { "type": "string" } }
+        }
+      },
+      "WebRepoUpdateRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["tenant_id", "product_id", "expected_version_token"],
+        "properties": {
+          "tenant_id": { "type": "string" },
+          "product_id": { "type": "string" },
+          "expected_version_token": { "type": "string" },
+          "allowed_paths": { "type": "array", "items": { "type": "string" } },
+          "forbidden_paths": { "type": "array", "items": { "type": "string" } },
+          "dev_server_base_url": { "type": ["string", "null"] },
+          "dev_git_pull_path": { "type": "string" },
+          "dev_git_pull_mode": { "type": "string" },
+          "dev_auth_secret_ref": { "type": ["string", "null"] },
+          "review_routes": { "type": "array", "items": { "type": "string" } }
+        }
+      },
+      "WebRepoScanRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["tenant_id", "product_id"],
+        "properties": {
+          "tenant_id": { "type": "string" },
+          "product_id": { "type": "string" },
+          "branch": { "type": ["string", "null"] }
+        }
+      },
+      "WebVaultWriteRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["tenant_id", "product_id", "secret_ref", "provider", "secret_value"],
+        "properties": {
+          "tenant_id": { "type": "string" },
+          "product_id": { "type": "string" },
+          "secret_ref": { "type": "string" },
+          "provider": { "type": "string" },
+          "secret_value": { "type": "string", "minLength": 1 }
+        }
+      },
+      "WebVaultRefActionRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["tenant_id", "secret_ref"],
+        "properties": {
+          "tenant_id": { "type": "string" },
+          "secret_ref": { "type": "string" }
+        }
+      },
+      "UploadManualRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["tenant_id", "product_id", "title", "content", "format"],
+        "properties": {
+          "tenant_id": { "type": "string" },
+          "product_id": { "type": "string" },
+          "title": { "type": "string" },
+          "content": { "type": "string" },
+          "format": { "type": "string", "enum": ["markdown", "text", "latex"] },
+          "version": { "type": "string" },
+          "classification": { "type": "string" }
+        }
+      },
+      "ManualLifecycleRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["tenant_id", "reason"],
+        "properties": {
+          "tenant_id": { "type": "string" },
+          "reason": { "type": "string", "minLength": 3 },
+          "sanitized_content": { "type": ["string", "null"] }
+        }
+      },
+      "CreateMcpServerRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["tenant_id", "product_id", "server_id", "display_name", "transport_url"],
+        "properties": {
+          "tenant_id": { "type": "string" },
+          "product_id": { "type": "string" },
+          "server_id": { "type": "string" },
+          "display_name": { "type": "string" },
+          "transport_url": { "type": "string" },
+          "rate_limit_rpm": { "type": "integer", "minimum": 1 },
+          "enabled": { "type": "boolean" }
+        }
+      },
+      "UpdateMcpServerRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["tenant_id", "expected_version_token"],
+        "properties": {
+          "tenant_id": { "type": "string" },
+          "expected_version_token": { "type": "string" },
+          "enabled": { "type": ["boolean", "null"] },
+          "rate_limit_rpm": { "type": ["integer", "null"], "minimum": 1 }
+        }
+      },
+      "McpKillSwitchRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["tenant_id", "enabled", "expected_version_token", "reason"],
+        "properties": {
+          "tenant_id": { "type": "string" },
+          "enabled": { "type": "boolean" },
+          "expected_version_token": { "type": "string" },
+          "reason": { "type": "string" }
+        }
+      },
+      "CreateWebChangeRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["tenant_id", "product_id", "message"],
+        "properties": {
+          "tenant_id": { "type": "string" },
+          "product_id": { "type": "string" },
+          "repo_id": { "type": ["string", "null"] },
+          "message": { "type": "string", "minLength": 5 },
+          "external_ticket_ref": { "type": ["string", "null"] }
+        }
+      },
+      "WebChangeActionRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["tenant_id"],
+        "properties": {
+          "tenant_id": { "type": "string" },
+          "notes": { "type": ["string", "null"] }
+        }
+      },
+      "WebPromoteRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["tenant_id", "expected_head_sha", "rationale"],
+        "properties": {
+          "tenant_id": { "type": "string" },
+          "expected_head_sha": { "type": "string" },
+          "rationale": { "type": "string", "minLength": 5 }
+        }
+      },
+      "WebDecisionRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["tenant_id", "rationale"],
+        "properties": {
+          "tenant_id": { "type": "string" },
+          "rationale": { "type": "string", "minLength": 5 }
+        }
+      },
+      "WebChatRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["product_id", "message"],
+        "properties": {
+          "tenant_id": { "type": ["string", "null"] },
+          "product_id": { "type": "string" },
+          "message": { "type": "string", "minLength": 1, "maxLength": 4000 },
+          "channel": { "type": "string", "enum": ["web_playground", "masclientadmin_widget"] },
+          "conversation_id": { "type": ["string", "null"] },
+          "simulated_role": {
+            "type": ["string", "null"],
+            "enum": ["end_user", "customer_admin", "operator", "approver", "auditor", "platform_admin", null]
+          },
+          "confirmation_token": { "type": ["string", "null"] }
+        }
+      },
+      "WebChatCitation": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["document_id", "version", "section", "excerpt"],
+        "properties": {
+          "document_id": { "type": "string" },
+          "version": { "type": "string" },
+          "section": { "type": "string" },
+          "excerpt": { "type": "string" }
+        }
+      },
+      "PendingConfirmation": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["confirmation_token", "action_summary", "target_entity"],
+        "properties": {
+          "confirmation_token": { "type": "string" },
+          "action_summary": { "type": "string" },
+          "target_entity": { "type": "string" }
+        }
+      },
+      "WebChatResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["answer", "status", "citations", "change_request_id", "pending_confirmation", "trace_id", "estimated_cost_usd", "latency_ms"],
+        "properties": {
+          "answer": { "type": "string" },
+          "status": { "type": "string", "enum": ["answered", "insufficient_evidence", "change_request_queued", "confirmation_required", "denied"] },
+          "citations": { "type": "array", "items": { "$ref": "#/components/schemas/WebChatCitation" } },
+          "change_request_id": { "type": ["string", "null"] },
+          "pending_confirmation": {
+            "anyOf": [{ "$ref": "#/components/schemas/PendingConfirmation" }, { "type": "null" }]
+          },
+          "trace_id": { "type": "string" },
+          "estimated_cost_usd": { "type": "number" },
+          "latency_ms": { "type": "number" }
+        }
+      }
+    }
+  }
+}
