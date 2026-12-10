@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://agentlab.local/contracts/verification-profile.schema.json",
+  "title": "VerificationProfile",
+  "description": "Declarative per-product verification specification defining mandatory fast Tier 1 checks and optional Tier 2 CI/Docker delegation.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "profile_id",
+    "product_id",
+    "tier1_commands",
+    "tier1_timeout_seconds",
+    "tier2_runner",
+    "tier2_timeout_seconds",
+    "require_unit_tests_changed"
+  ],
+  "properties": {
+    "profile_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9._-]{1,63}$"
+    },
+    "product_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "tier1_commands": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "array",
+        "minItems": 1,
+        "items": { "type": "string", "minLength": 1 }
+      }
+    },
+    "tier1_timeout_seconds": {
+      "type": "integer",
+      "minimum": 5,
+      "maximum": 120
+    },
+    "tier2_runner": {
+      "type": "string",
+      "enum": ["none", "local_docker_compose", "github_actions_ci"]
+    },
+    "tier2_compose_files": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "tier2_command": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "tier2_workflow_name": {
+      "type": ["string", "null"],
+      "maxLength": 128
+    },
+    "tier2_timeout_seconds": {
+      "type": "integer",
+      "minimum": 10,
+      "maximum": 900
+    },
+    "require_unit_tests_changed": {
+      "type": "boolean"
+    }
+  }
+}

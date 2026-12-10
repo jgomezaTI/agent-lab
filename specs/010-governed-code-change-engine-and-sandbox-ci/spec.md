@@ -33,7 +33,7 @@ Como arquitecto y desarrollador que operará AgentLab como aplicación web remot
 
 **Why this priority**: Evita errores obvios de sintaxis o seguridad antes de tocar el servidor de desarrollo y mantiene cero sobrecosto de infraestructura para proyectos que prueban directamente en `demo.<producto>.grupomasconsultores.cl/`.
 
-**Independent Test**: Ejecutar `VerificationOrchestrator` sobre una revisión de cambio usando (a) un runner Nivel 1 de sintaxis + tests unitarios en subproceso aislado (sin red, con timeout), (b) configuración `tier2_runner="none"` (paso limpio directo a `ready_for_dev_deploy`), y (c) adaptadores opcionales `DockerComposeRunner` y `GitHubActionsVerificationAdapter` (con dobles offline en CI); verificar que cualquier fallo en Nivel 1 o en un Nivel 2 habilitado impide avanzar y registra el reporte completo con logs redactados.
+**Independent Test**: Ejecutar `VerificationOrchestrator` sobre una revisión de cambio usando (a) un runner Nivel 1 de sintaxis + tests unitarios en subproceso aislado (sin red, con timeout), (b) configuración `tier2_runner="none"` (paso limpio directo a `ready_for_pr`), y (c) adaptadores opcionales `DockerComposeRunner` y `GitHubActionsVerificationAdapter` (con dobles offline en CI); verificar que cualquier fallo en Nivel 1 o en un Nivel 2 habilitado impide avanzar y registra el reporte completo con logs redactados.
 
 **Acceptance Scenarios**:
 
@@ -78,7 +78,7 @@ Como responsable de seguridad y líder técnico, quiero que cada revisión de pa
 ### Key Entities
 
 - **VerificationProfile**: Declarative test execution specification per product defining Tier 1 commands (syntax/lint/unit), Tier 2 mode (`none`, `local_docker_compose`, `github_actions_ci`), container image or compose files, timeouts, and required pass criteria.
-- **CodeChangeRevision**: Immutable candidate patch bundle (`revision_id`, `request_id`, `base_commit_sha`, `diff_digest`, `unified_diff`, `changed_files`, `tier1_report`, `tier2_report`, `review_reports`, `cost_usd`).
+- **CodeChangeRevision**: Immutable candidate patch bundle (`revision_id`, `request_id`, `base_commit_sha`, `diff_digest`, `unified_diff`, `changed_files`, `diff_guard`, `tier1_report`, `tier2_report`, `review_reports`, `llm_telemetry`, `total_cost_usd`, `status`).
 - **VerificationReport**: Structured output of Tier 1 or Tier 2 execution (`tier`, `runner_kind`, `status`, `exit_code`, `passed_count`, `failed_count`, `duration_ms`, `redacted_log_excerpt`).
 
 ## Success Criteria *(mandatory)*

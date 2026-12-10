@@ -1,0 +1,183 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://agentlab.local/contracts/code-change-revision.schema.json",
+  "title": "CodeChangeRevision",
+  "description": "Immutable candidate patch bundle produced by CodeChangeEngine with SHA-256 diff_digest, deterministic DiffScopeGuard result, Tier 1/2 VerificationReports, LLM review verdicts, and cost telemetry.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "revision_id",
+    "request_id",
+    "trace_id",
+    "tenant_id",
+    "product_id",
+    "repo_id",
+    "feature_branch",
+    "revision_number",
+    "base_commit_sha",
+    "diff_digest",
+    "unified_diff",
+    "changed_files",
+    "changed_lines",
+    "diff_guard",
+    "tier1_report",
+    "tier2_report",
+    "review_reports",
+    "llm_telemetry",
+    "total_cost_usd",
+    "status",
+    "escalation_reason",
+    "created_at"
+  ],
+  "properties": {
+    "revision_id": {
+      "type": "string",
+      "pattern": "^rev_[a-f0-9]{16}$"
+    },
+    "request_id": {
+      "type": "string",
+      "pattern": "^pcr_[a-f0-9]{16}$"
+    },
+    "trace_id": {
+      "type": "string",
+      "minLength": 4,
+      "maxLength": 128
+    },
+    "tenant_id": { "type": "string", "minLength": 1 },
+    "product_id": { "type": "string", "minLength": 1 },
+    "repo_id": { "type": "string", "minLength": 1 },
+    "feature_branch": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._/-]{1,118}[A-Za-z0-9]$"
+    },
+    "revision_number": { "type": "integer", "minimum": 1 },
+    "base_commit_sha": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{40}$"
+    },
+    "diff_digest": {
+      "type": "string",
+      "pattern": "^sha256:[a-f0-9]{64}$"
+    },
+    "unified_diff": { "type": "string" },
+    "changed_files": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "changed_lines": { "type": "integer", "minimum": 0 },
+    "diff_guard": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["passed", "high_risk_migration", "changed_files", "changed_lines", "findings"],
+      "properties": {
+        "passed": { "type": "boolean" },
+        "high_risk_migration": { "type": "boolean" },
+        "changed_files": { "type": "array", "items": { "type": "string" } },
+        "changed_lines": { "type": "integer", "minimum": 0 },
+        "findings": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["rule_id", "severity", "file_path", "line_number", "message"],
+            "properties": {
+              "rule_id": { "type": "string" },
+              "severity": { "type": "string", "enum": ["critical", "high", "medium"] },
+              "file_path": { "type": "string" },
+              "line_number": { "type": ["integer", "null"] },
+              "message": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    "tier1_report": {
+      "oneOf": [
+        { "type": "null" },
+        { "$ref": "#/$defs/VerificationReport" }
+      ]
+    },
+    "tier2_report": {
+      "oneOf": [
+        { "type": "null" },
+        { "$ref": "#/$defs/VerificationReport" }
+      ]
+    },
+    "review_reports": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["reviewer_name", "verdict", "summary", "findings", "cost_usd", "latency_ms"],
+        "properties": {
+          "reviewer_name": { "type": "string", "enum": ["security_reviewer", "optimization_reviewer"] },
+          "verdict": { "type": "string", "enum": ["approved", "changes_requested", "rejected"] },
+          "summary": { "type": "string" },
+          "findings": { "type": "array", "items": { "type": "string" } },
+          "cost_usd": { "type": "number", "minimum": 0 },
+          "latency_ms": { "type": "number", "minimum": 0 }
+        }
+      }
+    },
+    "llm_telemetry": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["role", "model_name", "iteration", "prompt_tokens", "completion_tokens", "cost_usd", "latency_ms"],
+        "properties": {
+          "role": { "type": "string", "enum": ["planner", "patch_generator", "security_reviewer", "optimization_reviewer"] },
+          "model_name": { "type": "string" },
+          "iteration": { "type": "integer", "minimum": 1 },
+          "prompt_tokens": { "type": "integer", "minimum": 0 },
+          "completion_tokens": { "type": "integer", "minimum": 0 },
+          "cost_usd": { "type": "number", "minimum": 0 },
+          "latency_ms": { "type": "number", "minimum": 0 }
+        }
+      }
+    },
+    "total_cost_usd": { "type": "number", "minimum": 0 },
+    "status": {
+      "type": "string",
+      "enum": [
+        "ready_for_pr",
+        "blocked_by_guard",
+        "high_risk_migration",
+        "verification_failed",
+        "review_rejected",
+        "needs_human_intervention",
+        "budget_exhausted"
+      ]
+    },
+    "escalation_reason": { "type": ["string", "null"] },
+    "created_at": { "type": "string", "format": "date-time" }
+  },
+  "$defs": {
+    "VerificationReport": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "tier",
+        "runner_kind",
+        "status",
+        "exit_code",
+        "passed_count",
+        "failed_count",
+        "duration_ms",
+        "commands_executed",
+        "redacted_log_excerpt"
+      ],
+      "properties": {
+        "tier": { "type": "integer", "enum": [1, 2] },
+        "runner_kind": { "type": "string", "enum": ["subprocess_tier1", "none", "local_docker_compose", "github_actions_ci"] },
+        "status": { "type": "string", "enum": ["passed", "failed", "timed_out", "skipped", "error"] },
+        "exit_code": { "type": "integer" },
+        "passed_count": { "type": "integer", "minimum": 0 },
+        "failed_count": { "type": "integer", "minimum": 0 },
+        "duration_ms": { "type": "number", "minimum": 0 },
+        "commands_executed": { "type": "array", "items": { "type": "string" } },
+        "redacted_log_excerpt": { "type": "string" }
+      }
+    }
+  }
+}
