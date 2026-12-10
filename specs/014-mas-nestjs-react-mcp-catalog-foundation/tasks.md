@@ -14,12 +14,12 @@ description: "Task list for 014 MAS NestJS + React foundation and client MCP too
 
 | AC | Tasks | Test evidence |
 | --- | --- | --- |
-| AC-01 | T010, T011, T012, T013, T020 | `apps/api/test/security.e2e.ts`, `apps/api/src/modules/authz/authz.ability.spec.ts` |
-| AC-02 | T021–T026 | `apps/api/test/clients.e2e.ts`, `apps/api/src/modules/clients/clients.service.spec.ts`, `apps/web/src/features/clients/components/repository-form.test.tsx` |
+| AC-01 | T010, T011, T012, T013, T020 | `apps/api/test/security.e2e.ts`, `apps/api/src/modules/auth/guards.spec.ts`, `apps/api/src/modules/authz/authz.spec.ts` |
+| AC-02 | T021–T026 | `apps/api/test/clients.e2e.ts`, `apps/api/src/modules/clients/clients.spec.ts`, `apps/web/src/features/clients/components/repository-form.test.tsx`, `apps/web/e2e/clients.spec.ts` |
 | AC-03 | T014, T027, T044, T052 | `apps/api/test/tenancy.e2e.ts` |
-| AC-04 | T040–T045 | `apps/api/test/vault.e2e.ts`, `apps/api/src/modules/vault/local-encrypted.vault.spec.ts` |
-| AC-05 | T030–T036 | `apps/api/test/scanner.e2e.ts`, `apps/api/src/modules/scanner/*.spec.ts` |
-| AC-06 | T050–T054 | `apps/api/test/audit.e2e.ts`, `apps/api/src/modules/audit/audit-query.service.spec.ts` |
+| AC-04 | T040–T045 | `apps/api/test/vault.e2e.ts`, `apps/api/src/modules/vault/vault.spec.ts`, `apps/web/src/features/vault/components/vault-page.test.tsx` |
+| AC-05 | T030–T036 | `apps/api/test/scanner.e2e.ts`, `apps/api/src/modules/repo-scanner/repo-scanner.spec.ts`, `apps/api/src/modules/mcp-catalog/mcp-catalog.spec.ts` |
+| AC-06 | T050–T054 | `apps/api/test/audit.e2e.ts`, `apps/api/src/modules/audit-log/audit-log.spec.ts` |
 | AC-07 | T060–T066 | `apps/web/src/features/**/*.test.tsx`, `apps/web/src/web-hygiene.spec.ts`, `pnpm verify` |
 
 ## Phase 1: Setup (shared infrastructure)
@@ -27,70 +27,70 @@ description: "Task list for 014 MAS NestJS + React foundation and client MCP too
 - [x] T001 Create branch `014-mas-nestjs-react-mcp-catalog-foundation` from `main`; `.specify/feature.json` points to `specs/014-mas-nestjs-react-mcp-catalog-foundation`.
 - [x] T002 Copy `.specify/reference/` to the repository root with `package.json` files and `pnpm-lock.yaml`; merge `.gitignore`, `AGENTS.md`, `README.md` (legacy README moved to `docs/legacy/README-python-prototype.md`); rename scope `@demo/*` -> `@agentlab/*`.
 - [x] T003 Pin toolchain: Node.js 26.15.0 (`.nvmrc`) + pnpm 12.18.0; `pnpm install --frozen-lockfile`.
-- [ ] T004 [P] Scope TS gates to the monorepo: ignore legacy Python-era folders in `.oxlintrc.json`, `eslint.config.js`, `knip.product.json` (WARNING item; no rule relaxed for new code). Cap ESLint `--concurrency=4`.
-- [ ] T005 [P] `scripts/with-env-local.sh` (exports `.env.local` without printing; maps `TEST_DATABASE_URL` -> `SEED_DATABASE_URL`) and `.env.example` listing every variable read by the app (`pnpm env:check`).
-- [ ] T006 [P] `apps/api/src/config/env.ts`: derive JWT signing keys from `SESSION_SECRET` with HKDF-SHA256 when `JWT_*` are absent; add `VAULT_MASTER_KEY` (64 hex) validation; unit test in `apps/api/src/config/env.spec.ts`.
-- [ ] T007 Add approved web dependencies (`react-hook-form`, `@hookform/resolvers`, `lucide-react`, `@casl/ability`, `@casl/react`, `@testing-library/react`, `@testing-library/dom`, `jsdom`) pinned to versions >= 30 days old.
+- [x] T004 [P] Scope TS gates to the monorepo: legacy Python-era folders ignored through `knip.product.json` (also used by `scripts/check-quality-baseline.mjs`, see Deviations) and the existing `.oxlintrc.json`/`eslint.config.js` ignores; `scripts/check-shadcn.mjs` skips the gitignored `.specify/` tooling. No rule relaxed for new code. ESLint `--concurrency=4`.
+- [x] T005 [P] `scripts/with-env-local.sh` (exports `.env.local` without printing; maps `TEST_DATABASE_URL` -> `SEED_DATABASE_URL`) and `.env.example` listing every variable read by the app (`pnpm env:check`).
+- [x] T006 [P] `apps/api/src/config/env.ts`: derive JWT signing keys from `SESSION_SECRET` with HKDF-SHA256 when `JWT_*` are absent; `VAULT_MASTER_KEY` (64 hex) and `GIT_BINARY` validation; unit test in `apps/api/src/config/env.spec.ts`.
+- [x] T007 Add approved web dependencies pinned to versions >= 30 days old: `react-hook-form` 7.91.0, `@hookform/resolvers` 7.0.5, `@testing-library/react` 16.3.3, `@testing-library/dom` 10.4.2, `jsdom` 31.0.0. DEVIATION: `lucide-react`, `@casl/ability` and `@casl/react` not added to the SPA (permission checks use the session `permissions` list via `can()`; no icons needed in 014).
 
 ## Phase 2: Foundational (blocks all stories)
 
-- [ ] T010 `packages/contracts/src/problem/index.ts` + `apps/api/src/http/problem.filter.ts`: RFC 9457 problem details for 400/401/403/404/405/409/422/500 with `correlationId`, registered as `APP_FILTER`.
-- [ ] T011 `apps/api/src/http/zod.ts` `parseInput()` -> 422 with `errors[]`; `packages/contracts/src/pagination/index.ts` shared pagination/sort schemas (default 20, max 100).
-- [ ] T012 Audit catalog: add every spec event key (+ `clients.repository_restored`, `clients.product_*`, `authz.access_denied`, `auth.refresh`) to `packages/contracts/src/audit/index.ts` with es-CL i18n keys and tones; rename `auth.login` -> `auth.login_succeeded` with failure key `auth.login_failed`.
-- [ ] T013 `apps/api/src/modules/audit`: `AuditContext` (customerId, recordId, entityType, safe metadata, correlationId) consumed by `AuditInterceptor`; masking of PII/secret-like metadata; unit tests.
-- [ ] T014 `apps/api/src/modules/authz`: `UserCustomerScope` model, `TenantAbilityFactory` (`@casl/prisma/runtime` `createPrismaAbility` + `accessibleBy`), `AccessDeniedRecorder` writing `authz.access_denied` on 403/foreign-tenant 404, manifests sync service; `authz.ability.spec.ts`.
-- [ ] T015 Prisma: schema files `authz.prisma`, `clients.prisma`, `vault.prisma`, `scanner.prisma`, `catalog.prisma`, audit columns; migration `20261210000000_mcp_catalog_foundation` with partial unique indexes and the append-only trigger; update `eslint/model-ownership.js`.
-- [ ] T016 `scripts/permissions-sync.ts` + root script `pnpm permissions:sync`; seed (`apps/api/prisma/seed.ts`) creates the local admin only when `SEED_ADMIN_PASSWORD` is set.
-- [ ] T017 OpenAPI: build `openApiDocument` from contracts (`z.toJSONSchema`) for every route; regenerate `apps/api/openapi.json` + `packages/contracts/src/client.ts`.
-- [ ] T018 `pino` redaction covers `value`, `secret`, `token`, `authorization`, `cookie`, emails/RUT masked (`apps/api/src/logging/redact.ts`); unit test.
+- [x] T010 `packages/contracts/src/problem/index.ts` + `apps/api/src/http/problem.filter.ts`: RFC 9457 problem details with `correlationId`, registered as `APP_FILTER`.
+- [x] T011 `apps/api/src/http/zod.pipe.ts` (422 with `errors[]`); `packages/contracts/src/pagination/index.ts` shared pagination/sort schemas (default 20, max 100) and `pageResponseSchema`.
+- [x] T012 Audit catalog: every spec event key (+ `clients.repository_restored`, `clients.product_*`, `authz.access_denied`, `auth.refresh`) in `packages/contracts/src/audit/index.ts` with es-CL i18n keys and tones; `auth.login` -> `auth.login_succeeded` / `auth.login_failed`. Catalog keys use the `mcp.*` prefix (lint key regex), not `mcp_catalog.*`.
+- [x] T013 `apps/api/src/modules/audit`: `AuditTrail` context (customerId, recordId, entityType, safe metadata, correlationId) consumed by `AuditInterceptor`; PII/secret masking in `audit-details.service.ts`; `audit.spec.ts`, `audit-trail.spec.ts`.
+- [x] T014 `apps/api/src/modules/authz`: `UserCustomerScope` model, `TenantAbilityFactory` (`@casl/prisma` `accessibleBy`), access-denied recorder writing `authz.access_denied`; `authz.spec.ts`.
+- [x] T015 Prisma: schema files `authz.prisma`, `clients.prisma`, `vault.prisma`, `repo-scanner.prisma`, `mcp-catalog.prisma`, audit columns; migration `20261210000000_mcp_catalog_foundation` with partial unique indexes and the append-only trigger; `eslint/model-ownership.js` keys `repo-scanner`/`mcp-catalog`.
+- [x] T016 `pnpm permissions:sync` runs `apps/api/prisma/seed.ts --permissions-only` (manifest sync merged into the seed so knip sees one entry point); the seed creates the local admin only when `SEED_ADMIN_PASSWORD` is set.
+- [x] T017 OpenAPI: `openApiDocument` from contracts (`z.toJSONSchema`) for every route; `apps/api/openapi.json` + `packages/contracts/src/client.ts` regenerated (`pnpm openapi:check`).
+- [x] T018 `pino` redaction covers `value`, `secret`, `token`, `authorization`, `cookie`, emails/RUT masked (`apps/api/src/logging/redact.ts`); `logging.spec.ts`, `pino-http.spec.ts`.
 
 ## Phase 3: User Story 1 — Clients, products, repositories (P1)
 
-- [ ] T020 [US1] `apps/api/test/security.e2e.ts`: unauthenticated -> 401 problem, missing CSRF -> 403, both audited (AC-01).
-- [ ] T021 [P] [US1] Contracts `packages/contracts/src/clients/index.ts` (customer/product/repository create/update/list schemas, same-branch refinement, non-empty `forbiddenPaths`, https gitUrl).
-- [ ] T022 [US1] `apps/api/src/modules/clients/` repositories (Prisma, explicit `select`, `accessibleBy`), services (soft delete/restore, 409 on duplicates, Clock/IdGenerator), thin controllers with `@Can`/`@Audit`, `clients.permissions.ts`.
-- [ ] T023 [US1] Unit tests `clients.service.spec.ts` (validation, soft delete/restore, 409) (AC-02).
-- [ ] T024 [US1] `apps/api/test/clients.e2e.ts`: create client/product/mcp_server + product_app repos, paginated list, 422 same branch, soft delete/restore with audit rows (AC-02).
-- [ ] T025 [P] [US1] Web `apps/web/src/features/clients/` (clients table, repository form with RHF + zodResolver, register action) + `repository-form.test.tsx` (AC-02).
-- [ ] T026 [US1] es-CL strings for clients/repos in `apps/web/src/locales/es-CL.json`.
-- [ ] T027 [US1] `apps/api/test/tenancy.e2e.ts`: Client A user cannot read/modify Client B repositories, secrets, tools, audit logs (403/404, zero leaks, denial audited) (AC-03).
+- [x] T020 [US1] `apps/api/test/security.e2e.ts`: unauthenticated -> 401 problem, missing CSRF -> 403, both audited (AC-01); unit `guards.spec.ts`, `session-token.spec.ts`.
+- [x] T021 [P] [US1] Contracts `packages/contracts/src/clients/index.ts` (customer/product/repository schemas, same-branch refinement, non-empty `forbiddenPaths`, https gitUrl; message keys as `{ i18nKey }`).
+- [x] T022 [US1] `apps/api/src/modules/clients/` repositories (Prisma, explicit `select`, `accessibleBy`), services (soft delete/restore, 409 on duplicates, Clock/IdGenerator), thin controllers with `@Can`/`@Audit`, `clients.permissions.ts`.
+- [x] T023 [US1] Unit tests `apps/api/src/modules/clients/clients.spec.ts` (validation, soft delete/restore, 409) (AC-02).
+- [x] T024 [US1] `apps/api/test/clients.e2e.ts`: create client/product/mcp_server + product_app repos, paginated list, 422 same branch, soft delete/restore with audit rows (AC-02).
+- [x] T025 [P] [US1] Web `apps/web/src/features/clients/` (clients list, repository form with RHF + zodResolver, scan action) + `repository-form.test.tsx`, `clients-page.test.tsx` (AC-02, AC-03).
+- [x] T026 [US1] es-CL strings for clients/repos in `apps/web/src/locales/es-CL.json` (enum labels through typed `{ i18nKey }` maps so `check-i18n` sees every key).
+- [x] T027 [US1] `apps/api/test/tenancy.e2e.ts`: Client A user cannot read/modify Client B repositories, secrets, tools, audit logs (403/404, zero leaks, denial audited) (AC-03).
 
 ## Phase 4: User Story 2 — Static scan and MCP tool inventory (P1)
 
-- [ ] T030 [P] [US2] Contracts `packages/contracts/src/scanner/index.ts` and `packages/contracts/src/catalog/index.ts` (tool name regex, lifecycle, risk tiers, compliance flags).
-- [ ] T031 [US2] `apps/api/src/modules/scanner/git-checkout.ts` (`GitCheckoutPort`, `execFile` git clone, hooks disabled, credential header via env, timeout, cleanup).
-- [ ] T032 [US2] `apps/api/src/modules/scanner/file-index.ts` (lstat walk, symlink escape skip, binary skip, 1 MiB/5,000-file bounds, allowed/forbidden prefixes) + spec.
-- [ ] T033 [US2] `endpoint-analyzer.ts` (CakePHP 2, Moodle services, NestJS, Express, FastAPI) and `tool-analyzer.ts` (Golden wrapper, Zod, timeout, max 50, dry-run, allowlist, SAST, secret scan) + specs with fixtures.
-- [ ] T034 [US2] `scanner.service.ts` persisting `RepoScanSnapshot`, updating repository scan fields, upserting catalog records through `CatalogService` (public barrel), auditing `scanner.repository_scanned` and `mcp.tool_registered`.
-- [ ] T035 [US2] `apps/api/src/modules/catalog/` list/filter/register/status transitions (`approvedById`), `catalog.permissions.ts`; `catalog.service.spec.ts`.
-- [ ] T036 [US2] `apps/api/test/scanner.e2e.ts` with local Git fixture repos (mcp_server + CakePHP/Moodle/TS product_app, forbidden path, escaping symlink): no code executed (canary file), snapshot persisted, records upserted with flags (AC-05).
-- [ ] T037 [P] [US2] Web `apps/web/src/features/catalog/` inventory table (filters client/status/compliance, empty state) and scan action in clients feature + tests.
+- [x] T030 [P] [US2] Contracts `packages/contracts/src/scanner/index.ts` and `packages/contracts/src/catalog/index.ts` (tool name regex, lifecycle, risk tiers, compliance flags).
+- [x] T031 [US2] `apps/api/src/modules/repo-scanner/git-checkout.service.ts` + `repo-scanner.token.ts` (`GitCheckoutPort`, `execFile` git clone, hooks disabled, credential header via env, timeout, cleanup).
+- [x] T032 [US2] `apps/api/src/modules/repo-scanner/repo-index.service.ts` (lstat walk, symlink escape skip, binary skip, 1 MiB/5,000-file bounds, allowed/forbidden prefixes); `repo-scanner.spec.ts`.
+- [x] T033 [US2] `endpoint-analyzers.service.ts` (CakePHP 2, Moodle services, NestJS, Express, FastAPI) and `tool-contract.service.ts` (Golden wrapper, Zod, timeout, max 50, dry-run, allowlist, SAST, secret scan); `repo-scanner.spec.ts`.
+- [x] T034 [US2] `repo-scanner.service.ts` persisting `RepoScanSnapshot`, updating repository scan fields, upserting catalog records through the `mcp-catalog` public barrel, auditing `scanner.repository_scanned` and `mcp.tool_registered`.
+- [x] T035 [US2] `apps/api/src/modules/mcp-catalog/` list/filter/register/status transitions (`approvedById`), `mcp-catalog.permissions.ts`; `mcp-catalog.spec.ts`.
+- [x] T036 [US2] `apps/api/test/scanner.e2e.ts` with local Git fixture repos (`test/support/git-fixtures.e2e.ts`; mcp_server + CakePHP/Moodle/TS product_app, forbidden path, escaping symlink): no code executed (canary file), snapshot persisted, records upserted with flags (AC-05).
+- [x] T037 [P] [US2] Web `apps/web/src/features/mcp-catalog/` inventory table (filters client/status/compliance, empty state) + `mcp-tools-page.test.tsx`, `tool-filters.test.tsx`; scan action in the clients feature.
 
 ## Phase 5: User Story 3 — Secrets, RBAC, audit activity (P1)
 
-- [ ] T040 [P] [US3] Contracts `packages/contracts/src/vault/index.ts` (write-only `value`, metadata response).
-- [ ] T041 [US3] `apps/api/src/modules/vault/secret-vault.port.ts` + `local-encrypted.vault.ts` (AES-256-GCM, AAD) + spec.
-- [ ] T042 [US3] `vault.service.ts`/controller/repository/permissions (create, rotate, test, revoke with 409 when bound).
-- [ ] T043 [US3] `apps/api/test/vault.e2e.ts`: plaintext absent from responses, captured pino logs and `audit_logs` rows (AC-04).
-- [ ] T044 [US3] Tenancy cases for secrets and audit logs in `tenancy.e2e.ts` (AC-03).
-- [ ] T045 [P] [US3] Web `apps/web/src/features/vault/` (list, create/rotate/test/revoke, value input never re-rendered) + test.
-- [ ] T050 [US3] Audit query/export: `audit-query.service.ts`, controller `GET /audit-logs`, `GET /audit-logs/export` (CSV escaped, JSONL), `405` handlers, `audit.permissions.ts`.
-- [ ] T051 [US3] `audit-query.service.spec.ts` (filters, CSV escaping, masking).
-- [ ] T052 [US3] `apps/api/test/audit.e2e.ts`: mutations listed with `correlationId`, export with permission, 405 on PUT/PATCH/DELETE, DB trigger blocks UPDATE/DELETE (AC-06).
-- [ ] T053 [P] [US3] Web `apps/web/src/features/audit/` Actividad table + filters + export button + test.
-- [ ] T054 [US3] Pino log capture helper for E2E (`apps/api/test/support/`).
+- [x] T040 [P] [US3] Contracts `packages/contracts/src/vault/index.ts` (write-only `value`, metadata response).
+- [x] T041 [US3] `apps/api/src/modules/vault/vault.token.ts` (`SECRET_VAULT_PORT`) + `LocalEncryptedVault` / `vault-cipher.service.ts` (AES-256-GCM, AAD); `vault.spec.ts`. The port is the seam for AWS SSM/Secrets Manager in 016.
+- [x] T042 [US3] `vault.service.ts`/controller/repository/permissions (create, rotate, test, revoke with 409 when bound).
+- [x] T043 [US3] `apps/api/test/vault.e2e.ts`: plaintext absent from responses, captured pino logs and `audit_logs` rows (AC-04).
+- [x] T044 [US3] Tenancy cases for secrets and audit logs in `tenancy.e2e.ts` (AC-03).
+- [x] T045 [P] [US3] Web `apps/web/src/features/vault/` (list, create/rotate/test/revoke, value input reset and never re-rendered) + `vault-page.test.tsx`.
+- [x] T050 [US3] Audit query/export: `apps/api/src/modules/audit-log/` (`GET /audit-logs`, `GET /audit-logs/export` CSV escaped + JSONL, `405` handlers, `audit-log.permissions.ts`).
+- [x] T051 [US3] `audit-log.spec.ts` (filters, CSV escaping, masking).
+- [x] T052 [US3] `apps/api/test/audit.e2e.ts`: mutations listed with `correlationId`, export with permission, 405 on PUT/PATCH/DELETE, DB trigger blocks UPDATE/DELETE, invalid lifecycle transition 409 (AC-06).
+- [x] T053 [P] [US3] Web `apps/web/src/features/audit/` Actividad table + filters + export links + `activity-page.test.tsx`.
+- [x] T054 [US3] Pino log capture + harness for E2E in `apps/api/test/support/harness.e2e.ts` (excluded from test discovery in `vitest.e2e.ts`).
 
 ## Phase 6: Web shell and polish
 
-- [ ] T060 Web `apps/web/src/features/auth/` login page (RHF), session context (CSRF in memory), logout; shell navigation keys `nav.*`; dashboard overview.
-- [ ] T061 `apps/web/src/web-hygiene.spec.ts`: no `localStorage`/`sessionStorage`/`dangerouslySetInnerHTML` in `apps/web/src` (AC-07).
-- [ ] T062 Playwright + axe-core, `screenshot`/`video`/`trace` `'off'`, one spec per user story: `apps/web/e2e/critical/clients.spec.ts` (US1, `@critical`), `apps/web/e2e/catalog.spec.ts` (US2), `apps/web/e2e/vault-audit.spec.ts` (US3); every new route (`/login`, `/clients`, `/mcp-tools`, `/vault`, `/activity`) gets an axe check.
-- [ ] T063 `pnpm verify` adds `node scripts/check-spec-traceability.mjs` and `pnpm test:e2e:api`.
-- [ ] T064 `pnpm lint` green (migration lint, negative fixtures, knip, jscpd, depcruise, diff quality) and `pnpm casl` green.
-- [ ] T065 speckit-converge loop until `pnpm verify` passes; record rounds in the PR notes.
-- [ ] T066 Keep `.github/workflows/ci.yml` Postgres job (`prisma migrate deploy`, seed, `node dist/main.js` health, `pnpm test:e2e:api`) and `upgrade-on-data.yml`; update env names.
+- [x] T060 Web `apps/web/src/features/auth/` login page (RHF), session gate/context (CSRF read from the cookie, never web storage), logout; shell navigation keys `nav.*`; `login-page.test.tsx`.
+- [x] T061 `apps/web/src/web-hygiene.spec.ts`: no `localStorage`/`sessionStorage`/`dangerouslySetInnerHTML` in `apps/web/src` (AC-07).
+- [x] T062 Playwright + axe-core, `screenshot`/`video`/`trace` `'off'`, API mocked with `page.route` (`apps/web/e2e/api-mock.ts`), one `@critical` spec per user story: `apps/web/e2e/clients.spec.ts` (US1), `apps/web/e2e/mcp-tools.spec.ts` (US2), `apps/web/e2e/vault-activity.spec.ts` (US3); axe on `/clients`, `/mcp-tools`, `/vault`, `/activity` (login is covered by `login-page.test.tsx`). Registered in `quality-gates.json` `features`. Specs live next to `home.spec.ts` (the `e2e/critical/` config has no web server).
+- [ ] T063 DEFERRED: `pnpm verify` is unchanged. `check-spec-traceability --spec specs/014-…` passes but the global mode fails on older specs (AC-08/AC-09), and `pnpm test:e2e:api` needs Postgres, which runs in the CI job instead. Both ran in converge (see plan notes).
+- [x] T064 `pnpm lint` green (migration lint, negative fixtures, knip, jscpd, depcruise, diff quality, quality baseline) and `pnpm casl` green.
+- [x] T065 speckit-converge loop until `pnpm verify` passes (rounds recorded in the commit messages).
+- [x] T066 `.github/workflows/ci.yml` Postgres job kept (`prisma migrate deploy`, seed, health, sharded `vitest.e2e.ts`) and `upgrade-on-data.yml` unchanged.
 
-- [ ] T067 [P] Performance smoke (non-gating): `apps/api/test/clients.e2e.ts` seeds 500 repositories and asserts the paginated list p95 < 300 ms on local Postgres (SC-004); SC-002 live scan against `MAS-Consultores/SGDHabitat` is a manual quickstart step (needs a real PAT in the vault).
+- [ ] T067 [P] DEFERRED (non-gating): the 500-repository p95 smoke (SC-004) is not automated because a timing assertion would break the deterministic test rule; SC-002 live scan against `MAS-Consultores/SGDHabitat` stays a manual quickstart step (needs a real PAT in the vault).
 
 ## E2E coverage matrix (one supertest case per REST endpoint, real Postgres)
 
@@ -101,7 +101,7 @@ description: "Task list for 014 MAS NestJS + React foundation and client MCP too
 | clients/products/repositories (incl. restore) | `apps/api/test/clients.e2e.ts` | 201/200/422/409/soft delete/restore |
 | scans | `apps/api/test/scanner.e2e.ts` | POST + GET scans, forbidden/symlink/binary skipped, canary never executed |
 | secrets | `apps/api/test/vault.e2e.ts` | create/rotate/test/revoke, 409 bound, no plaintext anywhere |
-| mcp-tools | `apps/api/test/catalog.e2e.ts` | list filters, manual register 422 bad name, status transition 409 |
+| mcp-tools | `apps/api/test/tenancy.e2e.ts`, `apps/api/test/audit.e2e.ts`, `apps/api/test/security.e2e.ts` (no separate `catalog.e2e.ts`) | manual register, status transition + 409, 401, cross-tenant 404; bad-name 422 covered by `mcp-catalog.spec.ts` |
 | audit-logs | `apps/api/test/audit.e2e.ts` | list filters, export csv/jsonl, 403 without `auditoria:exportar`, 405 |
 | cross-tenant | `apps/api/test/tenancy.e2e.ts` | 403/404 + zero leaks for repositories, secrets, tools, audit logs |
 
@@ -115,20 +115,20 @@ MCP e2e: not applicable in 014 — AgentLab exposes no MCP tools yet (`MCP_ENABL
 | `authz.access_denied` | `authz` access-denied recorder | `apps/api/test/security.e2e.ts`, `tenancy.e2e.ts` |
 | `clients.customer_*`, `clients.product_created`, `clients.repository_*` | `clients` controllers | `apps/api/test/clients.e2e.ts` |
 | `vault.secret_created/rotated/tested/revoked` | `vault.controller.ts` | `apps/api/test/vault.e2e.ts` |
-| `scanner.repository_scanned` | `scanner.controller.ts` | `apps/api/test/scanner.e2e.ts` |
-| `mcp.tool_registered`, `mcp.tool_status_changed` | `catalog` service/controller | `scanner.e2e.ts`, `catalog.e2e.ts` |
-| `audit.logs_exported` | `audit-query.controller.ts` | `apps/api/test/audit.e2e.ts` |
+| `scanner.repository_scanned` | `repo-scanner.controller.ts` | `apps/api/test/scanner.e2e.ts` |
+| `mcp.tool_registered`, `mcp.tool_status_changed` | `mcp-catalog` service/controller | `scanner.e2e.ts`, `audit.e2e.ts` |
+| `audit.logs_exported` | `audit-log.controller.ts` | `apps/api/test/audit.e2e.ts` |
 
 ## Unit test coverage (each service, guard, CASL policy)
 
-`clients.service.spec.ts`, `vault.service.spec.ts`, `local-encrypted.vault.spec.ts`, `scanner.service.spec.ts`, `file-index.spec.ts`, `endpoint-analyzer.spec.ts`, `tool-analyzer.spec.ts`, `catalog.service.spec.ts`, `audit-query.service.spec.ts`, `authz.ability.spec.ts` (CASL tenant policy), skeleton guard specs (`jwt-auth.guard.spec.ts`, `auth.ability.spec.ts`), `problem.filter.spec.ts`, `env.spec.ts`.
+`clients.spec.ts`, `vault.spec.ts` (service + AES-GCM cipher), `repo-scanner.spec.ts` (indexer, analyzers, checkout, orchestration), `mcp-catalog.spec.ts`, `audit.spec.ts`, `audit-trail.spec.ts`, `audit-log.spec.ts`, `authz.spec.ts` (CASL tenant policy), `guards.spec.ts` (CSRF + permissions), `session-token.spec.ts`, skeleton guard specs (`jwt-auth.guard.spec.ts`, `auth.ability.spec.ts`), `http.spec.ts` (problem filter), `env.spec.ts`, `logging.spec.ts`, `pino-http.spec.ts`. Web: one `*.test.tsx` per component with logic (`check-component-tests`).
 
 ## speckit-analyze remediation log (2026-12-10)
 
 | ID | Severity | Finding | Fix |
 | --- | --- | --- | --- |
 | A1 | CRITICAL | Playwright + axe was a single spec, not one per user story | T062 split into three specs with axe on every new route |
-| A2 | CRITICAL | No explicit supertest case per REST endpoint (401/403/429/rotation) | E2E coverage matrix above; `catalog.e2e.ts` added |
+| A2 | CRITICAL | No explicit supertest case per REST endpoint (401/403/429/rotation) | E2E coverage matrix above (mcp-tools cases live in tenancy/audit/security e2e) |
 | A3 | CRITICAL | Audit events lacked an implementation + test mapping | Audit event coverage table above |
 | A4 | CRITICAL | MCP e2e requirement unaddressed | Marked not applicable with reason (no MCP tools served in 014) |
 | A5 | HIGH | `.nvmrc` pinned 26.13.1 while the index Active LTS is 26.15.0 | `.nvmrc` -> `26.15.0` (major 26 everywhere) |
@@ -139,3 +139,17 @@ MCP e2e: not applicable in 014 — AgentLab exposes no MCP tools yet (`MCP_ENABL
 ## Dependencies & Execution Order
 
 Phase 1 -> Phase 2 -> (US1, US2, US3 in priority order; US2 depends on US1 repositories and US3 vault for secret binding) -> Phase 6. Legacy `backend/` and `frontend/` are NOT removed in 014 (spec 015).
+
+## Implementation deviations (recorded at converge, 2026-12-10)
+
+| Item | Decision |
+| --- | --- |
+| Audit key prefix | `mcp.*` instead of `mcp_catalog.*`: the audit key lint regex allows one lowercase segment before the dot. |
+| `eslint/modularity.js` `FEATURE_FILE` | Allows `*.test.tsx`/`*.spec.ts` next to the component, otherwise `mas/module-layout` contradicts `check-component-tests`. |
+| `apps/web/e2e/fidelity.ts` | Split into `fidelity-types.ts`, `fidelity-css.ts`, `fidelity-measure.ts` to respect the 300-line budget (behaviour unchanged). |
+| `apps/api/vitest.e2e.ts` | Excludes `test/support/**` (helpers renamed `*.e2e.ts` so env/prisma lint exceptions apply). |
+| `scripts/check-quality-baseline.mjs` | Knip count uses the same merged `knip.json` + `knip.product.json` config as `scripts/run-knip.mjs`; before, legacy `frontend/` was counted. |
+| `scripts/check-shadcn.mjs` | Skips `.git` and the gitignored `.specify/` tooling (reference copies keep the `@demo` scope). |
+| SPA libraries | No `@casl/react`, `lucide-react`, TanStack Table or router `validateSearch` in 014; filters live in component state and the server paginates. |
+| T063 / T067 | Deferred, see the task lines. |
+

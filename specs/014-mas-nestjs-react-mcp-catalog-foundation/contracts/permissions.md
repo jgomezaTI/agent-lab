@@ -7,9 +7,9 @@ Manifests live in `apps/api/src/modules/<domain>/<domain>.permissions.ts`; `pnpm
 | clients | `clients` | `ver`, `crear`, `editar`, `eliminar`, `restaurar`, `eliminar_permanente` (reserved) |
 | clients | `productos` | `ver`, `crear`, `eliminar_permanente` (reserved) |
 | clients | `repositorios` | `ver`, `crear`, `editar`, `eliminar`, `restaurar`, `eliminar_permanente` (reserved) |
-| scanner | `repositorios` | `escanear` |
+| repo-scanner | `repositorios` | `escanear` |
 | vault | `secretos` | `ver`, `crear`, `rotar`, `probar`, `revocar` |
-| catalog | `herramientas_mcp` | `ver`, `crear`, `cambiar_estado` |
+| mcp-catalog | `herramientas_mcp` | `ver`, `crear`, `cambiar_estado` |
 | audit | `auditoria` | `ver`, `exportar` |
 | authz | `plataforma` | `global` (reserved: cross-tenant administrator) |
 

@@ -97,7 +97,7 @@ Adopt the canonical MAS `nestjs-react` skeleton (`.specify/reference/`, copied v
 | Zod request validation | Generic | `apps/api/src/http/zod.ts` (`parseInput`) used by controllers/services. |
 | Tabular import / file upload / mail | Not used | The feature imports no files, uploads nothing and sends no mail (`tabular-import.md`, `file-upload.md`, `mail.md` reviewed: N/A). |
 | CSV/JSONL export | Specific (audit) | Built from rows in `audit` with escaped CSV writer (export only, no parsing; `csv-parse` is for import and not needed). |
-| Static code indexing | Specific (`scanner`) | Domain module; read-only line scanning of source files (not a data-format parser). |
+| Static code indexing | Specific (`repo-scanner`) | Domain module; read-only line scanning of source files (not a data-format parser). |
 
 ## Quality loop
 
@@ -175,19 +175,19 @@ specs/014-mas-nestjs-react-mcp-catalog-foundation/
 
 ```text
 apps/api/
-  prisma/schema/{base,auth,audit,throttle,authz,clients,vault,scanner,catalog}.prisma
+  prisma/schema/{base,auth,audit,throttle,authz,clients,vault,repo-scanner,mcp-catalog}.prisma
   prisma/migrations/20261210000000_mcp_catalog_foundation/migration.sql
   src/http/{problem.filter.ts,zod.ts}
   src/modules/authz/      tenant ability factory, AccessDenied audit, manifests sync
   src/modules/clients/    customers, products, repositories (controller/service/repository/permissions)
   src/modules/vault/      SecretVaultPort, LocalEncryptedVault (AES-256-GCM), secrets API
-  src/modules/scanner/    GitCheckout port, static indexer, endpoint + tool analyzers, scans API
-  src/modules/catalog/    McpToolRecord inventory, lifecycle transitions, mcp-tools API
+  src/modules/repo-scanner/  GitCheckout port, static indexer, endpoint + tool analyzers, scans API
+  src/modules/mcp-catalog/   McpToolRecord inventory, lifecycle transitions, mcp-tools API
   src/modules/audit/      + query/export controller (GET only), 405 for PUT/PATCH/DELETE
-  test/{api,tenancy,clients,vault,scanner,catalog,audit}.e2e.ts + test/support/
-apps/web/src/features/{auth,clients,catalog,vault,audit}/ (components, api, index.ts)
+  test/{api,security,tenancy,clients,vault,scanner,audit}.e2e.ts + test/support/
+apps/web/src/features/{auth,clients,mcp-catalog,vault,audit}/ (components, api, index.ts)
 packages/contracts/src/{pagination,problem,clients,vault,scanner,catalog,audit,auth}/index.ts
-scripts/permissions-sync.ts (via pnpm permissions:sync), scripts/with-env-local.sh
+apps/api/prisma/seed.ts --permissions-only (via pnpm permissions:sync), scripts/with-env-local.sh
 ```
 
 **Structure Decision**: canonical skeleton layout; one Nest module + one web feature + one contracts folder per domain.
@@ -196,4 +196,4 @@ scripts/permissions-sync.ts (via pnpm permissions:sync), scripts/with-env-local.
 
 | Violation | Severity | Why Needed | Simpler / Compliant Alternative Rejected Because |
 | --- | --- | --- | --- |
-| `scanner`/`catalog` instead of hyphenated names | DEVIATION_REQUIRED | Tooling requires single-word domains | Hyphenated dirs would break `gen:module` and model-ownership lint |
+| `repo-scanner`/`mcp-catalog` module names (spec names kept) | RESOLVED | Hyphenated module and feature dirs work with `eslint/model-ownership.js`, depcruise and boundaries; contracts keep the short `scanner`/`catalog` subpaths | Audit keys use `mcp.*` instead of `mcp_catalog.*` because the audit lint rule only accepts `[a-z]+` as the first segment |
