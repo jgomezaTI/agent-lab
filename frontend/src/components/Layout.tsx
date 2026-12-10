@@ -27,6 +27,7 @@ interface LayoutProps {
   onSelectTab: (tab: NavTab) => void;
   onLogout: () => void;
   degradedConnectors: ConnectorStatus[];
+  adapterMode?: "live" | "offline_deterministic";
   children: ReactNode;
 }
 
@@ -46,14 +47,26 @@ export function Layout({
   onSelectTab,
   onLogout,
   degradedConnectors,
+  adapterMode = "offline_deterministic",
   children,
 }: LayoutProps) {
   return (
     <div className="min-h-screen flex bg-slate-950 text-slate-100">
       <aside className="w-64 shrink-0 border-r border-slate-800 bg-slate-900/70 flex flex-col">
-        <div className="p-5 border-b border-slate-800">
-          <div className="text-lg font-semibold tracking-tight text-cyan-400">AgentLab Console</div>
-          <div className="text-xs text-slate-400 mt-0.5">Constitution v1.1.0 · Zero-CLI</div>
+        <div className="p-5 border-b border-slate-800 space-y-2">
+          <div>
+            <div className="text-lg font-semibold tracking-tight text-cyan-400">AgentLab Console</div>
+            <div className="text-xs text-slate-400 mt-0.5">Constitution v1.1.0 · Zero-CLI</div>
+          </div>
+          <span
+            className={`inline-block px-2 py-0.5 rounded text-[10px] font-medium border ${
+              adapterMode === "live"
+                ? "bg-emerald-950/70 text-emerald-300 border-emerald-700/60"
+                : "bg-slate-800 text-amber-300 border-amber-700/40"
+            }`}
+          >
+            {adapterMode === "live" ? "Modo Live: GitHub + LiteLLM" : "Modo Sandbox Offline"}
+          </span>
         </div>
         <nav className="flex-1 p-3 space-y-1">
           {NAV_ITEMS.map((item) => {

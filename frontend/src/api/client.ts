@@ -87,9 +87,12 @@ export const api = {
     return sess;
   },
   connectorsHealth: () =>
-    apiFetch<{ overall_status: string; connectors: ConnectorStatus[]; trace_id: string }>(
-      "/api/v1/connectors/health",
-    ),
+    apiFetch<{
+      overall_status: string;
+      adapter_mode?: "live" | "offline_deterministic";
+      connectors: ConnectorStatus[];
+      trace_id: string;
+    }>("/api/v1/connectors/health"),
 
   listProducts: () => apiFetch<{ items: ProductRecord[] }>("/api/v1/products"),
   createProduct: (payload: {
@@ -147,6 +150,7 @@ export const api = {
     content: string;
     format: "markdown" | "text" | "latex";
     version: string;
+    classification?: string;
   }) => apiFetch("/api/v1/manuals", { method: "POST", body: JSON.stringify(payload) }),
   remediateManual: (documentId: string, tenant_id: string, reason: string, sanitized_content: string) =>
     apiFetch(`/api/v1/manuals/${encodeURIComponent(documentId)}/remediate`, {
@@ -191,8 +195,12 @@ export const api = {
     }),
 
   listChanges: () => apiFetch<{ items: EnrichedChangeItem[] }>("/api/v1/changes"),
-  createChange: (payload: { tenant_id: string; product_id: string; message: string }) =>
-    apiFetch("/api/v1/changes", { method: "POST", body: JSON.stringify(payload) }),
+  createChange: (payload: {
+    tenant_id: string;
+    product_id: string;
+    repo_id?: string;
+    message: string;
+  }) => apiFetch("/api/v1/changes", { method: "POST", body: JSON.stringify(payload) }),
   runChange: (requestId: string, tenant_id: string) =>
     apiFetch(`/api/v1/changes/${encodeURIComponent(requestId)}/run`, {
       method: "POST",

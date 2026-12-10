@@ -18,6 +18,7 @@ export function App() {
   const [activeTab, setActiveTab] = useState<NavTab>("overview");
   const [auditTraceId, setAuditTraceId] = useState("");
   const [degradedConnectors, setDegradedConnectors] = useState<ConnectorStatus[]>([]);
+  const [adapterMode, setAdapterMode] = useState<"live" | "offline_deterministic">("offline_deterministic");
 
   useEffect(() => {
     setOnUnauthorized(() => {
@@ -43,6 +44,7 @@ export function App() {
       .connectorsHealth()
       .then((h) => {
         setDegradedConnectors(h.connectors.filter((c) => c.status !== "ok"));
+        if (h.adapter_mode) setAdapterMode(h.adapter_mode);
       })
       .catch(() => {});
   }, [session]);
@@ -83,16 +85,30 @@ export function App() {
       onSelectTab={setActiveTab}
       onLogout={() => void handleLogout()}
       degradedConnectors={degradedConnectors}
+      adapterMode={adapterMode}
     >
-      {activeTab === "overview" && <OverviewPage session={session} />}
-      {activeTab === "repos" && <ReposAndProductsPage session={session} />}
-      {activeTab === "vault" && <VaultPage session={session} />}
-      {activeTab === "manuals_mcp" && <ManualsAndMcpPage session={session} />}
-      {activeTab === "changes" && <ChangesWorkspacePage session={session} />}
+      {activeTab === "overview" && (
+        <OverviewPage session={session} onSelectTab={setActiveTab} adapterMode={adapterMode} />
+      )}
+      {activeTab === "repos" && (
+        <ReposAndProductsPage session={session} onSelectTab={setActiveTab} />
+      )}
+      {activeTab === "vault" && <VaultPage session={session} onSelectTab={setActiveTab} />}
+      {activeTab === "manuals_mcp" && (
+        <ManualsAndMcpPage session={session} onSelectTab={setActiveTab} />
+      )}
+      {activeTab === "changes" && (
+        <ChangesWorkspacePage
+          session={session}
+          adapterMode={adapterMode}
+          onSelectTab={setActiveTab}
+        />
+      )}
       {activeTab === "audit" && <AuditExplorerPage initialTraceFilter={auditTraceId} />}
       {activeTab === "chat" && (
         <ChatPlaygroundPage
           session={session}
+          onSelectTab={setActiveTab}
           onInspectTrace={(traceId) => {
             setAuditTraceId(traceId);
             setActiveTab("audit");

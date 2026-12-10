@@ -88,6 +88,14 @@ export function LoginPage({ onAuthenticated, sessionExpiredBanner }: LoginPagePr
             {loading ? "Validando sesión..." : "Iniciar sesión"}
           </button>
         </form>
+
+        <div className="rounded-lg border border-slate-800 bg-slate-950/70 p-3 text-[11px] text-slate-400 space-y-1">
+          <div className="font-medium text-slate-300">Roles disponibles en modo desarrollo local:</div>
+          <div>• <span className="font-mono text-slate-200">admin@agentlab.local</span> (plataforma/aprobador)</div>
+          <div>• <span className="font-mono text-slate-200">customer@enaex.local</span> (admin cliente / operador)</div>
+          <div>• <span className="font-mono text-slate-200">approver@agentlab.local</span> (aprobador 4-eyes independiente)</div>
+          <div>• <span className="font-mono text-slate-200">auditor@agentlab.local</span> (auditor solo lectura)</div>
+        </div>
       </div>
     </div>
   );
