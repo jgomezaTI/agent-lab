@@ -283,11 +283,11 @@ Habilitar el **Escenario 3**: pasar AgentLab de operación CLI/archivos locales 
 
 ### Trabajo
 
-- [ ] **012 — Backend Web Unificado (FastAPI) con OIDC/SSO y RBAC** ([spec.md](../specs/012-web-application-and-config-console/spec.md)): capa REST `/api/v1/*` sobre los servicios hexagonales (`003`–`011`), sesiones seguras con CSRF/CSP estricto, concurrencia optimista (`409`) y aislamiento `(tenant_id, product_id)`.
-- [ ] **012 — Consola Web SPA sin CLI**: gestión visual de productos, repositorios Git y `allowed_paths`, gestor de secretos en Vault **solo escritura** (nunca muestra valores en claro tras guardar + *Test Connection*), administración de manuales/cuarentena y control de servidores MCP/cuotas/kill-switch.
-- [ ] **012 — Bandeja Visual de Cambios, Diffs, `FrontReviewer` y Aprobaciones 4-Eyes**: visor XSS-safe de `git diff`, botón/enlace a `/gitPull` en desarrollo, galería de capturas y hallazgos visuales de `FrontReviewer`, logs redactados, costos LLM y botones gobernados de aprobación (`testing`, `master` con `expected_head_sha`) y rollback.
-- [ ] **012 — Explorador y Exportador Obligatorio de Auditoría Estructurada (Constitución `v1.1.0`)**: búsqueda inmutable *append-only* por `trace_id`, actor, tenant, producto y acción, línea de tiempo correlacionada y exportación redactada en JSONL/CSV.
-- [ ] **012 — Chat Playground en Vivo y Compatibilidad con Widget `masclientadmin`**: pruebas en vivo de soporte/bridge/solicitudes de cambio desde la SPA y endpoint `POST /api/v1/chat` compatible con `/local/masclientadmin/chat/host/proxy/chat.php`.
+- [x] **012 — Backend Web Unificado (FastAPI) con OIDC/SSO y RBAC** ([spec.md](../specs/012-web-application-and-config-console/spec.md)): capa REST `/api/v1/*` sobre los servicios hexagonales (`005`–`011`), sesiones seguras con CSRF/CSP estricto, concurrencia optimista (`409`) y aislamiento `(tenant_id, product_id)`.
+- [x] **012 — Consola Web SPA sin CLI**: gestión visual de productos, repositorios Git y `allowed_paths`, gestor de secretos en Vault **solo escritura** (nunca muestra valores en claro tras guardar + *Test Connection*), administración de manuales/cuarentena y control de servidores MCP/cuotas/kill-switch.
+- [x] **012 — Bandeja Visual de Cambios, Diffs, `FrontReviewer` y Aprobaciones 4-Eyes**: visor XSS-safe de `git diff`, botón/enlace a `/gitPull` en desarrollo, galería de capturas y hallazgos visuales de `FrontReviewer`, logs redactados, costos LLM y botones gobernados de aprobación (`testing`, `master` con `expected_head_sha`) y rollback.
+- [x] **012 — Explorador y Exportador Obligatorio de Auditoría Estructurada (Constitución `v1.1.0`)**: búsqueda inmutable *append-only* por `trace_id`, actor, tenant, producto y acción, línea de tiempo correlacionada y exportación redactada en JSONL/CSV.
+- [x] **012 — Chat Playground en Vivo y Compatibilidad con Widget `masclientadmin`**: pruebas en vivo de soporte/bridge/solicitudes de cambio desde la SPA y endpoint `POST /api/v1/chat` compatible con `/local/masclientadmin/chat/host/proxy/chat.php`. *(Implementado y convergido: `27/27` tareas, `262 passed` backend + `5 passed` Vitest + `SC-001`–`SC-006` PASS en `evals/reports/012-web-application-and-console.md`.)*
 
 ### Criterio de salida
 

@@ -1,0 +1,37 @@
+# Multi-stage Dockerfile for AgentLab Unified Web Application (012)
+# Stage 1: Build React + TypeScript + Vite + Tailwind CSS SPA
+FROM node:22-alpine AS frontend-builder
+WORKDIR /app/frontend
+COPY frontend/package.json frontend/package-lock.json ./
+RUN npm ci --no-audit --no-fund
+COPY frontend/ ./
+RUN npm run typecheck && npm run build
+
+# Stage 2: Python 3.12 FastAPI + Uvicorn serving /api/v1/* + static SPA
+FROM python:3.12-slim AS runtime
+WORKDIR /app
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PYTHONPATH=/app:/app/packages/repository-mapper/src \
+    AGENTLAB_FRONTEND_DIST_DIR=/app/frontend/dist \
+    AGENTLAB_WEB_DATA_DIR=/data/web_console
+
+RUN apt-get update && apt-get install -y --no-install-recommends git \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY pyproject.toml ./
+COPY packages/ ./packages/
+COPY contracts/ ./contracts/
+COPY backend/ ./backend/
+RUN pip install --no-cache-dir -e ".[web]"
+
+COPY --from=frontend-builder /app/frontend/dist ./frontend/dist
+RUN mkdir -p /data/web_console && useradd --create-home --uid 10001 agentlab \
+    && chown -R agentlab:agentlab /app /data/web_console
+USER agentlab
+
+EXPOSE 8090
+HEALTHCHECK --interval=15s --timeout=3s --retries=3 \
+  CMD python3 -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8090/healthz', timeout=2); urllib.request.urlopen('http://127.0.0.1:8090/readyz', timeout=2)"
+
+CMD ["uvicorn", "backend.app.web_api.main:app", "--host", "0.0.0.0", "--port", "8090"]
