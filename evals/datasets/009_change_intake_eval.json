@@ -1,0 +1,217 @@
+{
+  "dataset_id": "009_change_intake_eval_v1",
+  "description": "Representative MAS-Consultores intake routing benchmark covering knowledge_query, mcp_operation, and product_code_change across masclientadmin, mas_ticketera, and sgd_emin.",
+  "cases": [
+    {
+      "id": "k01",
+      "product_id": "masclientadmin",
+      "source_channel": "chat",
+      "capabilities": ["get_entity_state", "get_milestone_dates", "list_pending_items", "save_custom_report", "set_supervisor_designation"],
+      "message": "¿Cómo funciona la regla de aprobación mínima de cursos según el manual de masclientadmin?",
+      "expected_classification": "knowledge_query"
+    },
+    {
+      "id": "k02",
+      "product_id": "masclientadmin",
+      "source_channel": "chat",
+      "capabilities": ["get_entity_state", "save_custom_report"],
+      "message": "¿Qué significa el estado 'en proceso' en el manual de reportes?",
+      "expected_classification": "knowledge_query"
+    },
+    {
+      "id": "k03",
+      "product_id": "mas_ticketera",
+      "source_channel": "slack",
+      "capabilities": ["reverse_hour_work_record"],
+      "message": "¿Cuál es el procedimiento de escalamiento de tickets críticos en la documentación de mas-ticketera?",
+      "expected_classification": "knowledge_query"
+    },
+    {
+      "id": "k04",
+      "product_id": "sgd_emin",
+      "source_channel": "chat",
+      "capabilities": [],
+      "message": "Explica la política de retención de documentos del manual de SGD Emin",
+      "expected_classification": "knowledge_query"
+    },
+    {
+      "id": "k05",
+      "product_id": "masclientadmin",
+      "source_channel": "chat",
+      "capabilities": ["get_entity_state", "list_pending_items"],
+      "message": "¿Cómo puedo configurar una encuesta de satisfacción según el manual?",
+      "expected_classification": "knowledge_query"
+    },
+    {
+      "id": "k06",
+      "product_id": "mas_ticketera",
+      "source_channel": "chat",
+      "capabilities": ["reverse_hour_work_record"],
+      "message": "How does the SLA policy calculate response hours according to the manual?",
+      "expected_classification": "knowledge_query"
+    },
+    {
+      "id": "k07",
+      "product_id": "masclientadmin",
+      "source_channel": "chat",
+      "capabilities": ["get_entity_state"],
+      "message": "¿Cuáles son los requisitos para emitir un certificado de capacitación?",
+      "expected_classification": "knowledge_query"
+    },
+    {
+      "id": "k08",
+      "product_id": "sgd_emin",
+      "source_channel": "chat",
+      "capabilities": [],
+      "message": "What is the policy for archiving expired contractor accreditations?",
+      "expected_classification": "knowledge_query"
+    },
+    {
+      "id": "m01",
+      "product_id": "masclientadmin",
+      "source_channel": "chat",
+      "capabilities": ["get_entity_state", "get_milestone_dates", "list_pending_items", "save_custom_report", "set_supervisor_designation"],
+      "message": "Muéstrame el estado de avance del curso course:33 y cuántos participantes han completado",
+      "expected_classification": "mcp_operation",
+      "expected_capability": "get_entity_state"
+    },
+    {
+      "id": "m02",
+      "product_id": "masclientadmin",
+      "source_channel": "chat",
+      "capabilities": ["get_entity_state", "get_milestone_dates", "list_pending_items"],
+      "message": "¿Cuáles son las fechas límite y cierre de la formación course:33?",
+      "expected_classification": "mcp_operation",
+      "expected_capability": "get_milestone_dates"
+    },
+    {
+      "id": "m03",
+      "product_id": "masclientadmin",
+      "source_channel": "chat",
+      "capabilities": ["get_entity_state", "list_pending_items"],
+      "message": "Lista los lotes de matrícula y elementos pendientes del tenant enaex_brasil",
+      "expected_classification": "mcp_operation",
+      "expected_capability": "list_pending_items"
+    },
+    {
+      "id": "m04",
+      "product_id": "masclientadmin",
+      "source_channel": "chat",
+      "capabilities": ["save_custom_report", "get_entity_state"],
+      "message": "Quiero crear un reporte personalizado con las columnas existentes de avance y área",
+      "expected_classification": "mcp_operation",
+      "expected_capability": "save_custom_report"
+    },
+    {
+      "id": "m05",
+      "product_id": "masclientadmin",
+      "source_channel": "chat",
+      "capabilities": ["set_supervisor_designation", "get_entity_state"],
+      "message": "Necesito asignar supervisor al usuario 4521 en el equipo de operaciones",
+      "expected_classification": "mcp_operation",
+      "expected_capability": "set_supervisor_designation"
+    },
+    {
+      "id": "m06",
+      "product_id": "mas_ticketera",
+      "source_channel": "slack",
+      "capabilities": ["reverse_hour_work_record"],
+      "message": "Por favor reversar el registro de horas 8841 del cliente Enaex",
+      "expected_classification": "mcp_operation",
+      "expected_capability": "reverse_hour_work_record"
+    },
+    {
+      "id": "m07",
+      "product_id": "masclientadmin",
+      "source_channel": "chat",
+      "capabilities": ["apply_confirmed_batch_update"],
+      "message": "Procesar el lote de matrículas previamente validado con confirmación",
+      "expected_classification": "mcp_operation",
+      "expected_capability": "apply_confirmed_batch_update"
+    },
+    {
+      "id": "m08",
+      "product_id": "masclientadmin",
+      "source_channel": "api",
+      "capabilities": ["get_progress_state"],
+      "message": "Ejecutar get_progress_state para la cohorte activa de Brasil",
+      "expected_classification": "mcp_operation",
+      "expected_capability": "get_progress_state"
+    },
+    {
+      "id": "c01",
+      "product_id": "masclientadmin",
+      "source_channel": "chat",
+      "capabilities": ["get_entity_state", "save_custom_report"],
+      "message": "Necesito agregar una columna nueva 'Centro de Costo' al reporte de avance en PHP y mostrarla en la tabla del reporte",
+      "expected_classification": "product_code_change",
+      "expected_area": "fullstack"
+    },
+    {
+      "id": "c02",
+      "product_id": "mas_ticketera",
+      "source_channel": "mas_ticketera",
+      "external_ticket_ref": "TICK-1042",
+      "capabilities": ["reverse_hour_work_record"],
+      "message": "Añadir un nuevo filtro por prioridad crítica en la vista React de listado de tickets",
+      "expected_classification": "product_code_change",
+      "expected_area": "frontend"
+    },
+    {
+      "id": "c03",
+      "product_id": "masclientadmin",
+      "source_channel": "chat",
+      "capabilities": ["get_entity_state"],
+      "message": "Modificar la consulta SQL del servicio de reportes para calcular el porcentaje ponderado por gerencia",
+      "expected_classification": "product_code_change",
+      "expected_area": "backend"
+    },
+    {
+      "id": "c04",
+      "product_id": "mas_ticketera",
+      "source_channel": "web_console",
+      "capabilities": ["reverse_hour_work_record"],
+      "message": "Implement a new endpoint to export monthly SLA compliance metrics as JSON",
+      "expected_classification": "product_code_change",
+      "expected_area": "backend"
+    },
+    {
+      "id": "c05",
+      "product_id": "masclientadmin",
+      "source_channel": "chat",
+      "capabilities": ["get_entity_state"],
+      "message": "El layout roto en la tabla de usuarios se descuadra en pantalla móvil, arreglar el front CSS",
+      "expected_classification": "product_code_change",
+      "expected_area": "frontend"
+    },
+    {
+      "id": "c06",
+      "product_id": "sgd_emin",
+      "source_channel": "mas_ticketera",
+      "external_ticket_ref": "EMIN-512",
+      "capabilities": [],
+      "message": "Agregar un botón de exportar a PDF en la pantalla de acreditaciones de contratistas",
+      "expected_classification": "product_code_change",
+      "expected_area": "fullstack"
+    },
+    {
+      "id": "c07",
+      "product_id": "masclientadmin",
+      "source_channel": "chat",
+      "capabilities": ["get_entity_state"],
+      "message": "Corregir el bug error 500 en el controlador de inscripciones cuando el RUT viene con guion",
+      "expected_classification": "product_code_change",
+      "expected_area": "backend"
+    },
+    {
+      "id": "c08",
+      "product_id": "mas_ticketera",
+      "source_channel": "mas_ticketera",
+      "external_ticket_ref": "TICK-1099",
+      "capabilities": ["reverse_hour_work_record"],
+      "message": "Crear una nueva pestaña de auditoría visual en el componente React del panel de administración",
+      "expected_classification": "product_code_change",
+      "expected_area": "frontend"
+    }
+  ]
+}
