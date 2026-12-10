@@ -1,0 +1,20 @@
+{
+  "componentRoots": ["apps/web/src"],
+  "fileLineBudget": 300,
+  "moduleLineBudget": 4000,
+  "features": [
+    { "name": "home", "spec": "apps/web/e2e/home.spec.ts" }
+  ],
+  "deps": {
+    "allowedLicenses": ["MIT", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "ISC", "0BSD", "BlueOak-1.0.0"]
+  },
+  "mutation": {
+    "threshold": 80,
+    "modules": ["nomina", "permisos", "auth"],
+    "paths": {
+      "auth": "apps/api/src/modules/auth",
+      "permisos": "apps/api/src/modules/auth",
+      "nomina": "apps/api/src/modules/nomina"
+    }
+  }
+}

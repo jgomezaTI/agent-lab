@@ -1,0 +1,11 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "experimentalDecorators": true,
+    "emitDecoratorMetadata": true,
+    "rootDir": ".",
+    "outDir": "dist",
+    "types": ["node"]
+  },
+  "include": ["src", "test", "prisma/seed.ts", "prisma/database-url.ts", "prisma/permission-catalog.ts", "prisma.config.ts", "vitest.config.ts", "vitest.e2e.ts"]
+}

@@ -1,0 +1,21 @@
+model AuditLog {
+  id        String   @id @default(uuid())
+  action    String
+  entity    String
+  entityId  String   @map("entity_id")
+  actorId   String   @map("actor_id")
+  subjectId String?  @map("subject_id")
+  result    String   @default("success")
+  metadata  Json     @default("{}")
+  at        DateTime @default(now())
+  customerId    String? @map("customer_id")
+  correlationId String? @map("correlation_id")
+  entityType    String  @default("activity") @map("entity_type")
+
+  @@index([at])
+  @@index([customerId, at])
+  @@index([action, at])
+  @@index([actorId, at])
+
+  @@map("audit_logs")
+}

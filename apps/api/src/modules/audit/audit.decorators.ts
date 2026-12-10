@@ -1,0 +1,33 @@
+import { SetMetadata, applyDecorators } from "@nestjs/common";
+
+export const AUDIT_EVENT = "auditEvent";
+export const AUDIT_OPTIONS = "auditOptions";
+export const NO_AUDIT = "noAudit";
+
+/**
+ * Declarative audit details. Values are read from the handler result (or the
+ * request body/params on failure) and stored as masked string metadata.
+ */
+export interface AuditOptions {
+  /** Event recorded when the handler throws. Defaults to the success key. */
+  readonly onFailure?: string;
+  /** Entity type stored in `entity_type`. `Customer` also means the record id is the tenant id. */
+  readonly entity?: string;
+  /** Metadata name -> result field. */
+  readonly fields?: Readonly<Record<string, string>>;
+  /** Constant metadata, for example `{ softDelete: "true" }`. */
+  readonly flags?: Readonly<Record<string, string>>;
+  /** Store the request body keys as `changedFields`. */
+  readonly shouldRecordChangedFields?: boolean;
+  /** Add `ipFingerprint` (salted SHA-256 prefix) and a truncated `userAgent`. */
+  readonly shouldRecordRequestMeta?: boolean;
+  /** Result field whose `false` or `"failed"` value records the event as a failure. */
+  readonly resultField?: string;
+}
+
+/** Records an append-only activity event. The key must exist in the audit catalog. */
+export const Audit = (eventKey: string, options: AuditOptions = {}): MethodDecorator =>
+  applyDecorators(SetMetadata(AUDIT_EVENT, eventKey), SetMetadata(AUDIT_OPTIONS, options));
+
+/** Explicit opt-out. The reason is required and is not a substitute for a catalog key. */
+export const NoAudit = (reason: string): MethodDecorator => SetMetadata(NO_AUDIT, reason);

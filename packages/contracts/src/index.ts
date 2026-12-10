@@ -1,0 +1,136 @@
+import { z } from "zod";
+import { auditExportQuery, auditListQuery } from "./audit/index.js";
+import { loginSchema } from "./auth/index.js";
+import { toolListQuery, toolRegisterSchema, toolStatusSchema } from "./catalog/index.js";
+import {
+  customerCreateSchema,
+  customerListQuery,
+  customerUpdateSchema,
+  productCreateSchema,
+  productListQuery,
+  repositoryCreateSchema,
+  repositoryListQuery,
+  repositoryUpdateSchema,
+} from "./clients/index.js";
+import { PROBLEM_CONTENT_TYPE, problemResponseSchema } from "./problem/index.js";
+import { scanRequestSchema } from "./scanner/index.js";
+import { secretCreateSchema, secretListQuery, secretRotateSchema } from "./vault/index.js";
+
+const AUTHENTICATED = "@Authenticated";
+const APPEND_ONLY = "Always 405 (append-only)";
+
+type HttpMethod = "get" | "post" | "patch" | "put" | "delete";
+
+interface RouteSpec {
+  readonly path: string;
+  readonly method: HttpMethod;
+  readonly summary: string;
+  readonly permission: string;
+  readonly status: string;
+  readonly body?: z.ZodType;
+  readonly query?: z.ZodObject;
+  readonly auditKey?: string;
+}
+
+function jsonSchema(schema: z.ZodType): Record<string, unknown> {
+  return z.toJSONSchema(schema, { io: "input", unrepresentable: "any" });
+}
+
+function queryParameters(query: z.ZodObject | undefined): Record<string, unknown>[] {
+  if (query === undefined) return [];
+  return Object.entries(query.shape).map(([name, field]) => ({
+    name,
+    in: "query",
+    required: false,
+    schema: jsonSchema(field as z.ZodType),
+  }));
+}
+
+function pathParameters(path: string): Record<string, unknown>[] {
+  return [...path.matchAll(/\{(\w+)\}/g)].map((match) => ({
+    name: match[1],
+    in: "path",
+    required: true,
+    schema: { type: "string", format: "uuid" },
+  }));
+}
+
+const PROBLEM_STATUSES = ["400", "401", "403", "404", "405", "409", "422", "500"] as const;
+
+function operation(route: RouteSpec): Record<string, unknown> {
+  const problems = Object.fromEntries(
+    PROBLEM_STATUSES.map((status) => [status, { $ref: "#/components/responses/Problem" }]),
+  );
+  return {
+    summary: route.summary,
+    "x-permission": route.permission,
+    ...(route.auditKey === undefined ? {} : { "x-audit-event": route.auditKey }),
+    parameters: [...pathParameters(route.path), ...queryParameters(route.query)],
+    ...(route.body === undefined
+      ? {}
+      : { requestBody: { required: true, content: { "application/json": { schema: jsonSchema(route.body) } } } }),
+    responses: { [route.status]: { description: route.summary }, ...problems },
+  };
+}
+
+const ROUTES: readonly RouteSpec[] = [
+  { path: "/api/v1/health", method: "get", summary: "Liveness", permission: "@Public", status: "200" },
+  { path: "/api/v1/auth/login", method: "post", summary: "Login", permission: "@Public", status: "201", body: loginSchema, auditKey: "auth.login_succeeded" },
+  { path: "/api/v1/auth/refresh", method: "post", summary: "Refresh session", permission: "@Public", status: "201", auditKey: "auth.refresh" },
+  { path: "/api/v1/auth/logout", method: "post", summary: "Logout", permission: AUTHENTICATED, status: "201", auditKey: "auth.logout" },
+  { path: "/api/v1/auth/me", method: "get", summary: "Current session", permission: AUTHENTICATED, status: "200" },
+  { path: "/api/v1/clients", method: "get", summary: "List customers", permission: "clients:ver", status: "200", query: customerListQuery },
+  { path: "/api/v1/clients", method: "post", summary: "Create customer", permission: "clients:crear", status: "201", body: customerCreateSchema, auditKey: "clients.customer_created" },
+  { path: "/api/v1/clients/{id}", method: "patch", summary: "Update customer", permission: "clients:editar", status: "200", body: customerUpdateSchema, auditKey: "clients.customer_updated" },
+  { path: "/api/v1/clients/{id}", method: "delete", summary: "Soft-delete customer", permission: "clients:eliminar", status: "200", auditKey: "clients.customer_deleted" },
+  { path: "/api/v1/clients/{id}/restore", method: "post", summary: "Restore customer", permission: "clients:restaurar", status: "200", auditKey: "clients.customer_restored" },
+  { path: "/api/v1/products", method: "get", summary: "List products", permission: "productos:ver", status: "200", query: productListQuery },
+  { path: "/api/v1/products", method: "post", summary: "Create product", permission: "productos:crear", status: "201", body: productCreateSchema, auditKey: "clients.product_created" },
+  { path: "/api/v1/repositories", method: "get", summary: "List repositories", permission: "repositorios:ver", status: "200", query: repositoryListQuery },
+  { path: "/api/v1/repositories", method: "post", summary: "Register repository", permission: "repositorios:crear", status: "201", body: repositoryCreateSchema, auditKey: "clients.repository_registered" },
+  { path: "/api/v1/repositories/{id}", method: "patch", summary: "Update repository", permission: "repositorios:editar", status: "200", body: repositoryUpdateSchema, auditKey: "clients.repository_updated" },
+  { path: "/api/v1/repositories/{id}", method: "delete", summary: "Soft-delete repository", permission: "repositorios:eliminar", status: "200", auditKey: "clients.repository_deleted" },
+  { path: "/api/v1/repositories/{id}/restore", method: "post", summary: "Restore repository", permission: "repositorios:restaurar", status: "200", auditKey: "clients.repository_restored" },
+  { path: "/api/v1/repositories/{id}/scans", method: "post", summary: "Static scan", permission: "repositorios:escanear", status: "201", body: scanRequestSchema, auditKey: "scanner.repository_scanned" },
+  { path: "/api/v1/repositories/{id}/scans", method: "get", summary: "Scan snapshots", permission: "repositorios:ver", status: "200" },
+  { path: "/api/v1/secrets", method: "get", summary: "List secret metadata", permission: "secretos:ver", status: "200", query: secretListQuery },
+  { path: "/api/v1/secrets", method: "post", summary: "Create secret (write-only value)", permission: "secretos:crear", status: "201", body: secretCreateSchema, auditKey: "vault.secret_created" },
+  { path: "/api/v1/secrets/{id}/rotate", method: "post", summary: "Rotate secret", permission: "secretos:rotar", status: "200", body: secretRotateSchema, auditKey: "vault.secret_rotated" },
+  { path: "/api/v1/secrets/{id}/test", method: "post", summary: "Test secret", permission: "secretos:probar", status: "200", auditKey: "vault.secret_tested" },
+  { path: "/api/v1/secrets/{id}", method: "delete", summary: "Revoke secret", permission: "secretos:revocar", status: "200", auditKey: "vault.secret_revoked" },
+  { path: "/api/v1/mcp-tools", method: "get", summary: "List MCP tools", permission: "herramientas_mcp:ver", status: "200", query: toolListQuery },
+  { path: "/api/v1/mcp-tools", method: "post", summary: "Register MCP tool", permission: "herramientas_mcp:crear", status: "201", body: toolRegisterSchema, auditKey: "mcp.tool_registered" },
+  { path: "/api/v1/mcp-tools/{id}/status", method: "patch", summary: "Change MCP tool status", permission: "herramientas_mcp:cambiar_estado", status: "200", body: toolStatusSchema, auditKey: "mcp.tool_status_changed" },
+  { path: "/api/v1/audit-logs", method: "get", summary: "Query audit logs", permission: "auditoria:ver", status: "200", query: auditListQuery },
+  { path: "/api/v1/audit-logs/export", method: "get", summary: "Export audit logs", permission: "auditoria:exportar", status: "200", query: auditExportQuery, auditKey: "audit.logs_exported" },
+  { path: "/api/v1/audit-logs", method: "put", summary: APPEND_ONLY, permission: AUTHENTICATED, status: "405" },
+  { path: "/api/v1/audit-logs/{id}", method: "patch", summary: APPEND_ONLY, permission: AUTHENTICATED, status: "405" },
+  { path: "/api/v1/audit-logs/{id}", method: "delete", summary: APPEND_ONLY, permission: AUTHENTICATED, status: "405" },
+];
+
+function buildPaths(): Record<string, Record<string, unknown>> {
+  const paths: Record<string, Record<string, unknown>> = {};
+  for (const route of ROUTES) {
+    paths[route.path] = { ...paths[route.path], [route.method]: operation(route) };
+  }
+  return paths;
+}
+
+export const openApiDocument = {
+  openapi: "3.1.0",
+  info: { title: "AgentLab API", version: "0.14.0" },
+  paths: buildPaths(),
+  components: {
+    responses: {
+      Problem: {
+        description: "RFC 9457 problem details",
+        content: { [PROBLEM_CONTENT_TYPE]: { schema: jsonSchema(problemResponseSchema) } },
+      },
+    },
+    securitySchemes: {
+      cookieAuth: { type: "apiKey", in: "cookie", name: "access_token" },
+      csrfHeader: { type: "apiKey", in: "header", name: "x-csrf-token" },
+    },
+  },
+  security: [{ cookieAuth: [], csrfHeader: [] }],
+};

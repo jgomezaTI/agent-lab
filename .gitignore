@@ -47,3 +47,19 @@ tmp-*
 *.key
 *.mbz
 *.sql.gz
+# --- MAS nestjs-react skeleton (014) ---
+.cursor
+apps/web/.e2e-ports.json
+.snippet-check
+apps/*/.snippet-check
+apps/api/src/generated
+.vitest-unit.json
+apps/api/.stryker-incremental.json
+.vitest-e2e.json
+playwright-report
+test-results
+*:Zone.Identifier
+.specify/telemetry/runs.jsonl
+docs/metrics/runs.jsonl
+logs/
+coverage/

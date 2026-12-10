@@ -1,0 +1,137 @@
+import { Inject, Injectable } from "@nestjs/common";
+import type { DiscoveredEndpoint, ScanDiagnostics, ScanDiagnosticCode, ScanSnapshotView, ScanStatus } from "@agentlab/contracts/scanner";
+import type { RepositoryView } from "@agentlab/contracts/clients";
+import { AuditService } from "../audit/index.js";
+import type { TenantContext } from "../authz/index.js";
+import { RepositoriesService } from "../clients/index.js";
+import { McpCatalogService } from "../mcp-catalog/index.js";
+import { SystemIdGenerator } from "../platform/index.js";
+import { VaultService } from "../vault/index.js";
+import { EndpointAnalyzer } from "./endpoint-analyzers.service.js";
+import { RepoIndexer } from "./repo-index.service.js";
+import { RepoScannerRepository, type SnapshotRow } from "./repo-scanner.repository.js";
+import { GIT_CHECKOUT_PORT, type GitCheckoutPort } from "./repo-scanner.token.js";
+import { ToolContractAnalyzer } from "./tool-contract.service.js";
+
+const EMPTY_DIAGNOSTICS = { skippedSymlinks: 0, skippedBinaries: 0, skippedForbidden: 0, skippedLarge: 0 } as const;
+
+interface ScanOutcome {
+  readonly commitSha: string | null;
+  readonly fileCount: number;
+  readonly endpoints: readonly DiscoveredEndpoint[];
+  readonly toolsCount: number;
+  readonly diagnostics: ScanDiagnostics;
+}
+
+function failed(code: ScanDiagnosticCode, commitSha: string | null = null): ScanOutcome {
+  return { commitSha, fileCount: 0, endpoints: [], toolsCount: 0, diagnostics: { code, ...EMPTY_DIAGNOSTICS } };
+}
+
+export function toSnapshotView(row: SnapshotRow): ScanSnapshotView {
+  return {
+    id: row.id,
+    customerId: row.customerId,
+    repositoryId: row.repositoryId,
+    commitSha: row.commitSha,
+    branch: row.branch,
+    scannedFileCount: row.scannedFileCount,
+    discoveredEndpoints: row.discoveredEndpointsJson as DiscoveredEndpoint[],
+    discoveredToolsCount: row.discoveredToolsCount,
+    status: row.status as ScanStatus,
+    diagnostics: row.diagnosticsJson as ScanDiagnostics,
+    createdAt: row.createdAt.toISOString(),
+  };
+}
+
+@Injectable()
+export class RepoScannerService {
+  constructor(
+    private readonly snapshots: RepoScannerRepository,
+    private readonly repositories: RepositoriesService,
+    private readonly vault: VaultService,
+    private readonly catalog: McpCatalogService,
+    private readonly audit: AuditService,
+    @Inject(GIT_CHECKOUT_PORT) private readonly git: GitCheckoutPort,
+    private readonly indexer: RepoIndexer,
+    private readonly endpoints: EndpointAnalyzer,
+    private readonly tools: ToolContractAnalyzer,
+    private readonly ids: SystemIdGenerator,
+  ) {}
+
+  async scan(tenant: TenantContext, repositoryId: string, ref: string | undefined): Promise<ScanSnapshotView> {
+    const repository = await this.repositories.requireActive(tenant, "repositorios:escanear", repositoryId);
+    const branch = ref ?? repository.integrationBranch;
+    const outcome = await this.run(tenant, repository, branch);
+    const status: ScanStatus = outcome.diagnostics.code === null ? "succeeded" : "failed";
+    const row = await this.snapshots.create({
+      id: this.ids.uuid(),
+      customerId: repository.customerId,
+      repositoryId,
+      branch,
+      status,
+      commitSha: outcome.commitSha,
+      scannedFileCount: outcome.fileCount,
+      discoveredEndpoints: outcome.endpoints.map((endpoint) => ({ ...endpoint })),
+      discoveredToolsCount: outcome.toolsCount,
+      diagnostics: { ...outcome.diagnostics },
+    });
+    if (status === "succeeded" && outcome.commitSha !== null) {
+      await this.repositories.markScanned(repositoryId, { commitSha: outcome.commitSha, fileCount: outcome.fileCount });
+    }
+    return toSnapshotView(row);
+  }
+
+  async list(tenant: TenantContext, repositoryId: string): Promise<ScanSnapshotView[]> {
+    await this.repositories.requireActive(tenant, "repositorios:ver", repositoryId);
+    return (await this.snapshots.listForRepository(repositoryId)).map(toSnapshotView);
+  }
+
+  private async run(tenant: TenantContext, repository: RepositoryView, branch: string): Promise<ScanOutcome> {
+    const token = await this.credential(repository);
+    if (token === undefined) return failed("secret_unavailable");
+    const checkout = await this.git.checkout({ url: repository.gitUrl, ref: branch, token }).catch(() => null);
+    if (checkout === null) return failed("clone_failed");
+    try {
+      const index = await this.indexer.index(checkout.dir, repository);
+      if (index.diagnostics.code !== null) return { ...failed(index.diagnostics.code, checkout.commitSha), diagnostics: index.diagnostics };
+      const found = repository.repoRole === "mcp_server" ? this.tools.discover(index.files) : [];
+      await this.registerTools(tenant, repository, found);
+      return {
+        commitSha: checkout.commitSha,
+        fileCount: index.files.length,
+        endpoints: this.endpoints.discover(index.files),
+        toolsCount: found.length,
+        diagnostics: index.diagnostics,
+      };
+    } finally {
+      await checkout.dispose();
+    }
+  }
+
+  /** `undefined` = a bound secret could not be decrypted; `null` = public repository. */
+  private async credential(repository: RepositoryView): Promise<string | null | undefined> {
+    if (repository.secretRefId === null) return null;
+    const value = await this.vault.revealForCustomer(repository.secretRefId, repository.customerId);
+    return value ?? undefined;
+  }
+
+  private async registerTools(
+    tenant: TenantContext,
+    repository: RepositoryView,
+    found: Parameters<McpCatalogService["upsertDiscovered"]>[1],
+  ): Promise<void> {
+    const created = await this.catalog.upsertDiscovered(repository, found);
+    for (const tool of created) {
+      await this.audit.record({
+        eventKey: "mcp.tool_registered",
+        result: "success",
+        actorId: tenant.actorId,
+        subjectId: tool.id,
+        customerId: tool.customerId,
+        entityType: "McpToolRecord",
+        correlationId: tenant.correlationId,
+        metadata: { toolName: tool.toolName, category: tool.category, source: "scanner", compliant: String(tool.contractCompliance.isCompliant) },
+      });
+    }
+  }
+}

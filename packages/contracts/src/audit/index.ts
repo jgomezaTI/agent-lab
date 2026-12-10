@@ -1,0 +1,107 @@
+import { z } from "zod";
+import { paginationQuery, SORT_ORDERS } from "../pagination/index.js";
+
+/**
+ * Catalog of append-only activity events. The Actividad type filter reads this list.
+ * Spec tones map to the stack tones: positive -> success, info -> neutral.
+ */
+
+export const AUDIT_TONES = ["neutral", "success", "warning", "danger"] as const;
+
+export type AuditTone = (typeof AUDIT_TONES)[number];
+
+export interface AuditEventDefinition {
+  readonly i18nKey: string;
+  readonly tone: AuditTone;
+}
+
+export const AUDIT_CATALOG = {
+  "auth.login_succeeded": { i18nKey: "activity.events.auth.login_succeeded", tone: "success" },
+  "auth.login_failed": { i18nKey: "activity.events.auth.login_failed", tone: "warning" },
+  "auth.refresh": { i18nKey: "activity.events.auth.refresh", tone: "neutral" },
+  "auth.logout": { i18nKey: "activity.events.auth.logout", tone: "neutral" },
+  "authz.access_denied": { i18nKey: "activity.events.authz.access_denied", tone: "danger" },
+  "clients.customer_created": { i18nKey: "activity.events.clients.customer_created", tone: "success" },
+  "clients.customer_updated": { i18nKey: "activity.events.clients.customer_updated", tone: "neutral" },
+  "clients.customer_deleted": { i18nKey: "activity.events.clients.customer_deleted", tone: "warning" },
+  "clients.customer_restored": { i18nKey: "activity.events.clients.customer_restored", tone: "neutral" },
+  "clients.product_created": { i18nKey: "activity.events.clients.product_created", tone: "success" },
+  "clients.repository_registered": { i18nKey: "activity.events.clients.repository_registered", tone: "success" },
+  "clients.repository_updated": { i18nKey: "activity.events.clients.repository_updated", tone: "neutral" },
+  "clients.repository_deleted": { i18nKey: "activity.events.clients.repository_deleted", tone: "warning" },
+  "clients.repository_restored": { i18nKey: "activity.events.clients.repository_restored", tone: "neutral" },
+  "vault.secret_created": { i18nKey: "activity.events.vault.secret_created", tone: "success" },
+  "vault.secret_rotated": { i18nKey: "activity.events.vault.secret_rotated", tone: "neutral" },
+  "vault.secret_tested": { i18nKey: "activity.events.vault.secret_tested", tone: "neutral" },
+  "vault.secret_revoked": { i18nKey: "activity.events.vault.secret_revoked", tone: "warning" },
+  "scanner.repository_scanned": { i18nKey: "activity.events.scanner.repository_scanned", tone: "neutral" },
+  "mcp.tool_registered": { i18nKey: "activity.events.mcp.tool_registered", tone: "success" },
+  "mcp.tool_status_changed": { i18nKey: "activity.events.mcp.tool_status_changed", tone: "neutral" },
+  "audit.logs_exported": { i18nKey: "activity.events.audit.logs_exported", tone: "neutral" },
+} as const satisfies Record<string, AuditEventDefinition>;
+
+export type AuditEventKey = keyof typeof AUDIT_CATALOG;
+
+export interface ActivityTypeOption {
+  readonly key: AuditEventKey;
+  readonly i18nKey: string;
+  readonly tone: AuditTone;
+}
+
+/** Options for the Actividad type filter. One entry per declared catalog key. */
+export function activityTypeFilter(): readonly ActivityTypeOption[] {
+  return (Object.keys(AUDIT_CATALOG) as AuditEventKey[]).map((key) => {
+    const definition = AUDIT_CATALOG[key];
+    return { key, i18nKey: definition.i18nKey, tone: definition.tone };
+  });
+}
+
+export function isAuditEventKey(value: string): value is AuditEventKey {
+  return Object.prototype.hasOwnProperty.call(AUDIT_CATALOG, value);
+}
+
+/** Recording an event key that is not in the catalog fails. */
+export function requireAuditEventKey(value: string): AuditEventKey {
+  if (!isAuditEventKey(value)) {
+    throw new Error(`undeclared audit event: ${value}`);
+  }
+  return value;
+}
+
+export const AUDIT_RESULTS = ["success", "failure", "denied"] as const;
+export type AuditResult = (typeof AUDIT_RESULTS)[number];
+export const AUDIT_EXPORT_FORMATS = ["csv", "jsonl"] as const;
+export type AuditExportFormat = (typeof AUDIT_EXPORT_FORMATS)[number];
+/** Hard cap for one export request. */
+export const AUDIT_EXPORT_MAX_ROWS = 10_000;
+
+const MAX_ACTOR_ID = 64;
+
+const eventKeySchema = z.string().refine(isAuditEventKey, "unknown audit event");
+
+const auditFilters = {
+  from: z.iso.datetime().optional(),
+  to: z.iso.datetime().optional(),
+  actorId: z.string().max(MAX_ACTOR_ID).optional(),
+  eventKey: eventKeySchema.optional(),
+  customerId: z.uuid().optional(),
+};
+
+export const auditListQuery = paginationQuery(["at"]).extend({ ...auditFilters, order: z.enum(SORT_ORDERS).default("desc") });
+export const auditExportQuery = z.object({ format: z.enum(AUDIT_EXPORT_FORMATS), ...auditFilters }).strict();
+
+export type AuditListQuery = z.infer<typeof auditListQuery>;
+export type AuditExportQuery = z.infer<typeof auditExportQuery>;
+
+export interface AuditLogView {
+  readonly id: string;
+  readonly eventKey: string;
+  readonly entityType: string;
+  readonly recordId: string;
+  readonly actorId: string;
+  readonly customerId: string | null;
+  readonly result: string;
+  readonly correlationId: string | null;
+  readonly metadata: Readonly<Record<string, string>>;
+  readonly createdAt: string;
+}

@@ -1,0 +1,27 @@
+model McpToolRecord {
+  id                     String     @id
+  customerId             String     @map("customer_id")
+  productId              String     @map("product_id")
+  repositoryId           String     @map("repository_id")
+  toolName               String     @map("tool_name")
+  category               String
+  riskTier               String     @map("risk_tier")
+  lifecycleStatus        String     @default("draft") @map("lifecycle_status")
+  templateVersion        String?    @map("template_version")
+  sourceFilePath         String     @map("source_file_path")
+  contractComplianceJson Json       @default("{}") @map("contract_compliance_json")
+  isCompliant            Boolean    @default(false) @map("is_compliant")
+  prUrl                  String?    @map("pr_url")
+  approvedById           String?    @map("approved_by_id")
+  createdAt              DateTime   @default(now()) @map("created_at")
+  updatedAt              DateTime   @updatedAt @map("updated_at")
+  deletedAt              DateTime?  @map("deleted_at")
+  deletedBy              String?    @map("deleted_by")
+  customer               Customer   @relation(fields: [customerId], references: [id])
+  product                Product    @relation(fields: [productId], references: [id])
+  repository             Repository @relation(fields: [repositoryId], references: [id])
+
+  @@index([customerId, deletedAt, lifecycleStatus])
+  @@index([repositoryId])
+  @@map("mcp_tool_records")
+}

@@ -1,0 +1,130 @@
+{
+  "categories": {
+    "correctness": "off",
+    "suspicious": "off",
+    "pedantic": "off",
+    "perf": "off",
+    "style": "off",
+    "restriction": "off",
+    "nursery": "off"
+  },
+  "plugins": [
+    "typescript",
+    "react",
+    "import"
+  ],
+  "rules": {
+    "max-params": [
+      "error",
+      3
+    ],
+    "max-depth": [
+      "error",
+      3
+    ],
+    "max-lines": [
+      "error",
+      {
+        "max": 300,
+        "skipBlankLines": true,
+        "skipComments": true
+      }
+    ],
+    "complexity": [
+      "error",
+      {
+        "max": 10
+      }
+    ],
+    "no-magic-numbers": [
+      "error",
+      {
+        "ignore": [
+          -1,
+          0,
+          1,
+          200,
+          201,
+          204,
+          301,
+          302,
+          304,
+          400,
+          401,
+          403,
+          404,
+          409,
+          422,
+          429,
+          500,
+          502,
+          503
+        ],
+        "ignoreArrayIndexes": true,
+        "ignoreDefaultValues": true,
+        "ignoreClassFieldInitialValues": true,
+        "ignoreEnums": true,
+        "ignoreNumericLiteralTypes": true,
+        "ignoreReadonlyClassProperties": true,
+        "ignoreTypeIndexes": true
+      }
+    ],
+    "typescript/no-explicit-any": "error",
+    "react/rules-of-hooks": "error",
+    "react/exhaustive-deps": "error",
+    "import/no-cycle": "error"
+  },
+  "overrides": [
+    {
+      "files": [
+        "**/*.service.ts",
+        "**/*.guard.ts",
+        "**/*.controller.ts",
+        "**/*.interceptor.ts",
+        "**/*.strategy.ts",
+        "**/*.repository.ts",
+        "**/*.module.ts"
+      ],
+      "rules": {
+        "max-params": "off"
+      }
+    },
+    {
+      "files": [
+        "**/*.spec.ts",
+        "**/*.test.ts",
+        "**/*.test.tsx",
+        "**/*.e2e.ts",
+        "**/e2e/**"
+      ],
+      "rules": {
+        "no-magic-numbers": "off"
+      }
+    }
+  ],
+  "ignorePatterns": [
+    "**/node_modules/**",
+    "**/dist/**",
+    "**/generated/**",
+    "**/lint-fixtures/**",
+    "scripts/**",
+    "templates/**",
+    "**/routeTree.gen.ts",
+    "**/coverage/**",
+    "**/*.cjs",
+    "**/*.mjs",
+    "eslint.config.js",
+    "eslint/**",
+    ".specify/**",
+    "frontend/**",
+    "backend/**",
+    "packages/repository-mapper/**",
+    "evals/**",
+    "examples/**",
+    "tests/**",
+    "configs/**",
+    "contracts/**",
+    "docs/**",
+    "deploy/**"
+  ]
+}

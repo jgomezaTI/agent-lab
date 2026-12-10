@@ -1,0 +1,11 @@
+model UserCustomerScope {
+  userId     String   @map("user_id")
+  customerId String   @map("customer_id")
+  createdAt  DateTime @default(now()) @map("created_at")
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  customer   Customer @relation(fields: [customerId], references: [id])
+
+  @@id([userId, customerId])
+  @@index([customerId])
+  @@map("user_customer_scopes")
+}

@@ -1,0 +1,34 @@
+model SecretReference {
+  id            String          @id
+  customerId    String          @map("customer_id")
+  name          String
+  providerType  String          @map("provider_type")
+  secretKeyPath String          @map("secret_key_path")
+  version       Int             @default(1)
+  status        String          @default("active")
+  lastRotatedAt DateTime?       @map("last_rotated_at")
+  createdAt     DateTime        @default(now()) @map("created_at")
+  updatedAt     DateTime        @updatedAt @map("updated_at")
+  deletedAt     DateTime?       @map("deleted_at")
+  deletedBy     String?         @map("deleted_by")
+  customer      Customer        @relation(fields: [customerId], references: [id])
+  versions      SecretVersion[]
+  repositories  Repository[]
+
+  @@index([customerId, deletedAt, name])
+  @@map("secret_references")
+}
+
+model SecretVersion {
+  id          String          @id
+  secretRefId String          @map("secret_ref_id")
+  version     Int
+  ciphertext  Bytes
+  iv          Bytes
+  authTag     Bytes           @map("auth_tag")
+  createdAt   DateTime        @default(now()) @map("created_at")
+  secretRef   SecretReference @relation(fields: [secretRefId], references: [id])
+
+  @@unique([secretRefId, version])
+  @@map("secret_versions")
+}

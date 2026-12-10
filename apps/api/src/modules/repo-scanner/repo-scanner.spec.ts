@@ -1,0 +1,200 @@
+import { chmodSync, mkdirSync, mkdtempSync, symlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import { TenantAccessService, type TenantContext } from "../authz/index.js";
+import { EndpointAnalyzer } from "./endpoint-analyzers.service.js";
+import { SystemGitCheckout } from "./git-checkout.service.js";
+import { looksBinary, pathAllowed, RepoIndexer } from "./repo-index.service.js";
+import { RepoScannerController } from "./repo-scanner.controller.js";
+import { RepoScannerRepository } from "./repo-scanner.repository.js";
+import { RepoScannerService } from "./repo-scanner.service.js";
+import { cloneArgs, gitEnvironment, type GitCheckoutPort } from "./repo-scanner.token.js";
+import { contractChecks, ToolContractAnalyzer } from "./tool-contract.service.js";
+
+const GIT_URL = "https://x.test/a.git";
+const A = "11111111-1111-4111-8111-111111111111";
+const NOW = new Date("2026-12-10T12:00:00Z");
+const GOOD = `import { z } from "zod";
+export default defineSecureMasMcpTool({ name: "moodle_users_list", riskTier: "read_only", templateVersion: "1.0.0", input: z.object({}) });
+`;
+
+function tree(files: Record<string, string | Buffer>): string {
+  const root = mkdtempSync(join(tmpdir(), "agentlab-unit-scan-"));
+  for (const [path, content] of Object.entries(files)) {
+    mkdirSync(join(root, path, ".."), { recursive: true });
+    writeFileSync(join(root, path), content);
+  }
+  return root;
+}
+
+describe("AC-05 repository indexer reads text only", () => {
+  it("AC-05 applies forbidden/allowed prefixes", () => {
+    expect(pathAllowed("secrets/a.ts", { allowedPaths: [], forbiddenPaths: ["secrets/"] })).toBe(false);
+    expect(pathAllowed("src/a.ts", { allowedPaths: ["src"], forbiddenPaths: [] })).toBe(true);
+    expect(pathAllowed("src", { allowedPaths: ["src/app"], forbiddenPaths: [] })).toBe(true);
+    expect(pathAllowed("lib/a.ts", { allowedPaths: ["src"], forbiddenPaths: [] })).toBe(false);
+    expect(looksBinary(Buffer.from([1, 0, 2]))).toBe(true);
+  });
+
+  it("AC-05 skips symlinks, binaries, large files and vendored folders", async () => {
+    const root = tree({
+      "tools/core/a.ts": GOOD,
+      "bin/blob.bin": Buffer.from([0, 0, 1]),
+      "big/huge.txt": "x".repeat(1_048_577),
+      "node_modules/pkg/index.js": "x",
+      "secrets/key.txt": "x",
+    });
+    symlinkSync("/etc/hostname", join(root, "escape"));
+    const index = await new RepoIndexer().index(root, { allowedPaths: [], forbiddenPaths: ["secrets"] });
+    expect(index.files.map((file) => file.path)).toEqual(["tools/core/a.ts"]);
+    expect(index.diagnostics).toEqual({ code: null, skippedSymlinks: 1, skippedBinaries: 1, skippedForbidden: 1, skippedLarge: 1 });
+  });
+});
+
+describe("AC-05 static analyzers", () => {
+  it("AC-05 discovers endpoints for CakePHP, Moodle, NestJS, Express and Python", () => {
+    const found = new EndpointAnalyzer().discover([
+      { path: "app/Controller/UserProfilesController.php", content: "public function beforeFilter() {}\npublic function index() {}" },
+      { path: "db/services.php", content: "  'local_x_get' => [" },
+      { path: "src/a.controller.ts", content: '@Controller()\n@Get("/")\n@Delete()\n' },
+      { path: "src/routes.mjs", content: "app.post('/login', h)" },
+      { path: "app.py", content: "@bp.route('/x')" },
+      { path: "README.md", content: "router.get('/nope')" },
+    ]);
+    expect(found.map((item) => `${item.kind} ${item.method} ${item.path} ${String(item.line)}`)).toEqual([
+      "cakephp2 ANY /user_profiles/index 2",
+      "moodle_service WS local_x_get 1",
+      "nestjs GET / 2",
+      "nestjs DELETE / 3",
+      "express POST /login 1",
+      "python ANY /x 1",
+    ]);
+  });
+
+  it("AC-05 flags SAST, secrets, dependencies, limits and dry-run per tool", () => {
+    expect(Object.values(contractChecks(GOOD)).every(Boolean)).toBe(true);
+    const token = ["gh", "p_", "a".repeat(36)].join("");
+    const bad = contractChecks(`import x from "left-pad";\nconst t = "${token}";\neval("1");\nexport const tool = { riskTier: "write_reversible", timeoutMs: 60_000, maxRecords: 500, maskPii: false };`);
+    expect(bad).toMatchObject({
+      usesGoldenWrapper: false,
+      zodSchema: false,
+      timeoutWithinLimit: false,
+      maxRecordsWithinLimit: false,
+      piiMaskedAudit: false,
+      dryRunForWrites: false,
+      dependencyAllowlist: false,
+      sastClean: false,
+      secretScanClean: false,
+    });
+  });
+
+  it("AC-05 finds tools in tools/core and tools/custom only, deduplicated by name", () => {
+    const tools = new ToolContractAnalyzer().discover([
+      { path: "tools/core/users-list.ts", content: GOOD },
+      { path: "tools/core/users-list.test.ts", content: GOOD },
+      { path: "tools/custom/my-tool.ts", content: "export const x = 1;" },
+      { path: "tools/custom/dup.ts", content: GOOD },
+      { path: "src/tools/core/x.ts", content: GOOD },
+    ]);
+    expect(tools.map((tool) => [tool.toolName, tool.category, tool.isCompliant])).toEqual([
+      ["moodle_users_list", "custom", true],
+      ["my_tool", "custom", false],
+    ]);
+  });
+});
+
+describe("AC-05 git checkout adapter", () => {
+  it("AC-05 clone flags disable hooks and credentials never reach argv", () => {
+    const args = cloneArgs(GIT_URL, "testing", "/tmp/t");
+    expect(args).toEqual(expect.arrayContaining(["core.hooksPath=/dev/null", "--depth", "1", "--", GIT_URL]));
+    const env = gitEnvironment("/tmp/h", "tok-123");
+    expect(JSON.stringify(args)).not.toContain("tok-123");
+    expect(env["GIT_CONFIG_VALUE_0"]).toMatch(/^Authorization: Basic /);
+    expect(gitEnvironment("/tmp/h", null)["GIT_CONFIG_COUNT"]).toBeUndefined();
+  });
+
+  it("AC-05 rejects non-https URLs and reports clone failures; succeeds with a fake git", async () => {
+    const bin = mkdtempSync(join(tmpdir(), "agentlab-fake-git-"));
+    const script = join(bin, "git");
+    writeFileSync(script, '#!/bin/sh\nfor last; do :; done\ncase "$*" in *rev-parse*) echo 0123456789abcdef0123456789abcdef01234567;; *clone*) mkdir -p "$last";; esac\n');
+    chmodSync(script, 0o755);
+    const ok = new SystemGitCheckout({ get: () => script } as never);
+    await expect(ok.checkout({ url: "file:///tmp/x", ref: "testing", token: null })).rejects.toThrow("clone_failed");
+    const checkout = await ok.checkout({ url: GIT_URL, ref: "testing", token: "t" });
+    expect(checkout.commitSha).toHaveLength(40);
+    await checkout.dispose();
+    const broken = new SystemGitCheckout({ get: () => "/nonexistent/git" } as never);
+    await expect(broken.checkout({ url: GIT_URL, ref: "testing", token: null })).rejects.toThrow("clone_failed");
+  });
+});
+
+function tenant(): Promise<TenantContext> {
+  const scopes = { customerIdsFor: () => Promise.resolve([A]), grant: () => Promise.resolve() };
+  return new TenantAccessService(scopes as never).contextFor({ sub: "u1", scopes: ["repositorios:escanear", "repositorios:ver"] }, "rid");
+}
+
+function scanner(options: { checkout: GitCheckoutPort; secretRefId?: string | null; secret?: string | null; role?: string }) {
+  const snapshots: Record<string, unknown>[] = [];
+  const audits: Record<string, unknown>[] = [];
+  const marked: unknown[] = [];
+  const repo = {
+    id: "r1", customerId: A, productId: "p1", repoRole: options.role ?? "mcp_server", gitUrl: GIT_URL,
+    integrationBranch: "testing", allowedPaths: [], forbiddenPaths: ["secrets"], secretRefId: options.secretRefId ?? null,
+  };
+  const store = {
+    create: (row: Record<string, unknown>) => {
+      snapshots.push(row);
+      const { discoveredEndpoints, diagnostics, ...rest } = row;
+      return Promise.resolve({ ...rest, discoveredEndpointsJson: discoveredEndpoints, diagnosticsJson: diagnostics, createdAt: NOW });
+    },
+    listForRepository: () => Promise.resolve([]),
+  };
+  const service = new RepoScannerService(
+    store as never,
+    { requireActive: () => Promise.resolve(repo), markScanned: (...args: unknown[]) => Promise.resolve(marked.push(args)) } as never,
+    { revealForCustomer: () => Promise.resolve(options.secret ?? null) } as never,
+    { upsertDiscovered: () => Promise.resolve([{ id: "t1", customerId: A, toolName: "moodle_users_list", category: "core", contractCompliance: { isCompliant: true } }]) } as never,
+    { record: (row: Record<string, unknown>) => Promise.resolve(audits.push(row)) } as never,
+    options.checkout,
+    new RepoIndexer(),
+    new EndpointAnalyzer(),
+    new ToolContractAnalyzer(),
+    { uuid: () => "snap-1", bytes: () => Buffer.alloc(0) },
+  );
+  return { service, snapshots, audits, marked };
+}
+
+describe("AC-05 scanner orchestration", () => {
+  const root = tree({ "tools/core/users.ts": GOOD });
+  const checkout: GitCheckoutPort = { checkout: () => Promise.resolve({ dir: root, commitSha: "c".repeat(40), dispose: () => Promise.resolve() }) };
+
+  it("AC-05 persists a succeeded snapshot, registers tools and audits them", async () => {
+    const { service, audits, marked } = scanner({ checkout });
+    const view = await service.scan(await tenant(), "r1", undefined);
+    expect(view).toMatchObject({ status: "succeeded", branch: "testing", discoveredToolsCount: 1, scannedFileCount: 1 });
+    expect(audits[0]).toMatchObject({ eventKey: "mcp.tool_registered", correlationId: "rid" });
+    expect(marked).toHaveLength(1);
+    expect(await service.list(await tenant(), "r1")).toEqual([]);
+  });
+
+  it("AC-05 fails closed when the bound secret cannot be read or the clone fails", async () => {
+    const noSecret = scanner({ checkout, secretRefId: "s1", secret: null });
+    expect((await noSecret.service.scan(await tenant(), "r1", "testing")).diagnostics.code).toBe("secret_unavailable");
+    const failing = scanner({ checkout: { checkout: () => Promise.reject(new Error("x")) }, role: "product_app" });
+    const view = await failing.service.scan(await tenant(), "r1", "main");
+    expect(view).toMatchObject({ status: "failed", commitSha: null, diagnostics: { code: "clone_failed" } });
+    expect(failing.marked).toHaveLength(0);
+  });
+
+  it("AC-05 the controller and repository delegate", async () => {
+    const echo = new Proxy({}, { get: (_t, name) => () => Promise.resolve(name) });
+    const controller = new RepoScannerController(echo as never);
+    expect(await controller.scan(await tenant(), { id: "r1" }, {})).toBe("scan");
+    expect(await controller.list(await tenant(), { id: "r1" })).toBe("list");
+    const prisma = { repoScanSnapshot: { create: () => Promise.resolve({ id: "s" }), findMany: () => Promise.resolve([]) } };
+    const repository = new RepoScannerRepository(prisma as never);
+    expect(await repository.create({ id: "s", customerId: A, repositoryId: "r1", commitSha: null, branch: "b", scannedFileCount: 0, discoveredEndpoints: [], discoveredToolsCount: 0, status: "failed", diagnostics: {} })).toEqual({ id: "s" });
+    expect(await repository.listForRepository("r1")).toEqual([]);
+  });
+});

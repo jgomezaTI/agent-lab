@@ -1,0 +1,44 @@
+model User {
+  id                 String           @id @default(uuid())
+  email              String           @unique
+  passwordHash       String           @map("password_hash")
+  passwordChangedAt  DateTime?        @map("password_changed_at")
+  tokenVersion       Int              @default(0) @map("token_version")
+  mustChangePassword Boolean          @default(false) @map("must_change_password")
+  deletedAt          DateTime?        @map("deleted_at")
+  permissions        UserPermission[]
+  tokens             RefreshToken[]
+  customerScopes     UserCustomerScope[]
+
+  @@map("users")
+}
+
+model Permission {
+  id    String           @id @default(uuid())
+  code  String           @unique
+  users UserPermission[]
+
+  @@map("permissions")
+}
+
+model UserPermission {
+  userId       String     @map("user_id")
+  permissionId String     @map("permission_id")
+  user         User       @relation(fields: [userId], references: [id])
+  permission   Permission @relation(fields: [permissionId], references: [id])
+
+  @@id([userId, permissionId])
+  @@map("user_permissions")
+}
+
+model RefreshToken {
+  id        String    @id @default(uuid())
+  userId    String    @map("user_id")
+  user      User      @relation(fields: [userId], references: [id])
+  tokenHash String    @unique @map("token_hash")
+  familyId  String    @map("family_id")
+  expiresAt DateTime  @map("expires_at")
+  revokedAt DateTime? @map("revoked_at")
+
+  @@map("refresh_tokens")
+}

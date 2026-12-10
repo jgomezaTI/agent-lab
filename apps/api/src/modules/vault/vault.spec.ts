@@ -1,0 +1,173 @@
+import { randomBytes } from "node:crypto";
+import { ConflictException, ForbiddenException, NotFoundException } from "@nestjs/common";
+import { describe, expect, it } from "vitest";
+import { ValidationProblem } from "../../http/problem.js";
+import { TenantAccessService, type TenantContext } from "../authz/index.js";
+import { LocalEncryptedVault } from "./vault-cipher.service.js";
+import { VaultController } from "./vault.controller.js";
+import { vaultPermissions } from "./vault.permissions.js";
+import { VaultRepository, type SecretRow } from "./vault.repository.js";
+import { VaultService } from "./vault.service.js";
+import { secretAad, type SealedSecret } from "./vault.token.js";
+
+const A = "11111111-1111-4111-8111-111111111111";
+const B = "22222222-2222-4222-8222-222222222222";
+const NOW = new Date("2026-12-10T12:00:00Z");
+const KEY = "0f".repeat(32);
+const PLAINTEXT = ["vault", "unit", "canary", "93a1"].join("-");
+const ids = { uuid: () => "55555555-5555-4555-8555-555555555555", bytes: (size: number) => randomBytes(size) };
+const clock = { now: () => NOW.getTime() };
+const config = { get: (name: string) => (name === "VAULT_MASTER_KEY" ? KEY : undefined) };
+const cipher = new LocalEncryptedVault(config as never, ids);
+
+function tenant(customerIds: string[]): Promise<TenantContext> {
+  const scopes = { customerIdsFor: () => Promise.resolve(customerIds), grant: () => Promise.resolve() };
+  const codes = vaultPermissions.actions.map((action) => `secretos:${action.code}`);
+  return new TenantAccessService(scopes as never).contextFor({ sub: "u1", scopes: codes });
+}
+
+function secret(overrides: Partial<SecretRow> = {}): SecretRow {
+  return {
+    id: "s1",
+    customerId: A,
+    name: "github",
+    providerType: "github_pat",
+    secretKeyPath: `local://${A}/github`,
+    version: 1,
+    status: "active",
+    lastRotatedAt: null,
+    createdAt: NOW,
+    deletedAt: null,
+    ...overrides,
+  };
+}
+
+function fakeRepo(rows: Record<string, SecretRow>, bound = 0): { repo: VaultRepository; versions: Map<string, SealedSecret> } {
+  const versions = new Map<string, SealedSecret>();
+  const store = new Map(Object.entries(rows));
+  const repo = {
+    page: () => Promise.resolve({ rows: [...store.values()], total: store.size }),
+    findById: (id: string) => Promise.resolve(store.get(id) ?? null),
+    boundRepositoryCount: () => Promise.resolve(bound),
+    create: (row: { id: string }, seal: (id: string) => SealedSecret) => {
+      versions.set(`${row.id}:1`, seal(row.id));
+      const created = secret({ id: row.id });
+      store.set(row.id, created);
+      return Promise.resolve(created);
+    },
+    rotate: (args: { id: string; nextVersion: number; sealed: SealedSecret }) => {
+      versions.set(`${args.id}:${String(args.nextVersion)}`, args.sealed);
+      const rotated = secret({ id: args.id, version: args.nextVersion, lastRotatedAt: NOW });
+      store.set(args.id, rotated);
+      return Promise.resolve(rotated);
+    },
+    latestVersion: (id: string, version: number) => Promise.resolve(versions.get(`${id}:${String(version)}`) ?? null),
+    revoke: (id: string) => Promise.resolve(secret({ id, status: "revoked", deletedAt: NOW })),
+  } as unknown as VaultRepository;
+  return { repo, versions };
+}
+
+describe("AC-04 AES-256-GCM local vault", () => {
+  it("AC-04 seals with a fresh IV and opens only with the same AAD", () => {
+    const aad = secretAad(A, "s1", 1);
+    const sealed = cipher.seal(PLAINTEXT, aad);
+    expect(Buffer.from(sealed.ciphertext).toString("utf8")).not.toContain("canary");
+    expect(sealed.iv).toHaveLength(12);
+    expect(cipher.open(sealed, aad)).toBe(PLAINTEXT);
+    expect(() => cipher.open(sealed, secretAad(B, "s1", 1))).toThrow();
+    expect(Buffer.from(cipher.seal(PLAINTEXT, aad).iv).equals(Buffer.from(sealed.iv))).toBe(false);
+  });
+});
+
+describe("AC-04 vault service never returns plaintext", () => {
+  it("AC-04 creates, rotates and tests a secret; responses hold metadata only", async () => {
+    const { repo } = fakeRepo({});
+    const service = new VaultService(repo, cipher, ids, clock);
+    const scoped = await tenant([A]);
+    const created = await service.create(scoped, { customerId: A, name: "github", providerType: "github_pat", value: PLAINTEXT });
+    const rotated = await service.rotate(scoped, created.id, `${PLAINTEXT}-2`);
+    expect(rotated).toMatchObject({ version: 2, previousVersion: 1 });
+    const tested = await service.test(scoped, created.id);
+    expect(tested).toMatchObject({ isOk: true, providerType: "github_pat", latencyMs: 0 });
+    expect(JSON.stringify([created, rotated, tested])).not.toContain(PLAINTEXT);
+    expect(await service.revealForCustomer(created.id, A)).toBe(`${PLAINTEXT}-2`);
+    expect(await service.revealForCustomer(created.id, B)).toBeNull();
+    expect(await service.revealForCustomer("missing", A)).toBeNull();
+  });
+
+  it("AC-04 reports isOk=false when the ciphertext cannot be opened", async () => {
+    const { repo, versions } = fakeRepo({ s1: secret() });
+    versions.set("s1:1", cipher.seal(PLAINTEXT, secretAad(B, "s1", 1)));
+    const service = new VaultService(repo, cipher, ids, clock);
+    expect((await service.test(await tenant([A]), "s1")).isOk).toBe(false);
+    const empty = new VaultService(fakeRepo({ s1: secret() }).repo, cipher, ids, clock);
+    expect((await empty.test(await tenant([A]), "s1")).isOk).toBe(false);
+  });
+
+  it("AC-04 lists metadata, enforces tenant filters and revocation rules", async () => {
+    const scoped = await tenant([A]);
+    const service = new VaultService(fakeRepo({ s1: secret() }).repo, cipher, ids, clock);
+    expect((await service.list(scoped, { page: 1, pageSize: 20, sort: "name", order: "asc", customerId: A })).total).toBe(1);
+    expect((await service.list(scoped, { page: 1, pageSize: 20, sort: "name", order: "asc", status: "revoked" })).total).toBe(1);
+    await expect(service.list(scoped, { page: 1, pageSize: 20, sort: "name", order: "asc", customerId: B })).rejects.toThrow(ForbiddenException);
+    await expect(service.create(scoped, { customerId: B, name: "x1", providerType: "generic", value: "v" })).rejects.toThrow(ForbiddenException);
+    expect((await service.revoke(scoped, "s1")).status).toBe("revoked");
+    const bound = new VaultService(fakeRepo({ s1: secret() }, 1).repo, cipher, ids, clock);
+    await expect(bound.revoke(scoped, "s1")).rejects.toThrow(ConflictException);
+    const revoked = new VaultService(fakeRepo({ s1: secret({ status: "revoked" }) }).repo, cipher, ids, clock);
+    await expect(revoked.test(scoped, "s1")).rejects.toThrow(NotFoundException);
+    await expect(revoked.rotate(scoped, "missing", "v")).rejects.toThrow(NotFoundException);
+  });
+
+  it("AC-04 only active same-customer secrets can be bound to repositories", async () => {
+    const service = new VaultService(fakeRepo({ s1: secret(), s2: secret({ id: "s2", status: "revoked" }) }).repo, cipher, ids, clock);
+    await expect(service.assertBindable("s1", A)).resolves.toBeUndefined();
+    await expect(service.assertBindable("s1", B)).rejects.toThrow(ValidationProblem);
+    await expect(service.assertBindable("s2", A)).rejects.toThrow(ValidationProblem);
+    await expect(service.assertBindable("nope", A)).rejects.toThrow(ValidationProblem);
+  });
+
+  it("AC-04 the controller delegates every route", async () => {
+    const echo = new Proxy({}, { get: (_t, name) => () => Promise.resolve(name) });
+    const controller = new VaultController(echo as never);
+    const scoped = await tenant([A]);
+    expect(await Promise.all([
+      controller.list(scoped, { page: 1, pageSize: 20, sort: "name", order: "asc" }),
+      controller.create(scoped, { customerId: A, name: "n1", providerType: "generic", value: "v" }),
+      controller.rotate(scoped, { id: "s1" }, { value: "v" }),
+      controller.test(scoped, { id: "s1" }),
+      controller.revoke(scoped, { id: "s1" }),
+    ])).toEqual(["list", "create", "rotate", "test", "revoke"]);
+  });
+});
+
+describe("AC-04 vault repository stores ciphertext rows atomically", () => {
+  it("AC-04 create, rotate, read and revoke go through secret delegates", async () => {
+    const created: unknown[] = [];
+    const tx = {
+      secretReference: { create: () => Promise.resolve(secret()), update: () => Promise.resolve(secret({ version: 2 })) },
+      secretVersion: { create: (args: unknown) => Promise.resolve(created.push(args)) },
+    };
+    const prisma = {
+      secretReference: {
+        findMany: () => Promise.resolve([secret()]),
+        count: () => Promise.resolve(1),
+        findUnique: (args: { select?: Record<string, unknown> }) =>
+          Promise.resolve("_count" in (args.select ?? {}) ? { _count: { repositories: 2 } } : secret()),
+        update: () => Promise.resolve(secret({ status: "revoked" })),
+      },
+      secretVersion: { findUnique: () => Promise.resolve(null) },
+      $transaction: (work: unknown) => (typeof work === "function" ? (work as (t: unknown) => unknown)(tx) : Promise.all(work as Promise<unknown>[])),
+    };
+    const repo = new VaultRepository(prisma as never);
+    const sealed = cipher.seal(PLAINTEXT, "aad");
+    expect((await repo.page({ where: {}, skip: 0, take: 20, orderBy: { name: "asc" } })).total).toBe(1);
+    expect(await repo.findById("s1")).toMatchObject({ id: "s1" });
+    expect(await repo.boundRepositoryCount("s1")).toBe(2);
+    expect(await repo.create({ id: "s1", customerId: A, name: "n", providerType: "generic", secretKeyPath: "local://x" }, () => sealed)).toMatchObject({ id: "s1" });
+    expect(await repo.rotate({ id: "s1", nextVersion: 2, rotatedAt: NOW, sealed })).toMatchObject({ version: 2 });
+    expect(created).toHaveLength(2);
+    expect(await repo.latestVersion("s1", 1)).toBeNull();
+    expect(await repo.revoke("s1", { deletedAt: NOW, deletedBy: "u1" })).toMatchObject({ status: "revoked" });
+  });
+});

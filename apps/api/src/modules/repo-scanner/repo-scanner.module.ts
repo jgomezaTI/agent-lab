@@ -1,0 +1,32 @@
+import { Module } from "@nestjs/common";
+import { AuditModule } from "../audit/index.js";
+import { AuthzModule } from "../authz/index.js";
+import { ClientsModule } from "../clients/index.js";
+import { McpCatalogModule } from "../mcp-catalog/index.js";
+import { PlatformModule } from "../platform/index.js";
+import { PrismaModule } from "../prisma/index.js";
+import { VaultModule } from "../vault/index.js";
+import { EndpointAnalyzer } from "./endpoint-analyzers.service.js";
+import { SystemGitCheckout } from "./git-checkout.service.js";
+import { RepoIndexer } from "./repo-index.service.js";
+import { RepoScannerController } from "./repo-scanner.controller.js";
+import { RepoScannerRepository } from "./repo-scanner.repository.js";
+import { RepoScannerService } from "./repo-scanner.service.js";
+import { GIT_CHECKOUT_PORT } from "./repo-scanner.token.js";
+import { ToolContractAnalyzer } from "./tool-contract.service.js";
+
+@Module({
+  imports: [PrismaModule, PlatformModule, AuditModule, AuthzModule, ClientsModule, VaultModule, McpCatalogModule],
+  controllers: [RepoScannerController],
+  providers: [
+    RepoScannerRepository,
+    RepoScannerService,
+    RepoIndexer,
+    EndpointAnalyzer,
+    ToolContractAnalyzer,
+    { provide: GIT_CHECKOUT_PORT, useClass: SystemGitCheckout },
+  ],
+})
+export class RepoScannerModule {
+  readonly label = "repo-scanner";
+}

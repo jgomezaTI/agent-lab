@@ -1,0 +1,77 @@
+name: Harness weekly
+
+# Publica docs/metrics/runs.jsonl y harness.md solo en la rama metrics.
+# main y las ramas de trabajo no los versionan.
+# El artefacto sale del workflow de CI fijado, en un push a main del mismo
+# repositorio. schedule y workflow_dispatch no descargan runs ajenos.
+
+on:
+  workflow_run:
+    workflows: ["Lint gates"]
+    types: [completed]
+    branches: [main]
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  publish-metrics:
+    if: >
+      github.event_name == 'workflow_run' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Set up Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .nvmrc
+
+      - name: Download the trusted harness artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_RUN_ID: ${{ github.event.workflow_run.id }}
+          ARTIFACT_NAME: harness-telemetry
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/artifacts" "$RUNNER_TEMP/metrics-out"
+          gh run download "$SOURCE_RUN_ID" -n "$ARTIFACT_NAME" -D "$RUNNER_TEMP/artifacts"
+          find "$RUNNER_TEMP/artifacts" -type f -name '*.jsonl' -print > "$RUNNER_TEMP/jsonl-list.txt"
+
+      - name: Merge runs
+        run: |
+          set -euo pipefail
+          mapfile -t files < "$RUNNER_TEMP/jsonl-list.txt"
+          node scripts/merge-week-metrics.mjs --out "$RUNNER_TEMP/metrics-out" "${files[@]}"
+
+      - name: Push the metrics branch
+        run: |
+          set -euo pipefail
+          git fetch origin metrics || true
+          if git rev-parse --verify --quiet refs/remotes/origin/metrics >/dev/null; then
+            git checkout -B metrics origin/metrics
+          else
+            git checkout --orphan metrics
+            git rm -rf . >/dev/null 2>&1 || true
+          fi
+          mkdir -p docs/metrics
+          cp "$RUNNER_TEMP/metrics-out/runs.jsonl" docs/metrics/runs.jsonl
+          cp "$RUNNER_TEMP/metrics-out/harness.md" docs/metrics/harness.md
+          git add -f docs/metrics/runs.jsonl docs/metrics/harness.md
+          printf '%s\n' 'chore(metrics): acumula la semana' > "$RUNNER_TEMP/commit-msg.txt"
+          git -c user.email="41898282+github-actions[bot]@users.noreply.github.com" -c user.name="github-actions[bot]" \
+            commit -F "$RUNNER_TEMP/commit-msg.txt" || exit 0
+          git push origin metrics
