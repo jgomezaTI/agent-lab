@@ -1,0 +1,115 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://agentlab.local/contracts/product-change-request.schema.json",
+  "title": "ProductChangeRequest",
+  "description": "Governed customer or operator product code-change intake record produced by ChangeIntakeRouter or direct API intake.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "request_id",
+    "trace_id",
+    "tenant_id",
+    "product_id",
+    "repo_id",
+    "requested_by",
+    "source_channel",
+    "summary",
+    "description",
+    "target_branch_base",
+    "suggested_feature_branch",
+    "affected_area_hint",
+    "routing_rationale",
+    "status",
+    "version_token",
+    "created_at",
+    "updated_at"
+  ],
+  "properties": {
+    "request_id": {
+      "type": "string",
+      "pattern": "^pcr_[a-f0-9]{16}$"
+    },
+    "trace_id": {
+      "type": "string",
+      "minLength": 4,
+      "maxLength": 128
+    },
+    "tenant_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "product_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "repo_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9._-]{1,63}$"
+    },
+    "requested_by": {
+      "type": "string",
+      "minLength": 1
+    },
+    "source_channel": {
+      "type": "string",
+      "enum": ["chat", "mas_ticketera", "slack", "web_console", "api"]
+    },
+    "external_ticket_ref": {
+      "type": ["string", "null"],
+      "maxLength": 128
+    },
+    "summary": {
+      "type": "string",
+      "minLength": 5,
+      "maxLength": 300
+    },
+    "description": {
+      "type": "string",
+      "minLength": 5,
+      "maxLength": 8000
+    },
+    "target_branch_base": {
+      "type": "string",
+      "minLength": 1
+    },
+    "suggested_feature_branch": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._/-]{1,118}[A-Za-z0-9]$"
+    },
+    "affected_area_hint": {
+      "type": "string",
+      "enum": ["backend", "frontend", "fullstack", "unknown"]
+    },
+    "routing_rationale": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 1000
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "intake_queued",
+        "workspace_ready",
+        "workspace_error",
+        "in_progress",
+        "awaiting_pr_review",
+        "in_testing",
+        "promoted",
+        "rejected",
+        "cancelled"
+      ]
+    },
+    "version_token": {
+      "type": "string",
+      "minLength": 8
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "updated_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  }
+}

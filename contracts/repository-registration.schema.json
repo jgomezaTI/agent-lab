@@ -1,0 +1,162 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://agentlab.local/contracts/repository-registration.schema.json",
+  "title": "ProductRepositoryRegistration",
+  "description": "Governed registration of a customer product Git repository with protected branches (master, testing), path policies, Vault token reference, development server (/gitPull), and optional frontend review configuration.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "repo_id",
+    "tenant_id",
+    "product_id",
+    "repo_url",
+    "production_branch",
+    "testing_branch",
+    "protected_branches",
+    "allowed_paths",
+    "forbidden_paths",
+    "vault_token_ref",
+    "languages",
+    "verification_profile",
+    "version_token",
+    "status",
+    "created_at",
+    "updated_at"
+  ],
+  "properties": {
+    "repo_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9._-]{1,63}$"
+    },
+    "tenant_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "product_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "repo_url": {
+      "type": "string",
+      "minLength": 4,
+      "maxLength": 512
+    },
+    "production_branch": {
+      "type": "string",
+      "default": "master",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._/-]{0,118}[A-Za-z0-9]$"
+    },
+    "testing_branch": {
+      "type": "string",
+      "default": "testing",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._/-]{0,118}[A-Za-z0-9]$"
+    },
+    "protected_branches": {
+      "type": "array",
+      "minItems": 2,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "allowed_paths": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "forbidden_paths": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "vault_token_ref": {
+      "type": "string",
+      "pattern": "^secret://[A-Za-z0-9._-]+/[A-Za-z0-9._/-]+$"
+    },
+    "languages": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "enum": [
+          "php",
+          "python",
+          "typescript",
+          "javascript",
+          "rust",
+          "java",
+          "sql",
+          "css",
+          "html",
+          "mustache"
+        ]
+      }
+    },
+    "verification_profile": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "dev_server_base_url": {
+      "type": ["string", "null"],
+      "maxLength": 512
+    },
+    "dev_git_pull_path": {
+      "type": "string",
+      "default": "/gitPull",
+      "pattern": "^/[A-Za-z0-9._/-]*$"
+    },
+    "dev_git_pull_mode": {
+      "type": "string",
+      "enum": ["manual_assisted", "auto_http"],
+      "default": "manual_assisted"
+    },
+    "dev_auth_secret_ref": {
+      "type": ["string", "null"],
+      "pattern": "^secret://[A-Za-z0-9._-]+/[A-Za-z0-9._/-]+$"
+    },
+    "frontend_review_config": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["enabled", "frontend_file_globs", "review_routes"],
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "frontend_file_globs": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "review_routes": {
+          "type": "array",
+          "items": { "type": "string", "pattern": "^/.*" }
+        }
+      }
+    },
+    "version_token": {
+      "type": "string",
+      "minLength": 8
+    },
+    "status": {
+      "type": "string",
+      "enum": ["active", "disabled"]
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "updated_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  }
+}

@@ -1,0 +1,492 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "AgentLab Repository Registry, App Vault & Change Intake API",
+    "version": "1.0.0",
+    "description": "Transport-neutral HTTP contract for 009 (repository registration, write-only Vault secret management, ephemeral Git workspace preparation, and change-intake routing), directly mountable by the 012 Web Application."
+  },
+  "paths": {
+    "/v1/repositories": {
+      "get": {
+        "operationId": "listRepositories",
+        "summary": "List registered repositories scoped to caller tenant",
+        "responses": {
+          "200": {
+            "description": "Tenant-scoped repository registrations",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": { "$ref": "#/components/schemas/RepositoryRegistration" }
+                }
+              }
+            }
+          },
+          "403": { "description": "Insufficient role or cross-tenant denied" }
+        }
+      },
+      "post": {
+        "operationId": "registerRepository",
+        "summary": "Register a product Git repository with protected branches (master, testing) and path policies",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/RegisterRepositoryRequest" }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Repository registered and audited",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/RepositoryRegistration" }
+              }
+            }
+          },
+          "400": { "description": "Validation error (literal secret, HTTP in production_mode, or invalid branch)" },
+          "403": { "description": "Insufficient role or cross-tenant denied" }
+        }
+      }
+    },
+    "/v1/repositories/{repo_id}": {
+      "patch": {
+        "operationId": "updateRepository",
+        "summary": "Update repository path boundaries, dev server /gitPull config, or frontend review settings with optimistic concurrency",
+        "parameters": [
+          { "name": "repo_id", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/UpdateRepositoryRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Repository updated and audited with before_digest/after_digest",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/RepositoryRegistration" }
+              }
+            }
+          },
+          "400": { "description": "Validation error" },
+          "403": { "description": "Insufficient role or cross-tenant denied" },
+          "409": { "description": "Stale version_token conflict" }
+        }
+      },
+      "delete": {
+        "operationId": "disableRepository",
+        "summary": "Disable a repository registration (audited soft-disable preserving provenance)",
+        "parameters": [
+          { "name": "repo_id", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": { "description": "Repository disabled and audited" },
+          "403": { "description": "Insufficient role or cross-tenant denied" },
+          "409": { "description": "Stale version_token conflict" }
+        }
+      }
+    },
+    "/v1/repositories/{repo_id}/workspaces": {
+      "post": {
+        "operationId": "prepareEphemeralWorkspace",
+        "summary": "Prepare an ephemeral feature-branch checkout and run static repository-mapper scan",
+        "parameters": [
+          { "name": "repo_id", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/PrepareWorkspaceRequest" }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Ephemeral workspace ready with base_commit_sha and ApplicationGraph",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/EphemeralWorkspaceResponse" }
+              }
+            }
+          },
+          "400": { "description": "Protected or unsafe feature branch name rejected" },
+          "403": { "description": "Unauthorized" }
+        }
+      }
+    },
+    "/v1/vault/secrets": {
+      "get": {
+        "operationId": "listVaultSecretMetadata",
+        "summary": "List non-sensitive Vault secret metadata for caller tenant (never returns plaintext values)",
+        "responses": {
+          "200": {
+            "description": "List of VaultSecretMetadata records",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": { "$ref": "#/components/schemas/VaultSecretMetadata" }
+                }
+              }
+            }
+          },
+          "403": { "description": "Unauthorized or cross-tenant denied" }
+        }
+      },
+      "post": {
+        "operationId": "putVaultSecret",
+        "summary": "Write an encrypted secret in Vault; returns metadata only",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/WriteVaultSecretRequest" }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Secret stored encrypted and cache invalidated",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/VaultSecretMetadata" }
+              }
+            }
+          },
+          "400": { "description": "Invalid secret_ref or empty secret" },
+          "403": { "description": "Unauthorized or cross-tenant denied" }
+        }
+      }
+    },
+    "/v1/vault/secrets/{secret_ref}": {
+      "put": {
+        "operationId": "rotateVaultSecret",
+        "summary": "Rotate an existing Vault secret and invalidate caches immediately; returns metadata only",
+        "parameters": [
+          { "name": "secret_ref", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/RotateVaultSecretRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Secret rotated with incremented version",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/VaultSecretMetadata" }
+              }
+            }
+          },
+          "400": { "description": "Invalid secret value or reference" },
+          "403": { "description": "Unauthorized or cross-tenant denied" }
+        }
+      },
+      "delete": {
+        "operationId": "revokeVaultSecret",
+        "summary": "Revoke an existing Vault secret and purge caches immediately",
+        "parameters": [
+          { "name": "secret_ref", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Secret revoked and audited",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/VaultSecretMetadata" }
+              }
+            }
+          },
+          "403": { "description": "Unauthorized or cross-tenant denied" }
+        }
+      }
+    },
+    "/v1/intake/classify": {
+      "post": {
+        "operationId": "classifyAndRouteRequest",
+        "summary": "Classify inbound user/ticket request into knowledge_query, mcp_operation, or product_code_change",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/ClassifyIntakeRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Classification decision and optional ProductChangeRequest",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/IntakeDecisionResponse" }
+              }
+            }
+          },
+          "403": { "description": "Unauthorized" }
+        }
+      }
+    },
+    "/v1/change-requests": {
+      "get": {
+        "operationId": "listProductChangeRequests",
+        "summary": "List ProductChangeRequest queue scoped to caller tenant",
+        "responses": {
+          "200": {
+            "description": "Tenant-scoped ProductChangeRequest list",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": { "$ref": "#/components/schemas/ProductChangeRequest" }
+                }
+              }
+            }
+          },
+          "403": { "description": "Unauthorized" }
+        }
+      }
+    },
+    "/v1/change-requests/{request_id}/status": {
+      "patch": {
+        "operationId": "transitionProductChangeRequestStatus",
+        "summary": "Execute a validated lifecycle state transition on a ProductChangeRequest",
+        "parameters": [
+          { "name": "request_id", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/TransitionChangeRequestStatus" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "State transitioned and audited",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ProductChangeRequest" }
+              }
+            }
+          },
+          "403": { "description": "Unauthorized" },
+          "409": { "description": "Invalid state transition or stale version_token" }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "FrontendReviewConfig": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["enabled", "frontend_file_globs", "review_routes"],
+        "properties": {
+          "enabled": { "type": "boolean" },
+          "frontend_file_globs": { "type": "array", "items": { "type": "string" } },
+          "review_routes": { "type": "array", "items": { "type": "string" } }
+        }
+      },
+      "RepositoryRegistration": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["repo_id", "tenant_id", "product_id", "repo_url", "production_branch", "testing_branch", "protected_branches", "allowed_paths", "forbidden_paths", "vault_token_ref", "languages", "verification_profile", "version_token", "status", "created_at", "updated_at"],
+        "properties": {
+          "repo_id": { "type": "string" },
+          "tenant_id": { "type": "string" },
+          "product_id": { "type": "string" },
+          "repo_url": { "type": "string" },
+          "production_branch": { "type": "string" },
+          "testing_branch": { "type": "string" },
+          "protected_branches": { "type": "array", "items": { "type": "string" } },
+          "allowed_paths": { "type": "array", "items": { "type": "string" } },
+          "forbidden_paths": { "type": "array", "items": { "type": "string" } },
+          "vault_token_ref": { "type": "string" },
+          "languages": { "type": "array", "items": { "type": "string" } },
+          "verification_profile": { "type": "string" },
+          "dev_server_base_url": { "type": ["string", "null"] },
+          "dev_git_pull_path": { "type": "string" },
+          "dev_git_pull_mode": { "type": "string", "enum": ["manual_assisted", "auto_http"] },
+          "dev_auth_secret_ref": { "type": ["string", "null"] },
+          "frontend_review_config": { "$ref": "#/components/schemas/FrontendReviewConfig" },
+          "version_token": { "type": "string" },
+          "status": { "type": "string", "enum": ["active", "disabled"] },
+          "created_at": { "type": "string" },
+          "updated_at": { "type": "string" }
+        }
+      },
+      "RegisterRepositoryRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["repo_id", "product_id", "repo_url", "allowed_paths", "vault_token_ref", "languages", "verification_profile"],
+        "properties": {
+          "repo_id": { "type": "string" },
+          "product_id": { "type": "string" },
+          "repo_url": { "type": "string" },
+          "production_branch": { "type": "string", "default": "master" },
+          "testing_branch": { "type": "string", "default": "testing" },
+          "allowed_paths": { "type": "array", "items": { "type": "string" } },
+          "forbidden_paths": { "type": "array", "items": { "type": "string" } },
+          "vault_token_ref": { "type": "string" },
+          "languages": { "type": "array", "items": { "type": "string" } },
+          "verification_profile": { "type": "string" },
+          "dev_server_base_url": { "type": ["string", "null"] },
+          "dev_git_pull_path": { "type": "string", "default": "/gitPull" },
+          "dev_git_pull_mode": { "type": "string", "enum": ["manual_assisted", "auto_http"] },
+          "dev_auth_secret_ref": { "type": ["string", "null"] },
+          "frontend_review_config": { "$ref": "#/components/schemas/FrontendReviewConfig" }
+        }
+      },
+      "UpdateRepositoryRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["expected_version_token"],
+        "properties": {
+          "expected_version_token": { "type": "string" },
+          "allowed_paths": { "type": "array", "items": { "type": "string" } },
+          "forbidden_paths": { "type": "array", "items": { "type": "string" } },
+          "vault_token_ref": { "type": "string" },
+          "verification_profile": { "type": "string" },
+          "dev_server_base_url": { "type": ["string", "null"] },
+          "dev_git_pull_path": { "type": "string" },
+          "dev_git_pull_mode": { "type": "string", "enum": ["manual_assisted", "auto_http"] },
+          "dev_auth_secret_ref": { "type": ["string", "null"] },
+          "frontend_review_config": { "$ref": "#/components/schemas/FrontendReviewConfig" }
+        }
+      },
+      "PrepareWorkspaceRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["product_id", "feature_branch"],
+        "properties": {
+          "product_id": { "type": "string" },
+          "feature_branch": { "type": "string" },
+          "base_branch": { "type": "string" }
+        }
+      },
+      "EphemeralWorkspaceResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["workspace_id", "repo_id", "base_branch", "base_commit_sha", "feature_branch", "graph_id", "scanned_file_count", "status"],
+        "properties": {
+          "workspace_id": { "type": "string" },
+          "repo_id": { "type": "string" },
+          "base_branch": { "type": "string" },
+          "base_commit_sha": { "type": "string" },
+          "feature_branch": { "type": "string" },
+          "graph_id": { "type": "string" },
+          "scanned_file_count": { "type": "integer" },
+          "status": { "type": "string" }
+        }
+      },
+      "VaultSecretMetadata": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["secret_ref", "tenant_id", "product_id", "provider", "version", "value_digest", "status", "rotated_by", "created_at", "updated_at"],
+        "properties": {
+          "secret_ref": { "type": "string" },
+          "tenant_id": { "type": "string" },
+          "product_id": { "type": "string" },
+          "provider": { "type": "string" },
+          "version": { "type": "integer" },
+          "value_digest": { "type": "string" },
+          "status": { "type": "string", "enum": ["active", "revoked"] },
+          "rotated_by": { "type": "string" },
+          "created_at": { "type": "string" },
+          "updated_at": { "type": "string" }
+        }
+      },
+      "WriteVaultSecretRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["secret_ref", "product_id", "provider", "secret_value"],
+        "properties": {
+          "secret_ref": { "type": "string" },
+          "product_id": { "type": "string" },
+          "provider": { "type": "string" },
+          "secret_value": { "type": "string", "minLength": 1 }
+        }
+      },
+      "RotateVaultSecretRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["secret_value"],
+        "properties": {
+          "secret_value": { "type": "string", "minLength": 1 }
+        }
+      },
+      "ClassifyIntakeRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["product_id", "message", "source_channel"],
+        "properties": {
+          "product_id": { "type": "string" },
+          "repo_id": { "type": ["string", "null"] },
+          "message": { "type": "string", "minLength": 3 },
+          "source_channel": { "type": "string", "enum": ["chat", "mas_ticketera", "slack", "web_console", "api"] },
+          "external_ticket_ref": { "type": ["string", "null"] }
+        }
+      },
+      "IntakeDecisionResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["classification", "confidence", "rationale", "trace_id"],
+        "properties": {
+          "classification": { "type": "string", "enum": ["knowledge_query", "mcp_operation", "product_code_change"] },
+          "confidence": { "type": "number" },
+          "rationale": { "type": "string" },
+          "matched_capability": { "type": ["string", "null"] },
+          "change_request": { "oneOf": [{ "$ref": "#/components/schemas/ProductChangeRequest" }, { "type": "null" }] },
+          "trace_id": { "type": "string" }
+        }
+      },
+      "ProductChangeRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["request_id", "trace_id", "tenant_id", "product_id", "repo_id", "requested_by", "source_channel", "summary", "description", "target_branch_base", "suggested_feature_branch", "affected_area_hint", "routing_rationale", "status", "version_token", "created_at", "updated_at"],
+        "properties": {
+          "request_id": { "type": "string" },
+          "trace_id": { "type": "string" },
+          "tenant_id": { "type": "string" },
+          "product_id": { "type": "string" },
+          "repo_id": { "type": "string" },
+          "requested_by": { "type": "string" },
+          "source_channel": { "type": "string" },
+          "external_ticket_ref": { "type": ["string", "null"] },
+          "summary": { "type": "string" },
+          "description": { "type": "string" },
+          "target_branch_base": { "type": "string" },
+          "suggested_feature_branch": { "type": "string" },
+          "affected_area_hint": { "type": "string" },
+          "routing_rationale": { "type": "string" },
+          "status": { "type": "string" },
+          "version_token": { "type": "string" },
+          "created_at": { "type": "string" },
+          "updated_at": { "type": "string" }
+        }
+      },
+      "TransitionChangeRequestStatus": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["new_status", "expected_version_token"],
+        "properties": {
+          "new_status": { "type": "string" },
+          "expected_version_token": { "type": "string" },
+          "reason": { "type": "string" }
+        }
+      }
+    }
+  }
+}
