@@ -1,19 +1,12 @@
 import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Patch, Post, Query } from "@nestjs/common";
-import {
-  idParamSchema,
-  repositoryCreateSchema,
-  repositoryListQuery,
-  repositoryUpdateSchema,
-  type RepositoryCreate,
-  type RepositoryListQuery,
-  type RepositoryUpdate,
-  type RepositoryView,
-} from "@agentlab/contracts/clients";
+import { idParamSchema, repositoryCreateSchema, repositoryListQuery, repositoryUpdateSchema } from "@agentlab/contracts/clients";
+import type { RepositoryCreate, RepositoryListQuery, RepositoryUpdate, RepositoryView } from "@agentlab/contracts/clients";
 import type { Page } from "@agentlab/contracts/pagination";
 import { zodPipe } from "../../http/zod.pipe.js";
 import { Audit } from "../audit/index.js";
 import { Can } from "../auth/index.js";
-import { CurrentTenant, type TenantContext } from "../authz/index.js";
+import { CurrentTenant } from "../authz/index.js";
+import type { TenantContext } from "../authz/index.js";
 import { RepositoriesService } from "./repositories.service.js";
 
 @Controller("repositories")

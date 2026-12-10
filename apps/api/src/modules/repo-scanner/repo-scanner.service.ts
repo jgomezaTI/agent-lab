@@ -27,7 +27,7 @@ function failed(code: ScanDiagnosticCode, commitSha: string | null = null): Scan
   return { commitSha, fileCount: 0, endpoints: [], toolsCount: 0, diagnostics: { code, ...EMPTY_DIAGNOSTICS } };
 }
 
-export function toSnapshotView(row: SnapshotRow): ScanSnapshotView {
+function toSnapshotView(row: SnapshotRow): ScanSnapshotView {
   return {
     id: row.id,
     customerId: row.customerId,

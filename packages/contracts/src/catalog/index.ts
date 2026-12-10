@@ -29,7 +29,7 @@ export type LifecycleStatus = (typeof LIFECYCLE_STATUSES)[number];
 export type ContractCheckKey = (typeof CONTRACT_CHECK_KEYS)[number];
 export type ContractCompliance = Readonly<Record<ContractCheckKey, boolean>> & { readonly isCompliant: boolean };
 
-export const CATALOG_MESSAGES = { toolName: "mcpCatalog.validation.toolName" } as const;
+export const CATALOG_MESSAGES = { toolName: { i18nKey: "mcpCatalog.validation.toolName" } } as const;
 
 const NEXT_STATUS: Readonly<Record<LifecycleStatus, readonly LifecycleStatus[]>> = {
   draft: ["pr_open", "deprecated"],
@@ -48,7 +48,7 @@ export function isValidToolName(name: string): boolean {
   return name.length <= MAX_TOOL_NAME && TOOL_NAME_PATTERN.test(name);
 }
 
-export const toolNameSchema = z.string().max(MAX_TOOL_NAME).regex(TOOL_NAME_PATTERN, CATALOG_MESSAGES.toolName);
+export const toolNameSchema = z.string().max(MAX_TOOL_NAME).regex(TOOL_NAME_PATTERN, CATALOG_MESSAGES.toolName.i18nKey);
 
 export const toolRegisterSchema = z
   .object({
@@ -94,3 +94,25 @@ export interface McpToolView {
   readonly approvedById: string | null;
   readonly createdAt: string;
 }
+
+const complianceFlags = Object.fromEntries(CONTRACT_CHECK_KEYS.map((key) => [key, z.boolean()])) as Record<
+  ContractCheckKey,
+  z.ZodBoolean
+>;
+
+export const mcpToolResponseSchema: z.ZodType<McpToolView> = z.object({
+  id: z.string(),
+  customerId: z.string(),
+  productId: z.string(),
+  repositoryId: z.string(),
+  toolName: z.string(),
+  category: z.enum(TOOL_CATEGORIES),
+  riskTier: z.enum(RISK_TIERS),
+  lifecycleStatus: z.enum(LIFECYCLE_STATUSES),
+  templateVersion: z.string().nullable(),
+  sourceFilePath: z.string(),
+  contractCompliance: z.object({ ...complianceFlags, isCompliant: z.boolean() }),
+  prUrl: z.string().nullable(),
+  approvedById: z.string().nullable(),
+  createdAt: z.string(),
+});

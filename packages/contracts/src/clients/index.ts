@@ -30,9 +30,9 @@ export type CustomerStatus = (typeof CUSTOMER_STATUSES)[number];
 
 /** Message keys shared by API errors and the SPA forms. */
 export const CLIENT_MESSAGES = {
-  sameBranch: "repos.validation.sameBranch",
-  forbiddenPathsRequired: "repos.validation.forbiddenPathsRequired",
-  httpsOnly: "repos.validation.httpsOnly",
+  sameBranch: { i18nKey: "repos.validation.sameBranch" },
+  forbiddenPathsRequired: { i18nKey: "repos.validation.forbiddenPathsRequired" },
+  httpsOnly: { i18nKey: "repos.validation.httpsOnly" },
 } as const;
 
 const MIN_SLUG = 2;
@@ -49,9 +49,9 @@ export function hasNoCredentials(value: string): boolean {
 }
 
 export const gitUrlSchema = z
-  .url({ protocol: /^https$/, message: CLIENT_MESSAGES.httpsOnly })
+  .url({ protocol: /^https$/, message: CLIENT_MESSAGES.httpsOnly.i18nKey })
   .max(MAX_URL)
-  .refine(hasNoCredentials, CLIENT_MESSAGES.httpsOnly);
+  .refine(hasNoCredentials, CLIENT_MESSAGES.httpsOnly.i18nKey);
 
 export const customerCreateSchema = z.object({ slug, displayName }).strict();
 export const customerUpdateSchema = z
@@ -72,7 +72,7 @@ const repositoryFields = {
   productionBranch: branch.default("master"),
   integrationBranch: branch.default("testing"),
   allowedPaths: z.array(repoPath).max(MAX_PATHS).default([]),
-  forbiddenPaths: z.array(repoPath).min(1, CLIENT_MESSAGES.forbiddenPathsRequired).max(MAX_PATHS),
+  forbiddenPaths: z.array(repoPath).min(1, CLIENT_MESSAGES.forbiddenPathsRequired.i18nKey).max(MAX_PATHS),
   secretRefId: z.uuid().nullable().default(null),
 };
 
@@ -80,7 +80,7 @@ export const repositoryCreateSchema = z
   .object({ customerId: z.uuid(), productId: z.uuid(), ...repositoryFields })
   .strict()
   .refine((value) => branchesDiffer(value.productionBranch, value.integrationBranch), {
-    message: CLIENT_MESSAGES.sameBranch,
+    message: CLIENT_MESSAGES.sameBranch.i18nKey,
     path: ["integrationBranch"],
   });
 
@@ -156,3 +156,40 @@ export interface RepositoryView {
   readonly createdAt: string;
   readonly deletedAt: string | null;
 }
+
+const isoOrNull = z.string().nullable();
+
+export const customerResponseSchema: z.ZodType<CustomerView> = z.object({
+  id: z.string(),
+  slug: z.string(),
+  displayName: z.string(),
+  status: z.enum(CUSTOMER_STATUSES),
+  createdAt: z.string(),
+  deletedAt: isoOrNull,
+});
+
+export const productResponseSchema: z.ZodType<ProductView> = z.object({
+  id: z.string(),
+  customerId: z.string(),
+  slug: z.string(),
+  displayName: z.string(),
+  stackType: z.enum(STACK_TYPES),
+  createdAt: z.string(),
+});
+
+export const repositoryResponseSchema: z.ZodType<RepositoryView> = z.object({
+  id: z.string(),
+  customerId: z.string(),
+  productId: z.string(),
+  repoRole: z.enum(REPO_ROLES),
+  gitUrl: z.string(),
+  productionBranch: z.string(),
+  integrationBranch: z.string(),
+  allowedPaths: z.array(z.string()),
+  forbiddenPaths: z.array(z.string()),
+  secretRefId: isoOrNull,
+  lastScannedCommitSha: isoOrNull,
+  lastScannedFileCount: z.number().int().nullable(),
+  createdAt: z.string(),
+  deletedAt: isoOrNull,
+});

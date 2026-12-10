@@ -1,21 +1,15 @@
 import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Post, Query } from "@nestjs/common";
 import { idParamSchema } from "@agentlab/contracts/clients";
 import type { Page } from "@agentlab/contracts/pagination";
-import {
-  secretCreateSchema,
-  secretListQuery,
-  secretRotateSchema,
-  type SecretCreate,
-  type SecretListQuery,
-  type SecretRotate,
-  type SecretTestResult,
-  type SecretView,
-} from "@agentlab/contracts/vault";
+import { secretCreateSchema, secretListQuery, secretRotateSchema } from "@agentlab/contracts/vault";
+import type { SecretCreate, SecretListQuery, SecretRotate, SecretTestResult, SecretView } from "@agentlab/contracts/vault";
 import { zodPipe } from "../../http/zod.pipe.js";
 import { Audit } from "../audit/index.js";
 import { Can } from "../auth/index.js";
-import { CurrentTenant, type TenantContext } from "../authz/index.js";
-import { VaultService, type RotatedSecretView } from "./vault.service.js";
+import { CurrentTenant } from "../authz/index.js";
+import type { TenantContext } from "../authz/index.js";
+import { VaultService } from "./vault.service.js";
+import type { RotatedSecretView } from "./vault.service.js";
 
 @Controller("secrets")
 export class VaultController {

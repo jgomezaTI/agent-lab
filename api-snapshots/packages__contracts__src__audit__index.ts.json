@@ -1,9 +1,16 @@
 [
   "AUDIT_CATALOG",
+  "AUDIT_EXPORT_FORMATS",
+  "AUDIT_EXPORT_MAX_ROWS",
+  "AUDIT_RESULTS",
   "AUDIT_TONES",
   "ActivityTypeOption",
   "AuditEventDefinition",
+  "AuditLogView",
   "activityTypeFilter",
+  "auditExportQuery",
+  "auditListQuery",
+  "auditLogResponseSchema",
   "isAuditEventKey",
   "requireAuditEventKey"
 ]

@@ -3,8 +3,8 @@ import { join, relative, sep } from "node:path";
 import { Injectable } from "@nestjs/common";
 import type { ScanDiagnostics } from "@agentlab/contracts/scanner";
 
-export const MAX_INDEXED_FILES = 5000;
-export const MAX_FILE_BYTES = 1_048_576;
+const MAX_INDEXED_FILES = 5000;
+const MAX_FILE_BYTES = 1_048_576;
 const BINARY_PROBE_BYTES = 8192;
 const SKIPPED_DIRS: readonly string[] = [".git", "node_modules", "vendor"];
 

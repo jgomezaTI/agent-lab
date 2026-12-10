@@ -36,3 +36,13 @@ export interface Page<T> {
 export function skipFor(page: number, pageSize: number): number {
   return (page - 1) * pageSize;
 }
+
+/** Runtime check for a `Page<T>` response (the SPA parses every JSON body; no casts). */
+export function pageResponseSchema<T>(item: z.ZodType<T>): z.ZodType<Page<T>> {
+  return z.object({
+    items: z.array(item),
+    page: z.number().int(),
+    pageSize: z.number().int(),
+    total: z.number().int(),
+  });
+}

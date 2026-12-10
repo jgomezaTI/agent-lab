@@ -2,7 +2,7 @@ import { subject as caslSubject } from "@casl/ability";
 import { accessibleBy, createPrismaAbility } from "@casl/prisma/runtime";
 
 /** Permission category -> Prisma model (CASL subject). */
-export const SUBJECT_BY_CATEGORY = {
+const SUBJECT_BY_CATEGORY = {
   clients: "Customer",
   productos: "Product",
   repositorios: "Repository",

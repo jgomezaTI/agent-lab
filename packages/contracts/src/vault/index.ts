@@ -45,3 +45,20 @@ export interface SecretTestResult {
   readonly isOk: boolean;
   readonly latencyMs: number;
 }
+
+export const secretResponseSchema: z.ZodType<SecretView> = z.object({
+  id: z.string(),
+  customerId: z.string(),
+  name: z.string(),
+  providerType: z.enum(PROVIDER_TYPES),
+  secretKeyPath: z.string(),
+  version: z.number().int(),
+  status: z.enum(SECRET_STATUSES),
+  lastRotatedAt: z.string().nullable(),
+  createdAt: z.string(),
+});
+
+export const secretTestResponseSchema: z.ZodType<SecretTestResult> = z.object({
+  isOk: z.boolean(),
+  latencyMs: z.number(),
+});

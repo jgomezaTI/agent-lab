@@ -1,23 +1,15 @@
 import { ConflictException, Injectable, NotFoundException } from "@nestjs/common";
-import {
-  CONTRACT_CHECK_KEYS,
-  canTransition,
-  type ContractCompliance,
-  type LifecycleStatus,
-  type McpToolView,
-  type RiskTier,
-  type ToolCategory,
-  type ToolListQuery,
-  type ToolRegister,
-  type ToolStatusChange,
-} from "@agentlab/contracts/catalog";
+import { CONTRACT_CHECK_KEYS, canTransition } from "@agentlab/contracts/catalog";
+import type { ContractCompliance, LifecycleStatus, McpToolView, RiskTier, ToolCategory, ToolListQuery, ToolRegister, ToolStatusChange } from "@agentlab/contracts/catalog";
 import type { Page } from "@agentlab/contracts/pagination";
 import { pageWindow, rethrowConflict, toPage } from "../../http/page.js";
 import { ValidationProblem } from "../../http/problem.js";
-import { ensureCustomer, ensureRecord, scopeWhere, type TenantContext } from "../authz/index.js";
+import { ensureCustomer, ensureRecord, scopeWhere } from "../authz/index.js";
+import type { TenantContext } from "../authz/index.js";
 import { RepositoriesService } from "../clients/index.js";
 import { SystemIdGenerator } from "../platform/index.js";
-import { McpCatalogRepository, type ToolRow } from "./mcp-catalog.repository.js";
+import { McpCatalogRepository } from "./mcp-catalog.repository.js";
+import type { ToolRow } from "./mcp-catalog.repository.js";
 
 /** A tool found by the static scanner, before persistence. */
 export interface DiscoveredTool {

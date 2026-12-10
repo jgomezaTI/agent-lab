@@ -1,20 +1,15 @@
 import { Body, Controller, Get, Param, Patch, Post, Query } from "@nestjs/common";
-import {
-  toolListQuery,
-  toolRegisterSchema,
-  toolStatusSchema,
-  type McpToolView,
-  type ToolListQuery,
-  type ToolRegister,
-  type ToolStatusChange,
-} from "@agentlab/contracts/catalog";
+import { toolListQuery, toolRegisterSchema, toolStatusSchema } from "@agentlab/contracts/catalog";
+import type { McpToolView, ToolListQuery, ToolRegister, ToolStatusChange } from "@agentlab/contracts/catalog";
 import { idParamSchema } from "@agentlab/contracts/clients";
 import type { Page } from "@agentlab/contracts/pagination";
 import { zodPipe } from "../../http/zod.pipe.js";
 import { Audit } from "../audit/index.js";
 import { Can } from "../auth/index.js";
-import { CurrentTenant, type TenantContext } from "../authz/index.js";
-import { McpCatalogService, type ToolStatusView } from "./mcp-catalog.service.js";
+import { CurrentTenant } from "../authz/index.js";
+import type { TenantContext } from "../authz/index.js";
+import { McpCatalogService } from "./mcp-catalog.service.js";
+import type { ToolStatusView } from "./mcp-catalog.service.js";
 
 @Controller("mcp-tools")
 export class McpCatalogController {

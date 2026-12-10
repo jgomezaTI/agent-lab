@@ -100,8 +100,21 @@ export interface AuditLogView {
   readonly recordId: string;
   readonly actorId: string;
   readonly customerId: string | null;
-  readonly result: string;
+  readonly result: AuditResult;
   readonly correlationId: string | null;
   readonly metadata: Readonly<Record<string, string>>;
   readonly createdAt: string;
 }
+
+export const auditLogResponseSchema: z.ZodType<AuditLogView> = z.object({
+  id: z.string(),
+  eventKey: z.string(),
+  entityType: z.string(),
+  recordId: z.string(),
+  actorId: z.string(),
+  customerId: z.string().nullable(),
+  result: z.enum(AUDIT_RESULTS),
+  correlationId: z.string().nullable(),
+  metadata: z.record(z.string(), z.string()),
+  createdAt: z.string(),
+});

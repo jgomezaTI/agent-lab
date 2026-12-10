@@ -6,7 +6,7 @@ import { ensureRecord, scopeWhere, TenantAccessService, type TenantContext } fro
 import { SystemClock, SystemIdGenerator } from "../platform/index.js";
 import { CustomersRepository, type CustomerRow } from "./customers.repository.js";
 
-export function toCustomerView(row: CustomerRow): CustomerView {
+function toCustomerView(row: CustomerRow): CustomerView {
   return {
     id: row.id,
     slug: row.slug,

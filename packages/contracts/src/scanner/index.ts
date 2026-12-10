@@ -46,3 +46,25 @@ export interface ScanSnapshotView {
   readonly diagnostics: ScanDiagnostics;
   readonly createdAt: string;
 }
+
+export const scanSnapshotResponseSchema: z.ZodType<ScanSnapshotView> = z.object({
+  id: z.string(),
+  customerId: z.string(),
+  repositoryId: z.string(),
+  commitSha: z.string().nullable(),
+  branch: z.string(),
+  scannedFileCount: z.number().int(),
+  discoveredEndpoints: z.array(
+    z.object({ kind: z.enum(ENDPOINT_KINDS), method: z.string(), path: z.string(), file: z.string(), line: z.number().int() }),
+  ),
+  discoveredToolsCount: z.number().int(),
+  status: z.enum(SCAN_STATUSES),
+  diagnostics: z.object({
+    code: z.enum(SCAN_DIAGNOSTIC_CODES).nullable(),
+    skippedSymlinks: z.number().int(),
+    skippedBinaries: z.number().int(),
+    skippedForbidden: z.number().int(),
+    skippedLarge: z.number().int(),
+  }),
+  createdAt: z.string(),
+});

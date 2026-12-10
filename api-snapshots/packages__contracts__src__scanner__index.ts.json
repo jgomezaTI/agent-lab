@@ -1,0 +1,10 @@
+[
+  "DiscoveredEndpoint",
+  "ENDPOINT_KINDS",
+  "SCAN_DIAGNOSTIC_CODES",
+  "SCAN_STATUSES",
+  "ScanDiagnostics",
+  "ScanSnapshotView",
+  "scanRequestSchema",
+  "scanSnapshotResponseSchema"
+]

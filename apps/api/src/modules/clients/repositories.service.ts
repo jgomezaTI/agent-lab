@@ -1,24 +1,19 @@
 import { Injectable, NotFoundException } from "@nestjs/common";
-import {
-  CLIENT_MESSAGES,
-  branchesDiffer,
-  type RepoRole,
-  type RepositoryCreate,
-  type RepositoryListQuery,
-  type RepositoryUpdate,
-  type RepositoryView,
-} from "@agentlab/contracts/clients";
+import { CLIENT_MESSAGES, branchesDiffer } from "@agentlab/contracts/clients";
+import type { RepoRole, RepositoryCreate, RepositoryListQuery, RepositoryUpdate, RepositoryView } from "@agentlab/contracts/clients";
 import type { Page } from "@agentlab/contracts/pagination";
 import { isoOrNull, pageWindow, rethrowConflict, toPage } from "../../http/page.js";
 import { ValidationProblem } from "../../http/problem.js";
-import { ensureCustomer, ensureRecord, scopeWhere, type TenantContext } from "../authz/index.js";
+import { ensureCustomer, ensureRecord, scopeWhere } from "../authz/index.js";
+import type { TenantContext } from "../authz/index.js";
 import { SystemClock, SystemIdGenerator } from "../platform/index.js";
 import { VaultService } from "../vault/index.js";
 import { CustomersService } from "./customers.service.js";
 import { ProductsService } from "./products.service.js";
-import { RepositoriesRepository, type RepositoryRow, type RepositoryWrite } from "./repositories.repository.js";
+import { RepositoriesRepository } from "./repositories.repository.js";
+import type { RepositoryRow, RepositoryWrite } from "./repositories.repository.js";
 
-export function toRepositoryView(row: RepositoryRow): RepositoryView {
+function toRepositoryView(row: RepositoryRow): RepositoryView {
   return {
     id: row.id,
     customerId: row.customerId,
@@ -50,7 +45,7 @@ function listFilters(tenant: TenantContext, query: RepositoryListQuery): unknown
 }
 
 function sameBranchProblem(): ValidationProblem {
-  return new ValidationProblem([{ path: "integrationBranch", code: "custom", message: CLIENT_MESSAGES.sameBranch }]);
+  return new ValidationProblem([{ path: "integrationBranch", code: "custom", message: CLIENT_MESSAGES.sameBranch.i18nKey }]);
 }
 
 function updateData(input: RepositoryUpdate): RepositoryWrite {

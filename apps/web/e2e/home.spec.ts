@@ -1,7 +1,9 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
+import { mockApi } from "./api-mock.ts";
 
 test("home is in es-CL and has no axe violations", { tag: "@critical" }, async ({ page }) => {
+  await mockApi(page, []);
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1, name: "Inicio" })).toBeVisible();
   await expect(page.getByText("12.345.678-5")).toBeVisible();

@@ -1,16 +1,12 @@
 import { Body, Controller, Get, Post, Query } from "@nestjs/common";
-import {
-  productCreateSchema,
-  productListQuery,
-  type ProductCreate,
-  type ProductListQuery,
-  type ProductView,
-} from "@agentlab/contracts/clients";
+import { productCreateSchema, productListQuery } from "@agentlab/contracts/clients";
+import type { ProductCreate, ProductListQuery, ProductView } from "@agentlab/contracts/clients";
 import type { Page } from "@agentlab/contracts/pagination";
 import { zodPipe } from "../../http/zod.pipe.js";
 import { Audit } from "../audit/index.js";
 import { Can } from "../auth/index.js";
-import { CurrentTenant, type TenantContext } from "../authz/index.js";
+import { CurrentTenant } from "../authz/index.js";
+import type { TenantContext } from "../authz/index.js";
 import { ProductsService } from "./products.service.js";
 
 @Controller("products")

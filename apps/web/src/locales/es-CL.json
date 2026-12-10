@@ -5,12 +5,208 @@
   "dateLabel": "Fecha",
   "numberLabel": "Número",
   "logout": "Salir",
+  "nav": {
+    "main": "Navegación principal",
+    "clientsRepos": "Clientes y Repositorios",
+    "mcpCatalog": "Herramientas MCP",
+    "vault": "Bóveda de Secretos",
+    "audit": "Actividad"
+  },
+  "common": {
+    "loading": "Cargando…",
+    "select": "Selecciona una opción",
+    "all": "Todos",
+    "actions": "Acciones",
+    "previous": "Anterior",
+    "next": "Siguiente",
+    "none": "Sin dato"
+  },
+  "form": {
+    "invalid": "Revisa los campos marcados.",
+    "saveFailed": "No se pudo guardar. Revisa los datos o tus permisos."
+  },
+  "auth": {
+    "title": "Ingresar a AgentLab",
+    "email": "Correo",
+    "password": "Contraseña",
+    "submit": "Ingresar",
+    "emailInvalid": "Ingresa un correo válido.",
+    "passwordInvalid": "La contraseña debe tener al menos 8 caracteres.",
+    "invalidCredentials": "Correo o contraseña incorrectos."
+  },
+  "clients": {
+    "title": "Clientes",
+    "fields": {
+      "slug": "Identificador",
+      "displayName": "Nombre"
+    },
+    "actions": {
+      "create": "Crear cliente"
+    }
+  },
+  "products": {
+    "fields": {
+      "stackType": "Stack"
+    },
+    "actions": {
+      "create": "Crear producto"
+    }
+  },
+  "repos": {
+    "title": "Repositorios",
+    "empty": "Aún no hay repositorios registrados.",
+    "fields": {
+      "customer": "Cliente",
+      "product": "Producto",
+      "role": "Rol",
+      "gitUrl": "URL Git (https)",
+      "productionBranch": "Rama de producción",
+      "integrationBranch": "Rama de integración",
+      "forbiddenPaths": "Rutas prohibidas (separadas por coma)",
+      "scannedFiles": "Archivos escaneados"
+    },
+    "roles": {
+      "mcp_server": "Servidor MCP",
+      "product_app": "Aplicación de producto"
+    },
+    "actions": {
+      "scan": "Probar escaneo estático",
+      "register": "Registrar repositorio"
+    },
+    "scan": {
+      "succeeded": "Escaneo completo: {{files}} archivos, {{endpoints}} endpoints y {{tools}} herramientas MCP.",
+      "failed": "El escaneo falló. Revisa la rama, la URL o el secreto asociado."
+    },
+    "validation": {
+      "sameBranch": "La rama de producción (master) y la rama de integración (testing) deben ser distintas.",
+      "forbiddenPathsRequired": "Indica al menos una ruta prohibida.",
+      "httpsOnly": "Usa una URL https sin credenciales."
+    }
+  },
+  "mcpCatalog": {
+    "empty": "Este cliente aún no tiene herramientas MCP catalogadas. Ejecuta un escaneo o genera la primera herramienta.",
+    "validation": {
+      "toolName": "El nombre debe seguir el formato plataforma_recurso_accion (solo minúsculas y guion bajo)."
+    },
+    "fields": {
+      "toolName": "Herramienta",
+      "category": "Categoría",
+      "riskTier": "Riesgo",
+      "status": "Estado",
+      "compliance": "Contrato MAS",
+      "source": "Archivo"
+    },
+    "status": {
+      "draft": "Borrador",
+      "pr_open": "PR abierto",
+      "testing": "En testing",
+      "approved": "Aprobada",
+      "production": "En producción",
+      "deprecated": "Obsoleta"
+    },
+    "category": {
+      "core": "Core",
+      "custom": "Personalizada"
+    },
+    "risk": {
+      "read_only": "Solo lectura",
+      "write_reversible": "Escritura reversible",
+      "write_high_risk": "Escritura de alto riesgo"
+    },
+    "compliance": {
+      "yes": "Cumple",
+      "no": "No cumple"
+    }
+  },
+  "vault": {
+    "writeOnly": "Los valores se guardan cifrados y nunca se vuelven a mostrar.",
+    "empty": "No hay secretos registrados.",
+    "revokeBlocked": "No se puede revocar: hay repositorios que usan este secreto.",
+    "fields": {
+      "name": "Nombre",
+      "provider": "Proveedor",
+      "value": "Valor",
+      "newValue": "Nuevo valor",
+      "version": "Versión",
+      "status": "Estado"
+    },
+    "providers": {
+      "github_pat": "GitHub PAT",
+      "litellm_api_key": "LiteLLM API key",
+      "client_service_token": "Token de servicio del cliente",
+      "generic": "Genérico"
+    },
+    "status": {
+      "active": "Activo",
+      "revoked": "Revocado"
+    },
+    "actions": {
+      "create": "Guardar secreto",
+      "rotate": "Rotar",
+      "test": "Probar conexión",
+      "revoke": "Revocar"
+    },
+    "test": {
+      "ok": "Conexión correcta",
+      "failed": "La prueba falló"
+    }
+  },
+  "audit": {
+    "empty": "No hay actividad para estos filtros.",
+    "fields": {
+      "date": "Fecha",
+      "type": "Tipo de evento",
+      "actor": "Actor",
+      "result": "Resultado",
+      "correlationId": "ID de correlación"
+    },
+    "results": {
+      "success": "Éxito",
+      "failure": "Falla",
+      "denied": "Denegado"
+    },
+    "actions": {
+      "exportCsv": "Exportar CSV",
+      "exportJsonl": "Exportar JSONL"
+    }
+  },
   "activity": {
     "events": {
       "auth": {
-        "login": "Inicio de sesión",
+        "login_succeeded": "Inicio de sesión",
+        "login_failed": "Inicio de sesión fallido",
         "refresh": "Renovación de sesión",
         "logout": "Cierre de sesión"
+      },
+      "authz": {
+        "access_denied": "Acceso denegado"
+      },
+      "clients": {
+        "customer_created": "Cliente creado",
+        "customer_updated": "Cliente actualizado",
+        "customer_deleted": "Cliente eliminado",
+        "customer_restored": "Cliente restaurado",
+        "product_created": "Producto creado",
+        "repository_registered": "Repositorio registrado",
+        "repository_updated": "Repositorio actualizado",
+        "repository_deleted": "Repositorio eliminado",
+        "repository_restored": "Repositorio restaurado"
+      },
+      "vault": {
+        "secret_created": "Secreto creado",
+        "secret_rotated": "Secreto rotado",
+        "secret_tested": "Secreto probado",
+        "secret_revoked": "Secreto revocado"
+      },
+      "scanner": {
+        "repository_scanned": "Repositorio escaneado"
+      },
+      "mcp": {
+        "tool_registered": "Herramienta MCP registrada",
+        "tool_status_changed": "Estado de herramienta MCP cambiado"
+      },
+      "audit": {
+        "logs_exported": "Actividad exportada"
       }
     }
   }

@@ -1,3 +1,27 @@
 # API pública
 
 Un cambio de exports en un `index.ts` actualiza el snapshot y deja aquí el archivo y el motivo.
+
+## 014 MAS NestJS + React foundation and MCP catalog (specs/014-mas-nestjs-react-mcp-catalog-foundation)
+
+- apps/api/src/modules/audit/index.ts: audit trail context, catalog-checked `@Audit` keys and the append-only repository used by every 014 module (AC-06).
+- apps/api/src/modules/auth/index.ts: exposes the session guards/decorators that tenant-scoped modules consume (AC-01).
+- apps/api/src/modules/audit-log/index.ts: new module, Actividad query/export API (AC-06).
+- apps/api/src/modules/authz/index.ts: new module, CASL tenant ability and access-denied recorder (AC-01, AC-03).
+- apps/api/src/modules/clients/index.ts: new module, customers/products/repositories (AC-02).
+- apps/api/src/modules/mcp-catalog/index.ts: new module, MCP tool inventory (AC-05).
+- apps/api/src/modules/repo-scanner/index.ts: new module, static repository scanner (AC-05).
+- apps/api/src/modules/vault/index.ts: new module, write-only secret vault behind `SECRET_VAULT_PORT` (AC-04).
+- apps/web/src/features/audit/index.ts: new feature, Actividad page (AC-06).
+- apps/web/src/features/auth/index.ts: new feature, session gate, login and logout (AC-01, AC-07).
+- apps/web/src/features/clients/index.ts: new feature, Clientes y Repositorios page (AC-02).
+- apps/web/src/features/mcp-catalog/index.ts: new feature, Herramientas MCP page (AC-05).
+- apps/web/src/features/vault/index.ts: new feature, Bóveda de Secretos page (AC-04).
+- packages/contracts/src/audit/index.ts: 014 audit event catalog, result enum and response schemas (AC-06).
+- packages/contracts/src/auth/index.ts: session/CSRF response schemas so the SPA parses without casts (AC-07).
+- packages/contracts/src/catalog/index.ts: new contract, MCP tool schemas (AC-05).
+- packages/contracts/src/clients/index.ts: new contract, customer/product/repository schemas (AC-02).
+- packages/contracts/src/pagination/index.ts: new contract, shared pagination schemas.
+- packages/contracts/src/problem/index.ts: new contract, RFC 9457 problem details (AC-01).
+- packages/contracts/src/scanner/index.ts: new contract, scan snapshot schemas (AC-05).
+- packages/contracts/src/vault/index.ts: new contract, write-only secret schemas (AC-04).

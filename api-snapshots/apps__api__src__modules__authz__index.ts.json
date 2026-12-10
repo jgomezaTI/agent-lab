@@ -1,0 +1,13 @@
+[
+  "AuthzModule",
+  "CurrentTenant",
+  "ForeignRecordException",
+  "GLOBAL_PERMISSION",
+  "TenantAccessService",
+  "TenantDeniedException",
+  "ensureCustomer",
+  "ensureRecord",
+  "scopeWhere",
+  "type TenantContext",
+  "type TenantSubject"
+]

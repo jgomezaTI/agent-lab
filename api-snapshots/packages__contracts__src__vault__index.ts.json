@@ -1,0 +1,11 @@
+[
+  "PROVIDER_TYPES",
+  "SECRET_STATUSES",
+  "SecretTestResult",
+  "SecretView",
+  "secretCreateSchema",
+  "secretListQuery",
+  "secretResponseSchema",
+  "secretRotateSchema",
+  "secretTestResponseSchema"
+]

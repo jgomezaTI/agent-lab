@@ -1,19 +1,12 @@
 import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Patch, Post, Query } from "@nestjs/common";
-import {
-  customerCreateSchema,
-  customerListQuery,
-  customerUpdateSchema,
-  idParamSchema,
-  type CustomerCreate,
-  type CustomerListQuery,
-  type CustomerUpdate,
-  type CustomerView,
-} from "@agentlab/contracts/clients";
+import { customerCreateSchema, customerListQuery, customerUpdateSchema, idParamSchema } from "@agentlab/contracts/clients";
+import type { CustomerCreate, CustomerListQuery, CustomerUpdate, CustomerView } from "@agentlab/contracts/clients";
 import type { Page } from "@agentlab/contracts/pagination";
 import { zodPipe } from "../../http/zod.pipe.js";
 import { Audit } from "../audit/index.js";
 import { Can } from "../auth/index.js";
-import { CurrentTenant, type TenantContext } from "../authz/index.js";
+import { CurrentTenant } from "../authz/index.js";
+import type { TenantContext } from "../authz/index.js";
 import { CustomersService } from "./customers.service.js";
 
 @Controller("clients")

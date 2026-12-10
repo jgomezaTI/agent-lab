@@ -2,5 +2,7 @@
   "Audit",
   "AuditModule",
   "AuditService",
-  "NoAudit"
+  "NoAudit",
+  "maskPii",
+  "type AuditQuery"
 ]

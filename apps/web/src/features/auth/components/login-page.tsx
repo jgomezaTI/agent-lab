@@ -1,0 +1,39 @@
+import { loginSchema, type Login } from "@agentlab/contracts/auth";
+import { Button } from "@agentlab/ui/components/button";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useId, type ReactElement } from "react";
+import { useForm } from "react-hook-form";
+import { useTranslation } from "react-i18next";
+import { useLogin } from "../api/session";
+import { FORM_MESSAGES } from "../../../shared/i18n/form-messages";
+
+export function LoginPage(): ReactElement {
+  const { t } = useTranslation();
+  const login = useLogin();
+  const emailId = useId();
+  const passwordId = useId();
+  const form = useForm<Login>({ resolver: zodResolver(loginSchema), defaultValues: { email: "", password: "" } });
+  const onSubmit = form.handleSubmit(async (values) => {
+    await login.mutateAsync(values).catch(() => {
+      form.setError("root", { message: FORM_MESSAGES.invalidCredentials.i18nKey });
+    });
+  });
+  const { errors } = form.formState;
+  return (
+    <main className="mx-auto max-w-sm p-6">
+      <h1 className="text-xl font-semibold">{t("auth.title")}</h1>
+      <form className="mt-4 flex flex-col gap-3" onSubmit={(event) => void onSubmit(event)} noValidate>
+        <label htmlFor={emailId}>{t("auth.email")}</label>
+        <input id={emailId} type="email" autoComplete="username" className="rounded border px-2 py-1" {...form.register("email")} />
+        {errors.email ? <p role="alert">{t("auth.emailInvalid")}</p> : null}
+        <label htmlFor={passwordId}>{t("auth.password")}</label>
+        <input id={passwordId} type="password" autoComplete="current-password" className="rounded border px-2 py-1" {...form.register("password")} />
+        {errors.password ? <p role="alert">{t("auth.passwordInvalid")}</p> : null}
+        {errors.root?.message !== undefined ? <p role="alert">{t(errors.root.message)}</p> : null}
+        <Button type="submit" disabled={form.formState.isSubmitting}>
+          {t("auth.submit")}
+        </Button>
+      </form>
+    </main>
+  );
+}

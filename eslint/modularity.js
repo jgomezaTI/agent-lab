@@ -43,7 +43,8 @@ const THIN_MATH =
 const ROLE =
   "(?:module|controller|service|repository|guard|strategy|decorators|interceptor|token|ability|permissions|spec)";
 const NEST_FILE = new RegExp(`^(?:index\\.ts|[a-z0-9]+(?:-[a-z0-9]+)*(?:\\.${ROLE})+\\.ts)$`);
-const FEATURE_FILE = /^[a-z0-9]+(?:-[a-z0-9]+)*\.(?:ts|tsx)$/;
+// Component tests live next to the component (scripts/check-component-tests.mjs expects `<name>.test.tsx`).
+const FEATURE_FILE = /^[a-z0-9]+(?:-[a-z0-9]+)*(?:\.(?:test|spec))?\.(?:ts|tsx)$/;
 const DOMAIN = /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/;
 const FEATURE_DIRS = new Set(["components", "hooks", "api", "routes"]);
 

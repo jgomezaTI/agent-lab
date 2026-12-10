@@ -1,5 +1,5 @@
 import { Injectable } from "@nestjs/common";
-import { AUDIT_EXPORT_MAX_ROWS, requireAuditEventKey, type AuditLogView, type AuditResult } from "@agentlab/contracts/audit";
+import { AUDIT_EXPORT_MAX_ROWS, AUDIT_RESULTS, requireAuditEventKey, type AuditLogView, type AuditResult } from "@agentlab/contracts/audit";
 import { AuditRepository, type AuditStoredRow } from "./audit.repository.js";
 
 export type { AuditResult };
@@ -46,6 +46,11 @@ export interface AuditQuery {
   readonly customerId?: string | undefined;
 }
 
+/** Rows are only written by AuditTrail; an unknown value is surfaced as a failure, never dropped. */
+function toResult(value: string): AuditResult {
+  return AUDIT_RESULTS.find((result) => result === value) ?? "failure";
+}
+
 function toAuditView(row: AuditStoredRow): AuditLogView {
   return {
     id: row.id,
@@ -54,7 +59,7 @@ function toAuditView(row: AuditStoredRow): AuditLogView {
     recordId: row.entityId,
     actorId: row.actorId,
     customerId: row.customerId,
-    result: row.result,
+    result: toResult(row.result),
     correlationId: row.correlationId,
     metadata: row.metadata,
     createdAt: row.at.toISOString(),

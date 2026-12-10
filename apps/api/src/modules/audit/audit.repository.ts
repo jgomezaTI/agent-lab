@@ -20,7 +20,7 @@ export interface AuditStoredRow extends AuditRow {
   at: Date;
 }
 
-export interface AuditFilter {
+interface AuditFilter {
   readonly scope: Prisma.AuditLogWhereInput;
   readonly from?: Date | undefined;
   readonly to?: Date | undefined;

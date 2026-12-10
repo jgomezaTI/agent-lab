@@ -1,3 +1,6 @@
 [
-  "loginSchema"
+  "SessionView",
+  "csrfResponseSchema",
+  "loginSchema",
+  "sessionResponseSchema"
 ]
