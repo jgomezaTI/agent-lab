@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://agentlab.local/contracts/front-review-report.schema.json",
+  "title": "FrontReviewReport",
+  "description": "Structured visual and frontend review report emitted by FrontReviewerAgent on the product development server (demo.<product>.grupomasconsultores.cl).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "front_review_id",
+    "request_id",
+    "revision_id",
+    "trace_id",
+    "tenant_id",
+    "product_id",
+    "status",
+    "vision_mode",
+    "matched_frontend_files",
+    "routes_checked",
+    "console_errors",
+    "failed_network_requests",
+    "layout_findings",
+    "screenshot_artifacts",
+    "summary",
+    "cost_usd",
+    "executed_at"
+  ],
+  "properties": {
+    "front_review_id": {
+      "type": "string",
+      "pattern": "^frv_[a-f0-9]{16}$"
+    },
+    "request_id": {
+      "type": "string",
+      "pattern": "^pcr_[a-f0-9]{16}$"
+    },
+    "revision_id": {
+      "type": "string",
+      "pattern": "^rev_[a-f0-9]{16}$"
+    },
+    "trace_id": { "type": "string", "minLength": 4, "maxLength": 128 },
+    "tenant_id": { "type": "string", "minLength": 1 },
+    "product_id": { "type": "string", "minLength": 1 },
+    "status": {
+      "type": "string",
+      "enum": ["approved", "changes_requested", "failed", "skipped_not_applicable", "capture_error"]
+    },
+    "vision_mode": {
+      "type": "string",
+      "enum": ["multimodal_llm", "dom_only_fallback", "not_applicable"]
+    },
+    "matched_frontend_files": { "type": "array", "items": { "type": "string" } },
+    "routes_checked": { "type": "array", "items": { "type": "string" } },
+    "console_errors": { "type": "array", "items": { "type": "string" } },
+    "failed_network_requests": { "type": "array", "items": { "type": "string" } },
+    "layout_findings": { "type": "array", "items": { "type": "string" } },
+    "screenshot_artifacts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["route", "viewport", "artifact_path", "sha256"],
+        "properties": {
+          "route": { "type": "string" },
+          "viewport": { "type": "string" },
+          "artifact_path": { "type": "string" },
+          "sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" }
+        }
+      }
+    },
+    "summary": { "type": "string" },
+    "cost_usd": { "type": "number", "minimum": 0 },
+    "executed_at": { "type": "string", "format": "date-time" }
+  }
+}

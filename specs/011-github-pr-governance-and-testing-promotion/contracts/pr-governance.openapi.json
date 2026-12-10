@@ -1,0 +1,437 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "AgentLab GitHub PR Governance, Dev-Server /gitPull & FrontReviewer API",
+    "version": "1.0.0",
+    "description": "Transport-neutral HTTP contract for 011 (feature push, dev-server /gitPull deployment, functional probes, conditional FrontReviewer visual audit, feature->testing PRs, 4-eyes anti-TOCTOU testing->master promotion, and git revert rollback), directly mountable by 012 Web App."
+  },
+  "paths": {
+    "/v1/revisions/{revision_id}/dev-deploy": {
+      "post": {
+        "operationId": "deployFeatureToDevServer",
+        "summary": "Push feature branch and trigger/register /gitPull on the product development server",
+        "parameters": [
+          { "name": "revision_id", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/DevServerDeployRequest" }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Feature branch pushed and deployed/ready for /gitPull",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/DevServerDeploymentRecord" }
+              }
+            }
+          },
+          "400": { "description": "Protected branch push or invalid state rejected" },
+          "403": { "description": "Unauthorized or SSRF/egress blocked" }
+        }
+      }
+    },
+    "/v1/revisions/{revision_id}/dev-verify": {
+      "post": {
+        "operationId": "verifyDevServerDeployment",
+        "summary": "Run read-only functional HTTP/API/wsfunction probes against the configured development server",
+        "parameters": [
+          { "name": "revision_id", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/RunDevVerifyRequest" }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "DevServerVerificationReport persisted",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/DevServerVerificationReport" }
+              }
+            }
+          },
+          "403": { "description": "Unauthorized or SSRF blocked" }
+        }
+      }
+    },
+    "/v1/front-reviews/{front_review_id}": {
+      "get": {
+        "operationId": "getFrontReviewReport",
+        "summary": "Fetch a FrontReviewReport including screenshots and visual/DOM findings for 012 Web Console",
+        "parameters": [
+          { "name": "front_review_id", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "FrontReviewReport details",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/FrontReviewReport" }
+              }
+            }
+          },
+          "403": { "description": "Unauthorized" },
+          "404": { "description": "Not found" }
+        }
+      }
+    },
+    "/v1/pull-requests/{pr_record_id}": {
+      "get": {
+        "operationId": "getPullRequestRecord",
+        "summary": "Fetch PullRequestRecord governance metadata for 012 Web Console",
+        "parameters": [
+          { "name": "pr_record_id", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "PullRequestRecord details",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/PullRequestRecord" }
+              }
+            }
+          },
+          "403": { "description": "Unauthorized" },
+          "404": { "description": "Not found" }
+        }
+      }
+    },
+    "/v1/revisions/{revision_id}/front-review": {
+      "post": {
+        "operationId": "runFrontReviewer",
+        "summary": "Run conditional FrontReviewerAgent visual/DOM/JS verification against the development server",
+        "parameters": [
+          { "name": "revision_id", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/RunFrontReviewRequest" }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "FrontReviewReport persisted (approved, changes_requested, failed, skipped_not_applicable, or capture_error)",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/FrontReviewReport" }
+              }
+            }
+          },
+          "403": { "description": "Unauthorized or SSRF blocked" }
+        }
+      }
+    },
+    "/v1/revisions/{revision_id}/pull-requests": {
+      "post": {
+        "operationId": "openFeaturePullRequest",
+        "summary": "Open a governed feature->testing Pull Request with full forensic provenance manifest",
+        "parameters": [
+          { "name": "revision_id", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/OpenPullRequestRequest" }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Pull Request opened and tracked",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/PullRequestRecord" }
+              }
+            }
+          },
+          "400": { "description": "Preconditions unmet or protected branch violation" },
+          "403": { "description": "Unauthorized" }
+        }
+      }
+    },
+    "/v1/pull-requests/{pr_record_id}/promote": {
+      "post": {
+        "operationId": "approveAndPromoteToMaster",
+        "summary": "Execute 4-eyes, anti-TOCTOU (expected_head_sha) governed promotion to master",
+        "parameters": [
+          { "name": "pr_record_id", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/PromotePullRequestRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Promotion approved and merged to master",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/PromotionDecision" }
+              }
+            }
+          },
+          "403": { "description": "4-eyes violation or insufficient role" },
+          "409": { "description": "Anti-TOCTOU expected_head_sha mismatch or merge conflict" },
+          "412": { "description": "CI, dev verification, or FrontReviewer precondition failed" }
+        }
+      }
+    },
+    "/v1/pull-requests/{pr_record_id}/rollback": {
+      "post": {
+        "operationId": "createRollbackPullRequest",
+        "summary": "Create a non-destructive git revert Pull Request (never force-push)",
+        "parameters": [
+          { "name": "pr_record_id", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/CreateRollbackRequest" }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Rollback git revert PR created and audited",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/RollbackPullRequest" }
+              }
+            }
+          },
+          "403": { "description": "Unauthorized" }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "DevServerDeployRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["mode"],
+        "properties": {
+          "mode": { "type": "string", "enum": ["auto_http", "manual_assisted"] },
+          "confirmed_commit_sha": { "type": ["string", "null"] }
+        }
+      },
+      "DevServerDeploymentRecord": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["deployment_id", "request_id", "revision_id", "trace_id", "tenant_id", "product_id", "repo_id", "dev_server_base_url", "git_pull_url", "feature_branch", "mode", "deployed_commit_sha", "status", "confirmed_by", "redacted_details", "executed_at"],
+        "properties": {
+          "deployment_id": { "type": "string" },
+          "request_id": { "type": "string" },
+          "revision_id": { "type": "string" },
+          "trace_id": { "type": "string" },
+          "tenant_id": { "type": "string" },
+          "product_id": { "type": "string" },
+          "repo_id": { "type": "string" },
+          "dev_server_base_url": { "type": "string" },
+          "git_pull_url": { "type": "string" },
+          "feature_branch": { "type": "string" },
+          "mode": { "type": "string", "enum": ["auto_http", "manual_assisted"] },
+          "deployed_commit_sha": { "type": ["string", "null"] },
+          "status": { "type": "string", "enum": ["awaiting_manual_pull", "deployed", "failed"] },
+          "confirmed_by": { "type": ["string", "null"] },
+          "redacted_details": { "type": "string" },
+          "executed_at": { "type": "string" }
+        }
+      },
+      "RunDevVerifyRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["deployment_id", "probe_paths"],
+        "properties": {
+          "deployment_id": { "type": "string" },
+          "probe_paths": { "type": "array", "items": { "type": "string" } }
+        }
+      },
+      "FunctionalProbeCheck": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "path", "http_status", "passed", "detail"],
+        "properties": {
+          "name": { "type": "string" },
+          "path": { "type": "string" },
+          "http_status": { "type": ["integer", "null"] },
+          "passed": { "type": "boolean" },
+          "detail": { "type": "string" }
+        }
+      },
+      "DevServerVerificationReport": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["verification_id", "deployment_id", "request_id", "revision_id", "trace_id", "dev_server_base_url", "checks", "status", "executed_at"],
+        "properties": {
+          "verification_id": { "type": "string" },
+          "deployment_id": { "type": "string" },
+          "request_id": { "type": "string" },
+          "revision_id": { "type": "string" },
+          "trace_id": { "type": "string" },
+          "dev_server_base_url": { "type": "string" },
+          "checks": { "type": "array", "items": { "$ref": "#/components/schemas/FunctionalProbeCheck" } },
+          "status": { "type": "string", "enum": ["passed", "failed", "error"] },
+          "executed_at": { "type": "string" }
+        }
+      },
+      "RunFrontReviewRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["force_review"],
+        "properties": {
+          "force_review": { "type": "boolean" },
+          "routes_override": { "type": "array", "items": { "type": "string" } }
+        }
+      },
+      "FrontendCaptureArtifact": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["route", "viewport", "artifact_path", "sha256"],
+        "properties": {
+          "route": { "type": "string" },
+          "viewport": { "type": "string" },
+          "artifact_path": { "type": "string" },
+          "sha256": { "type": "string" }
+        }
+      },
+      "FrontReviewReport": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["front_review_id", "request_id", "revision_id", "trace_id", "tenant_id", "product_id", "status", "vision_mode", "matched_frontend_files", "routes_checked", "console_errors", "failed_network_requests", "layout_findings", "screenshot_artifacts", "summary", "cost_usd", "executed_at"],
+        "properties": {
+          "front_review_id": { "type": "string" },
+          "request_id": { "type": "string" },
+          "revision_id": { "type": "string" },
+          "trace_id": { "type": "string" },
+          "tenant_id": { "type": "string" },
+          "product_id": { "type": "string" },
+          "status": { "type": "string", "enum": ["approved", "changes_requested", "failed", "skipped_not_applicable", "capture_error"] },
+          "vision_mode": { "type": "string", "enum": ["multimodal_llm", "dom_only_fallback", "not_applicable"] },
+          "matched_frontend_files": { "type": "array", "items": { "type": "string" } },
+          "routes_checked": { "type": "array", "items": { "type": "string" } },
+          "console_errors": { "type": "array", "items": { "type": "string" } },
+          "failed_network_requests": { "type": "array", "items": { "type": "string" } },
+          "layout_findings": { "type": "array", "items": { "type": "string" } },
+          "screenshot_artifacts": { "type": "array", "items": { "$ref": "#/components/schemas/FrontendCaptureArtifact" } },
+          "summary": { "type": "string" },
+          "cost_usd": { "type": "number" },
+          "executed_at": { "type": "string" }
+        }
+      },
+      "OpenPullRequestRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["target_branch"],
+        "properties": {
+          "target_branch": { "type": "string" },
+          "title": { "type": "string" }
+        }
+      },
+      "PullRequestRecord": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["pr_record_id", "request_id", "revision_id", "trace_id", "tenant_id", "product_id", "repo_id", "source_branch", "target_branch", "pr_number", "pr_url", "head_sha", "merge_commit_sha", "ci_status", "front_review_id", "dev_verification_id", "governance_body", "status", "created_at", "updated_at"],
+        "properties": {
+          "pr_record_id": { "type": "string" },
+          "request_id": { "type": "string" },
+          "revision_id": { "type": "string" },
+          "trace_id": { "type": "string" },
+          "tenant_id": { "type": "string" },
+          "product_id": { "type": "string" },
+          "repo_id": { "type": "string" },
+          "source_branch": { "type": "string" },
+          "target_branch": { "type": "string" },
+          "pr_number": { "type": "integer" },
+          "pr_url": { "type": "string" },
+          "head_sha": { "type": "string" },
+          "merge_commit_sha": { "type": ["string", "null"] },
+          "ci_status": { "type": "string", "enum": ["pending", "passed", "failed"] },
+          "front_review_id": { "type": ["string", "null"] },
+          "dev_verification_id": { "type": ["string", "null"] },
+          "governance_body": { "type": "string" },
+          "status": { "type": "string", "enum": ["open", "merged", "merge_conflict", "closed", "github_auth_error"] },
+          "created_at": { "type": "string" },
+          "updated_at": { "type": "string" }
+        }
+      },
+      "PromotePullRequestRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["expected_head_sha", "rationale"],
+        "properties": {
+          "expected_head_sha": { "type": "string" },
+          "rationale": { "type": "string", "minLength": 5 }
+        }
+      },
+      "PromotionDecision": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["decision_id", "pr_record_id", "tenant_id", "product_id", "target_branch", "approver_id", "requester_id", "author_id", "expected_head_sha", "observed_head_sha", "outcome", "rationale", "trace_id", "decided_at"],
+        "properties": {
+          "decision_id": { "type": "string" },
+          "pr_record_id": { "type": "string" },
+          "tenant_id": { "type": "string" },
+          "product_id": { "type": "string" },
+          "target_branch": { "type": "string" },
+          "approver_id": { "type": "string" },
+          "requester_id": { "type": "string" },
+          "author_id": { "type": "string" },
+          "expected_head_sha": { "type": "string" },
+          "observed_head_sha": { "type": "string" },
+          "outcome": { "type": "string", "enum": ["approved_and_merged", "rejected", "denied_4eyes", "blocked_precondition", "invalidated_toctou"] },
+          "rationale": { "type": "string" },
+          "trace_id": { "type": "string" },
+          "decided_at": { "type": "string" }
+        }
+      },
+      "CreateRollbackRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["reason"],
+        "properties": {
+          "reason": { "type": "string", "minLength": 5 }
+        }
+      },
+      "RollbackPullRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["rollback_id", "original_pr_record_id", "tenant_id", "product_id", "repo_id", "target_branch", "reverted_commit_sha", "rollback_branch", "pr_number", "pr_url", "requested_by", "reason", "trace_id", "status", "created_at"],
+        "properties": {
+          "rollback_id": { "type": "string" },
+          "original_pr_record_id": { "type": "string" },
+          "tenant_id": { "type": "string" },
+          "product_id": { "type": "string" },
+          "repo_id": { "type": "string" },
+          "target_branch": { "type": "string" },
+          "reverted_commit_sha": { "type": "string" },
+          "rollback_branch": { "type": "string" },
+          "pr_number": { "type": "integer" },
+          "pr_url": { "type": "string" },
+          "requested_by": { "type": "string" },
+          "reason": { "type": "string" },
+          "trace_id": { "type": "string" },
+          "status": { "type": "string" },
+          "created_at": { "type": "string" }
+        }
+      }
+    }
+  }
+}

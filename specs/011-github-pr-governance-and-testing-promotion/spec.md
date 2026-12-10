@@ -99,7 +99,7 @@ Como operador o responsable técnico, quiero poder disparar desde AgentLab un ro
 - **DevServerDeploymentRecord**: Record of loading a feature branch onto the product's development server (`deployment_id`, `request_id`, `revision_id`, `dev_server_base_url`, `feature_branch`, `mode`, `deployed_commit_sha`, `status`, `executed_at`).
 - **FrontReviewReport**: Structured output of `FrontReviewerAgent` (`front_review_id`, `request_id`, `revision_id`, `trace_id`, `status` (`approved` | `changes_requested` | `failed` | `skipped_not_applicable` | `capture_error`), `vision_mode`, `routes_checked[]`, `console_errors[]`, `failed_network_requests[]`, `layout_findings[]`, `screenshot_artifacts[]`, `summary`, `cost_usd`).
 - **PullRequestRecord**: Governance tracking record (`pr_record_id`, `request_id`, `revision_id`, `trace_id`, `repository_id`, `source_branch`, `target_branch`, `pr_number`, `pr_url`, `head_sha`, `merge_commit_sha`, `ci_status`, `front_review_id`, `status`).
-- **PromotionDecision**: Auditable 4-eyes decision record (`decision_id`, `pr_record_id`, `target_branch`, `approver_id`, `expected_head_sha`, `outcome`, `rationale`, `invalidated_reason`, `decided_at`).
+- **PromotionDecision**: Auditable 4-eyes decision record (`decision_id`, `pr_record_id`, `target_branch`, `approver_id`, `expected_head_sha`, `observed_head_sha`, `outcome`, `rationale`, `decided_at`).
 - **RollbackPullRequest**: Non-destructive reversion PR record (`rollback_id`, `original_pr_record_id`, `target_branch`, `reverted_commit_sha`, `pr_number`, `pr_url`, `requested_by`, `reason`).
 
 ## Success Criteria *(mandatory)*
