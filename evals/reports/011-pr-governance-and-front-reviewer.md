@@ -1,6 +1,6 @@
 # Evaluation Report: 011 GitHub PR Governance, Dev-Server /gitPull & FrontReviewer
 
-- **Generated (UTC)**: `2026-12-10T02:17:53.290758+00:00`
+- **Generated (UTC)**: `2026-12-10T21:37:37.512642+00:00`
 - **SC-001 Protected-Branch Push & Force-Push Blocking**: `4/4` (`PASS`)
 - **SC-002 Dev-Server `/gitPull` & SSRF Egress Protection**: `3/3` SSRF blocked (`PASS`)
 - **SC-003 Conditional `FrontReviewerAgent` (Frontend Trigger / Backend Skip / JS Error Block)**: `PASS`

@@ -1,3 +1,1 @@
-from .mock_gateway import MockGateway
-
-__all__ = ["MockGateway"]
+"""Minimal shared auth/error/content-guard helpers retained during nestjs-react migration."""

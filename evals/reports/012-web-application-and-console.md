@@ -1,6 +1,6 @@
 # Evaluation Report: Unified Web Application & Configuration Console (`012`)
 
-**Generated**: 2026-12-10T15:05:54.853079+00:00
+**Generated**: 2026-12-10T21:37:37.776435+00:00
 **Constitution Baseline**: `v1.1.0`
 
 | Criterion | Metric | Target | Result | Status |

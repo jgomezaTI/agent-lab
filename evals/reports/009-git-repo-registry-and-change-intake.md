@@ -1,6 +1,6 @@
 # Evaluation Report: 009 Git Repository Registry, Encrypted App Vault & Change Intake Routing
 
-- **Generated (UTC)**: `2026-12-10T00:33:18.677929+00:00`
+- **Generated (UTC)**: `2026-12-10T21:37:37.221343+00:00`
 - **Dataset**: `009_change_intake_eval_v1` (`24` cases)
 - **SC-004 Routing Accuracy**: `100.00%` (`24/24`, threshold `>= 95%`)
 - **Structured Audit Coverage (`trace_id`)**: `100.00%` (`24/24`, threshold `100%`)

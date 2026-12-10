@@ -1,0 +1,11 @@
+apps/api/src/modules/auth/** @MAS-Consultores/security-review
+apps/api/src/modules/throttle/** @MAS-Consultores/security-review
+**/casl/** @MAS-Consultores/security-review
+**/uploads/** @MAS-Consultores/security-review
+# Security review. Replace the team with the reviewers who approve auth changes.
+# CakePHP
+app/Controller/**Auth* @MAS-Consultores/security-review
+# Moodle entry and capabilities
+**/db/access.php @MAS-Consultores/security-review
+# Laravel policies
+app/Policies/** @MAS-Consultores/security-review
