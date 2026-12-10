@@ -1,9 +1,11 @@
 from __future__ import annotations
 
 from contextlib import contextmanager
+import csv
 from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
 import hashlib
+import io
 import json
 from pathlib import Path
 import secrets
@@ -222,6 +224,8 @@ class SqliteStructuredAuditStore:
         product_id: str | None = None,
         action: str | None = None,
         outcome: str | None = None,
+        from_ts: str | None = None,
+        to_ts: str | None = None,
         limit: int = 200,
     ) -> list[StructuredAuditRecord]:
         clauses: list[str] = []
@@ -244,6 +248,12 @@ class SqliteStructuredAuditStore:
         if outcome is not None:
             clauses.append("outcome = ?")
             params.append(outcome)
+        if from_ts is not None:
+            clauses.append("timestamp >= ?")
+            params.append(from_ts)
+        if to_ts is not None:
+            clauses.append("timestamp <= ?")
+            params.append(to_ts)
 
         where_sql = f"WHERE {' AND '.join(clauses)}" if clauses else ""
         params.append(max(1, min(int(limit), 5000)))
@@ -284,3 +294,35 @@ class SqliteStructuredAuditStore:
     def export_jsonl(self, **filters: Any) -> str:
         events = self.query_events(**filters)
         return "\n".join(event.to_json_line() for event in events)
+
+    def export_csv(self, **filters: Any) -> str:
+        events = self.query_events(**filters)
+        fieldnames = [
+            "event_id",
+            "timestamp",
+            "trace_id",
+            "actor_id",
+            "role",
+            "tenant_id",
+            "product_id",
+            "action",
+            "resource_type",
+            "resource_id",
+            "outcome",
+            "before_digest",
+            "after_digest",
+            "redacted_metadata",
+        ]
+        buf = io.StringIO()
+        writer = csv.DictWriter(buf, fieldnames=fieldnames)
+        writer.writeheader()
+        for event in events:
+            row = event.to_dict()
+            row["redacted_metadata"] = json.dumps(
+                row["redacted_metadata"],
+                sort_keys=True,
+                separators=(",", ":"),
+                ensure_ascii=True,
+            )
+            writer.writerow(row)
+        return buf.getvalue()
