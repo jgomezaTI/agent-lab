@@ -237,6 +237,12 @@ class WebCatalogStore:
                     status TEXT NOT NULL,
                     created_at TEXT NOT NULL
                 );
+
+                CREATE TABLE IF NOT EXISTS web_runtime_settings (
+                    setting_key TEXT PRIMARY KEY,
+                    setting_value TEXT NOT NULL,
+                    updated_at TEXT NOT NULL
+                );
                 """
             )
 
@@ -572,6 +578,37 @@ class WebCatalogStore:
             )
         return dict(row)
 
+    # ---- Non-Secret Runtime Settings ----
+    def set_setting(self, *, key: str, value: str) -> dict[str, str]:
+        now = self._now()
+        with self._lock, self._connect() as conn:
+            conn.execute(
+                """
+                INSERT INTO web_runtime_settings (setting_key, setting_value, updated_at)
+                VALUES (?, ?, ?)
+                ON CONFLICT(setting_key) DO UPDATE SET
+                    setting_value = excluded.setting_value,
+                    updated_at = excluded.updated_at
+                """,
+                (key, value, now),
+            )
+        return {"setting_key": key, "setting_value": value, "updated_at": now}
+
+    def get_setting(self, key: str) -> str | None:
+        with self._lock, self._connect() as conn:
+            row = conn.execute(
+                "SELECT setting_value FROM web_runtime_settings WHERE setting_key = ?",
+                (key,),
+            ).fetchone()
+        return str(row["setting_value"]) if row is not None else None
+
+    def list_settings(self) -> dict[str, str]:
+        with self._lock, self._connect() as conn:
+            rows = conn.execute(
+                "SELECT setting_key, setting_value FROM web_runtime_settings ORDER BY setting_key"
+            ).fetchall()
+        return {str(r["setting_key"]): str(r["setting_value"]) for r in rows}
+
 
 class WebAppServices:
     """Unified dependency container wiring all AgentLab 005-011 hexagonal services for the Web Application."""
@@ -626,13 +663,44 @@ class WebAppServices:
             audit_store=self.audit_store,
         )
 
+        # 012 Web Console Catalog & Session Manager (initialized early so migrated runtime settings apply to live adapters)
+        self.catalog = WebCatalogStore(self.data_dir / "web_console.db")
+
+        # Resolve non-secret LLM endpoints from DB settings when config still holds defaults
+        effective_config = config
+        db_llm_base = self.catalog.get_setting("llm_base_url")
+        db_llm_model = self.catalog.get_setting("llm_model")
+        db_llm_vision = self.catalog.get_setting("llm_vision_model")
+        if db_llm_base or db_llm_model or db_llm_vision:
+            from dataclasses import replace as _dc_replace
+
+            effective_config = _dc_replace(
+                config,
+                llm_base_url=(
+                    db_llm_base
+                    if (db_llm_base and config.llm_base_url == "https://api.openai.com/v1")
+                    else config.llm_base_url
+                ),
+                llm_model=(
+                    db_llm_model
+                    if (db_llm_model and config.llm_model == "gpt-4o-mini")
+                    else config.llm_model
+                ),
+                llm_vision_model=(
+                    db_llm_vision
+                    if (db_llm_vision and config.llm_vision_model == "gpt-4o-mini")
+                    else config.llm_vision_model
+                ),
+            )
+        self.config = effective_config
+
         # Select live adapters (GitHub, LiteLLM via Vault, HTTP /gitPull, Playwright) or offline deterministic defaults
         live_bundle = (
-            build_live_adapters(config=config, vault_service=self.vault_service)
-            if config.live_adapters
+            build_live_adapters(config=effective_config, vault_service=self.vault_service)
+            if effective_config.live_adapters
             else {}
         )
-        self.adapter_mode = "live" if config.live_adapters else "offline_deterministic"
+        self.adapter_mode = "live" if effective_config.live_adapters else "offline_deterministic"
 
         # 010 Code Change Engine
         self.code_change_store = SqliteCodeChangeStore(self.data_dir / "code_changes.db")
@@ -695,8 +763,7 @@ class WebAppServices:
             object_store=self.knowledge_objects,
         )
 
-        # 012 Web Console Catalog & Session Manager
-        self.catalog = WebCatalogStore(self.data_dir / "web_console.db")
+        # 012 Session Manager (catalog already initialized above)
         self.sessions = WebSessionManager(
             config=config,
             audit_store=self.audit_store,

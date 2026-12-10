@@ -231,7 +231,11 @@ export function ReposAndProductsPage({
     setSubmitting(true);
     try {
       const res = await api.scanRepository(repo.repo_id, repo.tenant_id, repo.product_id);
-      setMessage(res.ok ? `Escaneo AST completado (${res.base_commit_sha}).` : res.detail ?? "Escaneo fallido");
+      setMessage(
+        res.ok
+          ? `Escaneo AST completado: commit ${res.base_commit_sha?.slice(0, 12)} · ${res.scanned_file_count ?? 0} archivos escaneados.`
+          : res.detail ?? "Escaneo fallido",
+      );
     } finally {
       setSubmitting(false);
     }

@@ -111,7 +111,12 @@ export const api = {
       body: JSON.stringify(payload),
     }),
   scanRepository: (repoId: string, tenant_id: string, product_id: string) =>
-    apiFetch<{ ok: boolean; detail?: string; base_commit_sha?: string }>(
+    apiFetch<{
+      ok: boolean;
+      detail?: string;
+      base_commit_sha?: string;
+      scanned_file_count?: number;
+    }>(
       `/api/v1/repositories/${encodeURIComponent(repoId)}/scan`,
       { method: "POST", body: JSON.stringify({ tenant_id, product_id }) },
     ),

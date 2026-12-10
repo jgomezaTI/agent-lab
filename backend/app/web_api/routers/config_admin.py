@@ -329,7 +329,12 @@ def build_config_admin_router(services: WebAppServices) -> APIRouter:
                     "repo_id": repo_id,
                     "branch": branch,
                     "base_commit_sha": ws.base_commit_sha,
-                    "graph_summary": ws.graph_summary,
+                    "scanned_file_count": ws.scanned_file_count,
+                    "graph_summary": {
+                        "graph_id": ws.graph_id,
+                        "scanned_file_count": ws.scanned_file_count,
+                        "base_branch": ws.base_branch,
+                    },
                     "trace_id": trace_id,
                 }
         except Exception as exc:

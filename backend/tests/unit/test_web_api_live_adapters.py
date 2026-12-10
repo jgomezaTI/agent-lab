@@ -242,6 +242,65 @@ class WebApiLiveAdaptersTests(unittest.TestCase):
             self.assertIn("Layout clean", summary)
             self.assertGreater(cost, 0.0)
 
+    def test_migrate_env_file_encrypts_real_secrets_skips_placeholders_and_hydrates_settings(self) -> None:
+        from backend.app.web_api.migrate_env import migrate_env_file
+
+        with tempfile.TemporaryDirectory() as tmp:
+            env_file = Path(tmp) / "test.env"
+            raw_llm = "sk-test-REAL-LITELLM-KEY-999111"
+            raw_moodle = "moodle_real_wstoken_abcdef123456"
+            env_file.write_text(
+                "\n".join(
+                    [
+                        f"AGENTLAB_LLM_API_KEY={raw_llm}",
+                        f"AGENTLAB_PILOT_STAGING_API_KEY={raw_moodle}",
+                        "AGENTLAB_SLACK_SIGNING_SECRET=REPLACE_ME_SLACK_SECRET",
+                        "AGENTLAB_LLM_BASE_URL=https://llms.grupomasconsultores.cl/v1",
+                        "AGENTLAB_LLM_MODEL_ADVANCED=bedrock/us-east-1/deepseek.v3.2",
+                        "AGENTLAB_PILOT_STAGING_URL=https://update.desarrollolmsenaexbrasil.grupomasconsultores.cl",
+                    ]
+                ),
+                encoding="utf-8",
+            )
+            data_dir = Path(tmp) / "web_data"
+            master_key = "test-migrate-master-key-at-least-32-chars!"
+            summary = migrate_env_file(
+                env_path=env_file,
+                tenant_id="enaex_brasil",
+                product_id="masclientadmin",
+                data_dir=data_dir,
+                vault_master_key=master_key,
+            )
+            # Zero raw secret leakage in returned summary
+            summary_json = json.dumps(summary)
+            self.assertNotIn(raw_llm, summary_json)
+            self.assertNotIn(raw_moodle, summary_json)
+            self.assertEqual(len(summary["migrated_secrets"]), 2)
+            self.assertIn("AGENTLAB_SLACK_SIGNING_SECRET", summary["skipped_placeholders"])
+
+            # Verify WebAppServices automatically hydrates llm_base_url & llm_model from web_console.db
+            cfg = WebApiConfig(
+                data_dir=data_dir,
+                vault_master_key=master_key,
+                session_secret="test-session-secret-at-least-32-chars!!",
+                production_mode=False,
+                live_adapters=True,
+            )
+            app = create_web_app(cfg)
+            services = app.state.web_services
+            self.assertEqual(services.config.llm_base_url, "https://llms.grupomasconsultores.cl/v1")
+            self.assertEqual(services.config.llm_model, "bedrock/us-east-1/deepseek.v3.2")
+            self.assertEqual(
+                services.vault_service.resolve("secret://enaex_brasil/litellm_api_key", tenant_id="enaex_brasil"),
+                raw_llm,
+            )
+            self.assertEqual(
+                services.vault_service.resolve(
+                    "secret://enaex_brasil/masclientadmin/moodle_wstoken", tenant_id="enaex_brasil"
+                ),
+                raw_moodle,
+            )
+
 
 if __name__ == "__main__":
     unittest.main()
