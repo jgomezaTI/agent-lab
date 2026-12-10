@@ -91,6 +91,11 @@ class WebApiConfig:
     vault_master_key: str
     session_secret: str
     production_mode: bool = False
+    live_adapters: bool = False
+    llm_base_url: str = "https://api.openai.com/v1"
+    llm_model: str = "gpt-4o-mini"
+    llm_vision_model: str = "gpt-4o-mini"
+    github_api_base_url: str = "https://api.github.com"
     cookie_name: str = "agentlab_session"
     session_ttl_seconds: int = 3600
     oidc_audience: str = "agentlab-web-console"
@@ -118,11 +123,22 @@ class WebApiConfig:
             )
         dist_env = os.environ.get("AGENTLAB_FRONTEND_DIST_DIR")
         dist_dir = Path(dist_env) if dist_env else (repo_root / "frontend" / "dist")
+        live_env = os.environ.get("AGENTLAB_LIVE_ADAPTERS", "").strip().lower()
+        live_adapters = prod if not live_env else live_env in {"1", "true", "yes"}
+        llm_base = os.environ.get("AGENTLAB_LLM_BASE_URL", "https://api.openai.com/v1").strip()
+        llm_model = os.environ.get("AGENTLAB_LLM_MODEL", "gpt-4o-mini").strip()
+        llm_vision = os.environ.get("AGENTLAB_LLM_VISION_MODEL", llm_model).strip()
+        gh_base = os.environ.get("AGENTLAB_GITHUB_API_BASE_URL", "https://api.github.com").strip()
         return cls(
             data_dir=resolved_data,
             vault_master_key=vault_key,
             session_secret=session_secret,
             production_mode=prod,
+            live_adapters=live_adapters,
+            llm_base_url=llm_base,
+            llm_model=llm_model,
+            llm_vision_model=llm_vision,
+            github_api_base_url=gh_base,
             frontend_dist_dir=dist_dir,
             allow_local_login=not prod,
         )

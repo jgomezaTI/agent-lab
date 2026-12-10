@@ -68,6 +68,7 @@ services:
       - ./staging.env
     environment:
       AGENTLAB_PRODUCTION_MODE: "true"
+      AGENTLAB_LIVE_ADAPTERS: "true"
       AGENTLAB_WEB_DATA_DIR: /data/web_console
     networks:
       - control_plane_net

@@ -27,6 +27,7 @@ def build_auth_router(services: WebAppServices) -> APIRouter:
         ok, checks = services.health_check()
         payload = {
             "status": "ready" if ok else "degraded",
+            "adapter_mode": services.adapter_mode,
             "checks": checks,
             "timestamp": datetime.now(timezone.utc).isoformat(),
         }
@@ -98,6 +99,7 @@ def build_auth_router(services: WebAppServices) -> APIRouter:
                 )
         return {
             "overall_status": "degraded" if degraded else "ok",
+            "adapter_mode": services.adapter_mode,
             "connectors": connector_statuses,
             "trace_id": trace_id,
         }

@@ -51,6 +51,7 @@ from backend.app.vault.sqlite_backend import EncryptedSqliteVaultBackend
 
 from .auth import WebSessionManager
 from .config import WebApiConfig
+from .live_adapters import build_live_adapters
 
 
 # Minimal valid 1x1 PNG for offline deterministic FrontReviewer capture fallback
@@ -625,39 +626,53 @@ class WebAppServices:
             audit_store=self.audit_store,
         )
 
+        # Select live adapters (GitHub, LiteLLM via Vault, HTTP /gitPull, Playwright) or offline deterministic defaults
+        live_bundle = (
+            build_live_adapters(config=config, vault_service=self.vault_service)
+            if config.live_adapters
+            else {}
+        )
+        self.adapter_mode = "live" if config.live_adapters else "offline_deterministic"
+
         # 010 Code Change Engine
         self.code_change_store = SqliteCodeChangeStore(self.data_dir / "code_changes.db")
         self.code_change_engine = CodeChangeEngine(
-            patch_generator=patch_generator or DeterministicOfflinePatchGenerator(),
+            patch_generator=patch_generator
+            or live_bundle.get("patch_generator")
+            or DeterministicOfflinePatchGenerator(),
             store=self.code_change_store,
             audit_store=self.audit_store,
         )
 
         # 011 PR Governance, Dev Server /gitPull, FrontReviewer & Promotion Gate
         self.pr_store = SqlitePrGovernanceStore(self.data_dir / "pr_governance.db")
-        self.git_hosting = git_hosting or InMemoryGitHostingDouble()
+        self.git_hosting = git_hosting or live_bundle.get("git_hosting") or InMemoryGitHostingDouble()
         self.notifier = ChangeNotificationDispatcher(audit_store=self.audit_store)
         self.dev_deploy_service = DevServerDeploymentService(
             store=self.pr_store,
             audit_store=self.audit_store,
             secret_provider=self.vault_service,
-            git_pull_adapter=git_pull_adapter or OfflineDevServerGitPullAdapter(),
-            production_mode=config.production_mode,
+            git_pull_adapter=git_pull_adapter
+            or live_bundle.get("git_pull_adapter")
+            or OfflineDevServerGitPullAdapter(),
+            production_mode=config.production_mode or config.live_adapters,
         )
         self.dev_verifier = DevServerVerifier(
             store=self.pr_store,
             audit_store=self.audit_store,
-            production_mode=config.production_mode,
+            production_mode=config.production_mode or config.live_adapters,
         )
         self.front_artifacts_dir = self.data_dir / "front_reviews"
         self.front_artifacts_dir.mkdir(parents=True, exist_ok=True)
         self.front_reviewer = FrontReviewerAgent(
             store=self.pr_store,
             audit_store=self.audit_store,
-            capture_port=front_capture_port or OfflineFrontendCaptureAdapter(),
+            capture_port=front_capture_port
+            or live_bundle.get("front_capture_port")
+            or OfflineFrontendCaptureAdapter(),
             artifact_root=self.front_artifacts_dir,
-            vision_reviewer=front_vision_reviewer,
-            production_mode=config.production_mode,
+            vision_reviewer=front_vision_reviewer or live_bundle.get("front_vision_reviewer"),
+            production_mode=config.production_mode or config.live_adapters,
         )
         self.pr_governance = PullRequestGovernanceService(
             git_hosting=self.git_hosting,

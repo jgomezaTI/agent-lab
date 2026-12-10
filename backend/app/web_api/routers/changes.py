@@ -266,7 +266,7 @@ def build_changes_router(services: WebAppServices) -> APIRouter:
                     base_branch=reg.testing_branch,
                 )
             except Exception:
-                if services.config.production_mode:
+                if services.config.production_mode or services.config.live_adapters:
                     raise
                 ws = _create_sandbox_workspace(
                     services,
@@ -366,7 +366,7 @@ def build_changes_router(services: WebAppServices) -> APIRouter:
         if dep is None:
             raise HTTPException(status_code=409, detail="Deploy feature branch to dev server before verifying")
         actor = session.to_repo_actor(tenant_id=body.tenant_id, trace_id=trace_id)
-        if not services.config.production_mode:
+        if not (services.config.production_mode or services.config.live_adapters):
             report = DevServerVerificationReport(
                 verification_id=f"dver_{secrets.token_hex(6)}",
                 deployment_id=dep.deployment_id,
