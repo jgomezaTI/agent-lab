@@ -4,7 +4,8 @@ import { join } from "node:path";
 const root = new URL("..", import.meta.url);
 function walk(dir, acc = []) {
   for (const name of readdirSync(dir)) {
-    if (name === "node_modules" || name === "dist" || name === "generated") continue;
+    // .specify holds spec-kit tooling (gitignored reference copies with the @demo scope), not product output.
+    if (name === "node_modules" || name === "dist" || name === "generated" || name === ".git" || name === ".specify") continue;
     const path = join(dir, name);
     if (statSync(path).isDirectory()) walk(path, acc);
     else acc.push(path);

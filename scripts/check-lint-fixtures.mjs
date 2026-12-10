@@ -596,7 +596,7 @@ const textCases = [
   {
     name: "mutation handler with a catalog audit key",
     filePath: join(referenceRoot, "apps/api/src/modules/auth/auth.controller.ts"),
-    code: 'import { Controller, Post } from "@nestjs/common";\nfunction Audit(_key: string): MethodDecorator { return () => undefined; }\n@Controller("auth")\nexport class AuthController {\n  @Post("login")\n  @Audit("auth.login")\n  login(): { ok: true } {\n    return { ok: true };\n  }\n}\n',
+    code: 'import { Controller, Post } from "@nestjs/common";\nfunction Audit(_key: string): MethodDecorator { return () => undefined; }\n@Controller("auth")\nexport class AuthController {\n  @Post("login")\n  @Audit("auth.login_succeeded")\n  login(): { ok: true } {\n    return { ok: true };\n  }\n}\n',
     forbid: ["mas/require-audit-on-mutations"],
   },
   {

@@ -11,7 +11,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { ADOPTION_RULES } from "./check-diff-quality.mjs";
 import { FULL_ESLINT_ENV } from "../eslint/oxlint-ownership.mjs";
-import { jscpdSkipOwners } from "./quality-gate-config.mjs";
+import { jscpdSkipOwners, mergeKnipConfig } from "./quality-gate-config.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const baselinePath = join(root, "quality-baseline.json");
@@ -55,9 +55,20 @@ async function warningCounts() {
   return counts;
 }
 
+/** Same config as scripts/run-knip.mjs: knip.json merged with knip.product.json (legacy folders ignored). */
+function knipConfigPath() {
+  const productPath = join(root, "knip.product.json");
+  const product = existsSync(productPath) ? JSON.parse(readFileSync(productPath, "utf8")) : null;
+  const cacheDir = join(root, "node_modules", ".cache");
+  mkdirSync(cacheDir, { recursive: true });
+  const mergedPath = join(cacheDir, "knip.baseline.json");
+  writeFileSync(mergedPath, JSON.stringify(mergeKnipConfig(JSON.parse(readFileSync(join(root, "knip.json"), "utf8")), product)));
+  return mergedPath;
+}
+
 function knipCount() {
   try {
-    execFileSync("pnpm", ["exec", "knip", "--reporter", "json"], {
+    execFileSync("pnpm", ["exec", "knip", "--config", knipConfigPath(), "--reporter", "json"], {
       cwd: root,
       stdio: "pipe",
       env: { ...process.env, DATABASE_URL: process.env.DATABASE_URL ?? "postgresql://user:pass@127.0.0.1:5432/demo" },
