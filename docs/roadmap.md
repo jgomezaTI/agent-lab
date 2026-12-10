@@ -1,14 +1,13 @@
 # Roadmap de AgentLab
 
-> **Estado de ejecución (actualizado 2026-12-09)**:
-> Las **8 especificaciones base de ingeniería (`001`–`008`)** están implementadas, convergidas y verificadas en `main` (`0` dependencias externas obligatorias, frontera AST aislada y suites automáticas de contrato, unidad, seguridad, integración, carga y evaluación en verde), y validadas en vivo contra Moodle 5 staging (`masclientadmin`) y LiteLLM.
+> **Estado de ejecución (actualizado 2026-12-10)**:
+> Las **12 especificaciones de ingeniería (`001`–`012`)** están implementadas, convergidas y verificadas en `main` (`262` pruebas backend + `5` Vitest en verde, `0` dependencias externas obligatorias en el núcleo, frontera AST aislada y Constitución `v1.1.0` cumplida al 100%):
+> - **Fases 1–8 (Escenario 1 — `001`–`008`)**: Base contractual, Knowledge MCP, OIDC/JWKS, Vault, MCP Gateway, Ops Console, Pilot Product Bridge (`masclientadmin` validado en vivo contra Moodle 5 staging y LiteLLM), pruebas de carga y compliance.
+> - **Fase 9 (Escenario 2 — `009`–`011`)**: Cambios de código gobernados sobre repositorios de producto, despliegue directo en desarrollo (`demo.<producto>.grupomasconsultores.cl/gitPull`), verificación funcional + agente visual **`FrontReviewer`** y promoción 4-eyes `feature → testing → master` + rollback `git revert`.
+> - **Fase 10 (Escenario 3 — `012`)**: Aplicación Web unificada (FastAPI + React/TypeScript/Vite/Tailwind + `deploy/Dockerfile.web`) con gestión de configuración y Vault solo escritura sin CLI, revisión visual de diffs/PRs, Chat Playground + widget `masclientadmin`, y explorador/exportador inmutable de auditoría estructurada.
 >
-> Las siguientes **4 especificaciones (`009`–`012`)** están redactadas en `specs/` bajo la Constitución `v1.1.0` (que incorpora auditoría estructurada obligatoria de mutaciones web y promoción escalonada `feature → testing → master`) y listas para planificación (`/speckit-plan`):
-> - **Fase 9 (Escenario 2 — `009`–`011`)**: Cambios de código gobernados sobre repositorios de producto, despliegue directo en el servidor de desarrollo (`demo.<producto>.grupomasconsultores.cl/gitPull`), verificación funcional + agente visual **`FrontReviewer`** y promoción 4-eyes `feature → testing → master`.
-> - **Fase 10 (Escenario 3 — `012`)**: Aplicación Web unificada (FastAPI + React/TypeScript/Vite/Tailwind) con gestión de configuración/Vault sin CLI, revisión visual de diffs/PRs y explorador de logs de auditoría estructurados.
->
-> - `[x]` = Capacidad de ingeniería implementada y verificada por pruebas automatizadas (`001`–`008`).
-> - `[ ]` = Hito pendiente de implementación (`009`–`012`) o de cierre organizacional/legal en staging/producción (ver [staging-rollout-guide.md](./production-readiness/staging-rollout-guide.md)).
+> - `[x]` = Capacidad de ingeniería o hito de staging implementado y verificado (`001`–`012`).
+> - `[ ]` = Hito operativo pendiente de contenido real, benchmark final sobre preguntas reales o firmas de salida a producción (ver [staging-rollout-guide.md](./production-readiness/staging-rollout-guide.md)).
 
 ## Objetivo
 
@@ -36,7 +35,7 @@ Definir el primer caso de uso, las fuentes documentales y el modelo de acceso.
 
 ### Trabajo
 
-- [ ] Confirmar un producto piloto real de la empresa y su responsable técnico (modelo de referencia `portal_edu` ya configurado en `005`–`008`).
+- [x] Confirmar un producto piloto real de la empresa y su responsable técnico (`masclientadmin` sobre Moodle 5 / Enaex Brasil confirmado junto al modelo de referencia `portal_edu`).
 - [x] Seleccionar un flujo de soporte y una operación controlada para evaluar (`005` soporte documental + operación asistida con preview/confirmación; `008` bridge operacional con rollback).
 - [x] Distinguir necesidades del usuario final, del cliente o administrador y del operador (`end_user`, `customer_admin`, `operator` en `005`–`008`).
 - [x] Inventariar las entidades y estados principales del producto piloto (contratos `EntityStateResponse`, `MilestoneDatesResponse`, `PendingItemsResponse` en `008`).
@@ -45,7 +44,7 @@ Definir el primer caso de uso, las fuentes documentales y el modelo de acceso.
 - [x] Definir Slack como canal inicial del bot (`005` adaptador Slack + `006` verificación HMAC-SHA256 y anti-replay `300s`).
 - [x] Excluir la convalidación automática del MVP inicial (explícitamente fuera de alcance en `005` y `008`).
 - [ ] Inventariar los manuales y fuentes reales vigentes del producto piloto de la empresa.
-- [ ] Inventariar las APIs/endpoints reales del entorno staging del producto piloto y completar `deploy/staging.env`.
+- [x] Inventariar las APIs/endpoints reales del entorno staging del producto piloto y completar `deploy/staging.env` (web services `local_masclientadmin_get_progress_state`, `get_enrollment_batches`, `set_supervisor_designation` + token configurado en Moodle 5 staging).
 - [x] Confirmar formatos soportados: Markdown (principal), texto plano y LaTeX (`005`/`006`; OCR descartado del alcance).
 - [ ] Asignar propietarios reales de cada manual del producto piloto.
 - [x] Clasificar información pública, interna, confidencial y restringida (`public`, `internal`, `confidential`, `restricted` en `005`–`008` y `docs/production-readiness/compliance-matrix.md`).
@@ -201,7 +200,7 @@ Validar el valor de negocio con un flujo limitado y verificable sobre el product
 - [x] Registrar las fuentes usadas (`005`, `007` línea de tiempo forense).
 - [x] Añadir interfaz API y una UI mínima de operación (`003`–`008` APIs HTTP + `007` `/ops` Ops Console con CSP estricto).
 - [x] Prohibir operaciones arbitrarias o acciones irreversibles (`004`, `005`, `008`).
-- [ ] Conectar el stack desplegado contra el entorno staging real del producto piloto y ejecutar el smoke test en vivo (`deploy/staging_preflight.py --mode live`).
+- [x] Conectar el stack desplegado contra el entorno staging real del producto piloto y ejecutar el smoke test en vivo (validado contra `update.desarrollolmsenaexbrasil.grupomasconsultores.cl` y LiteLLM; listo para re-validación continua desde la Web App `012`).
 
 ### Criterio de salida
 
