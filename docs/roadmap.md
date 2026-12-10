@@ -1,10 +1,14 @@
 # Roadmap de AgentLab
 
 > **Estado de ejecución (actualizado 2026-12-09)**:
-> Las **8 especificaciones de ingeniería (`001`–`008`)** están implementadas, convergidas y verificadas en `main` (`0` dependencias externas obligatorias, frontera AST aislada y suites automáticas de contrato, unidad, seguridad, integración, carga y evaluación en verde).
+> Las **8 especificaciones base de ingeniería (`001`–`008`)** están implementadas, convergidas y verificadas en `main` (`0` dependencias externas obligatorias, frontera AST aislada y suites automáticas de contrato, unidad, seguridad, integración, carga y evaluación en verde), y validadas en vivo contra Moodle 5 staging (`masclientadmin`) y LiteLLM.
+>
+> Las siguientes **4 especificaciones (`009`–`012`)** están redactadas en `specs/` bajo la Constitución `v1.1.0` (que incorpora auditoría estructurada obligatoria de mutaciones web y promoción escalonada `feature → testing → master`) y listas para planificación (`/speckit-plan`):
+> - **Fase 9 (Escenario 2 — `009`–`011`)**: Cambios de código gobernados sobre repositorios de producto, despliegue directo en el servidor de desarrollo (`demo.<producto>.grupomasconsultores.cl/gitPull`), verificación funcional + agente visual **`FrontReviewer`** y promoción 4-eyes `feature → testing → master`.
+> - **Fase 10 (Escenario 3 — `012`)**: Aplicación Web unificada (FastAPI + React/TypeScript/Vite/Tailwind) con gestión de configuración/Vault sin CLI, revisión visual de diffs/PRs y explorador de logs de auditoría estructurados.
 >
 > - `[x]` = Capacidad de ingeniería implementada y verificada por pruebas automatizadas (`001`–`008`).
-> - `[ ]` = Hito organizacional, legal o de despliegue real en staging/producción pendiente de ejecución con el producto piloto real de la empresa (ver [staging-rollout-guide.md](./production-readiness/staging-rollout-guide.md)).
+> - `[ ]` = Hito pendiente de implementación (`009`–`012`) o de cierre organizacional/legal en staging/producción (ver [staging-rollout-guide.md](./production-readiness/staging-rollout-guide.md)).
 
 ## Objetivo
 
@@ -254,6 +258,40 @@ Ampliar la plataforma sin perder aislamiento ni control.
 ### Criterio de salida
 
 Los nuevos productos pueden integrarse mediante configuración y conectores sin duplicar agentes, políticas ni mecanismos de auditoría. *(Cumplido en `008` `SC-006`.)*
+
+## Fase 9 — Cambios de código gobernados sobre repositorios de producto (`009`–`011`)
+
+### Objetivo
+
+Habilitar el **Escenario 2**: permitir que solicitudes de negocio/clientes (ej. agregar una columna a un reporte en `masclientadmin` o un nuevo filtro en `mas-ticketera`) se conviertan en parches reales (`git diff`), probados y revisados con trazabilidad forense, respetando el flujo real del equipo (`feature branch` → `testing` aislado → promoción aprobada a `master`).
+
+### Trabajo
+
+- [ ] **009 — Registro de Repositorios Git, Vault de Credenciales e Intake de Cambios** ([spec.md](../specs/009-git-repo-registry-and-change-intake/spec.md)): registrar repositorios por producto con ramas protegidas (`master`, `testing`), `allowed_paths`/`forbidden_paths`, URL del servidor de desarrollo (`demo.<producto>.grupomasconsultores.cl` + `/gitPull`), configuración de rutas para revisión visual, abstracción `SecretVaultPort` para API keys/tokens (nunca en claro en DB ni logs), workspaces efímeros sobre ramas de feature de nombre libre válido, escaneo AST automático (`repository-mapper`) y creación de `ProductChangeRequest` desde chat, `mas-ticketera` o API.
+- [ ] **010 — Motor de Cambios de Código Gobernado y Verificación Rápida Pre-Desarrollo** ([spec.md](../specs/010-governed-code-change-engine-and-sandbox-ci/spec.md)): planificación y aplicación acotada de `unified_diff` + tests unitarios dentro de `allowed_paths`, guardias deterministas `DiffScopeGuard` (cero secretos, cero sinks inseguros, cero DDL destructivo ni borrado de tests), revisores LLM de seguridad/optimización, bucle acotado de autorreparación y `VerificationRunnerPort` (Nivel 1 rápido obligatorio + Nivel 2 CI/Docker opcional).
+- [ ] **011 — Gobierno de PRs, Despliegue Directo en Desarrollo (`/gitPull`), Agente `FrontReviewer` y Promoción a `master`** ([spec.md](../specs/011-github-pr-governance-and-testing-promotion/spec.md)): push exclusivo a ramas de feature (nunca push directo ni `force-push` a `master`/`testing`), despliegue directo en el servidor de desarrollo existente (`demo.<producto>.grupomasconsultores.cl/gitPull` en modo automático o asistido), verificación HTTP/API en vivo + agente visual **`FrontReviewer`** (capturas de pantalla, errores de consola JS, red 4xx/5xx y evaluación visual automática cuando el cambio toca frontend/UI), PR `feature → testing`, compuerta 4-eyes `testing → master` con protección anti-TOCTOU (`expected_head_sha`), rollback seguro vía PR `git revert` y notificaciones redactadas al canal solicitante.
+
+### Criterio de salida
+
+Una solicitud acotada de cambio de código atraviesa de extremo a extremo el ciclo `intake → parche + tests → Nivel 1/2 → PR testing → Nivel 3 testing → aprobación 4-eyes → master` (y rollback `git revert`) con `0` fugas de secretos, `0` escrituras directas en ramas protegidas y 100% de trazabilidad por `trace_id`.
+
+## Fase 10 — Aplicación Web y Consola de Configuración Integral (`012`)
+
+### Objetivo
+
+Habilitar el **Escenario 3**: pasar AgentLab de operación CLI/archivos locales a una **Aplicación Web completa** (FastAPI + React/TypeScript/Vite/Tailwind) donde equipos técnicos, administradores y auditores configuren todo vía navegador y Vault de API keys, revisen visualmente diffs/PRs y consulten logs de auditoría estructurados.
+
+### Trabajo
+
+- [ ] **012 — Backend Web Unificado (FastAPI) con OIDC/SSO y RBAC** ([spec.md](../specs/012-web-application-and-config-console/spec.md)): capa REST `/api/v1/*` sobre los servicios hexagonales (`003`–`011`), sesiones seguras con CSRF/CSP estricto, concurrencia optimista (`409`) y aislamiento `(tenant_id, product_id)`.
+- [ ] **012 — Consola Web SPA sin CLI**: gestión visual de productos, repositorios Git y `allowed_paths`, gestor de secretos en Vault **solo escritura** (nunca muestra valores en claro tras guardar + *Test Connection*), administración de manuales/cuarentena y control de servidores MCP/cuotas/kill-switch.
+- [ ] **012 — Bandeja Visual de Cambios, Diffs, `FrontReviewer` y Aprobaciones 4-Eyes**: visor XSS-safe de `git diff`, botón/enlace a `/gitPull` en desarrollo, galería de capturas y hallazgos visuales de `FrontReviewer`, logs redactados, costos LLM y botones gobernados de aprobación (`testing`, `master` con `expected_head_sha`) y rollback.
+- [ ] **012 — Explorador y Exportador Obligatorio de Auditoría Estructurada (Constitución `v1.1.0`)**: búsqueda inmutable *append-only* por `trace_id`, actor, tenant, producto y acción, línea de tiempo correlacionada y exportación redactada en JSONL/CSV.
+- [ ] **012 — Chat Playground en Vivo y Compatibilidad con Widget `masclientadmin`**: pruebas en vivo de soporte/bridge/solicitudes de cambio desde la SPA y endpoint `POST /api/v1/chat` compatible con `/local/masclientadmin/chat/host/proxy/chat.php`.
+
+### Criterio de salida
+
+El 100% de la configuración (productos, repos, Vault, manuales, MCP), la revisión/aprobación de cambios de código y la auditoría forense operan desde la Aplicación Web desplegada en Docker Compose sin editar archivos `.env` ni ejecutar comandos CLI.
 
 ## Vertical slice recomendado
 
