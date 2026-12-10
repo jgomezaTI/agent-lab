@@ -108,9 +108,9 @@ describe("AC-05 git checkout adapter", () => {
   it("AC-05 clone flags disable hooks and credentials never reach argv", () => {
     const args = cloneArgs(GIT_URL, "testing", "/tmp/t");
     expect(args).toEqual(expect.arrayContaining(["core.hooksPath=/dev/null", "--depth", "1", "--", GIT_URL]));
-    const env = gitEnvironment("/tmp/h", "tok-123");
+    const childEnv = gitEnvironment("/tmp/h", "tok-123");
     expect(JSON.stringify(args)).not.toContain("tok-123");
-    expect(env["GIT_CONFIG_VALUE_0"]).toMatch(/^Authorization: Basic /);
+    expect(childEnv["GIT_CONFIG_VALUE_0"]).toMatch(/^Authorization: Basic /);
     expect(gitEnvironment("/tmp/h", null)["GIT_CONFIG_COUNT"]).toBeUndefined();
   });
 
