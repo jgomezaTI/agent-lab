@@ -92,7 +92,7 @@ As a security/operations administrator, I want tenant-scoped secret references (
 - **AC-04**: Given a registered secret reference created or rotated via `/api/v1/secrets`, when inspecting HTTP responses, `nestjs-pino` logs, and `AuditLog` entries, then the raw secret plaintext never appears anywhere and only masked metadata and `secretRefId` are stored/returned.
 - **AC-05**: Given a registered `mcp_server` repository containing `tools/core/` and `tools/custom/*.ts` files and a `product_app` repository containing PHP/TS endpoints, when triggering a static scan, then AgentLab parses files without executing target repo code, skips forbidden/symlink-escaping paths, persists a `RepoScanSnapshot`, and upserts accurate `McpToolRecord` rows with MAS contract compliance flags.
 - **AC-06**: Given state changes across clients, repositories, secrets, scans, and MCP tool records, when querying `/api/v1/audit-logs` with filters or exporting CSV/JSONL with `auditoria:exportar`, then every mutation appears with masked metadata and `correlationId`, and `PUT`/`PATCH`/`DELETE` on `/api/v1/audit-logs` are rejected (`405`).
-- **AC-07**: Given the `apps/web` SPA, when running the verification suite (`pnpm verify`: lint, typecheck, `eslint-plugin-boundaries`, `madge --circular`, unit + Supertest E2E + frontend tests, `check-spec-traceability`), then all gates pass with zero `localStorage` token usage and zero `dangerouslySetInnerHTML`.
+- **AC-07**: Given the `apps/web` SPA, when running the verification suite (`pnpm verify`: lint, typecheck, `eslint-plugin-boundaries`, `madge --circular`, unit + Supertest E2E + MCP E2E + Playwright/axe + frontend tests, `check-spec-traceability`), then all gates pass with zero `localStorage` token usage and zero `dangerouslySetInnerHTML`.
 
 ## Eventos de bitácora
 
@@ -145,7 +145,7 @@ All keys MUST be registered in `packages/contracts/src/audit/index.ts` with `es-
 
 ## Success Criteria *(mandatory)*
 
-- **SC-001**: `pnpm verify` passes 100% locally (`eslint`, `tsc --noEmit`, `eslint-plugin-boundaries`, `madge --circular`, `openapi-diff`, permission manifest sync test, unit + Supertest E2E + frontend tests, `check-spec-traceability`).
+- **SC-001**: `pnpm verify` passes 100% locally (`eslint`, `tsc --noEmit`, `eslint-plugin-boundaries`, `madge --circular`, `openapi-diff`, permission manifest sync test, unit + Supertest E2E + MCP E2E + Playwright/axe + frontend tests, `check-spec-traceability`). In CI the e2e stage runs in the `integration` job, drafts included.
 - **SC-002**: Live scan against a real MAS repository (such as `MAS-Consultores/SGDHabitat`) completes without executing target code and populates endpoints/files within 15 seconds.
 - **SC-003**: Zero cross-tenant data leaks and zero raw secret leaks verified across all negative authorization and audit tests.
 - **SC-004**: Common paginated API endpoints achieve p95 latency < 300 ms on local PostgreSQL with explicit Prisma `select` and indexed filters.

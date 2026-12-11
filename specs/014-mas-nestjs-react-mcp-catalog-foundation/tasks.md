@@ -91,6 +91,7 @@ description: "Task list for 014 MAS NestJS + React foundation and client MCP too
 - [x] T066 `.github/workflows/ci.yml` Postgres job kept (`prisma migrate deploy`, seed, health, sharded `vitest.e2e.ts`) and `upgrade-on-data.yml` unchanged.
 
 - [ ] T067 [P] DEFERRED (non-gating): the 500-repository p95 smoke (SC-004) is not automated because a timing assertion would break the deterministic test rule; the manual procedure is in `quickstart.md` ("SC-004 manual p95 check"). SC-002 live scan against `MAS-Consultores/SGDHabitat` stays a manual quickstart step (needs a real PAT in the vault).
+- [ ] T068 [P] FOLLOW-UP (non-gating, review round 2 L8): full soft-delete cascade and restore for Customer → Product → Repository → McpToolRecord (children deleted with the parent share its `deletedAt`, and restore revives only those). 014 already blocks every use of a deleted owner (scan, secret bind/reveal/rotate/create, tool status, lists); the cascade itself is not committed in spec 015 (tool factory and PRs), so it needs its own spec or issue.
 
 ## E2E coverage matrix (one supertest case per REST endpoint, real Postgres)
 
@@ -178,10 +179,31 @@ Phase 1 -> Phase 2 -> (US1, US2, US3 in priority order; US2 depends on US1 repos
 | L5 demo names in MCP | Fixed | `mcp.module.ts`: server `agentlab`, version `API_VERSION` (also `openapi.json` `info.version`) | configuration only; `pnpm openapi:check` covers the version |
 | L6 spec/audit drift | Fixed | `spec.md` table uses `mcp.*`, stack tones and the product and restore keys, matching `AUDIT_CATALOG` | documentation |
 | L7 `includeDeleted` with `:ver` | Fixed | needs `*:restaurar` | `clients.spec.ts`, `clients.e2e.ts` |
-| L8 customer soft delete does not cascade | Skipped (justified) | FR-001 asks for soft delete and restore per entity; cascading would need restore semantics for children deleted on their own. Lists of children stay reachable for audit, product restore refuses a deleted customer, and spec 015 owns the lifecycle rework | — |
+| L8 customer soft delete does not cascade | Skipped in round 1; reopened in round 2 (see N4 and T068) | FR-001 asks for soft delete and restore per entity; cascading would need restore semantics for children deleted on their own. Lists of children stay reachable for audit, product restore refuses a deleted customer, and spec 015 owns the lifecycle rework | — |
 | L9 catalog N+1 | Fixed | `listActive(repositoryId)` + in-memory map | `repo-scanner.spec.ts` |
 | L10 traceability ignores `*.e2e.ts` | Fixed | regex counts `e2e` | self-test fixture `scripts/fixtures/spec-trace/e2e` |
 | L11 gitleaks fixture | Informational, no change | the synthetic fixture is the gitleaks self-test input | — |
 | T067 | Deferred | manual p95 procedure in `quickstart.md` | — |
 
 `scripts/check-new-deps.mjs` now keeps one entry per `name@version` (the `packages:` entry with integrity, not the `snapshots:` one). Before, every new dependency failed with "el lockfile no trae integridad"; the self-test covers the case.
+
+
+## Review round 2 (OBSERVADO on 98c28cb)
+
+| Finding | Status | Fix | Test |
+| --- | --- | --- | --- |
+| N1 refresh reuse does not revoke the family (HIGH) | Fixed | `AuditOptions.isTransactional: false` on login, refresh, logout and scans (`handleDirect`); `revokeFamily` runs through `PrismaService.$detached`, outside the request transaction. Other throw-after-write routes checked: login writes nothing when it rejects; rotate conflicts and the rest roll back on purpose | `api.e2e.ts` "AC-01 reusing a rotated refresh token revokes the family…", `audit-trail.spec.ts` "AC-01 a non-transactional handler runs outside the request transaction…", `auth.repository.spec.ts` "revokes a refresh family through the detached client…", `prisma.spec.ts` |
+| N2 parser differentials in git URLs | Fixed | `isSafeGitUrl` / `normalizedGitUrl` in contracts: no backslash, whitespace, control character, fragment or `@`; checked on the raw input before `z.url()` normalizes; `hostAllowed` uses it; the scanner hands git `url.href` only and fails closed on an unsafe stored URL | `vault.spec.ts` "N2 …" (3 tests), `clients.e2e.ts` "N2 rejects git URLs…", `scanner.e2e.ts` "N2 a tampered gitUrl with a backslash-@…", `repo-scanner.spec.ts` "N2 a stored URL git could read differently…" |
+| N3 clone inside the 180 s transaction | Fixed | clone, index and discovery run with no transaction; one `UnitOfWork.run` (15 s) persists tools, snapshot and `markScanned`; `ScanSlots` caps concurrency at 2 and answers 429 `scan_busy`; the request transaction cap is 15 s | `repo-scanner.spec.ts` "N3 scans beyond the concurrency cap…", "N3 the clone runs before the persistence transaction opens" |
+| N4 / L8 deleted customer stays usable | Fixed (minimum) | repositories need a live customer and product (`findLive`, lists hide orphans, restore needs live parents); secrets of a deleted customer cannot be revealed, bound, rotated, tested, created or listed; MCP tools of a deleted customer, product or repository are hidden and frozen. The MCP server endpoint serves no catalog tools in 014, so it needs no guard. Full cascade: T068 | `soft-delete.e2e.ts` (3 tests), `vault.spec.ts` "N4 …", `clients.spec.ts` "N4 …" (2), `mcp-catalog.spec.ts` "N4 …" |
+| N5 / A3 `validateSearch`, ui primitives | Fixed | `clientsSearchQuery`, `vaultSearchQuery`; file routes with `validateSearch`; `useClientsPage` / `useVaultPage` replace `useState`; `NativeSelect` added to `packages/ui`; every form, filter bar and the login page use `Input`, `Label`, `NativeSelect` | `use-clients-page.spec.ts`, `use-vault-page.spec.ts`, `clients-page.test.tsx` "N5 …", `vault-page.test.tsx` "N5 …", existing form tests, Playwright |
+| N6 / A2 `verify` without e2e; integration skips drafts | Fixed | `pnpm verify` ends with `verify:e2e` (`scripts/verify-e2e.sh`: API, MCP and Playwright + axe against the e2e database, fails if the database is unreachable). In CI the same suites run in `integration-shard`, which now also runs on drafts; the draft exemption in `integration` is removed. AC-07/SC-001 are now literally true | `pnpm verify` run |
+| N7 soft-delete coverage | Fixed (partly skipped) | `aggregate`, `groupBy`, `updateMany`, `deleteMany` filter live rows. `findUnique(OrThrow)`, `update`, `delete` and `upsert` stay unfiltered on purpose: by-id loads must see deleted rows for restore and 404 vs 403, and restore is an update of a deleted row. `mentionsDeletedAt` stays (it is how `INCLUDE_DELETED` works) | `prisma.spec.ts` |
+| N8a header per URL | Fixed | `http.<origin>/.extraHeader` | `repo-scanner.spec.ts` "N8 the credential header is scoped…" |
+| N8b IP / localhost / internal hosts | Fixed | `allowedHostSchema` denies IP literals (dotted, decimal, hex), `localhost`, `.local`, `.internal`, `.home.arpa`. No config allowlist: fixtures use `git.fixture.test` | `vault.spec.ts` "N8 allowedHost…", `scanner.e2e.ts` "N8 a secret cannot be scoped to an IP literal…" |
+| N8c followRedirects behaviour | Fixed | real git against two local HTTP servers: the redirect target is never contacted | `repo-scanner.spec.ts` "N8 git does not follow a redirect…" |
+| N8d non-standard port in the form | Skipped | needs a new i18n hint; the API contract requires `host:port` and rejects a mismatch (`vault.spec.ts` "N2 hostAllowed…"); low value | — |
+| N8e uppercase normalization | Fixed | `allowedHostSchema` trims and lowercases | `vault.spec.ts` |
+| N9 SAST URL heuristic | Fixed (documented) | added the `${base}/…${x}` template pattern; the comment states what the heuristic does not detect (multi-statement or concatenated URLs) | `repo-scanner.spec.ts` "AC-05 SAST flags…" |
+| N10 deleting a Product vs its repositories | Fixed (minimum) | see N4: orphaned repositories cannot be scanned, edited or restored; cascade is T068 | `soft-delete.e2e.ts` "N10 …" |
+| N11 `MCP_PATH` constant | Fixed | `http/routes.ts` owns prefix, version and `McpModule` route; `MCP_PATH` and `MCP_RESOURCE` derive from them; `applyRouting` is shared by `main.ts` and the e2e harnesses | `session-token.spec.ts`, `mcp.e2e.ts`, `security.e2e.ts` |
