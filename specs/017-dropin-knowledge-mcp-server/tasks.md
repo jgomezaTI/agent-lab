@@ -14,10 +14,10 @@ description: "Task list for 017 drop-in knowledge MCP server"
 
 | AC | Tasks | Test evidence |
 | --- | --- | --- |
-| AC-01 | T020, T021 | `packages/knowledge-mcp/test/server.e2e.test.ts`, `packages/knowledge-mcp/test/config-auth-audit.test.ts` |
-| AC-02 | T030–T034 | `packages/knowledge-mcp/test/server.e2e.test.ts` (SDK client over Streamable HTTP), `packages/knowledge-mcp/test/tools.test.ts`, `packages/knowledge-mcp/test/knowledge.test.ts` |
-| AC-03 | T022, T033 | `packages/knowledge-mcp/test/tools.test.ts`, `packages/knowledge-mcp/test/server.e2e.test.ts` |
-| AC-04 | T040–T042 | `packages/knowledge-mcp/test/quarantine.test.ts`, `packages/knowledge-mcp/test/knowledge.test.ts`, `packages/knowledge-mcp/test/server.e2e.test.ts` |
+| AC-01 | T020, T021 | `packages/knowledge-mcp/test/server.e2e.ts`, `packages/knowledge-mcp/test/config-auth-audit.test.ts` |
+| AC-02 | T030–T034 | `packages/knowledge-mcp/test/server.e2e.ts` (SDK client over Streamable HTTP), `packages/knowledge-mcp/test/tools.test.ts`, `packages/knowledge-mcp/test/knowledge.test.ts` |
+| AC-03 | T022, T033 | `packages/knowledge-mcp/test/tools.test.ts`, `packages/knowledge-mcp/test/server.e2e.ts` |
+| AC-04 | T040–T042 | `packages/knowledge-mcp/test/quarantine.test.ts`, `packages/knowledge-mcp/test/knowledge.test.ts`, `packages/knowledge-mcp/test/server.e2e.ts` |
 | AC-05 | T023, T024 | `packages/knowledge-mcp/test/runtime.test.ts`, `packages/knowledge-mcp/test/config-auth-audit.test.ts` |
 | AC-06 | T050–T052, T060–T068, T070–T074 | `packages/knowledge-mcp/test/dockerfile.test.ts`, `apps/api/src/modules/knowledge-mcp/knowledge-probe.spec.ts`, `knowledge-mcp.service.spec.ts`, `knowledge-mcp.controller.spec.ts`, `apps/api/test/knowledge-mcp.e2e.ts`, `apps/web/src/features/mcp-catalog/components/knowledge-servers.test.tsx`, `apps/web/e2e/mcp-tools.spec.ts`; docker build + smoke logs |
 

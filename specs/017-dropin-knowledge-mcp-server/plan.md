@@ -66,10 +66,10 @@ quarantined count) and lets admins re-sync it. The bearer stays in the vault; Ag
 
 | Rule | Implementation | Test |
 | --- | --- | --- |
-| `POST /mcp` Bearer → 401 | `src/server.ts`, `src/auth.ts` | `server.e2e.test.ts` AC-01, `config-auth-audit.test.ts` |
-| `GET /healthz` → 200 without touching the corpus | `src/server.ts` | `server.e2e.test.ts` AC-01 |
+| `POST /mcp` Bearer → 401 | `src/server.ts`, `src/auth.ts` | `server.e2e.ts` AC-01, `config-auth-audit.test.ts` |
+| `GET /healthz` → 200 without touching the corpus | `src/server.ts` | `server.e2e.ts` AC-01 |
 | `plataforma_recurso_accion` | `TOOL_NAME_PATTERN`, registry rejects duplicates | `tools.test.ts` |
-| Zod validation, `INVALID_INPUT` | strict schemas per tool | `tools.test.ts`, `server.e2e.test.ts` AC-03 |
+| Zod validation, `INVALID_INPUT` | strict schemas per tool | `tools.test.ts`, `server.e2e.ts` AC-03 |
 | Max 50 records | `MAX_RECORDS`, zod `max(50)` + output cap | `tools.test.ts`, smoke |
 | 10 s timeout | `HARD_TIMEOUT_MS`, `UPSTREAM_TIMEOUT_MS` can only lower it | `runtime.test.ts` SC-001 |
 | pino PII masking | `src/pii.ts` (RUT, email, Bearer, secret prefixes, phones) | `runtime.test.ts` AC-05 |
@@ -109,7 +109,7 @@ packages/knowledge-mcp/
 ├── src/ (main, app, server, auth, audit, pii, config, limits, errors, tool-contract, tool-runtime,
 │        mcp-server, knowledge, corpus/{loader,chunker,quarantine,search-index,text},
 │        tools/{registry,core/*,custom/index})
-└── test/ (unit, server.e2e.test.ts, fixtures/{corpus,injection,recall.json})
+└── test/ (unit, server.e2e.ts, fixtures/{corpus,injection,recall.json})
 packages/contracts/src/knowledge-mcp/index.ts      # schemas, checks, view, message keys
 apps/api/prisma/schema/knowledge-mcp.prisma        # KnowledgeMcpServer
 apps/api/src/modules/knowledge-mcp/                # controller, service, repository, probe (+run), permissions
