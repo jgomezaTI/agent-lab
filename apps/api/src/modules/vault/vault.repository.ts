@@ -79,6 +79,15 @@ export class VaultRepository {
     return this.prisma.secretReference.findUnique({ where: { id }, select: SECRET_SELECT });
   }
 
+  /** Newest active reference of one provider for a live customer (used for platform credentials such as LiteLLM). */
+  findActiveByProvider(customerId: string, providerType: string): Promise<SecretRow | null> {
+    return this.prisma.secretReference.findFirst({
+      where: { customerId, providerType, status: "active", deletedAt: null, customer: { deletedAt: null } },
+      orderBy: { createdAt: "desc" },
+      select: SECRET_SELECT,
+    });
+  }
+
   /**
    * Reads the reference under a share lock so a concurrent revoke waits for the binding
    * transaction (the request transaction opened by the audit interceptor) to finish.

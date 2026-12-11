@@ -132,6 +132,18 @@ export class VaultService {
     return token === null ? { kind: "unavailable" } : { kind: "token", token };
   }
 
+  /**
+   * Plaintext of the customer's newest active secret of `providerType`, only when its allowed host is
+   * the host of `url` (for example `litellm_api_key` for the LiteLLM base URL). Never logged or returned.
+   */
+  async revealProviderSecret(customerId: string, providerType: ProviderType, url: string): Promise<GitCredential> {
+    const row = await this.secrets.findActiveByProvider(customerId, providerType);
+    if (!isLive(row, customerId)) return { kind: "unavailable" };
+    if (!hostAllowed(url, row.allowedHost)) return { kind: "host_mismatch" };
+    const token = await this.reveal(row);
+    return token === null ? { kind: "unavailable" } : { kind: "token", token };
+  }
+
   private async reveal(row: SecretRow): Promise<string | null> {
     const sealed = await this.secrets.latestVersion(row.id, row.version);
     if (sealed === null) return null;

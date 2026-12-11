@@ -27,3 +27,16 @@ Un cambio de exports en un `index.ts` actualiza el snapshot y deja aquí el arch
 - packages/contracts/src/vault/index.ts: new contract, write-only secret schemas (AC-04).
 - apps/api/src/modules/prisma/index.ts: 014 review (M1/M2): `UnitOfWork` request transactions, `INCLUDE_DELETED` soft-delete opt-out, transaction types.
 - packages/contracts/src/index.ts: 014 review (L5/M8): `API_VERSION` shared by OpenAPI and the MCP server; product lifecycle routes.
+
+## 015 MCP tool factory and master-to-testing PR governance (specs/015-mcp-tool-factory-and-master-to-testing-prs)
+
+- apps/api/src/modules/mcp-factory/index.ts: new module, change proposals, gate pipeline, ephemeral Git workspace and LiteLLM port (AC-01, AC-02, AC-05, AC-08).
+- apps/api/src/modules/pr-governance/index.ts: new module, four-eyes approval, protected-branch guard and PR hosting port (AC-03, AC-04, AC-06).
+- apps/api/src/modules/audit/index.ts: `maskPiiText` (PII masking without the metadata cap) for stored change requests.
+- apps/api/src/modules/mcp-catalog/index.ts: `ProposedTool` for `registerFromProposal()` (AC-06).
+- apps/api/src/modules/repo-scanner/index.ts: shared `contractChecks`/`sastFindings`/`secretFindings` so the factory gates reuse the 014 analyzer (no fork).
+- packages/contracts/src/mcp-factory/index.ts: new contract, proposal schemas, gate rule codes and views.
+- packages/contracts/src/pr-governance/index.ts: new contract, decision schema, feature-branch pattern and push guard.
+- packages/contracts/src/catalog/index.ts: `featureBranch` on the MCP tool view.
+- packages/contracts/src/index.ts: 015 routes, `API_VERSION` 0.15.0.
+- api-snapshots refresh: 014 snapshots for web auth, clients, pagination and vault contracts had drifted from their barrels during the 014 review; rewritten with no 015 export change.

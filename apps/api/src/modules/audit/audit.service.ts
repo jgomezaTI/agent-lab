@@ -22,7 +22,12 @@ const MAX_METADATA_VALUE = 500;
 
 /** Chilean PII masking (Ley 19.628 / 21.719): emails keep the first letter and the domain, RUTs are hidden. */
 export function maskPii(value: string): string {
-  return value.replace(EMAIL, "$1***@$2").replace(RUT, "**.***.***-*").slice(0, MAX_METADATA_VALUE);
+  return maskPiiText(value).slice(0, MAX_METADATA_VALUE);
+}
+
+/** Same masking without the metadata length cap (for stored free text such as a change request). */
+export function maskPiiText(value: string): string {
+  return value.replace(EMAIL, "$1***@$2").replace(RUT, "**.***.***-*");
 }
 
 export function publicAuditMetadata(input: Readonly<Record<string, string>> | undefined): Record<string, string> {
