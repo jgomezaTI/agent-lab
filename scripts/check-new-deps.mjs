@@ -44,6 +44,20 @@ export function packageEntries(lock) {
   return entries;
 }
 
+/**
+ * One entry per name@version. A pin appears under `packages:` (with integrity) and again under
+ * `snapshots:` (without it); keep the entry that carries the integrity.
+ */
+export function uniquePins(entries) {
+  const byPin = new Map();
+  for (const entry of entries) {
+    const key = `${entry.name}@${entry.version}`;
+    const known = byPin.get(key);
+    if (!known || (!known.integrity && entry.integrity)) byPin.set(key, entry);
+  }
+  return [...byPin.values()];
+}
+
 export function packageNames(lock) {
   return new Set(packageEntries(lock).map((entry) => entry.name));
 }
@@ -269,7 +283,7 @@ function selfTest() {
   const license = review(["copyleft"], registry, licenses, now, "");
   const excused = review(["copyleft"], registry, licenses, now, "## Excepciones de gates\ncopyleft\n");
   const fine = review(["ready"], registry, licenses, now, "");
-  const pin = packageEntries("packages:\n  left-pad@1.2.3:\n    resolution: {integrity: sha512-aaa}\n")[0];
+  const pin = uniquePins(packageEntries("packages:\n  left-pad@1.2.3:\n    resolution: {integrity: sha512-aaa}\n\nsnapshots:\n  left-pad@1.2.3:\n    dependencies:\n      x: 1.0.0\n"))[0];
   const pinned = review(
     ["left-pad@1.2.3"],
     { "left-pad@1.2.3": { responded: true, first: "2020-01-01T00:00:00.000Z", license: "GPL-3.0", version: pin.version, integrity: pin.integrity, publishedIntegrity: pin.integrity, publishedVersion: pin.version } },
@@ -321,7 +335,7 @@ async function live() {
   }
   const head = readFileSync("pnpm-lock.yaml", "utf8");
   const previousPins = new Set(packageEntries(previous).map((entry) => `${entry.name}@${entry.version}`));
-  const novel = packageEntries(head).filter((entry) => !previousPins.has(`${entry.name}@${entry.version}`));
+  const novel = uniquePins(packageEntries(head)).filter((entry) => !previousPins.has(`${entry.name}@${entry.version}`));
   const registry = {};
   const cacheDir = process.env.NPM_REGISTRY_CACHE ?? "";
   for (const entry of novel) {
