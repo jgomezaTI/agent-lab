@@ -14,7 +14,7 @@ export const MCP_PATH = `/${GLOBAL_PREFIX}/v${DEFAULT_VERSION}/${MCP_ROUTE}`;
 export const MCP_RESOURCE = `http://127.0.0.1${MCP_PATH}`;
 
 /** Container probes live at the root (outside `/api` and unversioned): `/healthz` and `/readyz` (016 FR-007). */
-export const PROBE_ROUTES = ["healthz", "readyz"] as const;
+const PROBE_ROUTES = ["healthz", "readyz"] as const;
 
 /** Applies the prefix and versioning that `MCP_PATH` assumes (main.ts and the e2e harnesses). */
 export function applyRouting(app: INestApplication): void {

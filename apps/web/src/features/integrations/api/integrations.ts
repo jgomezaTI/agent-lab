@@ -1,16 +1,6 @@
 import { repositoryResponseSchema, type RepositoryView } from "@agentlab/contracts/clients";
-import {
-  connectionResponseSchema,
-  deliveryResponseSchema,
-  routingRuleResponseSchema,
-  vaultStatusResponseSchema,
-  type ConnectionCreate,
-  type DeliveryView,
-  type JiraConnectionView,
-  type RoutingRuleCreateInput,
-  type RoutingRuleView,
-  type VaultStatusView,
-} from "@agentlab/contracts/integrations";
+import { connectionResponseSchema, deliveryResponseSchema, routingRuleResponseSchema, vaultStatusResponseSchema } from "@agentlab/contracts/integrations";
+import type { ConnectionCreate, DeliveryView, JiraConnectionView, RoutingRuleCreateInput, RoutingRuleView, VaultStatusView } from "@agentlab/contracts/integrations";
 import { MAX_PAGE_SIZE, pageResponseSchema, type Page } from "@agentlab/contracts/pagination";
 import { secretResponseSchema, type SecretView } from "@agentlab/contracts/vault";
 import { useMutation, useQuery, useQueryClient, type UseMutationResult, type UseQueryResult } from "@tanstack/react-query";

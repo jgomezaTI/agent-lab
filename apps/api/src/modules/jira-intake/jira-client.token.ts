@@ -17,8 +17,7 @@ export interface JiraClient {
   addComment(request: JiraCommentRequest): Promise<string>;
 }
 
-export const JIRA_ERROR_CODES = ["jira_invalid_target", "jira_timeout", "jira_unreachable", "jira_rejected", "jira_bad_response"] as const;
-export type JiraErrorCode = (typeof JIRA_ERROR_CODES)[number];
+export type JiraErrorCode = "jira_invalid_target" | "jira_timeout" | "jira_unreachable" | "jira_rejected" | "jira_bad_response";
 
 /** Stable code only: no URL, header, credential or response body in the message. */
 export class JiraClientError extends Error {

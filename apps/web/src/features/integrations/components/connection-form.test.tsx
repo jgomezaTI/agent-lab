@@ -17,11 +17,12 @@ const STAMP = "2026-12-10T00:00:00Z";
 const CONNECTIONS = "/api/v1/integrations/jira/connections";
 const customers = [{ id: C1, slug: "enaex", displayName: "Enaex", status: "active" as const, createdAt: STAMP, deletedAt: null }];
 
-function secret(id: string, name: string, providerType: "jira_api_token" | "jira_webhook_secret" | "github_pat", status: "active" | "revoked" = "active") {
+function secret(id: string, name: string, kind: { providerType: "jira_api_token" | "jira_webhook_secret" | "github_pat"; status?: "active" | "revoked" }) {
+  const { providerType, status = "active" } = kind;
   return { id, customerId: C1, name, providerType, secretKeyPath: `/agentlab/dev/enaex/${name}/${id}`, allowedHost: null, version: 1, status, lastRotatedAt: null, createdAt: STAMP };
 }
 
-const secrets = [secret(API_SECRET, "jira-api", "jira_api_token"), secret(HOOK_SECRET, "jira-hook", "jira_webhook_secret"), secret("77777777-7777-4777-8777-777777777777", "github", "github_pat")] as const;
+const secrets = [secret(API_SECRET, API_NAME, { providerType: "jira_api_token" }), secret(HOOK_SECRET, "jira-hook", { providerType: "jira_webhook_secret" }), secret("77777777-7777-4777-8777-777777777777", "github", { providerType: "github_pat" })] as const;
 
 afterEach(() => {
   cleanup();
@@ -30,7 +31,7 @@ afterEach(() => {
 
 describe("AC-01 jira connection form", () => {
   it("AC-01 offers only active secrets of the matching provider type", () => {
-    const revoked = secret("88888888-8888-4888-8888-888888888888", "old", "jira_api_token", "revoked");
+    const revoked = secret("88888888-8888-4888-8888-888888888888", "old", { providerType: "jira_api_token", status: "revoked" });
     expect(secretsOfType([...secrets, revoked], "jira_api_token").map((item) => item.name)).toEqual(["jira-api"]);
     expect(secretsOfType(secrets, "jira_webhook_secret").map((item) => item.name)).toEqual(["jira-hook"]);
   });

@@ -1,5 +1,5 @@
 /** es-CL copy of the single Jira comment per delivery (plan Q16-06 / Q16-12). No prompt or diff text. */
-export const COMMENT_COPY = {
+const COMMENT_COPY = {
   header: "Propuesta generada por AgentLab (rama feature desde master → PR a testing)",
   proposal: "Propuesta",
   approval: "Requiere aprobación humana antes de abrir el PR hacia testing:",

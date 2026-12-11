@@ -66,7 +66,9 @@ describe("AC-02 AC-03 integraciones page", () => {
       ]),
     );
     renderWithSession(<IntegrationsPage />, undefined, ROUTE);
-    fireEvent.click(await screen.findByRole("button", { name: "Eliminar regla" }));
+    // Customer names arrive last and re-render the rows; click once they are in place.
+    await screen.findAllByRole("cell", { name: "Enaex" });
+    fireEvent.click(screen.getByRole("button", { name: "Eliminar regla" }));
     await waitFor(() => {
       expect(calls.some((call) => call.method === "DELETE" && call.path.endsWith(rule.id))).toBe(true);
     });
