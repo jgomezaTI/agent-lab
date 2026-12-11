@@ -45,6 +45,9 @@ const REPOSITORY_SELECT = {
   deletedAt: true,
 } as const;
 
+/** A repository is usable only while its customer and product are live too (soft delete does not cascade). */
+export const LIVE_PARENTS = { customer: { deletedAt: null }, product: { deletedAt: null } } as const;
+
 @Injectable()
 export class RepositoriesRepository {
   constructor(private readonly prisma: PrismaService) {}
@@ -71,6 +74,11 @@ export class RepositoriesRepository {
 
   findById(id: string): Promise<RepositoryRow | null> {
     return this.prisma.repository.findUnique({ where: { id }, select: REPOSITORY_SELECT });
+  }
+
+  /** Live repository whose customer and product are live; `null` otherwise. */
+  findLive(id: string): Promise<RepositoryRow | null> {
+    return this.prisma.repository.findFirst({ where: { id, ...LIVE_PARENTS }, select: REPOSITORY_SELECT });
   }
 
   create(data: RepositoryWrite & { id: string; customerId: string; productId: string; repoRole: string; gitUrl: string }): Promise<RepositoryRow> {

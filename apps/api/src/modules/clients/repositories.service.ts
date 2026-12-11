@@ -11,7 +11,7 @@ import { INCLUDE_DELETED } from "../prisma/index.js";
 import { VaultService } from "../vault/index.js";
 import { CustomersService } from "./customers.service.js";
 import { ProductsService } from "./products.service.js";
-import { RepositoriesRepository } from "./repositories.repository.js";
+import { LIVE_PARENTS, RepositoriesRepository } from "./repositories.repository.js";
 import type { RepositoryRow, RepositoryWrite } from "./repositories.repository.js";
 
 function toRepositoryView(row: RepositoryRow): RepositoryView {
@@ -42,6 +42,8 @@ function listFilters(tenant: TenantContext, query: RepositoryListQuery): unknown
   if (query.includeDeleted === true) {
     ensurePermission(tenant, RESTORE, "Repository");
     filters.push(scopeWhere(tenant, RESTORE, "Repository"), INCLUDE_DELETED);
+  } else {
+    filters.push(LIVE_PARENTS);
   }
   if (query.customerId !== undefined) {
     ensureCustomer(tenant, "repositorios:ver", query.customerId);
@@ -105,7 +107,7 @@ export class RepositoriesService {
   }
 
   async update(tenant: TenantContext, id: string, requested: RepositoryUpdate): Promise<RepositoryView> {
-    const current = await this.load(tenant, "repositorios:editar", id);
+    const current = await this.requireLive(tenant, "repositorios:editar", id);
     const production = requested.productionBranch ?? current.productionBranch;
     if (!branchesDiffer(production, requested.integrationBranch ?? current.integrationBranch)) throw sameBranchProblem();
     const input = withSecretPolicy(tenant, current, requested);
@@ -124,22 +126,32 @@ export class RepositoriesService {
   }
 
   async restore(tenant: TenantContext, id: string): Promise<RepositoryView> {
-    await this.load(tenant, RESTORE, id);
+    const current = await this.load(tenant, RESTORE, id);
+    await this.customers.requireActive(current.customerId);
+    await this.products.requireOwned(current.productId, current.customerId);
     const row = await this.repositories
       .setDeleted(id, { deletedAt: null, deletedBy: null })
       .catch((error: unknown) => rethrowConflict(error, "git_url_taken"));
     return toRepositoryView(row);
   }
 
-  /** Active repository in the tenant scope for `permission` (404 when missing or foreign). */
+  /**
+   * Active repository in the tenant scope for `permission` (404 when missing, foreign, deleted,
+   * or when its customer or product is soft-deleted: scans, secrets and tools stop with them).
+   */
   async requireActive(tenant: TenantContext, permission: string, id: string): Promise<RepositoryView> {
-    const row = await this.load(tenant, permission, id);
-    if (row.deletedAt !== null) throw new NotFoundException({ reason: "not_found" });
-    return toRepositoryView(row);
+    return toRepositoryView(await this.requireLive(tenant, permission, id));
   }
 
   async markScanned(id: string, scan: { commitSha: string; fileCount: number }): Promise<void> {
     await this.repositories.markScanned(id, scan);
+  }
+
+  private async requireLive(tenant: TenantContext, permission: string, id: string): Promise<RepositoryRow> {
+    await this.load(tenant, permission, id);
+    const row = await this.repositories.findLive(id);
+    if (row === null) throw new NotFoundException({ reason: "not_found" });
+    return row;
   }
 
   private async load(tenant: TenantContext, permission: string, id: string): Promise<RepositoryRow> {

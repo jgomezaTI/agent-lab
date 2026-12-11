@@ -148,10 +148,18 @@ describe("AC-02 products service", () => {
   });
 });
 
+/** Fake marker for a repository whose product (or customer) was soft-deleted. */
+const ORPHAN_PRODUCT = "44444444-4444-4444-8444-444444444444";
+
+function liveRow(row: RepositoryRow | undefined): RepositoryRow | null {
+  return row !== undefined && row.deletedAt === null && row.productId !== ORPHAN_PRODUCT ? row : null;
+}
+
 function repositoriesService(rows: Record<string, RepositoryRow>, isBindable = true, writes: unknown[] = []): RepositoriesService {
   const repo = {
     page: () => Promise.resolve({ rows: Object.values(rows), total: Object.keys(rows).length }),
     findById: (id: string) => Promise.resolve(rows[id] ?? null),
+    findLive: (id: string) => Promise.resolve(liveRow(rows[id])),
     create: (data: Partial<RepositoryRow>) => Promise.resolve(repository(data)),
     update: (id: string, data: Partial<RepositoryRow>) => (writes.push(data), Promise.resolve(repository({ ...rows[id], id, ...data }))),
     setDeleted: (id: string, mark: { deletedAt: Date | null }) => Promise.resolve(repository({ id, deletedAt: mark.deletedAt })),
@@ -235,6 +243,19 @@ describe("AC-02 repositories service", () => {
       await expect(service.requireActive(scoped, REPO_VIEW, id)).rejects.toThrow(NotFoundException);
     }
   });
+
+  it("N4 a repository under a soft-deleted customer or product cannot be scanned or edited", async () => {
+    const scoped = await tenant([A]);
+    const service = repositoriesService({ r4: repository({ id: "r4", productId: ORPHAN_PRODUCT }) });
+    await expect(service.requireActive(scoped, REPO_VIEW, "r4")).rejects.toThrow(NotFoundException);
+    await expect(service.update(scoped, "r4", { forbiddenPaths: ["x"] })).rejects.toThrow(NotFoundException);
+  });
+
+  it("N4 restoring a repository needs a live customer and product", async () => {
+    const scoped = await tenant([A]);
+    const service = repositoriesService({ r5: repository({ id: "r5", productId: ORPHAN_PRODUCT, deletedAt: NOW }) });
+    await expect(service.restore(scoped, "r5")).rejects.toThrow(ValidationProblem);
+  });
 });
 
 describe("AC-02 thin controllers delegate to services", () => {
@@ -274,6 +295,7 @@ describe("AC-02 clients repositories use only their own Prisma delegates", () =>
     findMany: () => Promise.resolve([row]),
     count: () => Promise.resolve(1),
     findUnique: () => Promise.resolve(row),
+    findFirst: () => Promise.resolve(row),
     create: () => Promise.resolve(row),
     update: () => Promise.resolve(row),
   });
@@ -301,6 +323,7 @@ describe("AC-02 clients repositories use only their own Prisma delegates", () =>
     const repos = new RepositoriesRepository(prisma as never);
     expect((await repos.page(window)).total).toBe(1);
     expect(await repos.findById("r1")).toMatchObject({ id: "r1" });
+    expect(await repos.findLive("r1")).toMatchObject({ id: "r1" });
     expect(await repos.create({ id: "r1", customerId: A, productId: P, repoRole: "mcp_server", gitUrl: "https://x.test/a.git" })).toMatchObject({ id: "r1" });
     expect(await repos.update("r1", {})).toMatchObject({ id: "r1" });
     expect(await repos.setDeleted("r1", { deletedAt: null, deletedBy: null })).toMatchObject({ id: "r1" });

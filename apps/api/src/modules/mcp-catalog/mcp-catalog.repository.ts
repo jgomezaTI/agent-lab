@@ -68,6 +68,9 @@ function createData(tool: ToolWrite): Prisma.McpToolRecordUncheckedCreateInput {
   };
 }
 
+/** Tools of a soft-deleted customer, product or repository are hidden and frozen. */
+export const LIVE_OWNERS = { customer: { deletedAt: null }, product: { deletedAt: null }, repository: { deletedAt: null } } as const;
+
 @Injectable()
 export class McpCatalogRepository {
   constructor(private readonly prisma: PrismaService) {}
@@ -94,6 +97,11 @@ export class McpCatalogRepository {
 
   findById(id: string): Promise<ToolRow | null> {
     return this.prisma.mcpToolRecord.findUnique({ where: { id }, select: TOOL_SELECT });
+  }
+
+  /** Live tool whose customer, product and repository are live; `null` otherwise. */
+  findLive(id: string): Promise<ToolRow | null> {
+    return this.prisma.mcpToolRecord.findFirst({ where: { id, ...LIVE_OWNERS }, select: TOOL_SELECT });
   }
 
   /** Live tools of one repository (the soft-delete extension adds `deletedAt: null`). */

@@ -15,6 +15,8 @@ export interface SecretRow {
   lastRotatedAt: Date | null;
   createdAt: Date;
   deletedAt: Date | null;
+  /** Owner liveness: a soft-deleted customer's secrets cannot be used, bound, rotated or listed. */
+  customer: { deletedAt: Date | null };
 }
 
 const SECRET_SELECT = {
@@ -29,6 +31,7 @@ const SECRET_SELECT = {
   lastRotatedAt: true,
   createdAt: true,
   deletedAt: true,
+  customer: { select: { deletedAt: true } },
 } as const;
 
 export interface NewSecret {

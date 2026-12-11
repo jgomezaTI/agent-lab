@@ -40,8 +40,12 @@ export type GitCredential =
   | { readonly kind: "unavailable" }
   | { readonly kind: "host_mismatch" };
 
+function isLive(row: SecretRow | null, customerId: string): row is SecretRow {
+  return row !== null && row.status === "active" && row.customerId === customerId && row.customer.deletedAt === null;
+}
+
 function usableFor(row: SecretRow | null, customerId: string, gitUrl: string): boolean {
-  return row !== null && row.status === "active" && row.customerId === customerId && hostAllowed(gitUrl, row.allowedHost);
+  return isLive(row, customerId) && hostAllowed(gitUrl, row.allowedHost);
 }
 
 function unusableSecret(): ValidationProblem {
@@ -63,7 +67,7 @@ export class VaultService {
       ensureCustomer(tenant, "secretos:ver", query.customerId);
       filters.push({ customerId: query.customerId });
     }
-    filters.push(query.status === undefined ? { status: "active" } : { status: query.status });
+    filters.push(query.status === undefined ? { status: "active" } : { status: query.status }, { customer: { deletedAt: null } });
     const { rows, total } = await this.secrets.page({ where: { AND: filters }, ...pageWindow(query) });
     return toPage(rows.map(toSecretView), total, query);
   }
@@ -81,6 +85,8 @@ export class VaultService {
     };
     const seal = (secretRefId: string) => this.vault.seal(input.value, secretAad(input.customerId, secretRefId, 1));
     const row = await this.secrets.create(secret, seal).catch((error: unknown) => rethrowConflict(error, "name_taken"));
+    // Throwing here rolls back the request transaction, so no secret is left for a deleted customer.
+    if (row.customer.deletedAt !== null) throw new NotFoundException({ reason: "customer_not_found" });
     return toSecretView(row);
   }
 
@@ -120,7 +126,7 @@ export class VaultService {
    */
   async revealForGit(secretRefId: string, customerId: string, gitUrl: string): Promise<GitCredential> {
     const row = await this.secrets.findById(secretRefId);
-    if (row === null || row.status !== "active" || row.customerId !== customerId) return { kind: "unavailable" };
+    if (!isLive(row, customerId)) return { kind: "unavailable" };
     if (!hostAllowed(gitUrl, row.allowedHost)) return { kind: "host_mismatch" };
     const token = await this.reveal(row);
     return token === null ? { kind: "unavailable" } : { kind: "token", token };
@@ -141,7 +147,7 @@ export class VaultService {
     const row = await this.secrets.findById(id);
     if (row === null) throw new NotFoundException({ reason: "not_found" });
     ensureRecord(tenant, permission, row.customerId);
-    if (row.status !== "active") throw new NotFoundException({ reason: "not_found" });
+    if (row.status !== "active" || row.customer.deletedAt !== null) throw new NotFoundException({ reason: "not_found" });
     return row;
   }
 }

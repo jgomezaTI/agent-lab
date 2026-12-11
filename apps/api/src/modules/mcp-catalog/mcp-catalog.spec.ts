@@ -13,6 +13,8 @@ const B = "22222222-2222-4222-8222-222222222222";
 const P = "33333333-3333-4333-8333-333333333333";
 const R = "66666666-6666-4666-8666-666666666666";
 const NOW = new Date("2026-12-10T12:00:00Z");
+/** Fake marker for a tool whose repository, product or customer was soft-deleted. */
+const ORPHAN_REPO = "88888888-8888-4888-8888-888888888888";
 const ids = { uuid: () => "77777777-7777-4777-8777-777777777777", bytes: () => Buffer.alloc(0) };
 
 function tenant(customerIds: string[]): Promise<TenantContext> {
@@ -47,6 +49,7 @@ function service(rows: Record<string, ToolRow>, repoCustomer = A): { catalog: Mc
   const repo = {
     page: () => Promise.resolve({ rows: Object.values(rows), total: Object.keys(rows).length }),
     findById: (id: string) => Promise.resolve(rows[id] ?? null),
+    findLive: (id: string) => Promise.resolve(rows[id]?.repositoryId === ORPHAN_REPO ? null : (rows[id] ?? null)),
     listActive: () => Promise.resolve(Object.values(rows)),
     create: (write: ToolWrite) => {
       writes.push(`create:${write.toolName}`);
@@ -101,6 +104,11 @@ describe("AC-05 MCP tool catalog", () => {
     await expect(catalog.changeStatus(scoped, "nope", { toStatus: "pr_open" })).rejects.toThrow(NotFoundException);
   });
 
+  it("N4 a tool whose customer, product or repository was soft-deleted cannot change status", async () => {
+    const { catalog } = service({ t3: tool({ id: "t3", lifecycleStatus: "testing", repositoryId: ORPHAN_REPO }) });
+    await expect(catalog.changeStatus(await tenant([A]), "t3", { toStatus: "approved" })).rejects.toThrow(NotFoundException);
+  });
+
   it("AC-05 upserts scanner findings: new tools are created, known tools refreshed", async () => {
     const { catalog, writes } = service({ t1: tool() });
     const found = (toolName: string) => ({ toolName, category: "core" as const, riskTier: "read_only" as const, sourceFilePath: "tools/core/x.ts", templateVersion: null, compliance: {}, isCompliant: true });
@@ -130,6 +138,7 @@ describe("AC-05 MCP tool catalog", () => {
     const write: ToolWrite = { id: "t1", customerId: A, productId: P, repositoryId: R, toolName: "a_b_c", category: "core", riskTier: "read_only", templateVersion: null, sourceFilePath: "tools/core/a.ts", compliance: {}, isCompliant: false };
     expect((await repo.page({ where: {}, skip: 0, take: 1, orderBy: { toolName: "asc" } })).total).toBe(1);
     expect(await repo.findById("t1")).toMatchObject({ id: "t1" });
+    expect(await repo.findLive("t1")).toBeNull();
     expect(await repo.listActive(R)).toEqual(expect.any(Array));
     expect(await repo.create(write)).toMatchObject({ id: "t1" });
     expect(await repo.refresh("t1", write)).toMatchObject({ id: "t1" });

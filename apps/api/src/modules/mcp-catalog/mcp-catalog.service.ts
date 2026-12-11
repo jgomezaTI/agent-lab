@@ -8,7 +8,7 @@ import { ensureCustomer, ensureRecord, scopeWhere } from "../authz/index.js";
 import type { TenantContext } from "../authz/index.js";
 import { RepositoriesService } from "../clients/index.js";
 import { SystemIdGenerator } from "../platform/index.js";
-import { McpCatalogRepository } from "./mcp-catalog.repository.js";
+import { LIVE_OWNERS, McpCatalogRepository } from "./mcp-catalog.repository.js";
 import type { ToolRow } from "./mcp-catalog.repository.js";
 
 /** A tool found by the static scanner, before persistence. */
@@ -51,7 +51,7 @@ export function toToolView(row: ToolRow): McpToolView {
 }
 
 function listFilters(tenant: TenantContext, query: ToolListQuery): unknown[] {
-  const filters: unknown[] = [scopeWhere(tenant, "herramientas_mcp:ver", "McpToolRecord"), { deletedAt: null }];
+  const filters: unknown[] = [scopeWhere(tenant, "herramientas_mcp:ver", "McpToolRecord"), { deletedAt: null }, LIVE_OWNERS];
   if (query.customerId !== undefined) {
     ensureCustomer(tenant, "herramientas_mcp:ver", query.customerId);
     filters.push({ customerId: query.customerId });
@@ -89,9 +89,11 @@ export class McpCatalogService {
   }
 
   async changeStatus(tenant: TenantContext, id: string, change: ToolStatusChange): Promise<ToolStatusView> {
-    const row = await this.tools.findById(id);
+    const found = await this.tools.findById(id);
+    if (found === null) throw new NotFoundException({ reason: "not_found" });
+    ensureRecord(tenant, "herramientas_mcp:cambiar_estado", found.customerId);
+    const row = await this.tools.findLive(id);
     if (row === null) throw new NotFoundException({ reason: "not_found" });
-    ensureRecord(tenant, "herramientas_mcp:cambiar_estado", row.customerId);
     const fromStatus = row.lifecycleStatus as LifecycleStatus;
     if (!canTransition(fromStatus, change.toStatus)) throw new ConflictException({ reason: "invalid_transition" });
     const update: { lifecycleStatus: string; prUrl?: string; approvedById?: string } = { lifecycleStatus: change.toStatus };

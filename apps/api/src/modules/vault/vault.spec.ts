@@ -13,6 +13,7 @@ import { VaultService } from "./vault.service.js";
 import { secretAad, type SealedSecret } from "./vault.token.js";
 
 const GITHUB = "github.com";
+const REPO_URL = "https://github.com/mas/x.git";
 
 const A = "11111111-1111-4111-8111-111111111111";
 const B = "22222222-2222-4222-8222-222222222222";
@@ -43,6 +44,7 @@ function secret(overrides: Partial<SecretRow> = {}): SecretRow {
     lastRotatedAt: null,
     createdAt: NOW,
     deletedAt: null,
+    customer: { deletedAt: null },
     ...overrides,
   };
 }
@@ -98,7 +100,7 @@ describe("AC-04 vault service never returns plaintext", () => {
     const tested = await service.test(scoped, created.id);
     expect(tested).toMatchObject({ isOk: true, providerType: "github_pat", latencyMs: 0 });
     expect(JSON.stringify([created, rotated, tested])).not.toContain(PLAINTEXT);
-    const github = "https://github.com/mas/x.git";
+    const github = REPO_URL;
     expect(created.allowedHost).toBe(GITHUB);
     expect(await service.revealForGit(created.id, A, github)).toEqual({ kind: "token", token: `${PLAINTEXT}-2` });
     expect(await service.revealForGit(created.id, A, "https://evil.test/mas/x.git")).toEqual({ kind: "host_mismatch" });
@@ -144,12 +146,24 @@ describe("AC-04 vault service never returns plaintext", () => {
 
   it("AC-04 only active same-customer secrets can be bound to repositories", async () => {
     const service = new VaultService(fakeRepo({ s1: secret(), s2: secret({ id: "s2", status: "revoked" }) }).repo, cipher, ids, clock);
-    const url = "https://github.com/mas/x.git";
+    const url = REPO_URL;
     await expect(service.assertBindable("s1", A, url)).resolves.toBeUndefined();
     await expect(service.assertBindable("s1", A, "https://evil.test/x.git")).rejects.toThrow(ValidationProblem);
     await expect(service.assertBindable("s1", B, url)).rejects.toThrow(ValidationProblem);
     await expect(service.assertBindable("s2", A, url)).rejects.toThrow(ValidationProblem);
     await expect(service.assertBindable("nope", A, url)).rejects.toThrow(ValidationProblem);
+  });
+
+  it("N4 a soft-deleted customer's secrets cannot be revealed, bound, rotated or created", async () => {
+    const orphan = secret({ customer: { deletedAt: NOW } });
+    const { repo } = fakeRepo({ s1: orphan });
+    const service = new VaultService(repo, cipher, ids, clock);
+    const url = REPO_URL;
+    expect(await service.revealForGit("s1", A, url)).toEqual({ kind: "unavailable" });
+    await expect(service.assertBindable("s1", A, url)).rejects.toThrow(ValidationProblem);
+    await expect(service.rotate(await tenant([A]), "s1", PLAINTEXT)).rejects.toThrow(NotFoundException);
+    Object.assign(repo, { create: () => Promise.resolve(orphan) });
+    await expect(service.create(await tenant([A]), { customerId: A, name: "late", providerType: "github_pat", value: PLAINTEXT })).rejects.toThrow(NotFoundException);
   });
 
   it("AC-04 the controller delegates every route", async () => {
