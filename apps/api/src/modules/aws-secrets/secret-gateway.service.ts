@@ -17,9 +17,20 @@ function unavailable(): SecretBackendError {
   return new SecretBackendError("unavailable");
 }
 
-/** SSM Parameter Store: SecureString parameters, decrypted with the instance role's KMS grant. */
+/** `{ KeyId }` / `{ KmsKeyId }` only when a customer managed key is configured (empty: the AWS managed key). */
+function withKey<K extends string>(field: K, kmsKeyId: string): Partial<Record<K, string>> {
+  return kmsKeyId === "" ? {} : ({ [field]: kmsKeyId } as Record<K, string>);
+}
+
+/**
+ * SSM Parameter Store: SecureString parameters encrypted with the AgentLab CMK (`AWS_KMS_KEY_ID`) and
+ * decrypted with the instance role's KMS grant on that key only.
+ */
 export class SsmGateway implements SecretGateway {
-  constructor(private readonly client: SsmSender) {}
+  constructor(
+    private readonly client: SsmSender,
+    private readonly kmsKeyId = "",
+  ) {}
 
   async get(name: string): Promise<string | null> {
     try {
@@ -33,16 +44,19 @@ export class SsmGateway implements SecretGateway {
 
   async put(name: string, value: string): Promise<void> {
     try {
-      await this.client.send(new PutParameterCommand({ Name: name, Value: value, Type: "SecureString", Overwrite: true }));
+      await this.client.send(new PutParameterCommand({ Name: name, Value: value, Type: "SecureString", Overwrite: true, ...withKey("KeyId", this.kmsKeyId) }));
     } catch {
       throw unavailable();
     }
   }
 }
 
-/** Secrets Manager: `PutSecretValue` adds a version; the first write creates the secret. */
+/** Secrets Manager: `PutSecretValue` adds a version; the first write creates the secret under the AgentLab CMK. */
 export class SecretsManagerGateway implements SecretGateway {
-  constructor(private readonly client: SecretsManagerSender) {}
+  constructor(
+    private readonly client: SecretsManagerSender,
+    private readonly kmsKeyId = "",
+  ) {}
 
   async get(name: string): Promise<string | null> {
     try {
@@ -65,7 +79,7 @@ export class SecretsManagerGateway implements SecretGateway {
 
   private async create(name: string, value: string): Promise<void> {
     try {
-      await this.client.send(new CreateSecretCommand({ Name: name, SecretString: value }));
+      await this.client.send(new CreateSecretCommand({ Name: name, SecretString: value, ...withKey("KmsKeyId", this.kmsKeyId) }));
     } catch {
       throw unavailable();
     }

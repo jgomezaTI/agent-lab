@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { AuditService } from "../audit/index.js";
 import { PrefixViolationError, SecretBackendError } from "./aws-clients.token.js";
 import { AwsSecretStore, type ExternalSecretTarget } from "./aws-secret-store.service.js";
+import { gatewayFor } from "./aws-secrets.module.js";
 import { DisabledGateway, SecretsManagerGateway, SsmGateway, type SecretGateway } from "./secret-gateway.service.js";
 
 const ID = "0b8e5d0e-1c1f-4c55-9a43-6f2d7a3b9c10";
@@ -81,6 +82,21 @@ describe("016/AC-03 AWS SSM and Secrets Manager stores enforce the tenant prefix
     expect(put.input).toEqual({ Name: PATH, Value: VALUE, Type: "SecureString", Overwrite: true });
     expect(get.input).toEqual({ Name: PATH, WithDecryption: true });
     expect(store.backend).toBe("aws_ssm");
+  });
+
+  it("AC-03 writes are encrypted with the AgentLab CMK: KeyId on PutParameter, KmsKeyId on CreateSecret", async () => {
+    // covers: AC-03
+    const KEY = "arn:aws:kms:us-east-1:123456789012:key/0f1e2d3c-4b5a-4968-8776-655443322110";
+    const ssm = stubClient();
+    await storeOver(new SsmGateway(ssm.client as never, KEY)).store.write(target(PATH), VALUE);
+    expect((ssm.sent[0] as PutParameterCommand).input).toEqual({ Name: PATH, Value: VALUE, Type: "SecureString", Overwrite: true, KeyId: KEY });
+    const sm = stubClient();
+    await storeOver(new SecretsManagerGateway(sm.client as never, KEY), "aws_secrets_manager").store.write(target(PATH), VALUE);
+    expect((sm.sent[1] as CreateSecretCommand).input).toEqual({ Name: PATH, SecretString: VALUE, KmsKeyId: KEY });
+    const config = { get: (name: string) => ({ VAULT_BACKEND: "aws_ssm", AWS_KMS_KEY_ID: KEY })[name] };
+    const wired = stubClient();
+    await gatewayFor(config as never, wired.client, null).put(PATH, VALUE);
+    expect((wired.sent[0] as PutParameterCommand).input.KeyId).toBe(KEY);
   });
 
   it("AC-03 Secrets Manager creates on the first write, then puts a new version", async () => {
