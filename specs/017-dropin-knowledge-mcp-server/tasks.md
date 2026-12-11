@@ -25,7 +25,7 @@ description: "Task list for 017 drop-in knowledge MCP server"
 | --- | --- |
 | SC-001 | `runtime.test.ts` (10 s timeout), `dockerfile.test.ts` (no NestJS), Slide 10 matrix in `plan.md` |
 | SC-002 | `quarantine.test.ts` (100% of `fixtures/injection`), `knowledge.test.ts` (recall@3 ≥ 95% over 22 queries, 0 fabricated citations) |
-| SC-003 | `docker build` (`agentlab-knowledge-mcp:017-local`) + `smoke/docker-compose.smoke.yml` with the mock Support Agent (10 checks, exit 0) |
+| SC-003 | `docker build` (`agentlab-knowledge-mcp:017-local`) + `deploy/knowledge-mcp-smoke/docker-compose.smoke.yml` with the mock Support Agent (10 checks, exit 0) |
 
 ## Phase 1: Setup
 
@@ -62,7 +62,7 @@ description: "Task list for 017 drop-in knowledge MCP server"
 ## Phase 5: US3 isolation, container and catalog (P2)
 
 - [x] T050 `Dockerfile`: multi-stage `node:26-alpine`, `pnpm@12.18.0` via npm, `pnpm deploy --prod`, uid/gid 10001, `EXPOSE 8080`, `HEALTHCHECK` on `/healthz`. AC-06, SC-003.
-- [x] T051 `smoke/docker-compose.smoke.yml` + `smoke/support-agent.mjs` (internal network, read-only corpus, random token never printed). SC-003.
+- [x] T051 `deploy/knowledge-mcp-smoke/docker-compose.smoke.yml` + `support-agent.mjs` (internal network, read-only corpus, random token never printed). SC-003.
 - [x] T052 `deploy/docker-compose.knowledge-mcp.yml`: per-client project/container, external `agentlab_internal`, no ports, read-only root and corpus, `/tmp` tmpfs.
 - [x] T060 Contracts `packages/contracts/src/knowledge-mcp/index.ts` (core tools, `clientId` pattern, seven checks, register/list schemas, view, message keys); audit keys `knowledge_mcp.server_registered`, `knowledge_mcp.corpus_reindexed`; three routes; `API_VERSION` 0.17.0.
 - [x] T061 Prisma `knowledge-mcp.prisma` (`KnowledgeMcpServer`, unique `(customer_id, client_id)`, soft delete) + migration `20261215000000_knowledge_mcp_servers`; `PrismaService` delegate; `eslint/model-ownership.js`.

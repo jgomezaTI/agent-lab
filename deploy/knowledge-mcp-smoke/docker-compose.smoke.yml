@@ -1,6 +1,6 @@
 # SC-003 smoke (spec 017): the built image runs drop-in on an internal-only network next to a mock Support
 # Agent client. No port is published and the network has no egress. Run from the repository root:
-#   MCP_BEARER_TOKEN="$(openssl rand -hex 32)" docker compose -f packages/knowledge-mcp/smoke/docker-compose.smoke.yml \
+#   MCP_BEARER_TOKEN="$(openssl rand -hex 32)" docker compose -f deploy/knowledge-mcp-smoke/docker-compose.smoke.yml \
 #     up --abort-on-container-exit --exit-code-from support-agent
 # The token is generated per run and never written anywhere.
 name: agentlab-knowledge-mcp-smoke
@@ -23,7 +23,7 @@ services:
       LOG_LEVEL: info
       UPSTREAM_TIMEOUT_MS: "10000"
     volumes:
-      - ../test/fixtures/corpus/sgdhabitat:/corpus:ro
+      - ../../packages/knowledge-mcp/test/fixtures/corpus/sgdhabitat:/corpus:ro
     networks:
       - smoke
 

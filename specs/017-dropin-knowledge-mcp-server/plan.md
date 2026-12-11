@@ -105,7 +105,7 @@ Each item is an implementer decision under the "most conservative option" rule a
 ```text
 packages/knowledge-mcp/
 ├── Dockerfile, .env.example, AGENTS.md, README.md
-├── smoke/ (docker-compose.smoke.yml, support-agent.mjs)
+├── (smoke lives in deploy/knowledge-mcp-smoke/: docker-compose.smoke.yml, support-agent.mjs)
 ├── src/ (main, app, server, auth, audit, pii, config, limits, errors, tool-contract, tool-runtime,
 │        mcp-server, knowledge, corpus/{loader,chunker,quarantine,search-index,text},
 │        tools/{registry,core/*,custom/index})

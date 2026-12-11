@@ -5,7 +5,7 @@ import { z } from "zod";
 import type { KnowledgeCorpusSummary, KnowledgeProbeTarget } from "./knowledge-probe.token.js";
 
 /** Whole probe budget (Slide 10: 10 s). One signal bounds every request, so the sum never exceeds it. */
-export const KNOWLEDGE_PROBE_TIMEOUT_MS = 10_000;
+const KNOWLEDGE_PROBE_TIMEOUT_MS = 10_000;
 const MAX_RESPONSE_BYTES = 262_144;
 const MAX_PAGES = 100;
 const PAGE_LIMIT = 50;

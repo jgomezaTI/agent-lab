@@ -20,18 +20,9 @@ export function failureKey(error: unknown): string {
   return message?.startsWith(KNOWLEDGE_PREFIX) === true ? message : FORM_MESSAGES.saveFailed.i18nKey;
 }
 
-function Options({ choices }: { readonly choices: readonly { id: string; label: string }[] }): ReactElement {
-  const { t } = useTranslation();
-  return (
-    <>
-      <option value="">{t("common.select")}</option>
-      {choices.map((choice) => (
-        <option key={choice.id} value={choice.id}>
-          {choice.label}
-        </option>
-      ))}
-    </>
-  );
+/** Placeholder first, then one option per choice (the placeholder keeps the empty value the schema rejects). */
+function optionList(placeholder: string, choices: readonly { id: string; label: string }[]): ReactElement[] {
+  return [{ id: "", label: placeholder }, ...choices].map((choice) => <option key={choice.id} value={choice.id}>{choice.label}</option>);
 }
 
 /** Registers a knowledge server: AgentLab probes the Slide 10 contract before storing it. Only the secret reference is sent. */
@@ -53,7 +44,7 @@ export function KnowledgeServerForm({ customers }: { readonly customers: readonl
     <form aria-label={t("knowledgeMcp.register")} className="grid max-w-xl grid-cols-2 gap-2" onSubmit={(event) => void onSubmit(event)} noValidate>
       <Label htmlFor={ids.customer}>{t("knowledgeMcp.fields.customer")}</Label>
       <NativeSelect id={ids.customer} className={FIELD} {...form.register("customerId")}>
-        <Options choices={customers.map((customer) => ({ id: customer.id, label: customer.displayName }))} />
+        {optionList(t("common.select"), customers.map((customer) => ({ id: customer.id, label: customer.displayName })))}
       </NativeSelect>
       <Label htmlFor={ids.client}>{t("knowledgeMcp.fields.clientId")}</Label>
       <Input id={ids.client} className={FIELD} {...form.register("clientId")} />
@@ -61,7 +52,7 @@ export function KnowledgeServerForm({ customers }: { readonly customers: readonl
       <Input id={ids.url} className={FIELD} placeholder={t("knowledgeMcp.fields.baseUrlHint")} {...form.register("baseUrl")} />
       <Label htmlFor={ids.token}>{t("knowledgeMcp.fields.bearer")}</Label>
       <NativeSelect id={ids.token} className={FIELD} {...form.register("bearerSecretRefId")}>
-        <Options choices={tokens.map((secret) => ({ id: secret.id, label: secret.name }))} />
+        {optionList(t("common.select"), tokens.map((secret) => ({ id: secret.id, label: secret.name })))}
       </NativeSelect>
       {hasFieldError ? <p role="alert" className="col-span-2">{t("form.invalid")}</p> : null}
       {rootMessage === undefined ? null : <p role="alert" className="col-span-2">{t(rootMessage)}</p>}
