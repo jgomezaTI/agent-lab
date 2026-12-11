@@ -24,11 +24,11 @@ Body (unknown keys stripped):
 Responses: `202 { "deliveryId", "status": "accepted" }` (new delivery), `200 { "deliveryId", "status": "duplicate" }`, `401` problem (`unauthorized`, no reason), `422` problem.
 
 ## Connections, rules, deliveries
-- `GET /integrations/jira/connections?page&pageSize&customerId` -> `Page<JiraConnectionView>` (`id, customerId, siteUrl, apiTokenSecretRefId, webhookSecretRefId, webhookPath, createdAt`).
-- `POST /integrations/jira/connections` `{ customerId, siteUrl, apiTokenSecretRefId, webhookSecretRefId }` -> `201 JiraConnectionView`.
+- `GET /integrations/jira/connections?page&pageSize&customerId` -> `Page<JiraConnectionView>` (`id, customerId, siteUrl, apiCredentialRefId, webhookSecretRefId, webhookPath, createdAt`).
+- `POST /integrations/jira/connections` `{ customerId, siteUrl, apiCredentialRefId, webhookSecretRefId }` -> `201 JiraConnectionView`.
 - `DELETE /integrations/jira/connections/:id` -> `200 JiraConnectionView`.
 - `GET /integrations/jira/routing-rules?page&pageSize&customerId&jiraProjectKey` -> `Page<JiraRoutingRuleView>`.
-- `POST /integrations/jira/routing-rules` `{ customerId, jiraProjectKey, triggerLabel, productId, repositoryId, defaultMode, autoOpenDraftPr? }` -> `201`.
+- `POST /integrations/jira/routing-rules` `{ customerId, jiraProjectKey, triggerLabel, productId, repositoryId, defaultMode, shouldAutoOpenDraftPr? }` -> `201`.
 - `DELETE /integrations/jira/routing-rules/:id` -> `200`.
 - `GET /integrations/jira/deliveries?page&pageSize&customerId&status` -> `Page<JiraDeliveryView>`.
 - `GET /integrations/vault-status` -> `{ backend, environment, isProduction }`.

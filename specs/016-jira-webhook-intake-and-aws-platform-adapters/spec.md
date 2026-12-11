@@ -58,7 +58,7 @@ As an operations engineer, I want a production-ready `deploy/docker-compose.mas.
 
 - Q: How does the public webhook know the tenant? -> A: Each customer has one `JiraConnection`; the webhook URL carries its id and the `X-AgentLab-Webhook-Secret` header is compared (constant time) only with that connection's vault secret. The body never selects a tenant.
 - Q: Is `x-jira-webhook-secret` accepted? -> A: No. `X-AgentLab-Webhook-Secret` is the only accepted header; both names are redacted in logs.
-- Q: Which principal and risk tier do Jira proposals use? -> A: `system:jira-intake`, scoped to the connection's customer with `mcp_factory:crear` only, `riskTier = read_only`; a different human still approves and publishes. `autoOpenDraftPr` must be `false` in 016.
+- Q: Which principal and risk tier do Jira proposals use? -> A: `system:jira-intake`, scoped to the connection's customer with `mcp_factory:crear` only, `riskTier = read_only`; a different human still approves and publishes. `shouldAutoOpenDraftPr` must be `false` in 016.
 - Q: Is `duplicate` stored? -> A: No; a repeat answers `200` and creates no row.
 
 ## Requirements *(mandatory)*
@@ -77,7 +77,7 @@ As an operations engineer, I want a production-ready `deploy/docker-compose.mas.
 
 ### Key Entities
 
-- **JiraRoutingRule**: Tenant mapping from Jira project/label to AgentLab product/repository (`id`, `customerId`, `jiraProjectKey`, `triggerLabel`, `productId`, `repositoryId`, `defaultMode`, `autoOpenDraftPr`, `deletedAt`).
+- **JiraRoutingRule**: Tenant mapping from Jira project/label to AgentLab product/repository (`id`, `customerId`, `jiraProjectKey`, `triggerLabel`, `productId`, `repositoryId`, `defaultMode`, `shouldAutoOpenDraftPr`, `deletedAt`).
 - **JiraWebhookDelivery**: Idempotent delivery tracker (`id`, `customerId`, `deliveryId`, `jiraIssueKey`, `status` [`accepted` | `unmapped` | `completed` | `failed` | `duplicate`], `proposalId`, `jiraCommentId`, `errorCode`, `createdAt`).
 
 ## Criterios de aceptación
@@ -98,9 +98,9 @@ All keys MUST be registered in `packages/contracts/src/audit/index.ts`:
 | `jira_intake.routing_rule_created` | Admin | JiraRoutingRule | `success` | `customerId`, `ruleId`, `jiraProjectKey`, `triggerLabel`, `defaultMode` | `positive` |
 | `jira_intake.routing_rule_deleted` | Admin | JiraRoutingRule | `success` | `customerId`, `ruleId`, `softDelete: true` | `warning` |
 | `jira_intake.webhook_accepted` | Jira Automation | JiraWebhookDelivery | `success` | `customerId`, `jiraIssueKey`, `deliveryId`, `proposalId` | `info` |
-| `jira_intake.webhook_rejected` | External caller | Jira webhook | `denied` | `reason`, `ipHash` | `danger` |
+| `jira_intake.webhook_rejected` | External caller | Jira webhook | `denied` | `reason`, `ipFingerprint` | `danger` |
 | `jira_intake.comment_posted` | System | Jira issue | `success` / `error` | `customerId`, `jiraIssueKey`, `proposalId`, `jiraCommentId` | `positive` |
-| `aws_secrets.prefix_violation` | System / Actor | SecretReference | `denied` | `customerId`, `attemptedPrefixHash` | `danger` |
+| `aws_secrets.prefix_violation` | System / Actor | SecretReference | `denied` | `customerId`, `attemptedPrefixFingerprint` | `danger` |
 
 ## User-Facing Copy
 

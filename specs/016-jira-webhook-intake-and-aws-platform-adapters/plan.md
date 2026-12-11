@@ -84,8 +84,8 @@ The owner asked to pick the most conservative option for every ambiguity and tha
 | --- | --- | --- |
 | Q16-01 | Tenant discriminator and header | One `JiraConnection` per customer. The webhook URL carries the connection id: `POST /api/v1/integrations/jira/webhook/:connectionId`. The secret is compared only against that connection's `jira_webhook_secret` (no scan across tenants). Canonical header `X-AgentLab-Webhook-Secret` (FR-001); `x-jira-webhook-secret` is NOT accepted, but both are redacted in logs. Unknown, deleted or malformed connection id, deleted customer, revoked secret, missing or wrong header: identical `401` and a dummy digest compare so timing does not reveal which case happened. |
 | Q16-02 | Vault port | New `SecretStorePort` in `vault` (`write/read/ping`) selected by `VAULT_BACKEND` with `useFactory`; the 014 `SecretVaultPort` (seal/open) stays as the local adapter's cipher. `VAULT_MASTER_KEY` is required only for `local_dev_encrypted`. |
-| Q16-03 | Jira settings | `jira_connections` table: `siteUrl` (`https://<site>.atlassian.net` only), `apiTokenSecretRefId` (`jira_api_token` secret whose value is `<bot-email>:<api-token>`, allowed host = site host) and `webhookSecretRefId` (`jira_webhook_secret`). No email column (no PII at rest). Jira Cloud REST v3 only. |
-| Q16-04 | Proposal principal | `system:jira-intake`, a synthetic tenant context limited to the connection's customer and to `mcp_factory:crear`. Jira proposals always use `riskTier = read_only` and still need a different human with `mcp_factory:aprobar` and a human publish. `autoOpenDraftPr` is stored but must be `false` in 016 (the API rejects `true`). |
+| Q16-03 | Jira settings | `jira_connections` table: `siteUrl` (`https://<site>.atlassian.net` only), `apiCredentialRefId` (`jira_api_token` secret whose value is `<bot-email>:<api-token>`, allowed host = site host) and `webhookSecretRefId` (`jira_webhook_secret`). No email column (no PII at rest). Jira Cloud REST v3 only. |
+| Q16-04 | Proposal principal | `system:jira-intake`, a synthetic tenant context limited to the connection's customer and to `mcp_factory:crear`. Jira proposals always use `riskTier = read_only` and still need a different human with `mcp_factory:aprobar` and a human publish. `shouldAutoOpenDraftPr` is stored but must be `false` in 016 (the API rejects `true`). |
 | Q16-05 | Rule uniqueness and matching | Unique per customer: `(customer_id, jira_project_key, trigger_label)` among live rules. A rule matches when the issue's project key equals `jiraProjectKey` and one of its labels equals `triggerLabel`; the oldest matching rule wins. The rule decides the mode (`defaultMode`); the repository role must fit the mode and the repository must belong to the product and customer (checked at creation). Components are not matched in 016. |
 | Q16-06 | Comment policy | Exactly one comment per delivery, posted after the proposal is created (or after the delivery is marked unmapped/failed). No later edits in 016. The comment carries no prompt or diff text. |
 | Q16-07 | Status codes | `202` new delivery (mapped or unmapped), `200` duplicate (no second row, no event), `401` authentication failure, `422` invalid payload (after authentication). |
@@ -108,13 +108,13 @@ The owner asked to pick the most conservative option for every ambiguity and tha
 ```text
 apps/api/src/modules/
   jira-intake/   index.ts, jira-intake.module.ts, jira-intake.permissions.ts,
-                 jira-webhook.controller.ts, jira-config.controller.ts,
+                 jira-webhook.controller.ts, jira-connections.controller.ts, jira-rules.controller.ts, integrations-status.controller.ts,
                  jira-intake.service.ts (webhook), jira-dispatch.service.ts (listener + sweep),
                  jira-config.service.ts (connections, rules, deliveries),
-                 jira-intake.repository.ts, webhook-secret.verifier.ts, jira-ticket.parser.ts,
-                 jira-comment.ts (ADF builder, es-CL copy), jira-client.token.ts, jira-rest.client.ts, *.spec.ts
-  aws-secrets/   index.ts, aws-secrets.module.ts, secret-path.policy.ts, aws-clients.token.ts,
-                 secret-gateway.ts (SSM + Secrets Manager gateways), aws-secret-store.service.ts, *.spec.ts
+                 jira-intake.repository.ts, webhook-secret.guard.ts, jira-ticket.service.ts,
+                 jira-comment.token.ts (ADF builder, es-CL copy), jira-client.token.ts, jira-rest-client.service.ts, *.spec.ts
+  aws-secrets/   index.ts, aws-secrets.module.ts, secret-path.guard.ts, aws-clients.token.ts,
+                 secret-gateway.service.ts (SSM + Secrets Manager gateways), aws-secret-store.service.ts, *.spec.ts
   vault/         secret-store.token.ts, local-secret-store.service.ts (+ VaultService/Module/Repository changes)
   health/        health.controller.ts, health.repository.ts, readiness.service.ts, health.spec.ts
 apps/api/src/logging/  pii.ts, redact.ts, pino-options.ts (+ specs)
@@ -144,7 +144,7 @@ scripts/check-compose-mas.mjs, docs/runbooks/aws-platform-adapters.md
 
 ## Audit events
 
-Spec keys: `jira_intake.routing_rule_created`, `jira_intake.routing_rule_deleted`, `jira_intake.webhook_accepted` (metadata `jiraIssueKey`, `deliveryId`, `status`; `proposalId` lands on the delivery row and on `comment_posted` because the proposal is created after the `202`), `jira_intake.webhook_rejected` (`reason`, `ipHash`; no `customerId` because the body is untrusted), `jira_intake.comment_posted` (`success`/`failure`; spec `error` maps to the stack vocabulary `failure`), `aws_secrets.prefix_violation` (`attemptedPrefixHash`). Additive: `jira_intake.connection_created`, `jira_intake.connection_deleted`, `jira_intake.dispatch_failed`.
+Spec keys: `jira_intake.routing_rule_created`, `jira_intake.routing_rule_deleted`, `jira_intake.webhook_accepted` (metadata `jiraIssueKey`, `deliveryId`, `status`; `proposalId` lands on the delivery row and on `comment_posted` because the proposal is created after the `202`), `jira_intake.webhook_rejected` (`reason`, `ipFingerprint`; no `customerId` because the body is untrusted), `jira_intake.comment_posted` (`success`/`failure`; spec `error` maps to the stack vocabulary `failure`), `aws_secrets.prefix_violation` (`attemptedPrefixFingerprint`). Additive: `jira_intake.connection_created`, `jira_intake.connection_deleted`, `jira_intake.dispatch_failed`.
 
 ## Language Strings & User-Facing Copy (es-CL)
 
@@ -174,3 +174,9 @@ Spec keys: `jira_intake.routing_rule_created`, `jira_intake.routing_rule_deleted
 | Webhook audit written by the service (`@NoAudit` with reason) | LOW | `@Audit` on failure reads `customerId` from the untrusted body, which would let a caller attribute rejected rows to any tenant | Decorator semantics are shared by every 014/015 handler |
 | No in-memory secret cache | LOW | Immediate rotation/revocation | Spec wording allows it but no FR/AC requires it |
 | No Jira comment edits on PR open | LOW | One comment per delivery (Q16-06) keeps the integration idempotent | Edits need a second outbound path per proposal event |
+| AWS write inside the vault create/rotate transaction | LOW | The row and the SSM/Secrets Manager value must not diverge: a failed AWS write rolls the row back; the derived path only exists once the row id does | A write after commit could leave a row pointing at no value |
+| Audit metadata keys `ipFingerprint` / `attemptedPrefixFingerprint` (spec said `ipHash` / `attemptedPrefixHash`) | LOW | The 014 audit policy (security-guidelines wins) rejects metadata keys containing `hash`; `ipFingerprint` is the 014 key and derivation (salted SHA-256, 16 hex) | Relaxing the audit key policy weakens a security gate |
+| Webhook payload `.strict()` at the top level | LOW | `mas/zod-strict-writes`; unknown top-level keys answer `422` after authentication | Stripping silently hides caller mistakes |
+| Timers in `jira-dispatch.service.ts` (`mas/no-timer-scheduling` warning) | LOW | Stale-delivery sweep (Q16-19) every 5 min, `unref()`, cleared on destroy; same accepted warning as 015 until the queue decision | BullMQ/pg-boss is pending the owner decision (approved-libraries.md) |
+| Rule form inline, not a dialog | LOW | Same pattern as the vault and factory forms; fewer focus-trap cases for axe | A dialog adds no behavior in 016 (no rule edit) |
+| Compose logs via `json-file` with rotation | LOW | CloudWatch agent ships stdout without new IAM; `awslogs` documented in the runbook | `awslogs` needs `logs:*` grants on the instance role |
