@@ -1,4 +1,7 @@
+import { execFile } from "node:child_process";
 import { chmodSync, mkdirSync, mkdtempSync, symlinkSync, writeFileSync } from "node:fs";
+import { createServer, type IncomingMessage, type Server } from "node:http";
+import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -10,6 +13,7 @@ import { RepoScannerController } from "./repo-scanner.controller.js";
 import { RepoScannerRepository } from "./repo-scanner.repository.js";
 import { RepoScannerService } from "./repo-scanner.service.js";
 import { cloneArgs, gitEnvironment, type GitCheckoutPort } from "./repo-scanner.token.js";
+import { ScanSlots } from "./scan-slots.service.js";
 import { contractChecks, ToolContractAnalyzer } from "./tool-contract.service.js";
 
 const GIT_URL = "https://x.test/a.git";
@@ -137,10 +141,30 @@ describe("AC-05 git checkout adapter", () => {
   it("AC-05 clone flags disable hooks and credentials never reach argv", () => {
     const args = cloneArgs(GIT_URL, "testing", "/tmp/t");
     expect(args).toEqual(expect.arrayContaining(["core.hooksPath=/dev/null", "http.followRedirects=false", "--depth", "1", "--", GIT_URL]));
-    const childEnv = gitEnvironment("/tmp/h", "tok-123");
+    const childEnv = gitEnvironment("/tmp/h", { url: GIT_URL, token: "tok-123" });
     expect(JSON.stringify(args)).not.toContain("tok-123");
     expect(childEnv["GIT_CONFIG_VALUE_0"]).toMatch(/^Authorization: Basic /);
     expect(gitEnvironment("/tmp/h", null)["GIT_CONFIG_COUNT"]).toBeUndefined();
+  });
+
+  it("N8 the credential header is scoped to the clone URL origin, never global", () => {
+    const childEnv = gitEnvironment("/tmp/h", { url: "https://git.example.cl:8443/org/repo.git", token: "t" });
+    expect(childEnv["GIT_CONFIG_KEY_0"]).toBe("http.https://git.example.cl:8443/.extraHeader");
+    expect(gitEnvironment("/tmp/h", { url: GIT_URL, token: "t" })["GIT_CONFIG_KEY_0"]).toBe("http.https://x.test/.extraHeader");
+  });
+
+  it("N8 git does not follow a redirect, so the credential never reaches the redirect target", async () => {
+    const seen: IncomingMessage[] = [];
+    const target = await listen(createServer((request, response) => (seen.push(request), response.writeHead(404).end())));
+    const origin = await listen(createServer((_request, response) => response.writeHead(302, { location: `http://127.0.0.1:${String(port(target))}/stolen.git/info/refs` }).end()));
+    const url = `http://127.0.0.1:${String(port(origin))}/repo.git`;
+    const root = mkdtempSync(join(tmpdir(), "agentlab-redirect-"));
+    const result = await new Promise<Error | null>((resolve) => {
+      execFile("git", cloneArgs(url, "main", join(root, "c")), { env: gitEnvironment(root, { url, token: "tok-redirect" }), timeout: 20_000 }, resolve);
+    });
+    await Promise.all([close(origin), close(target)]);
+    expect(result).not.toBeNull();
+    expect(seen).toHaveLength(0);
   });
 
   it("AC-05 rejects non-https URLs and reports clone failures; succeeds with a fake git", async () => {
@@ -165,12 +189,12 @@ function tenant(): Promise<TenantContext> {
 
 type Credential = { kind: "token"; token: string } | { kind: "unavailable" } | { kind: "host_mismatch" };
 
-function scanner(options: { checkout: GitCheckoutPort; secretRefId?: string | null; credential?: Credential; role?: string }) {
+function scanner(options: { checkout: GitCheckoutPort; secretRefId?: string | null; credential?: Credential; role?: string; gitUrl?: string; slots?: ScanSlots }) {
   const snapshots: Record<string, unknown>[] = [];
   const audits: Record<string, unknown>[] = [];
   const marked: unknown[] = [];
   const repo = {
-    id: "r1", customerId: A, productId: "p1", repoRole: options.role ?? "mcp_server", gitUrl: GIT_URL,
+    id: "r1", customerId: A, productId: "p1", repoRole: options.role ?? "mcp_server", gitUrl: options.gitUrl ?? GIT_URL,
     productionBranch: "master", integrationBranch: "testing", allowedPaths: [], forbiddenPaths: ["secrets"], secretRefId: options.secretRefId ?? null,
   };
   const store = {
@@ -192,6 +216,8 @@ function scanner(options: { checkout: GitCheckoutPort; secretRefId?: string | nu
     new EndpointAnalyzer(),
     new ToolContractAnalyzer(),
     { uuid: () => "snap-1", bytes: () => Buffer.alloc(0) },
+    { run: (work: () => Promise<unknown>) => work() } as never,
+    options.slots ?? new ScanSlots(2),
   );
   return { service, snapshots, audits, marked };
 }
@@ -226,6 +252,39 @@ describe("AC-05 scanner orchestration", () => {
     expect(failing.marked).toHaveLength(0);
   });
 
+  it("N2 a stored URL git could read differently never reaches git; the normalized href does", async () => {
+    const requests: { url: string }[] = [];
+    const spy: GitCheckoutPort = { checkout: (request) => (requests.push(request), checkout.checkout(request)) };
+    const unsafe = scanner({ checkout: spy, gitUrl: "https://x.test\\@evil.test/a.git" });
+    expect((await unsafe.service.scan(await tenant(), "r1", undefined)).diagnostics.code).toBe("clone_failed");
+    expect(requests).toHaveLength(0);
+    const mixed = scanner({ checkout: spy, gitUrl: "HTTPS://X.TEST/a.git" });
+    await mixed.service.scan(await tenant(), "r1", undefined);
+    expect(requests.map((request) => request.url)).toEqual([GIT_URL]);
+  });
+
+  it("N3 scans beyond the concurrency cap answer 429 scan_busy and free their slot", async () => {
+    const slots = new ScanSlots(1);
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    const slow: GitCheckoutPort = { checkout: (request) => gate.then(() => checkout.checkout(request)) };
+    const first = scanner({ checkout: slow, slots }).service.scan(await tenant(), "r1", undefined);
+    await expect(scanner({ checkout, slots }).service.scan(await tenant(), "r1", undefined)).rejects.toMatchObject({ status: 429, response: { reason: "scan_busy" } });
+    release();
+    expect((await first).status).toBe("succeeded");
+    expect((await scanner({ checkout, slots }).service.scan(await tenant(), "r1", undefined)).status).toBe("succeeded");
+  });
+
+  it("N3 the clone runs before the persistence transaction opens", async () => {
+    const order: string[] = [];
+    const tracing: GitCheckoutPort = { checkout: (request) => (order.push("clone"), checkout.checkout(request)) };
+    const { service } = scanner({ checkout: tracing });
+    const unitOfWork = { run: (work: () => Promise<unknown>, options: unknown) => (order.push(`tx:${JSON.stringify(options)}`), work()) };
+    Object.assign(service, { unitOfWork });
+    await service.scan(await tenant(), "r1", undefined);
+    expect(order).toEqual(["clone", 'tx:{"maxWait":5000,"timeout":15000}']);
+  });
+
   it("AC-05 the controller and repository delegate", async () => {
     const echo = new Proxy({}, { get: (_t, name) => () => Promise.resolve(name) });
     const controller = new RepoScannerController(echo as never);
@@ -237,3 +296,23 @@ describe("AC-05 scanner orchestration", () => {
     expect(await repository.listForRepository("r1")).toEqual([]);
   });
 });
+
+function listen(server: Server): Promise<Server> {
+  return new Promise((resolve) => {
+    server.listen(0, "127.0.0.1", () => {
+      resolve(server);
+    });
+  });
+}
+
+function port(server: Server): number {
+  return (server.address() as AddressInfo).port;
+}
+
+function close(server: Server): Promise<void> {
+  return new Promise((resolve) => {
+    server.close(() => {
+      resolve();
+    });
+  });
+}

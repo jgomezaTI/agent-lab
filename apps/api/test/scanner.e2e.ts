@@ -7,6 +7,7 @@ import type { PrismaClient } from "../src/generated/prisma/client.js";
 import { createFixtureRepo, FixtureCheckout } from "./support/git-fixtures.e2e.js";
 import { ADMIN_PERMISSIONS, bootApp, createUser, login, resetDatabase, seedTenant, testPrisma, type Session } from "./support/harness.e2e.js";
 
+const API_V1_SECRETS = "/api/v1/secrets";
 const base = mkdtempSync(join(tmpdir(), "agentlab-scan-fixtures-"));
 const canary = join(base, "EXECUTED-CANARY");
 
@@ -171,7 +172,7 @@ describe("AC-05 static repository scanner", () => {
   let secretId = "";
 
   it("AC-05 passes a bound secret to the checkout adapter only, never to snapshots or audit", async () => {
-    const secret = await admin.post("/api/v1/secrets", {
+    const secret = await admin.post(API_V1_SECRETS, {
       customerId: tenant.customerId,
       name: "scan-pat",
       providerType: "github_pat",
@@ -190,7 +191,7 @@ describe("AC-05 static repository scanner", () => {
   });
 
   it("AC-04 a secret cannot be bound to a repository on another host", async () => {
-    const github = await admin.post("/api/v1/secrets", { customerId: tenant.customerId, name: "gh-only", providerType: "github_pat", value });
+    const github = await admin.post(API_V1_SECRETS, { customerId: tenant.customerId, name: "gh-only", providerType: "github_pat", value });
     expect(github.body.allowedHost).toBe("github.com");
     const res = await admin.patch(`/api/v1/repositories/${tenant.appRepoId}`, { secretRefId: github.body.id });
     expect(res.status).toBe(422);
@@ -216,6 +217,21 @@ describe("AC-05 static repository scanner", () => {
     expect(foreignHost.status).toBe(422);
     const rebound = await admin.patch(`/api/v1/repositories/${tenant.mcpRepoId}`, { gitUrl: url, secretRefId: secretId });
     expect(rebound.body.secretRefId).toBe(secretId);
+  });
+
+  it("N8 a secret cannot be scoped to an IP literal, localhost or an internal name", async () => {
+    for (const allowedHost of ["127.0.0.1", "169.254.169.254", "localhost", "git.internal", "0x7f000001"]) {
+      const res = await admin.post(API_V1_SECRETS, { customerId: tenant.customerId, name: `ssrf-${allowedHost}`, providerType: "github_pat", value, allowedHost });
+      expect(res.status, allowedHost).toBe(422);
+    }
+  });
+
+  it("N2 a tampered gitUrl with a backslash-@ never reaches git, even with a bound secret", async () => {
+    await prisma.repository.update({ where: { id: tenant.mcpRepoId }, data: { gitUrl: "https://git.fixture.test\\@attacker.test/x.git" } });
+    const before = checkout.requests.length;
+    const res = await admin.post(`/api/v1/repositories/${tenant.mcpRepoId}/scans`, {});
+    expect(res.body.status).toBe("failed");
+    expect(checkout.requests).toHaveLength(before);
   });
 
   it("AC-04 a tampered gitUrl with a bound secret fails closed before any checkout", async () => {

@@ -28,7 +28,7 @@ export class SystemGitCheckout implements GitCheckoutPort {
     const dispose = (): Promise<void> => rm(root, { recursive: true, force: true });
     try {
       const git = configString(this.config, "GIT_BINARY");
-      const env = gitEnvironment(root, request.token);
+      const env = gitEnvironment(root, request.token === null ? null : { url: request.url, token: request.token });
       const dir = join(root, "checkout");
       await run(git, cloneArgs(request.url, request.ref, dir), { env, timeout: CLONE_TIMEOUT_MS });
       const { stdout } = await run(git, ["-C", dir, "rev-parse", "HEAD"], { env, timeout: CLONE_TIMEOUT_MS });

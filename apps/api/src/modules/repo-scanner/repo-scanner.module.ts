@@ -12,7 +12,8 @@ import { RepoIndexer } from "./repo-index.service.js";
 import { RepoScannerController } from "./repo-scanner.controller.js";
 import { RepoScannerRepository } from "./repo-scanner.repository.js";
 import { RepoScannerService } from "./repo-scanner.service.js";
-import { GIT_CHECKOUT_PORT } from "./repo-scanner.token.js";
+import { DEFAULT_SCAN_CONCURRENCY, GIT_CHECKOUT_PORT, SCAN_CONCURRENCY } from "./repo-scanner.token.js";
+import { ScanSlots } from "./scan-slots.service.js";
 import { ToolContractAnalyzer } from "./tool-contract.service.js";
 
 @Module({
@@ -24,7 +25,9 @@ import { ToolContractAnalyzer } from "./tool-contract.service.js";
     RepoIndexer,
     EndpointAnalyzer,
     ToolContractAnalyzer,
+    ScanSlots,
     { provide: GIT_CHECKOUT_PORT, useClass: SystemGitCheckout },
+    { provide: SCAN_CONCURRENCY, useValue: DEFAULT_SCAN_CONCURRENCY },
   ],
 })
 export class RepoScannerModule {

@@ -1,17 +1,24 @@
 import { Inject, Injectable } from "@nestjs/common";
 import type { DiscoveredEndpoint, ScanDiagnostics, ScanDiagnosticCode, ScanSnapshotView, ScanStatus } from "@agentlab/contracts/scanner";
-import type { RepositoryView } from "@agentlab/contracts/clients";
+import { normalizedGitUrl, type RepositoryView } from "@agentlab/contracts/clients";
 import { AuditService } from "../audit/index.js";
 import type { TenantContext } from "../authz/index.js";
 import { RepositoriesService } from "../clients/index.js";
 import { McpCatalogService } from "../mcp-catalog/index.js";
 import { SystemIdGenerator } from "../platform/index.js";
+import { UnitOfWork } from "../prisma/index.js";
 import { VaultService } from "../vault/index.js";
 import { EndpointAnalyzer } from "./endpoint-analyzers.service.js";
 import { RepoIndexer } from "./repo-index.service.js";
 import { RepoScannerRepository, type SnapshotRow } from "./repo-scanner.repository.js";
 import { GIT_CHECKOUT_PORT, type GitCheckoutPort } from "./repo-scanner.token.js";
+import { ScanSlots } from "./scan-slots.service.js";
 import { ToolContractAnalyzer } from "./tool-contract.service.js";
+
+type DiscoveredTools = Parameters<McpCatalogService["upsertDiscovered"]>[1];
+
+/** Persisting a scan is a handful of inserts; the clone already happened outside. */
+const PERSIST_TRANSACTION = { maxWait: 5000, timeout: 15_000 } as const;
 
 const EMPTY_DIAGNOSTICS = { skippedSymlinks: 0, skippedBinaries: 0, skippedForbidden: 0, skippedLarge: 0 } as const;
 
@@ -21,10 +28,11 @@ interface ScanOutcome {
   readonly endpoints: readonly DiscoveredEndpoint[];
   readonly toolsCount: number;
   readonly diagnostics: ScanDiagnostics;
+  readonly tools: DiscoveredTools;
 }
 
 function failed(code: ScanDiagnosticCode, commitSha: string | null = null): ScanOutcome {
-  return { commitSha, fileCount: 0, endpoints: [], toolsCount: 0, diagnostics: { code, ...EMPTY_DIAGNOSTICS } };
+  return { commitSha, fileCount: 0, endpoints: [], toolsCount: 0, diagnostics: { code, ...EMPTY_DIAGNOSTICS }, tools: [] };
 }
 
 function toSnapshotView(row: SnapshotRow): ScanSnapshotView {
@@ -56,28 +64,38 @@ export class RepoScannerService {
     private readonly endpoints: EndpointAnalyzer,
     private readonly tools: ToolContractAnalyzer,
     private readonly ids: SystemIdGenerator,
+    private readonly unitOfWork: UnitOfWork,
+    private readonly slots: ScanSlots,
   ) {}
 
+  /**
+   * The clone and the analysis hold no database connection; the snapshot, tool upserts and
+   * their audit rows commit in one short transaction afterwards.
+   */
   async scan(tenant: TenantContext, repositoryId: string, ref: string | undefined): Promise<ScanSnapshotView> {
     const repository = await this.repositories.requireActive(tenant, "repositorios:escanear", repositoryId);
     const branch = ref ?? repository.productionBranch;
-    const outcome = await this.run(tenant, repository, branch);
+    const outcome = await this.slots.run(() => this.run(repository, branch));
     const status: ScanStatus = outcome.diagnostics.code === null ? "succeeded" : "failed";
-    const row = await this.snapshots.create({
-      id: this.ids.uuid(),
-      customerId: repository.customerId,
-      repositoryId,
-      branch,
-      status,
-      commitSha: outcome.commitSha,
-      scannedFileCount: outcome.fileCount,
-      discoveredEndpoints: outcome.endpoints.map((endpoint) => ({ ...endpoint })),
-      discoveredToolsCount: outcome.toolsCount,
-      diagnostics: { ...outcome.diagnostics },
-    });
-    if (status === "succeeded" && outcome.commitSha !== null) {
-      await this.repositories.markScanned(repositoryId, { commitSha: outcome.commitSha, fileCount: outcome.fileCount });
-    }
+    const row = await this.unitOfWork.run(async () => {
+      await this.registerTools(tenant, repository, outcome.tools);
+      const created = await this.snapshots.create({
+        id: this.ids.uuid(),
+        customerId: repository.customerId,
+        repositoryId,
+        branch,
+        status,
+        commitSha: outcome.commitSha,
+        scannedFileCount: outcome.fileCount,
+        discoveredEndpoints: outcome.endpoints.map((endpoint) => ({ ...endpoint })),
+        discoveredToolsCount: outcome.toolsCount,
+        diagnostics: { ...outcome.diagnostics },
+      });
+      if (status === "succeeded" && outcome.commitSha !== null) {
+        await this.repositories.markScanned(repositoryId, { commitSha: outcome.commitSha, fileCount: outcome.fileCount });
+      }
+      return created;
+    }, PERSIST_TRANSACTION);
     return toSnapshotView(row);
   }
 
@@ -86,22 +104,24 @@ export class RepoScannerService {
     return (await this.snapshots.listForRepository(repositoryId)).map(toSnapshotView);
   }
 
-  private async run(tenant: TenantContext, repository: RepositoryView, branch: string): Promise<ScanOutcome> {
+  private async run(repository: RepositoryView, branch: string): Promise<ScanOutcome> {
+    const url = normalizedGitUrl(repository.gitUrl);
+    if (url === null) return failed("clone_failed");
     const token = await this.credential(repository);
     if (typeof token === "object" && token !== null) return failed(token.code);
-    const checkout = await this.git.checkout({ url: repository.gitUrl, ref: branch, token }).catch(() => null);
+    const checkout = await this.git.checkout({ url, ref: branch, token }).catch(() => null);
     if (checkout === null) return failed("clone_failed");
     try {
       const index = await this.indexer.index(checkout.dir, repository);
       if (index.diagnostics.code !== null) return { ...failed(index.diagnostics.code, checkout.commitSha), diagnostics: index.diagnostics };
       const found = repository.repoRole === "mcp_server" ? this.tools.discover(index.files) : [];
-      await this.registerTools(tenant, repository, found);
       return {
         commitSha: checkout.commitSha,
         fileCount: index.files.length,
         endpoints: this.endpoints.discover(index.files),
         toolsCount: found.length,
         diagnostics: index.diagnostics,
+        tools: found,
       };
     } finally {
       await checkout.dispose();
@@ -119,11 +139,8 @@ export class RepoScannerService {
     return { code: credential.kind === "host_mismatch" ? "secret_host_mismatch" : "secret_unavailable" };
   }
 
-  private async registerTools(
-    tenant: TenantContext,
-    repository: RepositoryView,
-    found: Parameters<McpCatalogService["upsertDiscovered"]>[1],
-  ): Promise<void> {
+  private async registerTools(tenant: TenantContext, repository: RepositoryView, found: DiscoveredTools): Promise<void> {
+    if (found.length === 0) return;
     const created = await this.catalog.upsertDiscovered(repository, found);
     for (const tool of created) {
       await this.audit.record({
