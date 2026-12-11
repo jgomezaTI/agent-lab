@@ -1,3 +1,6 @@
+import { mkdtempSync, readdirSync, readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { JIRA_CLIENT } from "../src/modules/jira-intake/index.js";
 import { bootFactoryApp, closeFactoryApp, type FactoryApp } from "./support/factory-app.e2e.js";
@@ -10,14 +13,34 @@ const CONNECTIONS = "/api/v1/integrations/jira/connections";
 const RULES = "/api/v1/integrations/jira/routing-rules";
 const MAPPED_KEY = "LMS-42";
 
+const WEBHOOK_MARKER = "/integrations/jira/webhook/";
+const FLUSH_ATTEMPTS = 50;
+const FLUSH_DELAY_MS = 100;
+
+function readLogs(dir: string): string {
+  return readdirSync(dir).map((name) => readFileSync(join(dir, name), "utf8")).join("\n");
+}
+
+async function waitForLogs(dir: string, marker: string): Promise<string> {
+  for (let attempt = 0; attempt < FLUSH_ATTEMPTS; attempt += 1) {
+    const text = readLogs(dir);
+    if (text.includes(marker)) return text;
+    await new Promise((resolve) => setTimeout(resolve, FLUSH_DELAY_MS));
+  }
+  return readLogs(dir);
+}
+
 const scenarios = { good: () => JSON.stringify({ files: [] }) };
 
 describe("016 jira webhook intake over HTTP", () => {
   let kit: FactoryApp;
   let jira: InMemoryJira;
   let wired: JiraTenant;
+  const logDir = mkdtempSync(join(tmpdir(), "agentlab-jira-logs-"));
 
   beforeAll(async () => {
+    process.env["LOG_FILE"] = join(logDir, "api.log");
+    process.env["LOG_LEVEL"] = "info";
     jira = new InMemoryJira();
     kit = await bootFactoryApp("jira", scenarios, [[JIRA_CLIENT, jira]]);
     wired = await wireJira(kit.author, kit.tenant, "a");
@@ -25,6 +48,7 @@ describe("016 jira webhook intake over HTTP", () => {
 
   afterAll(async () => {
     await closeFactoryApp(kit);
+    process.env["LOG_FILE"] = "";
   });
 
   it("AC-01 missing, wrong or foreign secrets and unknown connections get the same 401 and a webhook_rejected row", async () => {
@@ -122,5 +146,16 @@ describe("016 jira webhook intake over HTTP", () => {
     expect((await kit.author.post(CONNECTIONS, { customerId: kit.tenant.customerId, siteUrl: "https://evil.test", apiCredentialRefId: hook.apiCredentialRefId, webhookSecretRefId: hook.webhookSecretRefId })).status).toBe(422);
     expect((await kit.author.delete(`${CONNECTIONS}/${wired.connectionId}`)).status).toBe(409);
     expect((await kit.author.get("/api/v1/integrations/vault-status")).body).toMatchObject({ backend: "local_dev_encrypted", isProduction: false });
+  });
+
+  it("AC-06 webhook request logs are single-line JSON without the secret, the Jira credential or the reporter email", async () => {
+    // covers: AC-06
+    const logs = await waitForLogs(logDir, WEBHOOK_MARKER);
+    expect(logs).toContain(WEBHOOK_MARKER);
+    const lines = logs.split("\n").filter((line) => line.trim() !== "");
+    for (const line of lines) expect(() => JSON.parse(line) as unknown).not.toThrow();
+    expect(logs).not.toContain(wired.webhookSecret);
+    expect(logs).not.toContain(wired.credential);
+    expect(logs).not.toContain("ana.perez@enaex.cl");
   });
 });
