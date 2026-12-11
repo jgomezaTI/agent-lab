@@ -62,10 +62,97 @@ function codeOnly(content: string): string {
   return ts.createPrinter({ removeComments: true }).printFile(source);
 }
 
+/**
+ * Globals a tool must never reference, whatever the syntax: a reference (call, alias, optional call,
+ * comma call, computed access) is a finding. The wrapper's `ctx.upstreamFetch` is the only egress.
+ */
+const FORBIDDEN_GLOBALS = {
+  eval: "exec",
+  Function: "exec",
+  require: "exec",
+  module: "exec",
+  process: "exec",
+  globalThis: "exec",
+  global: "exec",
+  window: "exec",
+  self: "exec",
+  Reflect: "exec",
+  fetch: "io",
+  WebSocket: "io",
+  XMLHttpRequest: "io",
+  EventSource: "io",
+  navigator: "io",
+  console: "io",
+} as const;
+/** Member names that reach the Function constructor or the prototype chain. */
+const FORBIDDEN_MEMBERS: readonly string[] = ["constructor", "__proto__", "prototype"];
+const CONTEXT_PARAMETER = "ctx";
+const CONTEXT_EGRESS = "upstreamFetch";
+/** Declarations whose `name` is a property key, not a reference to a global. */
+const NAME_OWNERS: readonly ((node: ts.Node) => boolean)[] = [
+  ts.isPropertyAssignment,
+  ts.isPropertyDeclaration,
+  ts.isPropertySignature,
+  ts.isMethodDeclaration,
+  ts.isMethodSignature,
+  ts.isGetAccessorDeclaration,
+  ts.isSetAccessorDeclaration,
+  ts.isEnumMember,
+];
+
+function isPropertyKey(node: ts.Identifier): boolean {
+  const parent = node.parent;
+  if (ts.isPropertyAccessExpression(parent)) return parent.name === node;
+  if (ts.isQualifiedName(parent)) return parent.right === node;
+  if (ts.isBindingElement(parent)) return parent.propertyName === node;
+  return NAME_OWNERS.some((isOwner) => isOwner(parent)) && (parent as ts.NamedDeclaration).name === node;
+}
+
+function identifierRule(node: ts.Identifier): string | null {
+  if (!Object.hasOwn(FORBIDDEN_GLOBALS, node.text) || isPropertyKey(node)) return null;
+  return FORBIDDEN_GLOBALS[node.text as keyof typeof FORBIDDEN_GLOBALS];
+}
+
+function memberName(node: ts.Node): string | null {
+  if (ts.isPropertyAccessExpression(node)) return node.name.text;
+  if (ts.isElementAccessExpression(node)) return ts.isStringLiteralLike(node.argumentExpression) ? node.argumentExpression.text : "<computed>";
+  return null;
+}
+
+/** `ctx.<anything but upstreamFetch>(...)` or a computed member of `ctx`. */
+function contextRule(node: ts.Node): string | null {
+  if (!ts.isPropertyAccessExpression(node) && !ts.isElementAccessExpression(node)) return null;
+  if (!ts.isIdentifier(node.expression) || node.expression.text !== CONTEXT_PARAMETER) return null;
+  const isCalled = ts.isCallExpression(node.parent) && node.parent.expression === node;
+  const name = memberName(node);
+  return ts.isElementAccessExpression(node) || (isCalled && name !== CONTEXT_EGRESS) ? "io" : null;
+}
+
+function nodeRule(node: ts.Node): string | null {
+  if (ts.isIdentifier(node)) return identifierRule(node);
+  if (ts.isMetaProperty(node) && node.keywordToken === ts.SyntaxKind.ImportKeyword) return "io";
+  const name = memberName(node);
+  if (name !== null && FORBIDDEN_MEMBERS.includes(name)) return "exec";
+  return contextRule(node);
+}
+
+/** Rule ids found on the TypeScript AST (references, not text, so aliases and computed access count). */
+function astFindings(content: string): string[] {
+  const source = ts.createSourceFile("tool.ts", content, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
+  const found = new Set<string>();
+  const visit = (node: ts.Node): void => {
+    const rule = nodeRule(node);
+    if (rule !== null) found.add(rule);
+    ts.forEachChild(node, visit);
+  };
+  visit(source);
+  return [...found];
+}
+
 /** Rule ids of every dangerous pattern found in code (comments excluded; one entry per matching rule). */
 export function sastFindings(content: string): string[] {
   const code = codeOnly(content);
-  return SAST_RULES.filter((rule) => rule.pattern.test(code)).map((rule) => rule.id);
+  return [...SAST_RULES.filter((rule) => rule.pattern.test(code)).map((rule) => rule.id), ...astFindings(content)];
 }
 
 /** Number of hardcoded-credential findings: known key formats, inline passwords, high-entropy literals. */
