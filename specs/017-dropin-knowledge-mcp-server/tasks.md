@@ -87,6 +87,18 @@ description: "Task list for 017 drop-in knowledge MCP server"
 - [x] T083 `node scripts/check-gate-gaming.mjs --base main`, `node scripts/check-new-deps.mjs --base main`.
 - [x] T084 Sanitized evidence `017-verify-r1.txt`; push `017-dropin-knowledge-mcp-server` (no PR, `main` not pushed).
 
+## Phase 7: Review r1 remediation (CAMBIOS REQUERIDOS: A1, M1–M6, Lows)
+
+- [x] T090 A1: strip hidden code points after NFKC, decode Unicode Tags, quarantine tag-encoded directives; unit + smoke fixtures. AC-04.
+- [x] T091 M1: bearer before rate limit, separate windows, rejection logs capped per minute with a suppressed count; e2e. AC-01.
+- [x] T092 M2: confusable skeleton for directive detection; remote images neutralized; tests. AC-04.
+- [x] T093 M3: `KnowledgeSecretBindings` in the vault `SecretBindingRegistry`; unit + e2e revoke → 409. AC-06.
+- [x] T094 M4: `bearer_required` also sends a random bearer; accept-any-token fake; real-server contract e2e. AC-06.
+- [x] T095 M5: `agentlab_knowledge` network (`internal: true`); `check-compose-mas` rules and self-test variants.
+- [x] T096 M6: `npm install -g pnpm@12.18.0` in `deploy/Dockerfile.api` and `Dockerfile.web`.
+- [x] T097 Lows: B2 ticketId validation, B3 placeholder token refused, B4 deps in plan, B6 drained probe bodies, B11 HTTP timeouts.
+- [x] T098 `pnpm verify` (log `~/.cache/agentlab-017/verify-r2.log`), gate-gaming, new-deps, image rebuild, smoke, `017-verify-r2.txt`, push.
+
 ## Dependencies
 
 Phase 1 → Phase 2 → US1 (T020–T034) → US2 (T040–T042, reuses the loader and index) → US3 (T050–T074; the control plane needs the tool contract and the corpus summary from US1) → Phase 6.

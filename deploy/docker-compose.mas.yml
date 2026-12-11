@@ -51,6 +51,8 @@ services:
       - /etc/ssl/rds:/etc/ssl/rds:ro
     networks:
       - internal
+      # Spec 017: the catalog probe reaches knowledge-mcp containers only on this network.
+      - knowledge
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/readyz').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
       interval: 30s
@@ -103,5 +105,12 @@ networks:
   # Egress to RDS, SSM/Secrets Manager and Jira goes through the VPC (security groups in the runbook).
   internal:
     driver: bridge
+  # Spec 017 (review M5): api (catalog probe), the knowledge-mcp containers
+  # (deploy/docker-compose.knowledge-mcp.yml) and the Support Agent only. No egress (internal: true);
+  # web never joins it, and knowledge-mcp never joins `internal`.
+  knowledge:
+    name: agentlab_knowledge
+    driver: bridge
+    internal: true
   edge:
     driver: bridge

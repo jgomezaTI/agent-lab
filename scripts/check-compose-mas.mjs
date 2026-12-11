@@ -136,12 +136,20 @@ export function checkCompose(text) {
   if (!String(api.healthcheck?.test ?? "").includes("/readyz")) errors.push("services.api: healthcheck must probe /readyz");
   if (!String(services.web?.healthcheck?.test ?? "").includes("/healthz")) errors.push("services.web: healthcheck must probe /healthz");
   if (!listOf(api.volumes).every((volume) => volume.endsWith(":ro"))) errors.push("services.api: volumes must be read-only");
-  if (!listOf(api.networks).every((network) => network === "internal")) errors.push("services.api: joins the internal network only");
+  if (listOf(api.networks).join(",") !== "internal,knowledge") errors.push("services.api: joins the internal and knowledge networks only");
+  checkKnowledgeNetwork(doc, errors);
   for (const key of REQUIRED_API_ENV) {
     if (!required(key, String(api.environment?.[key] ?? ""))) errors.push(`services.api: ${key} must be required as \${${key}:?...}`);
   }
   if (tmpBytes(api) < MIN_TMP_BYTES) errors.push("services.api: /tmp tmpfs must be at least 512m (repository clones of the scanner and the factory)");
   return errors;
+}
+
+/** Spec 017 review M5: `knowledge` is its own no-egress network (agentlab_knowledge) that web never joins. */
+function checkKnowledgeNetwork(doc, errors) {
+  const network = doc.networks?.knowledge ?? {};
+  if (network.name !== "agentlab_knowledge" || String(network.internal) !== "true") errors.push("networks.knowledge: must be named agentlab_knowledge with internal: true");
+  if (listOf(doc.services?.web?.networks).includes("knowledge")) errors.push("services.web: never joins the knowledge network");
 }
 
 /** Spec 017: one knowledge-mcp service, hardened like api/web, no port, read-only corpus, required bearer. */
@@ -153,6 +161,8 @@ export function checkKnowledgeCompose(text) {
   const service = services["knowledge-mcp"] ?? {};
   checkService("knowledge-mcp", service, errors);
   if (service.ports !== undefined) errors.push("services.knowledge-mcp: publishes no port (internal network only)");
+  if (listOf(service.networks).join(",") !== "agentlab_knowledge") errors.push("services.knowledge-mcp: joins agentlab_knowledge only (never agentlab_internal)");
+  if (String(parseYaml(text).networks?.agentlab_knowledge?.external) !== "true") errors.push("knowledge compose: agentlab_knowledge must be the external network from docker-compose.mas.yml");
   if (!required("MCP_BEARER_TOKEN", String(service.environment?.MCP_BEARER_TOKEN ?? ""))) errors.push("services.knowledge-mcp: MCP_BEARER_TOKEN must be required as ${MCP_BEARER_TOKEN:?...}");
   if (service.environment?.CORPUS_DIR !== "/corpus") errors.push("services.knowledge-mcp: CORPUS_DIR must be /corpus");
   const volumes = listOf(service.volumes);
@@ -197,7 +207,7 @@ function readFiles() {
 }
 
 const BROKEN = [
-  ["api publishes a port", (f) => ({ ...f, compose: f.compose.replace("    networks:\n      - internal\n    healthcheck:", '    ports:\n      - "3000:3000"\n    networks:\n      - internal\n    healthcheck:') })],
+  ["api publishes a port", (f) => ({ ...f, compose: f.compose.replace("    networks:\n      - internal\n      # Spec 017", '    ports:\n      - "3000:3000"\n    networks:\n      - internal\n      # Spec 017') })],
   ["literal secret", (f) => ({ ...f, compose: f.compose.replace("      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?set JWT_ACCESS_SECRET}\n", "      JWT_ACCESS_SECRET: hunter2-hunter2\n") })],
   ["secret from another variable", (f) => ({ ...f, compose: f.compose.replace("JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?", "JWT_ACCESS_SECRET: ${JWT_REFRESH_SECRET:?") })],
   ["empty passthrough", (f) => ({ ...f, compose: f.compose.replace("      AGENTLAB_ENV: ${AGENTLAB_ENV:?set AGENTLAB_ENV to staging or prod}\n", "      AGENTLAB_ENV:\n") })],
@@ -218,7 +228,7 @@ const BROKEN = [
   ["env file copied", (f) => ({ ...f, api: f.api.replace("COPY . .", "COPY .env.local .\nCOPY . .") })],
   ["dockerignore keeps .env.local", (f) => ({ ...f, ignore: f.ignore.replace("\n.env.*\n", "\n") })],
   ["dockerignore keeps nested env files", (f) => ({ ...f, ignore: f.ignore.replace("**/.env.*\n", "") })],
-  ["knowledge-mcp publishes a port", (f) => ({ ...f, knowledgeCompose: f.knowledgeCompose.replace("    networks:\n      - agentlab_internal\n", '    ports:\n      - "8081:8080"\n    networks:\n      - agentlab_internal\n') })],
+  ["knowledge-mcp publishes a port", (f) => ({ ...f, knowledgeCompose: f.knowledgeCompose.replace("    networks:\n      - agentlab_knowledge\n", '    ports:\n      - "8081:8080"\n    networks:\n      - agentlab_knowledge\n') })],
   ["knowledge-mcp literal token", (f) => ({ ...f, knowledgeCompose: f.knowledgeCompose.replace("MCP_BEARER_TOKEN: ${MCP_BEARER_TOKEN:?set MCP_BEARER_TOKEN from SSM or Secrets Manager}", "MCP_BEARER_TOKEN: hunter2-hunter2-hunter2-hunter2-hunter2") })],
   ["knowledge-mcp writable corpus", (f) => ({ ...f, knowledgeCompose: f.knowledgeCompose.replace(":/corpus:ro", ":/corpus") })],
   ["knowledge-mcp root user", (f) => ({ ...f, knowledgeCompose: f.knowledgeCompose.replace('    user: "10001:10001"\n', '    user: "0:0"\n') })],
@@ -228,6 +238,12 @@ const BROKEN = [
   ["knowledge-mcp wrong base image", (f) => ({ ...f, knowledge: f.knowledge.replace("FROM node:26-alpine AS build", "FROM node:24 AS build") })],
   ["knowledge-mcp root final stage", (f) => ({ ...f, knowledge: f.knowledge.replace("USER 10001:10001", "USER 0") })],
   ["knowledge-mcp token baked in", (f) => ({ ...f, knowledge: f.knowledge.replace("ENV NODE_ENV=production", "ENV NODE_ENV=production\nENV MCP_BEARER_TOKEN=abc") })],
+  ["knowledge-mcp on agentlab_internal", (f) => ({ ...f, knowledgeCompose: f.knowledgeCompose.replace("    networks:\n      - agentlab_knowledge\n", "    networks:\n      - agentlab_internal\n") })],
+  ["knowledge-mcp also on agentlab_internal", (f) => ({ ...f, knowledgeCompose: f.knowledgeCompose.replace("      - agentlab_knowledge\n", "      - agentlab_knowledge\n      - agentlab_internal\n") })],
+  ["knowledge network not external", (f) => ({ ...f, knowledgeCompose: f.knowledgeCompose.replace("  agentlab_knowledge:\n    external: true", "  agentlab_knowledge:\n    driver: bridge") })],
+  ["knowledge network with egress", (f) => ({ ...f, compose: f.compose.replace("    name: agentlab_knowledge\n    driver: bridge\n    internal: true\n", "    name: agentlab_knowledge\n    driver: bridge\n") })],
+  ["web joins the knowledge network", (f) => ({ ...f, compose: f.compose.replace("      - internal\n      - edge\n", "      - internal\n      - edge\n      - knowledge\n") })],
+  ["api off the knowledge network", (f) => ({ ...f, compose: f.compose.replace("      # Spec 017: the catalog probe reaches knowledge-mcp containers only on this network.\n      - knowledge\n", "") })],
   ["dockerignore keeps nested .agentlab", (f) => ({ ...f, ignore: f.ignore.replace("**/.agentlab/\n", "") })],
 ];
 
