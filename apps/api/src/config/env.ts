@@ -1,4 +1,5 @@
 import { hkdfSync } from "node:crypto";
+import { VAULT_BACKENDS, type VaultBackend } from "@agentlab/contracts/integrations";
 import { z } from "zod";
 
 /** Días de archivos rotados que se conservan si LOG_FILE_RETENTION_DAYS viene vacío. */
@@ -26,9 +27,18 @@ export type AppEnv = {
   AGENTLAB_LLM_BASE_URL: string;
   AGENTLAB_LLM_MODEL: string;
   GITHUB_API_BASE_URL: string;
+  VAULT_BACKEND: VaultBackend;
+  AGENTLAB_ENV: string;
+  AWS_REGION: string;
+  AGENTLAB_WEB_BASE_URL: string;
 };
 
 const DEFAULT_GITHUB_API_BASE_URL = "https://api.github.com";
+const DEFAULT_AGENTLAB_ENV = "dev";
+const ENVIRONMENT_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const MAX_ENVIRONMENT_LENGTH = 32;
+const AWS_REGION_PATTERN = /^[a-z]{2}(?:-[a-z]+)+-\d$/;
+const LOCAL_BACKEND: VaultBackend = "local_dev_encrypted";
 
 /** MCP HTTP stays off unless the process opts in. Projects without tools leave it unset. */
 export function mcpEnabled(source: NodeJS.ProcessEnv = process.env): boolean {
@@ -107,13 +117,57 @@ function trimmed(value: string | undefined): string {
   return typeof value === "string" ? value.trim() : "";
 }
 
+/** Production never runs on the local AES vault: secrets live in AWS SSM or Secrets Manager (fail closed). */
+function vaultBackend(value: string | undefined, nodeEnv: string): VaultBackend {
+  const text = trimmed(value);
+  const parsed = z.enum(VAULT_BACKENDS).safeParse(text === "" ? LOCAL_BACKEND : text);
+  if (!parsed.success) {
+    throw new Error(`Invalid VAULT_BACKEND. Use one of ${VAULT_BACKENDS.join(", ")} in .env.local and .env.example.`);
+  }
+  if (nodeEnv === "production" && parsed.data === LOCAL_BACKEND) {
+    throw new Error("Invalid VAULT_BACKEND: NODE_ENV=production requires aws_ssm or aws_secrets_manager (local_dev_encrypted is development only).");
+  }
+  return parsed.data;
+}
+
+function environmentName(value: string | undefined): string {
+  const text = trimmed(value);
+  if (text === "") return DEFAULT_AGENTLAB_ENV;
+  if (text.length > MAX_ENVIRONMENT_LENGTH || !ENVIRONMENT_PATTERN.test(text)) {
+    throw new Error("Invalid AGENTLAB_ENV. Use a lowercase slug (dev, staging, prod) in .env.local and .env.example.");
+  }
+  return text;
+}
+
+function awsRegion(value: string | undefined, backend: VaultBackend): string {
+  const text = trimmed(value);
+  if (backend === LOCAL_BACKEND && text === "") return "";
+  if (!AWS_REGION_PATTERN.test(text)) {
+    throw new Error("Invalid AWS_REGION. AWS secret backends need a region such as us-east-1 in .env.local and .env.example.");
+  }
+  return text;
+}
+
+type SecretBackendEnv = Pick<AppEnv, "VAULT_BACKEND" | "VAULT_MASTER_KEY" | "AGENTLAB_ENV" | "AWS_REGION">;
+
+/** The master key is only required (and only read) by the local backend. */
+function secretBackendEnv(source: NodeJS.ProcessEnv, nodeEnv: string): SecretBackendEnv {
+  const backend = vaultBackend(source["VAULT_BACKEND"], nodeEnv);
+  const masterKey = source["VAULT_MASTER_KEY"];
+  return {
+    VAULT_BACKEND: backend,
+    VAULT_MASTER_KEY: backend === LOCAL_BACKEND || present(masterKey) ? vaultKey(masterKey) : "",
+    AGENTLAB_ENV: environmentName(source["AGENTLAB_ENV"]),
+    AWS_REGION: awsRegion(source["AWS_REGION"], backend),
+  };
+}
+
 /** The only product helper that reads the environment. Callers use ConfigService. */
 export function readAppEnv(source: NodeJS.ProcessEnv = process.env): AppEnv {
   const databaseUrl = source["DATABASE_URL"];
   const accessSecret = source["JWT_ACCESS_SECRET"];
   const refreshSecret = source["JWT_REFRESH_SECRET"];
   const sessionSecret = source["SESSION_SECRET"];
-  const vaultMasterKey = source["VAULT_MASTER_KEY"];
   const gitBinary = source["GIT_BINARY"];
   const throttle = source["LOGIN_THROTTLE_LIMIT"];
   const port = source["PORT"];
@@ -126,22 +180,25 @@ export function readAppEnv(source: NodeJS.ProcessEnv = process.env): AppEnv {
   const llmBaseUrl = source["AGENTLAB_LLM_BASE_URL"];
   const llmModel = source["AGENTLAB_LLM_MODEL"];
   const githubApi = source["GITHUB_API_BASE_URL"];
+  const webBaseUrl = source["AGENTLAB_WEB_BASE_URL"];
+  const resolvedNodeEnv = textOr(nodeEnv, "development");
   return {
+    ...secretBackendEnv(source, resolvedNodeEnv),
     DATABASE_URL: requiredText(databaseUrl, "DATABASE_URL"),
     JWT_ACCESS_SECRET: signingSecret({ explicit: accessSecret, sessionSecret, purpose: "jwt-access", name: "JWT_ACCESS_SECRET" }),
     JWT_REFRESH_SECRET: signingSecret({ explicit: refreshSecret, sessionSecret, purpose: "jwt-refresh", name: "JWT_REFRESH_SECRET" }),
     GIT_BINARY: textOr(gitBinary, "/usr/bin/git"),
-    VAULT_MASTER_KEY: vaultKey(vaultMasterKey),
     LOGIN_THROTTLE_LIMIT: optionalNumber(throttle, DEFAULT_LOGIN_THROTTLE_LIMIT, "LOGIN_THROTTLE_LIMIT"),
     PORT: optionalNumber(port, 0, "PORT"),
     CORS_ORIGIN: textOr(corsOrigin, ""),
     TRUST_PROXY: textOr(trustProxy, ""),
     LOG_LEVEL: textOr(logLevel, "info"),
-    NODE_ENV: textOr(nodeEnv, "development"),
+    NODE_ENV: resolvedNodeEnv,
     LOG_FILE: trimmed(logFile),
     LOG_FILE_RETENTION_DAYS: optionalNumber(logRetention, DEFAULT_LOG_FILE_RETENTION_DAYS, "LOG_FILE_RETENTION_DAYS"),
     AGENTLAB_LLM_BASE_URL: httpsUrl(llmBaseUrl, "AGENTLAB_LLM_BASE_URL"),
     AGENTLAB_LLM_MODEL: trimmed(llmModel),
     GITHUB_API_BASE_URL: httpsUrl(githubApi, "GITHUB_API_BASE_URL", DEFAULT_GITHUB_API_BASE_URL),
+    AGENTLAB_WEB_BASE_URL: httpsUrl(webBaseUrl, "AGENTLAB_WEB_BASE_URL"),
   };
 }

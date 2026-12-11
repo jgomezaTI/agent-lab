@@ -79,6 +79,11 @@ export class AuditRepository {
     return this.prisma.auditLog.create({ data: { ...row, metadata } });
   }
 
+  /** Same insert on the root client, committed even if the open request transaction rolls back. */
+  insertDetached(row: AuditRow): Promise<unknown> {
+    return this.prisma.$detached(() => this.insert(row));
+  }
+
   async page(request: AuditPageRequest): Promise<{ rows: AuditStoredRow[]; total: number }> {
     const where = whereOf(request.filter);
     const [rows, total] = await this.prisma.$transaction([

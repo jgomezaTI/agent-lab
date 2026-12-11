@@ -78,3 +78,36 @@ describe("environment defaults and validation", () => {
     expect(headerLines(undefined)).toEqual([]);
   });
 });
+
+describe("016/AC-04 secret backend fails closed in production", () => {
+  const PROD = "production";
+  const AWS = { ...base, VAULT_MASTER_KEY: undefined, VAULT_BACKEND: "aws_ssm", AWS_REGION: "us-east-1" };
+
+  it("AC-04 refuses NODE_ENV=production with the local backend (explicit or default) and names the variable only", () => {
+    // covers: AC-04
+    expect(() => readAppEnv({ ...base, NODE_ENV: PROD, VAULT_BACKEND: "local_dev_encrypted" })).toThrow(/VAULT_BACKEND: NODE_ENV=production requires aws_ssm or aws_secrets_manager/);
+    expect(() => readAppEnv({ ...base, NODE_ENV: PROD })).toThrow(/VAULT_BACKEND/);
+    const boot = (): unknown => readAppEnv({ ...base, NODE_ENV: PROD });
+    expect(boot).toThrow("VAULT_BACKEND");
+    expect(boot).not.toThrow(base.VAULT_MASTER_KEY);
+  });
+
+  it("AC-04 boots production on AWS backends without a master key and requires a region", () => {
+    const ssm = readAppEnv({ ...AWS, NODE_ENV: PROD });
+    expect([ssm.VAULT_BACKEND, ssm.VAULT_MASTER_KEY, ssm.AWS_REGION, ssm.AGENTLAB_ENV]).toEqual(["aws_ssm", "", "us-east-1", "dev"]);
+    const sm = readAppEnv({ ...AWS, NODE_ENV: PROD, VAULT_BACKEND: "aws_secrets_manager", AGENTLAB_ENV: "prod" });
+    expect([sm.VAULT_BACKEND, sm.AGENTLAB_ENV]).toEqual(["aws_secrets_manager", "prod"]);
+    expect(() => readAppEnv({ ...AWS, AWS_REGION: "" })).toThrow(/AWS_REGION/);
+    expect(() => readAppEnv({ ...AWS, AWS_REGION: "us east 1" })).toThrow(/AWS_REGION/);
+    expect(readAppEnv({ ...AWS, VAULT_MASTER_KEY: "CD".repeat(32) }).VAULT_MASTER_KEY).toBe("cd".repeat(32));
+  });
+
+  it("validates the backend name, the environment slug and the web base URL", () => {
+    expect(() => readAppEnv({ ...base, VAULT_BACKEND: "vault" })).toThrow(/Invalid VAULT_BACKEND/);
+    expect(() => readAppEnv({ ...base, AGENTLAB_ENV: "../prod" })).toThrow(/AGENTLAB_ENV/);
+    expect(() => readAppEnv({ ...base, AGENTLAB_ENV: "p".repeat(33) })).toThrow(/AGENTLAB_ENV/);
+    expect(() => readAppEnv({ ...base, AGENTLAB_WEB_BASE_URL: "http://agentlab.mas.test" })).toThrow(/AGENTLAB_WEB_BASE_URL/);
+    const local = readAppEnv({ ...base, AGENTLAB_WEB_BASE_URL: "https://agentlab.mas.test/" });
+    expect([local.VAULT_BACKEND, local.AWS_REGION, local.AGENTLAB_WEB_BASE_URL]).toEqual(["local_dev_encrypted", "", "https://agentlab.mas.test"]);
+  });
+});
