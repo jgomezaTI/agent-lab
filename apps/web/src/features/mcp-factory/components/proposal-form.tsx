@@ -6,7 +6,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useId, type ReactElement } from "react";
 import { useForm, type UseFormReturn } from "react-hook-form";
 import { useTranslation } from "react-i18next";
-import { Input, Label, NativeSelect } from "../../../shared/components/form-fields";
+import { Input, Label, NativeSelect, Textarea } from "../../../shared/components/form-fields";
 import { FORM_MESSAGES } from "../../../shared/i18n/form-messages";
 import { useCustomers, useProducts, useRepositories } from "../../clients/index";
 import { useCreateProposal } from "../api/mcp-factory";
@@ -74,7 +74,7 @@ function ChangeFields({ form }: { readonly form: Form }): ReactElement {
         {RISK_TIERS.map((tier) => <option key={tier} value={tier}>{t(RISK_LABELS[tier].i18nKey)}</option>)}
       </NativeSelect>
       <Label htmlFor={ids.prompt}>{t("factory.fields.prompt")}</Label>
-      <textarea id={ids.prompt} rows={4} className="rounded-md border border-input bg-background p-2 text-sm" {...form.register("prompt")} />
+      <Textarea id={ids.prompt} rows={4} {...form.register("prompt")} />
     </>
   );
 }

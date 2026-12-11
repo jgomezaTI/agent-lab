@@ -320,6 +320,7 @@
     "provenance": "{{base}} → {{feature}} → PR hacia {{target}}",
     "viewPr": "Ver PR en GitHub",
     "empty": "No hay propuestas por revisar.",
+    "fourEyes": "Creaste esta propuesta: otra persona con permiso de aprobación debe decidir.",
     "dialog": {
       "approveTitle": "Aprobar propuesta"
     }

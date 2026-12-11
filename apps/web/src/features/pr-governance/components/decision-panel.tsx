@@ -7,7 +7,7 @@ import { useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { Input, Label } from "../../../shared/components/form-fields";
 import { FORM_MESSAGES } from "../../../shared/i18n/form-messages";
-import { usePermission } from "../../auth/index";
+import { usePermission, useSession } from "../../auth/index";
 import { useDecide, usePublish, type DecisionOutcome } from "../api/pr-governance";
 
 function DecisionForm({ proposalId }: { readonly proposalId: string }): ReactElement {
@@ -49,11 +49,20 @@ function PublishButton({ proposalId }: { readonly proposalId: string }): ReactEl
   );
 }
 
+/** Four eyes: the requester never gets the decision form, only who must decide. */
+function PendingDecision({ proposal }: { readonly proposal: ProposalDetailView }): ReactElement | null {
+  const { t } = useTranslation();
+  const actor = useSession().data?.sub;
+  if (actor === undefined) return null;
+  if (actor === proposal.requestedById) return <p>{t("prGovernance.fourEyes")}</p>;
+  return <DecisionForm proposalId={proposal.id} />;
+}
+
 /** Actions allowed by the proposal state and the user's permissions; the API enforces both again. */
 export function DecisionPanel({ proposal }: { readonly proposal: ProposalDetailView }): ReactElement | null {
   const canApprove = usePermission("mcp_factory:aprobar");
   const canPublish = usePermission("mcp_factory:publicar");
-  if (proposal.status === "pending_approval" && canApprove) return <DecisionForm proposalId={proposal.id} />;
+  if (proposal.status === "pending_approval" && canApprove) return <PendingDecision proposal={proposal} />;
   if (proposal.status === "approved" && canPublish) return <PublishButton proposalId={proposal.id} />;
   return null;
 }

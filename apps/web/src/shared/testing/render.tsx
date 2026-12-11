@@ -70,6 +70,8 @@ function testRouter(ui: ReactElement, initialPath: string): ReturnType<typeof cr
 
 export function renderWithSession(ui: ReactElement, session: SessionView | null = ADMIN_SESSION, initialPath = "/"): RenderResult {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
+  // Same key as useSession: components that read the signed-in user get it without a request.
+  if (session !== null) client.setQueryData(["session"], session);
   return render(
     <QueryClientProvider client={client}>
       <AbilityProvider value={abilityFor(session ?? ANONYMOUS)}>

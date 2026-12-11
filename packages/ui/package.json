@@ -15,6 +15,7 @@
     "./components/select": "./src/components/select.tsx",
     "./components/skeleton": "./src/components/skeleton.tsx",
     "./components/table": "./src/components/table.tsx",
+    "./components/textarea": "./src/components/textarea.tsx",
     "./lib/utils": "./src/lib/utils.ts"
   },
   "dependencies": {

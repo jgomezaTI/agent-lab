@@ -43,6 +43,13 @@ describe("015/AC-06 four-eyes decision and publish", () => {
     expect(calls.some((call) => call.path === `${BASE}/publish`)).toBe(true);
   });
 
+  it("015/B7 the requester sees who must decide instead of the approval form", async () => {
+    renderWithSession(<DecisionPanel proposal={pending} />, { sub: "u-author", isGlobal: true, customerIds: [], permissions: [] });
+    expect(await screen.findByText("Creaste esta propuesta: otra persona con permiso de aprobación debe decidir.")).toBeTruthy();
+    expect(screen.queryByRole("button")).toBeNull();
+    expect(screen.queryByLabelText("Motivo")).toBeNull();
+  });
+
   it("AC-06 a user without mcp_factory:aprobar / publicar sees no actions", () => {
     renderWithSession(<DecisionPanel proposal={pending} />, VIEWER_SESSION);
     expect(screen.queryByRole("button")).toBeNull();
