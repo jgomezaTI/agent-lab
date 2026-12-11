@@ -1,6 +1,9 @@
 import type { CustomerView } from "@agentlab/contracts/clients";
 import { PROVIDER_TYPES, secretCreateSchema, type SecretCreate } from "@agentlab/contracts/vault";
 import { Button } from "@agentlab/ui/components/button";
+import { Input } from "@agentlab/ui/components/input";
+import { Label } from "@agentlab/ui/components/label";
+import { NativeSelect } from "@agentlab/ui/components/native-select";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useId, type ReactElement } from "react";
 import { useForm } from "react-hook-form";
@@ -30,33 +33,33 @@ export function SecretForm({ customers }: { readonly customers: readonly Custome
   const hasFieldError = Object.keys(errors).some((key) => key !== "root");
   return (
     <form aria-label={t("vault.actions.create")} className="grid max-w-xl grid-cols-2 gap-2" onSubmit={(event) => void onSubmit(event)} noValidate>
-      <label htmlFor={ids.customer}>{t("repos.fields.customer")}</label>
-      <select id={ids.customer} {...form.register("customerId")}>
+      <Label htmlFor={ids.customer}>{t("repos.fields.customer")}</Label>
+      <NativeSelect id={ids.customer} className="w-auto" {...form.register("customerId")}>
         <option value="">{t("common.select")}</option>
         {customers.map((customer) => (
           <option key={customer.id} value={customer.id}>
             {customer.displayName}
           </option>
         ))}
-      </select>
-      <label htmlFor={ids.name}>{t("vault.fields.name")}</label>
-      <input id={ids.name} className="rounded border px-2 py-1" {...form.register("name")} />
-      <label htmlFor={ids.provider}>{t("vault.fields.provider")}</label>
-      <select id={ids.provider} {...form.register("providerType")}>
+      </NativeSelect>
+      <Label htmlFor={ids.name}>{t("vault.fields.name")}</Label>
+      <Input id={ids.name} className="w-auto" {...form.register("name")} />
+      <Label htmlFor={ids.provider}>{t("vault.fields.provider")}</Label>
+      <NativeSelect id={ids.provider} className="w-auto" {...form.register("providerType")}>
         {PROVIDER_TYPES.map((provider) => (
           <option key={provider} value={provider}>
             {t(PROVIDER_LABELS[provider].i18nKey)}
           </option>
         ))}
-      </select>
-      <label htmlFor={ids.host}>{t("vault.fields.allowedHost")}</label>
-      <input
+      </NativeSelect>
+      <Label htmlFor={ids.host}>{t("vault.fields.allowedHost")}</Label>
+      <Input
         id={ids.host}
-        className="rounded border px-2 py-1"
+        className="w-auto"
         {...form.register("allowedHost", { setValueAs: (value: string) => (value === "" ? undefined : value) })}
       />
-      <label htmlFor={ids.value}>{t("vault.fields.value")}</label>
-      <input id={ids.value} type="password" autoComplete="off" className="rounded border px-2 py-1" {...form.register("value")} />
+      <Label htmlFor={ids.value}>{t("vault.fields.value")}</Label>
+      <Input id={ids.value} type="password" autoComplete="off" className="w-auto" {...form.register("value")} />
       {hasFieldError ? <p role="alert">{t("form.invalid")}</p> : null}
       {errors.root?.message !== undefined ? <p role="alert">{t(errors.root.message)}</p> : null}
       <Button type="submit" className="col-span-2">

@@ -1,5 +1,8 @@
 import { STACK_TYPES, productCreateSchema, type CustomerView, type ProductCreate } from "@agentlab/contracts/clients";
 import { Button } from "@agentlab/ui/components/button";
+import { Input } from "@agentlab/ui/components/input";
+import { Label } from "@agentlab/ui/components/label";
+import { NativeSelect } from "@agentlab/ui/components/native-select";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useId, type ReactElement } from "react";
 import { useForm } from "react-hook-form";
@@ -23,19 +26,19 @@ export function ProductForm({ customers }: { readonly customers: readonly Custom
     <form aria-label={t("products.actions.create")} className="flex flex-wrap items-end gap-2" onSubmit={(event) => void onSubmit(event)} noValidate>
       <CustomerSelect id={ids.customer} customers={customers} registration={form.register("customerId")} />
       <FieldError message={errors.customerId?.message} />
-      <label htmlFor={ids.slug}>{t("clients.fields.slug")}</label>
-      <input id={ids.slug} className="rounded border px-2 py-1" {...form.register("slug")} />
+      <Label htmlFor={ids.slug}>{t("clients.fields.slug")}</Label>
+      <Input id={ids.slug} className="w-auto" {...form.register("slug")} />
       <FieldError message={errors.slug?.message} />
-      <label htmlFor={ids.name}>{t("clients.fields.displayName")}</label>
-      <input id={ids.name} className="rounded border px-2 py-1" {...form.register("displayName")} />
-      <label htmlFor={ids.stack}>{t("products.fields.stackType")}</label>
-      <select id={ids.stack} className="rounded border px-2 py-1" {...form.register("stackType")}>
+      <Label htmlFor={ids.name}>{t("clients.fields.displayName")}</Label>
+      <Input id={ids.name} className="w-auto" {...form.register("displayName")} />
+      <Label htmlFor={ids.stack}>{t("products.fields.stackType")}</Label>
+      <NativeSelect id={ids.stack} className="w-auto" {...form.register("stackType")}>
         {STACK_TYPES.map((stack) => (
           <option key={stack} value={stack}>
             {stack}
           </option>
         ))}
-      </select>
+      </NativeSelect>
       <FieldError message={errors.root?.message} />
       <Button type="submit">{t("products.actions.create")}</Button>
     </form>

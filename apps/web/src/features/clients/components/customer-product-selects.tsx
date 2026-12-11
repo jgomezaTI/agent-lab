@@ -1,4 +1,6 @@
 import type { CustomerView, RepositoryCreate, RepositoryCreateInput } from "@agentlab/contracts/clients";
+import { Label } from "@agentlab/ui/components/label";
+import { NativeSelect } from "@agentlab/ui/components/native-select";
 import { useId, type ReactElement } from "react";
 import type { UseFormReturn } from "react-hook-form";
 import { useTranslation } from "react-i18next";
@@ -18,15 +20,15 @@ export function CustomerProductSelects({ form, customers }: CustomerProductSelec
   return (
     <>
       <CustomerSelect id={ids.customer} customers={customers} registration={form.register("customerId")} />
-      <label htmlFor={ids.product}>{t("repos.fields.product")}</label>
-      <select id={ids.product} className="rounded border px-2 py-1" {...form.register("productId")}>
+      <Label htmlFor={ids.product}>{t("repos.fields.product")}</Label>
+      <NativeSelect id={ids.product} className="w-auto" {...form.register("productId")}>
         <option value="">{t("common.select")}</option>
         {(products.data?.items ?? []).map((product) => (
           <option key={product.id} value={product.id}>
             {product.displayName}
           </option>
         ))}
-      </select>
+      </NativeSelect>
     </>
   );
 }

@@ -1,4 +1,6 @@
 import { activityTypeFilter } from "@agentlab/contracts/audit";
+import { Label } from "@agentlab/ui/components/label";
+import { NativeSelect } from "@agentlab/ui/components/native-select";
 import { useId, type ReactElement } from "react";
 import { useTranslation } from "react-i18next";
 import { Can } from "../../auth/index";
@@ -11,24 +13,24 @@ export function ActivityFilterBar({ filters, onChange }: { readonly filters: Act
   const customers = useCustomers();
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <label htmlFor={ids.type}>{t("audit.fields.type")}</label>
-      <select id={ids.type} value={filters.eventKey} onChange={(event) => { onChange({ ...filters, page: 1, eventKey: event.target.value }); }}>
+      <Label htmlFor={ids.type}>{t("audit.fields.type")}</Label>
+      <NativeSelect id={ids.type} className="w-auto" value={filters.eventKey} onChange={(event) => { onChange({ ...filters, page: 1, eventKey: event.target.value }); }}>
         <option value="">{t("common.all")}</option>
         {activityTypeFilter().map((option) => (
           <option key={option.key} value={option.key}>
             {t(option.i18nKey)}
           </option>
         ))}
-      </select>
-      <label htmlFor={ids.customer}>{t("repos.fields.customer")}</label>
-      <select id={ids.customer} value={filters.customerId} onChange={(event) => { onChange({ ...filters, page: 1, customerId: event.target.value }); }}>
+      </NativeSelect>
+      <Label htmlFor={ids.customer}>{t("repos.fields.customer")}</Label>
+      <NativeSelect id={ids.customer} className="w-auto" value={filters.customerId} onChange={(event) => { onChange({ ...filters, page: 1, customerId: event.target.value }); }}>
         <option value="">{t("common.all")}</option>
         {(customers.data?.items ?? []).map((customer) => (
           <option key={customer.id} value={customer.id}>
             {customer.displayName}
           </option>
         ))}
-      </select>
+      </NativeSelect>
       <Can I="auditoria:exportar" a="all">
           <a className="underline" href={exportHref("csv", filters)} download>
             {t("audit.actions.exportCsv")}

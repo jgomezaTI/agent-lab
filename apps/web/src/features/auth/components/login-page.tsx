@@ -1,5 +1,7 @@
 import { loginSchema, type Login } from "@agentlab/contracts/auth";
 import { Button } from "@agentlab/ui/components/button";
+import { Input } from "@agentlab/ui/components/input";
+import { Label } from "@agentlab/ui/components/label";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useId, type ReactElement } from "react";
 import { useForm } from "react-hook-form";
@@ -23,11 +25,11 @@ export function LoginPage(): ReactElement {
     <main className="mx-auto max-w-sm p-6">
       <h1 className="text-xl font-semibold">{t("auth.title")}</h1>
       <form className="mt-4 flex flex-col gap-3" onSubmit={(event) => void onSubmit(event)} noValidate>
-        <label htmlFor={emailId}>{t("auth.email")}</label>
-        <input id={emailId} type="email" autoComplete="username" className="rounded border px-2 py-1" {...form.register("email")} />
+        <Label htmlFor={emailId}>{t("auth.email")}</Label>
+        <Input id={emailId} type="email" autoComplete="username" className="w-auto" {...form.register("email")} />
         {errors.email ? <p role="alert">{t("auth.emailInvalid")}</p> : null}
-        <label htmlFor={passwordId}>{t("auth.password")}</label>
-        <input id={passwordId} type="password" autoComplete="current-password" className="rounded border px-2 py-1" {...form.register("password")} />
+        <Label htmlFor={passwordId}>{t("auth.password")}</Label>
+        <Input id={passwordId} type="password" autoComplete="current-password" className="w-auto" {...form.register("password")} />
         {errors.password ? <p role="alert">{t("auth.passwordInvalid")}</p> : null}
         {errors.root?.message !== undefined ? <p role="alert">{t(errors.root.message)}</p> : null}
         <Button type="submit" disabled={form.formState.isSubmitting}>

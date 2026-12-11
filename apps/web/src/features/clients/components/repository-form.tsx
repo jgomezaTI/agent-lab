@@ -1,6 +1,9 @@
 import { REPO_ROLES, repositoryCreateSchema } from "@agentlab/contracts/clients";
 import type { CustomerView, RepositoryCreate, RepositoryCreateInput } from "@agentlab/contracts/clients";
 import { Button } from "@agentlab/ui/components/button";
+import { Input } from "@agentlab/ui/components/input";
+import { Label } from "@agentlab/ui/components/label";
+import { NativeSelect } from "@agentlab/ui/components/native-select";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useId, type ReactElement } from "react";
 import { useForm } from "react-hook-form";
@@ -52,22 +55,22 @@ export function RepositoryForm({ customers }: { readonly customers: readonly Cus
   return (
     <form aria-label={t("repos.actions.register")} className="grid max-w-xl grid-cols-2 gap-2" onSubmit={(event) => void onSubmit(event)} noValidate>
       <CustomerProductSelects form={form} customers={customers} />
-      <label htmlFor={ids.role}>{t("repos.fields.role")}</label>
-      <select id={ids.role} className="rounded border px-2 py-1" {...form.register("repoRole")}>
+      <Label htmlFor={ids.role}>{t("repos.fields.role")}</Label>
+      <NativeSelect id={ids.role} className="w-auto" {...form.register("repoRole")}>
         {REPO_ROLES.map((role) => (
           <option key={role} value={role}>
             {t(ROLE_LABELS[role].i18nKey)}
           </option>
         ))}
-      </select>
-      <label htmlFor={ids.url}>{t("repos.fields.gitUrl")}</label>
-      <input id={ids.url} className="rounded border px-2 py-1" {...form.register("gitUrl")} />
-      <label htmlFor={ids.prod}>{t("repos.fields.productionBranch")}</label>
-      <input id={ids.prod} className="rounded border px-2 py-1" {...form.register("productionBranch")} />
-      <label htmlFor={ids.integ}>{t("repos.fields.integrationBranch")}</label>
-      <input id={ids.integ} className="rounded border px-2 py-1" {...form.register("integrationBranch")} />
-      <label htmlFor={ids.forbidden}>{t("repos.fields.forbiddenPaths")}</label>
-      <input id={ids.forbidden} className="rounded border px-2 py-1" {...form.register("forbiddenPaths", { setValueAs: splitPaths })} />
+      </NativeSelect>
+      <Label htmlFor={ids.url}>{t("repos.fields.gitUrl")}</Label>
+      <Input id={ids.url} className="w-auto" {...form.register("gitUrl")} />
+      <Label htmlFor={ids.prod}>{t("repos.fields.productionBranch")}</Label>
+      <Input id={ids.prod} className="w-auto" {...form.register("productionBranch")} />
+      <Label htmlFor={ids.integ}>{t("repos.fields.integrationBranch")}</Label>
+      <Input id={ids.integ} className="w-auto" {...form.register("integrationBranch")} />
+      <Label htmlFor={ids.forbidden}>{t("repos.fields.forbiddenPaths")}</Label>
+      <Input id={ids.forbidden} className="w-auto" {...form.register("forbiddenPaths", { setValueAs: splitPaths })} />
       <div className="col-span-2">
         <FieldError message={errors.customerId?.message ?? errors.productId?.message} />
         <FieldError message={errors.gitUrl?.message} />

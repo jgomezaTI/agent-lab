@@ -11,6 +11,7 @@
     "./components/form": "./src/components/form.tsx",
     "./components/input": "./src/components/input.tsx",
     "./components/label": "./src/components/label.tsx",
+    "./components/native-select": "./src/components/native-select.tsx",
     "./components/select": "./src/components/select.tsx",
     "./components/skeleton": "./src/components/skeleton.tsx",
     "./components/table": "./src/components/table.tsx",

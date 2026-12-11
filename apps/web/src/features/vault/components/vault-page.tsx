@@ -1,6 +1,8 @@
 import type { SecretView } from "@agentlab/contracts/vault";
 import { Button } from "@agentlab/ui/components/button";
-import { useId, useMemo, useState, type ReactElement } from "react";
+import { Input } from "@agentlab/ui/components/input";
+import { Label } from "@agentlab/ui/components/label";
+import { useId, useMemo, type ReactElement } from "react";
 import { useTranslation } from "react-i18next";
 import { DataTable, type DataColumn } from "../../../shared/components/data-table";
 import { Pager } from "../../../shared/components/pager";
@@ -9,6 +11,7 @@ import { useCustomers } from "../../clients/index";
 import { useRevokeSecret, useRotateSecret, useSecrets, useTestSecret } from "../api/vault";
 import { SecretForm } from "./secret-form";
 import { PROVIDER_LABELS, SECRET_STATUS_LABELS } from "./labels";
+import { useVaultPage } from "../hooks/use-vault-page";
 
 function RotateForm({ secret }: { readonly secret: SecretView }): ReactElement {
   const { t } = useTranslation();
@@ -25,8 +28,8 @@ function RotateForm({ secret }: { readonly secret: SecretView }): ReactElement {
         input.value = "";
       }}
     >
-      <label htmlFor={inputId}>{t("vault.fields.newValue")}</label>
-      <input id={inputId} name="value" type="password" autoComplete="off" className="rounded border px-2 py-1" />
+      <Label htmlFor={inputId}>{t("vault.fields.newValue")}</Label>
+      <Input id={inputId} name="value" type="password" autoComplete="off" className="w-auto" />
       <Button type="submit">{t("vault.actions.rotate")}</Button>
     </form>
   );
@@ -90,7 +93,7 @@ function SecretsTable({ secrets }: { readonly secrets: readonly SecretView[] }):
 
 export function VaultPage(): ReactElement {
   const { t } = useTranslation();
-  const [page, setPage] = useState(1);
+  const [page, setPage] = useVaultPage();
   const secrets = useSecrets(page);
   const customers = useCustomers();
   return (

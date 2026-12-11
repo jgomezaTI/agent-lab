@@ -1,5 +1,7 @@
 import { customerCreateSchema, type CustomerCreate } from "@agentlab/contracts/clients";
 import { Button } from "@agentlab/ui/components/button";
+import { Input } from "@agentlab/ui/components/input";
+import { Label } from "@agentlab/ui/components/label";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useId, type ReactElement } from "react";
 import { useForm } from "react-hook-form";
@@ -18,11 +20,11 @@ export function CustomerForm(): ReactElement {
   const { errors } = form.formState;
   return (
     <form aria-label={t("clients.actions.create")} className="flex flex-wrap items-end gap-2" onSubmit={(event) => void onSubmit(event)} noValidate>
-      <label htmlFor={slugId}>{t("clients.fields.slug")}</label>
-      <input id={slugId} className="rounded border px-2 py-1" {...form.register("slug")} />
+      <Label htmlFor={slugId}>{t("clients.fields.slug")}</Label>
+      <Input id={slugId} className="w-auto" {...form.register("slug")} />
       <FieldError message={errors.slug?.message} />
-      <label htmlFor={nameId}>{t("clients.fields.displayName")}</label>
-      <input id={nameId} className="rounded border px-2 py-1" {...form.register("displayName")} />
+      <Label htmlFor={nameId}>{t("clients.fields.displayName")}</Label>
+      <Input id={nameId} className="w-auto" {...form.register("displayName")} />
       <FieldError message={errors.displayName?.message} />
       <FieldError message={errors.root?.message} />
       <Button type="submit">{t("clients.actions.create")}</Button>
