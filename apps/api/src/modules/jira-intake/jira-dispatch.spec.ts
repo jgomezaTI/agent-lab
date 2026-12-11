@@ -50,7 +50,7 @@ function kit(options: Options = {}) {
   const factory = {
     create: (tenant: (typeof created)[number]["tenant"], input: Record<string, unknown>) => {
       created.push({ tenant, input });
-      return options.createFails === undefined ? Promise.resolve({ id: PROPOSAL, mode: input["mode"], repositoryId: "r1", riskTier: "read_only" }) : Promise.reject(options.createFails);
+      return options.createFails === undefined ? Promise.resolve({ id: PROPOSAL, status: "queued", mode: input["mode"], repositoryId: REPO, riskTier: "read_only" }) : Promise.reject(options.createFails);
     },
   };
   const vault = { revealBound: () => Promise.resolve(options.credential === undefined ? CREDENTIAL : options.credential) };
@@ -87,6 +87,10 @@ describe("016/AC-02 dispatch creates one proposal as system:jira-intake and post
     expect(comment).toContain(`https://agentlab.mas.cl/mcp-factory?proposalId=${PROPOSAL}`);
     expect(comment).toContain("https://agentlab.mas.cl/approvals");
     expect(comment).not.toContain(ticket.prompt);
+    // covers: FR-004 (status, mode, repository and correlation id come from the proposal and the delivery)
+    for (const [label, value] of [["Estado:", "queued"], ["Modo:", "mcp_custom_tool"], ["Nivel de riesgo:", "read_only"], ["Repositorio:", REPO], ["Correlación:", "corr"]] as const) {
+      expect(comment).toContain(`{"type":"text","text":"${label} "},{"type":"text","text":"${value}","marks":[{"type":"code"}]}`);
+    }
     expect(run.comments[0]).toMatchObject({ siteUrl: connection.siteUrl, credential: CREDENTIAL, issueKey: "LMS-42" });
     expect(run.updates).toEqual([{ status: "completed", proposalId: PROPOSAL }, { jiraCommentId: "10042" }]);
     expect(run.audits.map((row) => [row.eventKey, row.result])).toEqual([["mcp_factory.proposal_created", "success"], ["jira_intake.comment_posted", "success"]]);
@@ -168,12 +172,21 @@ describe("016/AC-02 dispatch creates one proposal as system:jira-intake and post
     const blocked = slots.run(() => new Promise<void>(() => undefined));
     Object.assign(run.service, { slots });
     await run.service.handle(event);
-    expect(run.updates).toEqual([{ status: "failed", errorCode: "queue_full" }]);
+    expect(run.updates).toEqual([{ status: "failed", errorCode: "queue_full" }, { jiraCommentId: "10042" }]);
+    expect(JSON.stringify(run.comments[0]?.body)).toContain("Código: queue_full");
     expect(blocked).toBeInstanceOf(Promise);
     const crash = kit();
     Object.assign(crash.service, { slots: { run: () => Promise.reject(new Error("boom")) } });
     await crash.service.handle(event);
-    expect(crash.updates).toEqual([{ status: "failed", errorCode: "internal_error" }]);
+    expect(crash.updates).toEqual([{ status: "failed", errorCode: "internal_error" }, { jiraCommentId: "10042" }]);
+    const orphan = kit({ connection: null });
+    Object.assign(orphan.service, { slots: { run: () => Promise.reject(new Error("boom")) } });
+    await orphan.service.handle(event);
+    expect([orphan.updates, orphan.comments]).toEqual([[{ status: "failed", errorCode: "internal_error" }], []]);
+    const commented = kit({ row: delivery({ jiraCommentId: "1" }) });
+    Object.assign(commented.service, { slots: { run: () => Promise.reject(new Error("boom")) } });
+    await commented.service.handle(event);
+    expect(commented.updates).toEqual([]);
   });
 
   it("sweeps stale deliveries at boot and on an unref'd interval, skipping live ones, and clears the timer on destroy", async () => {

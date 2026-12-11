@@ -1,8 +1,9 @@
 import { UnauthorizedException } from "@nestjs/common";
-import { describe, expect, it } from "vitest";
+import { ThrottlerException } from "@nestjs/throttler";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { ValidationProblem } from "../../http/problem.js";
 import { AuditService } from "../audit/index.js";
-import { ackHttpStatus, JIRA_DELIVERY_ACCEPTED, JiraIntakeService, type WebhookRequest } from "./jira-intake.service.js";
+import { ackHttpStatus, JIRA_DELIVERY_ACCEPTED, JIRA_WEBHOOK_LIMITS, JiraIntakeService, type WebhookRequest } from "./jira-intake.service.js";
 import type { ConnectionRow, DeliveryWrite, RuleRow } from "./jira-intake.repository.js";
 import { JiraWebhookController } from "./jira-webhook.controller.js";
 import { ipFingerprint, webhookSecretMatches } from "./webhook-secret.guard.js";
@@ -45,9 +46,18 @@ interface Kit {
   detached: { eventKey: string; customerId?: string | null; metadata?: Record<string, string> }[];
   emitted: unknown[];
   revealed: unknown[];
+  hits: Map<string, number>;
 }
 
-function kit(options: { found?: ConnectionRow | null; expected?: string | null; matched?: RuleRow | null } = {}): Kit {
+interface KitOptions {
+  found?: ConnectionRow | null;
+  expected?: string | null;
+  matched?: RuleRow | null;
+  /** Milliseconds the fake clock moves per read; 0 freezes it, so a 401 waits for the full floor. */
+  clockStep?: number;
+}
+
+function kit(options: KitOptions = {}): Kit {
   const inserted: DeliveryWrite[] = [];
   const audits: Kit["audits"] = [];
   const detached: Kit["detached"] = [];
@@ -80,8 +90,18 @@ function kit(options: { found?: ConnectionRow | null; expected?: string | null; 
   let next = 0;
   const ids = { uuid: () => `delivery-${String((next += 1))}` };
   const events = { emit: (name: string, event: unknown) => emitted.push([name, event]) };
-  const service = new JiraIntakeService(repository as never, vault as never, audit as never, unitOfWork as never, ids as never, events as never);
-  return { service, inserted, audits, detached, emitted, revealed };
+  const hits = new Map<string, number>();
+  const limiter = {
+    isAllowed: (key: string, window: { limit: number }) => {
+      const count = (hits.get(key) ?? 0) + 1;
+      hits.set(key, count);
+      return Promise.resolve(count <= window.limit);
+    },
+  };
+  let now = NOW.getTime();
+  const clock = { now: () => (now += options.clockStep ?? JIRA_WEBHOOK_LIMITS.rejectionFloorMs * 4) };
+  const service = new JiraIntakeService(repository as never, vault as never, audit as never, unitOfWork as never, ids as never, events as never, limiter as never, clock);
+  return { service, inserted, audits, detached, emitted, revealed, hits };
 }
 
 function request(overrides: Partial<WebhookRequest> = {}): WebhookRequest {
@@ -135,6 +155,52 @@ describe("016/AC-01 webhook authentication is constant-time and tenant-scoped", 
     await expect(run.service.receive(request({ body: mismatch }))).rejects.toThrow(ValidationProblem);
     expect(run.detached.map((row) => [row.metadata?.["reason"], row.customerId])).toEqual(Array.from({ length: 3 }, () => ["invalid_payload", CUSTOMER]));
     expect(run.inserted).toEqual([]);
+  });
+});
+
+describe("016 M6 the public webhook has its own bounds before any lookup", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("AC-01 past the per-connection bound the answer is 429 before the connection, the vault or the audit are touched", async () => {
+    // covers: AC-01
+    const run = kit();
+    run.hits.set(`jira-webhook:connection:${CONNECTION}`, JIRA_WEBHOOK_LIMITS.perConnection);
+    await expect(run.service.receive(request())).rejects.toBeInstanceOf(ThrottlerException);
+    expect([run.revealed, run.detached, run.inserted]).toEqual([[], [], []]);
+  });
+
+  it("AC-01 past the per-caller bound every connection id (malformed ones share one bucket) is a 429", async () => {
+    // covers: AC-01
+    const run = kit();
+    run.hits.set(`jira-webhook:caller:${ipFingerprint(IP)}`, JIRA_WEBHOOK_LIMITS.perCaller);
+    await expect(run.service.receive(request({ connectionId: "../../etc" }))).rejects.toBeInstanceOf(ThrottlerException);
+    expect(run.hits.get("jira-webhook:connection:malformed")).toBe(1);
+    expect(run.revealed).toEqual([]);
+  });
+
+  it("AC-01 rejection rows are sampled per caller: past the budget the 401 stays, without another audit row", async () => {
+    // covers: AC-01
+    const run = kit();
+    run.hits.set(`jira-webhook:rejected:${ipFingerprint(IP)}`, JIRA_WEBHOOK_LIMITS.auditedRejectionsPerCaller - 1);
+    for (let attempt = 0; attempt < 3; attempt += 1) await expect(run.service.receive(request({ secret: "nope" }))).rejects.toBeInstanceOf(UnauthorizedException);
+    expect(run.detached).toHaveLength(1);
+  });
+
+  it("AC-01 a 401 is held to the latency floor, so an unknown connection answers no faster than a known one", async () => {
+    // covers: AC-01
+    vi.useFakeTimers();
+    const run = kit({ clockStep: 0 });
+    let isSettled = false;
+    const pending = run.service.receive(request({ connectionId: "44444444-4444-4444-8444-444444444444" })).catch((caught: unknown) => {
+      isSettled = true;
+      return caught;
+    });
+    await vi.advanceTimersByTimeAsync(JIRA_WEBHOOK_LIMITS.rejectionFloorMs - 1);
+    expect(isSettled).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(await pending).toBeInstanceOf(UnauthorizedException);
   });
 });
 

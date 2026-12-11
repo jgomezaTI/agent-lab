@@ -92,11 +92,19 @@ export class JiraDispatchService implements OnApplicationBootstrap, OnModuleDest
     } catch (error) {
       const errorCode = error instanceof FactoryBusyError ? "queue_full" : "internal_error";
       Logger.error({ event: "jira_intake.dispatch_crashed", deliveryId: event.deliveryRowId, errorCode }, "JiraDispatchService");
-      const delivery = await this.repository.findDelivery(event.deliveryRowId);
-      if (delivery !== null && delivery.jiraCommentId === null) await this.fail(delivery, errorCode);
+      await this.failWithComment(event.deliveryRowId, errorCode);
     } finally {
       this.live.delete(event.deliveryRowId);
     }
+  }
+
+  /** Queue full or crash: the delivery fails and, when its connection is still live, Jira hears why (Q16-06). */
+  private async failWithComment(deliveryRowId: string, errorCode: string): Promise<void> {
+    const delivery = await this.repository.findDelivery(deliveryRowId);
+    if (delivery === null || delivery.jiraCommentId !== null) return;
+    const comment = await this.fail(delivery, errorCode);
+    const connection = await this.repository.findConnection(delivery.connectionId);
+    if (connection?.customerId === delivery.customerId) await this.postComment(delivery, connection, comment);
   }
 
   private async dispatch(event: DeliveryAccepted): Promise<void> {
@@ -136,7 +144,7 @@ export class JiraDispatchService implements OnApplicationBootstrap, OnModuleDest
         subjectId: proposal.id,
         metadata: { proposalId: proposal.id, mode: proposal.mode, repositoryId: proposal.repositoryId, riskTier: proposal.riskTier, source: "jira" },
       });
-      return { kind: "proposal", proposalId: proposal.id };
+      return { kind: "proposal", proposalId: proposal.id, status: proposal.status, mode: proposal.mode, riskTier: proposal.riskTier, repositoryId: proposal.repositoryId };
     } catch (error) {
       const errorCode = proposalErrorCode(error);
       Logger.warn({ event: "jira_intake.proposal_refused", deliveryId: delivery.id, errorCode }, "JiraDispatchService");
@@ -156,7 +164,7 @@ export class JiraDispatchService implements OnApplicationBootstrap, OnModuleDest
     const credential = await this.vault.revealBound({ secretRefId: connection.apiCredentialRefId, customerId: connection.customerId, providerType: "jira_api_token", url: connection.siteUrl });
     try {
       if (credential === null) throw new JiraClientError("jira_invalid_target");
-      const body = commentDocument(comment, this.config.get<string>("AGENTLAB_WEB_BASE_URL") ?? "");
+      const body = commentDocument(comment, { correlationId: delivery.correlationId, webBaseUrl: this.config.get<string>("AGENTLAB_WEB_BASE_URL") ?? "" });
       const commentId = await this.jira.addComment({ siteUrl: connection.siteUrl, credential, issueKey: delivery.jiraIssueKey, body });
       await this.repository.updateDelivery(delivery.id, { jiraCommentId: commentId });
       await this.record(delivery, { eventKey: "jira_intake.comment_posted", result: "success", subjectId: delivery.id, metadata: { jiraIssueKey: delivery.jiraIssueKey, proposalId, kind: comment.kind } });

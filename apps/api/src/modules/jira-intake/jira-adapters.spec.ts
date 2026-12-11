@@ -1,8 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { jiraWebhookPayloadSchema } from "@agentlab/contracts/integrations";
+import { SecretBindingRegistry } from "../vault/index.js";
 import { JiraClientError, type JiraCommentRequest } from "./jira-client.token.js";
 import { commentDocument } from "./jira-comment.token.js";
+import { JiraIntakeRepository } from "./jira-intake.repository.js";
 import { commentUrl, JIRA_TIMEOUT_MS, JiraRestClient } from "./jira-rest-client.service.js";
+import { JiraSecretBindings } from "./jira-secret-bindings.service.js";
 import { defaultToolName, descriptionText, parseTicket } from "./jira-ticket.service.js";
 
 const CREDENTIAL = ["bot@enaex.cl", ["jira", "rest", "canary"].join("-")].join(":");
@@ -47,15 +50,38 @@ describe("Jira ticket parsing", () => {
 });
 
 describe("Jira comment document (es-CL)", () => {
+  const summary = { kind: "proposal", proposalId: "p-1", status: "queued", mode: "mcp_custom_tool", riskTier: "read_only", repositoryId: "repo-1" } as const;
+
   it("links only to a plain http(s) web base; otherwise prints the proposal id", () => {
-    const linked = JSON.stringify(commentDocument({ kind: "proposal", proposalId: "p-1" }, "https://agentlab.mas.cl///"));
+    const linked = JSON.stringify(commentDocument(summary, { correlationId: null, webBaseUrl: "https://agentlab.mas.cl///" }));
     expect(linked).toContain("https://agentlab.mas.cl/mcp-factory?proposalId=p-1");
     for (const base of ["", "javascript:alert(1)", "https://user:pass@evil.test"]) {
-      const plain = JSON.stringify(commentDocument({ kind: "proposal", proposalId: "p-1" }, base));
+      const plain = JSON.stringify(commentDocument(summary, { correlationId: null, webBaseUrl: base }));
       expect(plain).not.toContain("\"link\"");
       expect(plain).toContain("Propuesta p-1");
     }
-    expect(JSON.stringify(commentDocument({ kind: "failed", errorCode: "rule_unavailable" }, ""))).toContain("Código: rule_unavailable");
+    expect(JSON.stringify(commentDocument({ kind: "failed", errorCode: "rule_unavailable" }, { correlationId: null, webBaseUrl: "" }))).toContain("Código: rule_unavailable");
+  });
+
+  it("FR-004 carries status, mode, risk tier, repository and the correlation id as code; no correlation line without one", () => {
+    // covers: FR-004
+    const doc = commentDocument(summary, { correlationId: "req-9", webBaseUrl: "" });
+    const lines = doc.content.map((block) => block.content.map((inline) => inline.text).join(""));
+    expect(lines).toEqual([
+      "Propuesta generada por AgentLab (rama feature desde master → PR a testing)",
+      "Propuesta p-1",
+      "Estado: queued",
+      "Modo: mcp_custom_tool",
+      "Nivel de riesgo: read_only",
+      "Repositorio: repo-1",
+      "Correlación: req-9",
+      "Requiere aprobación humana antes de abrir el PR hacia testing:",
+    ]);
+    expect(doc.content[6]?.content[1]?.marks).toEqual([{ type: "code" }]);
+    for (const kind of [{ kind: "unmapped" }, { kind: "failed", errorCode: "queue_full" }] as const) {
+      expect(JSON.stringify(commentDocument(kind, { correlationId: "req-9", webBaseUrl: "" }))).toContain("req-9");
+      expect(JSON.stringify(commentDocument(kind, { correlationId: "", webBaseUrl: "" }))).not.toContain("Correlación");
+    }
   });
 });
 
@@ -65,7 +91,7 @@ describe("Jira REST client: SSRF and redirect protection", () => {
   });
 
   function request(overrides: Partial<JiraCommentRequest> = {}): JiraCommentRequest {
-    return { siteUrl: SITE, credential: CREDENTIAL, issueKey: "LMS-7", body: commentDocument({ kind: "unmapped" }, ""), ...overrides };
+    return { siteUrl: SITE, credential: CREDENTIAL, issueKey: "LMS-7", body: commentDocument({ kind: "unmapped" }, { correlationId: null, webBaseUrl: "" }), ...overrides };
   }
 
   it("posts to the site's REST v3 comment URL with basic auth, redirect: error and a 10 s timeout", async () => {
@@ -104,6 +130,9 @@ describe("Jira REST client: SSRF and redirect protection", () => {
     ["a body that is not JSON", () => Promise.resolve(new Response("<html>", { status: 201 })), "jira_bad_response"],
     ["a body without an id", () => Promise.resolve(new Response("{}", { status: 201 })), "jira_bad_response"],
     ["an oversized body", () => Promise.resolve(new Response(" ".repeat(70_000), { status: 201 })), "jira_bad_response"],
+    ["a body over the cap in bytes but not in characters", () => Promise.resolve(new Response(`{"id":"${"ñ".repeat(40_000)}"}`, { status: 201 })), "jira_bad_response"],
+    ["a Content-Length over the cap", () => Promise.resolve(new Response("{}", { status: 201, headers: { "content-length": "70000" } })), "jira_bad_response"],
+    ["an empty body", () => Promise.resolve(new Response(null, { status: 201 })), "jira_bad_response"],
   ])("maps %s to a stable code without leaking the credential", async (_label, answer, code) => {
     vi.stubGlobal("fetch", answer);
     const error = await new JiraRestClient().addComment(request()).catch((caught: unknown) => caught);
@@ -115,5 +144,25 @@ describe("Jira REST client: SSRF and redirect protection", () => {
   it("builds the comment URL only for policy-conformant parts", () => {
     expect(commentUrl(SITE, "LMS-7")?.href).toBe(`${SITE}/rest/api/3/issue/LMS-7/comment`);
     expect(commentUrl(`${SITE}/`, "LMS-7")).toBeNull();
+  });
+});
+
+describe("Jira secret bindings (revocation guard)", () => {
+  it("registers with the vault registry and reports a secret as bound while a live connection uses it", async () => {
+    const registry = new SecretBindingRegistry();
+    const asked: unknown[] = [];
+    const repository = { liveConnectionsUsing: (id: string) => Promise.resolve(asked.push(id) && id === "hook" ? 1 : 0) };
+    const bindings = new JiraSecretBindings(registry, repository as never);
+    expect(await registry.isBound("hook")).toBe(false);
+    bindings.onModuleInit();
+    expect([await registry.isBound("hook"), await registry.isBound("other")]).toEqual([true, false]);
+    expect(asked).toEqual(["hook", "other"]);
+  });
+
+  it("counts only live connections that reference the secret as API credential or webhook secret", async () => {
+    const calls: unknown[] = [];
+    const prisma = { jiraConnection: { count: (args: unknown) => Promise.resolve(calls.push(args)) } };
+    expect(await new JiraIntakeRepository(prisma as never).liveConnectionsUsing("s1")).toBe(1);
+    expect(calls).toEqual([{ where: { deletedAt: null, OR: [{ apiCredentialRefId: "s1" }, { webhookSecretRefId: "s1" }] } }]);
   });
 });

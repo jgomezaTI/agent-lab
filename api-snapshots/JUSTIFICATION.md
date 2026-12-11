@@ -53,3 +53,5 @@ Un cambio de exports en un `index.ts` actualiza el snapshot y deja aquí el arch
 - apps/api/src/modules/authz/index.ts: `systemTenantContext` for the `system:jira-intake` principal (one customer, `mcp_factory:crear` only, never global).
 - apps/web/src/features/integrations/index.ts: new feature, Integraciones page (AC-02, AC-03).
 - packages/contracts/src/integrations/index.ts: new contract, webhook payload, connection/rule/delivery schemas, vault backends and status view.
+- apps/api/src/modules/throttle/index.ts: `UnthrottledProbe` (probes skip the DB-backed throttler, review A1) and `RateLimiter` for the dedicated public-webhook bounds (review M6).
+- apps/api/src/modules/vault/index.ts (round 2): `SecretBindingRegistry` port so Jira connections block revoking the secrets they use (review M5).

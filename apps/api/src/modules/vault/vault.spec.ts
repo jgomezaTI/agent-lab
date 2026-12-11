@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import { ValidationProblem } from "../../http/problem.js";
 import { TenantAccessService, type TenantContext } from "../authz/index.js";
 import { LocalSecretStore } from "./local-secret-store.service.js";
+import { SecretBindingRegistry } from "./secret-bindings.service.js";
 import { LocalEncryptedVault } from "./vault-cipher.service.js";
 import { VaultController } from "./vault.controller.js";
 import { vaultPermissions } from "./vault.permissions.js";
@@ -74,7 +75,8 @@ function fakeRepo(rows: Record<string, SecretRow>, bound = 0): { repo: VaultRepo
       return Promise.resolve(rotated);
     },
     latestVersion: (id: string, version: number) => Promise.resolve(versions.get(`${id}:${String(version)}`) ?? null),
-    revokeUnbound: (id: string) => Promise.resolve(bound > 0 ? null : secret({ id, status: "revoked", deletedAt: NOW })),
+    revokeUnbound: async (id: string, _mark: unknown, isBoundElsewhere: (secretRefId: string) => Promise<boolean>) =>
+      bound > 0 || (await isBoundElsewhere(id)) ? null : secret({ id, status: "revoked", deletedAt: NOW }),
   } as unknown as VaultRepository;
   return { repo, versions };
 }
@@ -144,6 +146,12 @@ describe("AC-04 vault service never returns plaintext", () => {
     expect((await service.revoke(scoped, "s1")).status).toBe("revoked");
     const bound = new VaultService(fakeRepo({ s1: secret() }, 1).repo, localStore, ids, clock);
     await expect(bound.revoke(scoped, "s1")).rejects.toThrow(ConflictException);
+    const registry = new SecretBindingRegistry();
+    const asked: string[] = [];
+    registry.register({ isSecretBound: (id) => Promise.resolve(asked.push(id) > 0 && id === "s1") });
+    const jiraBound = new VaultService(fakeRepo({ s1: secret() }).repo, localStore, ids, clock, registry);
+    await expect(jiraBound.revoke(scoped, "s1")).rejects.toMatchObject({ response: { reason: "secret_bound" } });
+    expect(asked).toEqual(["s1"]);
     const revoked = new VaultService(fakeRepo({ s1: secret({ status: "revoked" }) }).repo, localStore, ids, clock);
     await expect(revoked.test(scoped, "s1")).rejects.toThrow(NotFoundException);
     await expect(revoked.rotate(scoped, "missing", "v")).rejects.toThrow(NotFoundException);
@@ -219,10 +227,12 @@ describe("AC-04 vault repository stores ciphertext rows atomically", () => {
     expect(await repo.rotate({ id: "s1", nextVersion: 2, rotatedAt: NOW, sealed })).toMatchObject({ version: 2 });
     expect(created).toHaveLength(2);
     expect(await repo.latestVersion("s1", 1)).toBeNull();
-    expect(await repo.revokeUnbound("s1", { deletedAt: NOW, deletedBy: "u1" })).toBeNull();
+    const unboundElsewhere = (): Promise<boolean> => Promise.resolve(false);
+    expect(await repo.revokeUnbound("s1", { deletedAt: NOW, deletedBy: "u1" }, unboundElsewhere)).toBeNull();
     boundCount = 0;
-    expect(await repo.revokeUnbound("s1", { deletedAt: NOW, deletedBy: "u1" })).toMatchObject({ status: "revoked" });
-    expect(locks).toHaveLength(3);
+    expect(await repo.revokeUnbound("s1", { deletedAt: NOW, deletedBy: "u1" }, () => Promise.resolve(true))).toBeNull();
+    expect(await repo.revokeUnbound("s1", { deletedAt: NOW, deletedBy: "u1" }, unboundElsewhere)).toMatchObject({ status: "revoked" });
+    expect(locks).toHaveLength(4);
   });
 });
 

@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { JIRA_CLIENT } from "../src/modules/jira-intake/index.js";
+import { JIRA_WEBHOOK_LIMITS } from "../src/modules/jira-intake/jira-intake.service.js";
 import { bootFactoryApp, closeFactoryApp, type FactoryApp } from "./support/factory-app.e2e.js";
 import { createUser, login, seedTenant } from "./support/harness.e2e.js";
 import { DELIVERIES, deliver, InMemoryJira, settledDelivery, ticket, wireJira, type JiraTenant } from "./support/jira-doubles.e2e.js";
@@ -12,6 +13,7 @@ const JIRA_ACTOR = "system:jira-intake";
 const CONNECTIONS = "/api/v1/integrations/jira/connections";
 const RULES = "/api/v1/integrations/jira/routing-rules";
 const MAPPED_KEY = "LMS-42";
+const REJECTED = "jira_intake.webhook_rejected";
 
 const WEBHOOK_MARKER = "/integrations/jira/webhook/";
 const FLUSH_ATTEMPTS = 50;
@@ -62,7 +64,7 @@ describe("016 jira webhook intake over HTTP", () => {
     ]);
     expect(answers.map((res) => res.status)).toEqual([401, 401, 401, 401]);
     expect(new Set(answers.map((res) => JSON.stringify({ ...res.body, instance: null, correlationId: null }))).size).toBe(1);
-    const rows = await kit.prisma.auditLog.findMany({ where: { action: "jira_intake.webhook_rejected" } });
+    const rows = await kit.prisma.auditLog.findMany({ where: { action: REJECTED } });
     expect(rows.map((row) => (row.metadata as Record<string, string>)["reason"]).sort()).toEqual(["invalid_secret", "missing_secret", "unknown_connection", "unknown_connection"]);
     expect(JSON.stringify(rows)).not.toContain(wired.webhookSecret);
     expect(await kit.prisma.jiraWebhookDelivery.count()).toBe(0);
@@ -93,7 +95,14 @@ describe("016 jira webhook intake over HTTP", () => {
     expect(proposals[0]?.prompt).not.toContain("ana.perez@enaex.cl");
     expect(jira.comments).toHaveLength(1);
     expect(jira.comments[0]).toMatchObject({ siteUrl: "https://enaex.atlassian.net", issueKey: MAPPED_KEY, credential: wired.credential });
-    expect(JSON.stringify(jira.comments[0]?.body)).toContain("Propuesta generada por AgentLab (rama feature desde master → PR a testing)");
+    const comment = JSON.stringify(jira.comments[0]?.body);
+    expect(comment).toContain("Propuesta generada por AgentLab (rama feature desde master → PR a testing)");
+    // FR-004: status, mode, risk tier, repository and correlation id, from the stored proposal and delivery
+    const correlationId = settled["correlationId"];
+    expect(typeof correlationId).toBe("string");
+    for (const [label, value] of [["Estado:", "queued"], ["Modo:", "mcp_custom_tool"], ["Nivel de riesgo:", "read_only"], ["Repositorio:", kit.tenant.mcpRepoId], ["Correlación:", correlationId]]) {
+      expect(comment).toContain(`{"type":"text","text":"${String(label)} "},{"type":"text","text":"${String(value)}","marks":[{"type":"code"}]}`);
+    }
     expect(await kit.prisma.jiraWebhookDelivery.count({ where: { jiraIssueKey: MAPPED_KEY } })).toBe(1);
     const actions = (await kit.prisma.auditLog.findMany({ where: { actorId: JIRA_ACTOR } })).map((row) => row.action);
     expect(actions).toEqual(expect.arrayContaining(["jira_intake.webhook_accepted", "mcp_factory.proposal_created", "jira_intake.comment_posted"]));
@@ -146,6 +155,36 @@ describe("016 jira webhook intake over HTTP", () => {
     expect((await kit.author.post(CONNECTIONS, { customerId: kit.tenant.customerId, siteUrl: "https://evil.test", apiCredentialRefId: hook.apiCredentialRefId, webhookSecretRefId: hook.webhookSecretRefId })).status).toBe(422);
     expect((await kit.author.delete(`${CONNECTIONS}/${wired.connectionId}`)).status).toBe(409);
     expect((await kit.author.get("/api/v1/integrations/vault-status")).body).toMatchObject({ backend: "local_dev_encrypted", isProduction: false });
+  });
+
+  it("secrets used by a live Jira connection cannot be revoked (409) until the connection is gone", async () => {
+    const tenant = await seedTenant(kit.author, "jira-revoca");
+    const bound = await wireJira(kit.author, tenant, "c");
+    const row = await kit.prisma.jiraConnection.findUniqueOrThrow({ where: { id: bound.connectionId } });
+    for (const secretId of [row.apiCredentialRefId, row.webhookSecretRefId]) {
+      expect((await kit.author.delete(`/api/v1/secrets/${secretId}`)).status).toBe(409);
+    }
+    expect((await deliver(kit, bound.connectionId, { secret: bound.webhookSecret, body: ticket("LMS-80", "still-bound", ["otra"]) })).status).toBe(202);
+    expect((await kit.author.delete(`${RULES}/${bound.ruleId}`)).status).toBe(200);
+    expect((await kit.author.delete(`${CONNECTIONS}/${bound.connectionId}`)).status).toBe(200);
+    expect((await kit.author.delete(`/api/v1/secrets/${row.webhookSecretRefId}`)).status).toBe(200);
+  });
+
+  it("AC-01 the public webhook has its own per-connection bound (429) and samples rejection rows per caller", async () => {
+    // covers: AC-01
+    const target = "55555555-5555-4555-8555-555555555555";
+    const before = await kit.prisma.auditLog.count({ where: { action: REJECTED } });
+    const statuses: number[] = [];
+    const BATCH = 20;
+    for (let sent = 0; sent <= JIRA_WEBHOOK_LIMITS.perConnection; sent += BATCH) {
+      const size = Math.min(BATCH, JIRA_WEBHOOK_LIMITS.perConnection + 1 - sent);
+      const answers = await Promise.all(Array.from({ length: size }, () => deliver(kit, target, { body: ticket("LMS-90", "flood") })));
+      statuses.push(...answers.map((res) => res.status));
+    }
+    expect(statuses.filter((status) => status === 401)).toHaveLength(JIRA_WEBHOOK_LIMITS.perConnection);
+    expect(statuses.filter((status) => status === 429)).toHaveLength(1);
+    const added = (await kit.prisma.auditLog.count({ where: { action: REJECTED } })) - before;
+    expect(added).toBeLessThanOrEqual(JIRA_WEBHOOK_LIMITS.auditedRejectionsPerCaller);
   });
 
   it("AC-06 webhook request logs are single-line JSON without the secret, the Jira credential or the reporter email", async () => {

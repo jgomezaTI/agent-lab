@@ -111,6 +111,11 @@ export class JiraIntakeRepository {
     return this.prisma.jiraConnection.update({ where: { id }, data: change, select: CONNECTION_SELECT });
   }
 
+  /** Live connections whose API credential or webhook secret is `secretRefId` (runs in the revoke transaction). */
+  liveConnectionsUsing(secretRefId: string): Promise<number> {
+    return this.prisma.jiraConnection.count({ where: { deletedAt: null, OR: [{ apiCredentialRefId: secretRefId }, { webhookSecretRefId: secretRefId }] } });
+  }
+
   liveRuleCount(customerId: string): Promise<number> {
     return this.prisma.jiraRoutingRule.count({ where: { customerId, deletedAt: null } });
   }

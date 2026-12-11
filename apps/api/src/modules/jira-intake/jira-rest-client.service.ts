@@ -23,9 +23,30 @@ function failureCode(error: unknown): JiraClientError {
   return new JiraClientError(name === "TimeoutError" || name === "AbortError" ? "jira_timeout" : "jira_unreachable");
 }
 
+function tooLarge(): JiraClientError {
+  return new JiraClientError("jira_bad_response");
+}
+
+/** Reads at most MAX_RESPONSE_BYTES bytes: a larger Content-Length is refused up front, a longer stream is cancelled. */
+async function cappedText(response: Response): Promise<string> {
+  if (Number(response.headers.get("content-length") ?? "0") > MAX_RESPONSE_BYTES) throw tooLarge();
+  const reader = response.body?.getReader();
+  if (reader === undefined) return "";
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  for (let next = await reader.read(); !next.done; next = await reader.read()) {
+    total += next.value.byteLength;
+    if (total > MAX_RESPONSE_BYTES) {
+      await reader.cancel();
+      throw tooLarge();
+    }
+    chunks.push(next.value);
+  }
+  return Buffer.concat(chunks).toString("utf8");
+}
+
 async function commentId(response: Response): Promise<string> {
-  const raw = await response.text();
-  if (raw.length > MAX_RESPONSE_BYTES) throw new JiraClientError("jira_bad_response");
+  const raw = await cappedText(response);
   const parsed: unknown = JSON.parse(raw);
   const id = typeof parsed === "object" && parsed !== null ? (parsed as { id?: unknown }).id : undefined;
   if (typeof id !== "string" || id.length === 0) throw new JiraClientError("jira_bad_response");

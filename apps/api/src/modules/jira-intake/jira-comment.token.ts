@@ -6,12 +6,32 @@ const COMMENT_COPY = {
   unmapped:
     "Hola. AgentLab no encontró una regla de enrutamiento para este ticket (proyecto y etiqueta). No se creó ninguna rama ni PR. Pide a un administrador que agregue la regla o revisa la etiqueta del ticket.",
   failed: "AgentLab no pudo crear la propuesta para este ticket. No se creó ninguna rama ni PR. Código:",
+  status: "Estado:",
+  mode: "Modo:",
+  riskTier: "Nivel de riesgo:",
+  repository: "Repositorio:",
+  correlation: "Correlación:",
 } as const;
 
+/** Values come from the stored proposal and delivery, never from the ticket text (FR-004). */
+export interface ProposalSummary {
+  readonly proposalId: string;
+  readonly status: string;
+  readonly mode: string;
+  readonly riskTier: string;
+  readonly repositoryId: string;
+}
+
 export type CommentKind =
-  | { readonly kind: "proposal"; readonly proposalId: string }
+  | ({ readonly kind: "proposal" } & ProposalSummary)
   | { readonly kind: "unmapped" }
   | { readonly kind: "failed"; readonly errorCode: string };
+
+/** What the comment needs besides its kind: the delivery's correlation id and the web origin for links. */
+export interface CommentContext {
+  readonly correlationId: string | null;
+  readonly webBaseUrl: string;
+}
 
 type AdfInline = { type: "text"; text: string; marks?: { type: string; attrs?: Record<string, string> }[] };
 type AdfBlock = { type: "paragraph"; content: AdfInline[] };
@@ -23,6 +43,10 @@ export interface AdfDocument {
 
 function text(value: string): AdfInline {
   return { type: "text", text: value };
+}
+
+function code(value: string): AdfInline {
+  return { type: "text", text: value, marks: [{ type: "code" }] };
 }
 
 function link(label: string, href: string): AdfInline {
@@ -52,13 +76,33 @@ function approvalLine(base: string | null): AdfBlock {
   return paragraph(text(`${COMMENT_COPY.approval} `), link(`${base}/approvals`, `${base}/approvals`));
 }
 
+function field(label: string, value: string): AdfBlock {
+  return paragraph(text(`${label} `), code(value));
+}
+
+/** Every comment carries the correlation id so support can find the request in the logs. */
+function correlationLine(correlationId: string | null): AdfBlock[] {
+  return correlationId === null || correlationId === "" ? [] : [field(COMMENT_COPY.correlation, correlationId)];
+}
+
+function summaryLines(summary: ProposalSummary): AdfBlock[] {
+  return [
+    field(COMMENT_COPY.status, summary.status),
+    field(COMMENT_COPY.mode, summary.mode),
+    field(COMMENT_COPY.riskTier, summary.riskTier),
+    field(COMMENT_COPY.repository, summary.repositoryId),
+  ];
+}
+
 /** Jira Cloud REST v3 comment body (Atlassian Document Format). */
-export function commentDocument(comment: CommentKind, webBaseUrl: string): AdfDocument {
-  if (comment.kind === "unmapped") return { version: 1, type: "doc", content: [paragraph(text(COMMENT_COPY.unmapped))] };
-  if (comment.kind === "failed") return { version: 1, type: "doc", content: [paragraph(text(`${COMMENT_COPY.failed} ${comment.errorCode}`))] };
+export function commentDocument(comment: CommentKind, context: CommentContext): AdfDocument {
+  const correlation = correlationLine(context.correlationId);
+  if (comment.kind === "unmapped") return { version: 1, type: "doc", content: [paragraph(text(COMMENT_COPY.unmapped)), ...correlation] };
+  if (comment.kind === "failed") return { version: 1, type: "doc", content: [paragraph(text(`${COMMENT_COPY.failed} ${comment.errorCode}`)), ...correlation] };
+  const base = webBase(context.webBaseUrl);
   return {
     version: 1,
     type: "doc",
-    content: [paragraph(text(COMMENT_COPY.header)), proposalLine(webBase(webBaseUrl), comment.proposalId), approvalLine(webBase(webBaseUrl))],
+    content: [paragraph(text(COMMENT_COPY.header)), proposalLine(base, comment.proposalId), ...summaryLines(comment), ...correlation, approvalLine(base)],
   };
 }

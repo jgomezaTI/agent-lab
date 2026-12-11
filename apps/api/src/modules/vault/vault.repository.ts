@@ -145,17 +145,19 @@ export class VaultRepository {
   }
 
   /**
-   * Locks the reference row, re-checks that no live repository binds it, then revokes.
-   * Returns null when a repository still binds the secret.
+   * Locks the reference row, re-checks that no live repository (nor any other registered binding,
+   * such as a Jira connection) uses it, then revokes. Returns null while something still binds it.
+   * `isBoundElsewhere` runs inside this transaction, after the lock, so a concurrent binding either
+   * committed before (and is seen) or waits on its `FOR SHARE` and then finds the secret revoked.
    */
-  revokeUnbound(id: string, mark: { deletedAt: Date; deletedBy: string }): Promise<SecretRow | null> {
+  revokeUnbound(id: string, mark: { deletedAt: Date; deletedBy: string }, isBoundElsewhere: (id: string) => Promise<boolean>): Promise<SecretRow | null> {
     return this.prisma.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT id FROM secret_references WHERE id = ${id} FOR UPDATE`;
       const counted = await tx.secretReference.findUnique({
         where: { id },
         select: { _count: { select: { repositories: { where: { deletedAt: null } } } } },
       });
-      if ((counted?._count.repositories ?? 0) > 0) return null;
+      if ((counted?._count.repositories ?? 0) > 0 || (await isBoundElsewhere(id))) return null;
       return tx.secretReference.update({ where: { id }, data: { status: "revoked", ...mark }, select: SECRET_SELECT });
     });
   }

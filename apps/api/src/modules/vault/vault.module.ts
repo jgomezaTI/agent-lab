@@ -7,6 +7,7 @@ import { PlatformModule } from "../platform/index.js";
 import { PrismaModule } from "../prisma/index.js";
 import { AwsVaultStore } from "./aws-vault-store.service.js";
 import { LocalSecretStore } from "./local-secret-store.service.js";
+import { SecretBindingRegistry } from "./secret-bindings.service.js";
 import { SECRET_STORE_PORT, type SecretStorePort } from "./secret-store.token.js";
 import { LocalEncryptedVault } from "./vault-cipher.service.js";
 import { VaultController } from "./vault.controller.js";
@@ -26,12 +27,13 @@ export function storeFor(config: ConfigService, local: LocalSecretStore, aws: Aw
   providers: [
     VaultRepository,
     VaultService,
+    SecretBindingRegistry,
     LocalSecretStore,
     AwsVaultStore,
     { provide: SECRET_VAULT_PORT, useClass: LocalEncryptedVault },
     { provide: SECRET_STORE_PORT, inject: [ConfigService, LocalSecretStore, AwsVaultStore], useFactory: storeFor },
   ],
-  exports: [VaultService],
+  exports: [VaultService, SecretBindingRegistry],
 })
 export class VaultModule {
   readonly label = "vault";

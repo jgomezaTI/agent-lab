@@ -14,6 +14,7 @@ import { ValidationProblem } from "../../http/problem.js";
 import { PrefixViolationError } from "../aws-secrets/index.js";
 import { ensureCustomer, ensureRecord, scopeWhere, type TenantContext } from "../authz/index.js";
 import { SystemClock, SystemIdGenerator } from "../platform/index.js";
+import { SecretBindingRegistry } from "./secret-bindings.service.js";
 import { SECRET_STORE_PORT, type SecretLocation, type SecretStorePort } from "./secret-store.token.js";
 import { VaultRepository, type SecretRow, type StoredSecret } from "./vault.repository.js";
 
@@ -92,6 +93,7 @@ export class VaultService {
     @Inject(SECRET_STORE_PORT) private readonly store: SecretStorePort,
     private readonly ids: SystemIdGenerator,
     private readonly clock: SystemClock,
+    private readonly bindings: SecretBindingRegistry = new SecretBindingRegistry(),
   ) {}
 
   async list(tenant: TenantContext, query: SecretListQuery): Promise<Page<SecretView>> {
@@ -143,7 +145,7 @@ export class VaultService {
 
   async revoke(tenant: TenantContext, id: string): Promise<SecretView> {
     await this.loadActive(tenant, "secretos:revocar", id);
-    const row = await this.secrets.revokeUnbound(id, { deletedAt: new Date(this.clock.now()), deletedBy: tenant.actorId });
+    const row = await this.secrets.revokeUnbound(id, { deletedAt: new Date(this.clock.now()), deletedBy: tenant.actorId }, (secretRefId) => this.bindings.isBound(secretRefId));
     if (row === null) throw new ConflictException({ reason: "secret_bound" });
     return toSecretView(row);
   }

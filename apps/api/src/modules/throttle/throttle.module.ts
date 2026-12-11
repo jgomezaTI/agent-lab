@@ -5,13 +5,14 @@ import { ThrottlerGuard, ThrottlerModule } from "@nestjs/throttler";
 import { configNumber } from "../../config/read.js";
 import { PlatformModule } from "../platform/index.js";
 import { PrismaModule } from "../prisma/index.js";
+import { RateLimiter } from "./rate-limit.service.js";
 import { DbThrottlerStorage } from "./throttle.service.js";
 import { ThrottleRepository } from "./throttle.repository.js";
 
 @Module({
   imports: [PrismaModule, PlatformModule],
-  providers: [ThrottleRepository, DbThrottlerStorage],
-  exports: [DbThrottlerStorage],
+  providers: [ThrottleRepository, DbThrottlerStorage, RateLimiter],
+  exports: [DbThrottlerStorage, RateLimiter],
 })
 class ThrottleStorageModule {
   readonly label = "throttle-storage";
@@ -36,7 +37,7 @@ class ThrottleStorageModule {
     }),
   ],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
-  exports: [ThrottlerModule],
+  exports: [ThrottlerModule, ThrottleStorageModule],
 })
 export class ThrottleModule {
   readonly label = "throttle";
