@@ -49,7 +49,7 @@ export interface GitWorkspacePort {
 }
 
 export class WorkspaceError extends Error {
-  constructor(readonly code: "clone_failed" | "patch_rejected" | "unsafe_path" | "push_failed") {
+  constructor(readonly code: "clone_failed" | "patch_rejected" | "unsafe_path" | "push_failed" | "branch_exists") {
     super(code);
     this.name = "WorkspaceError";
   }

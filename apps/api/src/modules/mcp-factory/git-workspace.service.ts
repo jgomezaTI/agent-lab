@@ -22,6 +22,8 @@ const run = promisify(execFile);
 const GIT_TIMEOUT_MS = 60_000;
 /** 16 MiB of git output per command. */
 const MAX_OUTPUT_BYTES = 16_777_216;
+/** Plain-text, rename-free diff output (the gates and the comparison read file paths, not renames). */
+const DIFF_FLAGS: readonly string[] = ["--no-renames", "--no-ext-diff", "--no-color"];
 const COMMIT_IDENTITY: readonly string[] = ["-c", "user.name=AgentLab", "-c", "user.email=agentlab@mas-consultores.cl"];
 
 export interface GitWorkspaceOptions {
@@ -32,6 +34,15 @@ export interface GitWorkspaceOptions {
 
 function isSafeRelative(path: string): boolean {
   return path !== "" && !path.startsWith("/") && !path.includes("\\") && !path.split("/").some((part) => part === ".." || part === "." || part === "");
+}
+
+/** A diff without blob ids and line numbers, so the same change on another master compares equal. */
+function comparable(diff: string): string {
+  return diff
+    .split("\n")
+    .filter((line) => !line.startsWith("index "))
+    .map((line) => (line.startsWith("@@") ? "@@" : line))
+    .join("\n");
 }
 
 /** One ephemeral clone of the production branch. Hooks off, no inherited environment, never force-pushes. */
@@ -92,7 +103,7 @@ class EphemeralWorkspace implements Workspace {
 
   async stagedChanges(): Promise<StagedChanges> {
     await this.exec(["add", "-A"]);
-    const diffArgs = ["diff", "--cached", "--no-renames", "--no-ext-diff", "--no-color"];
+    const diffArgs = ["diff", "--cached", ...DIFF_FLAGS];
     const raw = await this.exec([...diffArgs, "--raw", "-z"]);
     const numstat = await this.exec([...diffArgs, "--numstat", "-z"]);
     const diffText = await this.exec(diffArgs);
@@ -111,11 +122,44 @@ class EphemeralWorkspace implements Workspace {
       await this.exec(["add", "-A"]);
       const date = request.committedAt.toISOString();
       await this.exec([...COMMIT_IDENTITY, "commit", "--no-verify", "-m", request.message], { GIT_AUTHOR_DATE: date, GIT_COMMITTER_DATE: date });
+      const published = await this.alreadyPublished(request.branch);
+      if (published !== null) return published;
       await this.exec(["push", "--no-verify", "origin", `HEAD:refs/heads/${request.branch}`]);
       return (await this.exec(["rev-parse", "HEAD"])).trim();
-    } catch {
-      throw new WorkspaceError("push_failed");
+    } catch (error) {
+      throw error instanceof WorkspaceError ? error : new WorkspaceError("push_failed");
     }
+  }
+
+  /**
+   * A feature branch left by an earlier attempt. Master may have moved since, so the rebuilt commit
+   * differs and a plain push would be refused (non fast-forward) on every retry. When the remote branch
+   * carries the same change, it is reused as is (no push, never a force); a branch with other content
+   * is not ours to overwrite: `branch_exists`, which is not retryable.
+   */
+  private async alreadyPublished(branch: string): Promise<string | null> {
+    const listing = await this.exec(["ls-remote", "--heads", "origin", `refs/heads/${branch}`]);
+    const remoteSha = listing.split("\t")[0]?.trim() ?? "";
+    if (remoteSha === "") return null;
+    const own = (await this.exec(["rev-parse", "HEAD"])).trim();
+    if (remoteSha === own) return own;
+    const isSame = await this.sameChange(branch);
+    if (!isSame) throw new WorkspaceError("branch_exists");
+    return remoteSha;
+  }
+
+  private async sameChange(branch: string): Promise<boolean> {
+    const compare = async (): Promise<boolean> => {
+      await this.exec(["fetch", "--no-tags", "--depth=2", "origin", `refs/heads/${branch}`]);
+      const remote = await this.exec(["diff", ...DIFF_FLAGS, "FETCH_HEAD^", "FETCH_HEAD"]);
+      const own = await this.exec(["diff", ...DIFF_FLAGS, "HEAD^", "HEAD"]);
+      return remote !== "" && comparable(remote) === comparable(own);
+    };
+    // Any git failure (no parent, fetch refused) means the branch cannot be shown to be ours.
+    return compare().then(
+      (isSame) => isSame,
+      () => false,
+    );
   }
 
   dispose(): Promise<void> {

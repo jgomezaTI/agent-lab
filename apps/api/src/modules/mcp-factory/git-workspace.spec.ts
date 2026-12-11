@@ -1,9 +1,10 @@
-import { execFileSync } from "node:child_process";
+import { execFile, execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, symlinkSync, writeFileSync } from "node:fs";
 import { createServer, type IncomingMessage, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { promisify } from "node:util";
 import { ProtectedBranchError } from "@agentlab/contracts/pr-governance";
 import { describe, expect, it } from "vitest";
 import { gitEnvironment } from "../repo-scanner/index.js";
@@ -13,6 +14,7 @@ import { WorkspaceError } from "./git-workspace.token.js";
 
 const OUTSIDE_LINK = "tools/outside";
 const MASTER_REF = "refs/heads/master";
+const FIRST_MESSAGE = "feat(tools): first";
 
 const ID = ["-c", "user.name=Fixture", "-c", "user.email=fixture@example.test"] as const;
 const POLICY = { productionBranch: "master", integrationBranch: "testing" };
@@ -41,6 +43,16 @@ function remote(): { bare: string; url: string } {
   const bare = join(root, "remote.git");
   git(root, ["clone", "-q", "--bare", work, bare]);
   return { bare, url: `file://${bare}` };
+}
+
+/** A new commit on the remote master (someone merged while a publish was being retried). */
+function advanceMaster(bare: string): void {
+  const clone = join(mkdtempSync(join(tmpdir(), "agentlab-unit-advance-")), "work");
+  git(tmpdir(), ["clone", "-q", "--branch", "master", bare, clone]);
+  writeFileSync(join(clone, "CHANGELOG.md"), "merged meanwhile\n");
+  git(clone, ["add", "-A"]);
+  git(clone, ["commit", "-q", "-m", "master moved"]);
+  git(clone, ["push", "-q", "origin", "HEAD:refs/heads/master"]);
 }
 
 const runner = new GitWorkspaceRunner({ gitBinary: "git", isLocalRemoteAllowed: true });
@@ -81,6 +93,37 @@ describe("015/AC-03 ephemeral workspace branches from master only", () => {
     const first = await publishOnce();
     expect(await publishOnce()).toBe(first);
     expect(git(bare, ["rev-parse", `refs/heads/${FEATURE}`])).toBe(first);
+  });
+
+  it("015/R2-5 master moved after the first push: the retry reuses the pushed branch instead of failing on a non fast-forward", async () => {
+    const { bare, url } = remote();
+    const first = await runner.open({ url, branch: "master", token: null });
+    await first.writeFiles([TOOL]);
+    const pushed = await first.publish({ branch: FEATURE, message: FIRST_MESSAGE, policy: POLICY, committedAt: COMMITTED_AT });
+    await first.dispose();
+    advanceMaster(bare);
+    const moved = git(bare, ["rev-parse", MASTER_REF]);
+    const retry = await runner.open({ url, branch: "master", token: null });
+    expect(retry.baseCommitSha).toBe(moved);
+    await retry.writeFiles([TOOL]);
+    await expect(retry.publish({ branch: FEATURE, message: FIRST_MESSAGE, policy: POLICY, committedAt: COMMITTED_AT })).resolves.toBe(pushed);
+    await retry.dispose();
+    expect(git(bare, ["rev-parse", `refs/heads/${FEATURE}`])).toBe(pushed);
+    expect(git(bare, ["rev-parse", MASTER_REF])).toBe(moved);
+  });
+
+  it("015/R2-5 a remote branch with other content is never overwritten and the failure is not retryable", async () => {
+    const { bare, url } = remote();
+    const first = await runner.open({ url, branch: "master", token: null });
+    await first.writeFiles([{ path: TOOL.path, content: `${TOOL.content}export const b = 1;\n` }]);
+    const foreign = await first.publish({ branch: FEATURE, message: "feat(tools): other", policy: POLICY, committedAt: COMMITTED_AT });
+    await first.dispose();
+    advanceMaster(bare);
+    const retry = await runner.open({ url, branch: "master", token: null });
+    await retry.writeFiles([TOOL]);
+    await expect(retry.publish({ branch: FEATURE, message: FIRST_MESSAGE, policy: POLICY, committedAt: COMMITTED_AT })).rejects.toEqual(new WorkspaceError("branch_exists"));
+    await retry.dispose();
+    expect(git(bare, ["rev-parse", `refs/heads/${FEATURE}`])).toBe(foreign);
   });
 
   it("AC-03 a stored diff re-applies on a fresh clone; a bad patch is rejected", async () => {
@@ -155,6 +198,31 @@ describe("015/A2 publish never follows an HTTP redirect", () => {
     await expect(workspace.publish({ branch: FEATURE, message: "x", policy: POLICY, committedAt: COMMITTED_AT })).rejects.toEqual(new WorkspaceError("push_failed"));
     await workspace.dispose();
     await Promise.all([close(origin), close(target)]);
+    expect(seen).toHaveLength(0);
+  }, 30_000);
+});
+
+describe("015/R2-8 the credential never follows a redirect", () => {
+  // covers: AC-04
+  it("AC-04 with a token, the origin gets the credential and the 302 target receives no request at all", async () => {
+    const seen: IncomingMessage[] = [];
+    const target = await listen(createServer((request, response) => (seen.push(request), response.writeHead(404).end())));
+    const received: IncomingMessage[] = [];
+    const origin = await listen(
+      createServer((request, response) => {
+        received.push(request);
+        response.writeHead(302, { location: `http://127.0.0.1:${port(target)}/stolen.git${(request.url ?? "/").replace(/^\/repo\.git/, "")}` }).end();
+      }),
+    );
+    const originUrl = `http://127.0.0.1:${port(origin)}/repo.git`;
+    const { bare } = remote();
+    const env = gitEnvironment(tmpdir(), { url: originUrl, token: "tok-redirect-test" }, { isLocalRemoteAllowed: true });
+    // Asynchronous: the servers above live in this process, a blocking child call would deadlock them.
+    await expect(promisify(execFile)("git", ["-C", bare, "push", "--no-verify", originUrl, "refs/heads/master:refs/heads/x"], { env })).rejects.toThrow();
+    await Promise.all([close(origin), close(target)]);
+    expect(received.length).toBeGreaterThan(0);
+    expect(received.every((request) => (request.headers.authorization ?? "").startsWith("Basic "))).toBe(true);
+    expect(seen.filter((request) => request.headers.authorization !== undefined)).toHaveLength(0);
     expect(seen).toHaveLength(0);
   }, 30_000);
 });
