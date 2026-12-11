@@ -5,7 +5,7 @@ import { pageSearch, paginationQuery } from "../pagination/index.js";
 const MAX_SECRET_BYTES = 8192;
 const MAX_NAME = 80;
 
-export const PROVIDER_TYPES = ["github_pat", "litellm_api_key", "client_service_token", "generic"] as const;
+export const PROVIDER_TYPES = ["github_pat", "litellm_api_key", "client_service_token", "generic", "jira_api_token", "jira_webhook_secret"] as const;
 export const SECRET_STATUSES = ["active", "revoked"] as const;
 
 export type ProviderType = (typeof PROVIDER_TYPES)[number];
