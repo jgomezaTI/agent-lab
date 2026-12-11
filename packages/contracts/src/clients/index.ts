@@ -70,7 +70,8 @@ export const gitUrlSchema = z
   .string()
   .max(MAX_URL)
   .refine(isSafeGitUrl, CLIENT_MESSAGES.httpsOnly.i18nKey)
-  .pipe(z.url({ protocol: /^https$/, message: CLIENT_MESSAGES.httpsOnly.i18nKey }));
+  .pipe(z.url({ protocol: /^https$/, message: CLIENT_MESSAGES.httpsOnly.i18nKey }))
+  .meta({ format: "uri" });
 
 export const customerCreateSchema = z.object({ slug, displayName }).strict();
 export const customerUpdateSchema = z
