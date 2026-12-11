@@ -13,6 +13,7 @@ import {
   type WorkspaceRequest,
 } from "../../src/modules/mcp-factory/index.js";
 import type { GitHostingPort, PullRequest, PullRequestRequest } from "../../src/modules/pr-governance/index.js";
+import { HostingError } from "../../src/modules/pr-governance/pr-governance.token.js";
 import { gitEnvironment } from "../../src/modules/repo-scanner/index.js";
 import { writeTree } from "./git-fixtures.e2e.js";
 
@@ -123,6 +124,11 @@ export function newFilePatch(path: string, line: string): string {
 export class InMemoryGitHosting implements GitHostingPort {
   readonly requests: PullRequestRequest[] = [];
   shouldFail = false;
+  isUnsupported = false;
+
+  assertSupported(): void {
+    if (this.isUnsupported) throw new HostingError("unsupported_host");
+  }
 
   openPullRequest(request: PullRequestRequest): Promise<PullRequest> {
     this.requests.push(request);

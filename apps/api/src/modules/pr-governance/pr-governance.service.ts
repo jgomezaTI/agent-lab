@@ -52,6 +52,9 @@ function gateProblem(report: GateReport): ValidationProblem {
   return new ValidationProblem(report.findings.map((item) => ({ path: item.path, code: item.rule, message: `factory.rules.${item.category}` })));
 }
 
+/** Transient publish failures: the proposal goes back to `approved` (with the code) and may be retried. */
+const RETRYABLE_CODES: readonly string[] = ["clone_failed", "push_failed", "repository_unavailable", "git_secret_unavailable", "hosting_failed", "hosting_unauthorized"];
+
 function policyOf(target: JobTarget): BranchPolicy {
   return { productionBranch: target.repository.productionBranch, integrationBranch: target.repository.integrationBranch };
 }
@@ -109,6 +112,7 @@ export class PrGovernanceService {
 
   private async push(proposal: ProposalRow): Promise<Published> {
     const target = await this.runner.target(proposal);
+    this.hosting.assertSupported(target.url);
     const workspace = await this.git.open({ url: target.url, branch: target.repository.productionBranch, token: target.gitToken });
     try {
       if (proposal.diffText === null) throw new GenerationFailure("diff_unavailable");
@@ -119,7 +123,7 @@ export class PrGovernanceService {
       assertPushAllowed(branch, policyOf(target));
       const body = await this.body(proposal, { workspace, evaluation, target });
       const title = commitTitle({ proposalId: proposal.id, mode: gateSpec(proposal, target.repository).mode, toolName: proposal.toolName });
-      await workspace.publish({ branch, message: title, policy: policyOf(target) });
+      await workspace.publish({ branch, message: title, policy: policyOf(target), committedAt: proposal.createdAt });
       const base = target.repository.integrationBranch;
       const pr = await this.hosting.openPullRequest({ repositoryUrl: target.url, token: target.gitToken, head: branch, base, title, body });
       return { target, branch, baseCommitSha: workspace.baseCommitSha, evaluation, prNumber: pr.number, prUrl: pr.url };
@@ -155,6 +159,7 @@ export class PrGovernanceService {
     const { report } = published.evaluation;
     await this.factory.transition(proposal.id, ["publishing"], {
       status: "pr_open",
+      errorCode: null,
       prNumber: published.prNumber,
       prUrl: published.prUrl,
       featureBranch: published.branch,
@@ -199,7 +204,8 @@ export class PrGovernanceService {
     }
     const isCoded = error instanceof GenerationFailure || error instanceof WorkspaceError || error instanceof HostingError;
     const errorCode = isCoded ? error.code : "hosting_failed";
-    await this.factory.transition(proposal.id, ["publishing"], { status: "failed", errorCode });
-    return new BadGatewayException({ reason: "hosting_failed" });
+    const isRetryable = RETRYABLE_CODES.includes(errorCode);
+    await this.factory.transition(proposal.id, ["publishing"], { status: isRetryable ? "approved" : "failed", errorCode });
+    return new BadGatewayException({ reason: isRetryable ? "publish_retryable" : "hosting_failed" });
   }
 }

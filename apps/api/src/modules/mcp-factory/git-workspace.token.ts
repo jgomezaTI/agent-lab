@@ -21,6 +21,11 @@ export interface PublishRequest {
   readonly branch: string;
   readonly message: string;
   readonly policy: BranchPolicy;
+  /**
+   * Author and committer date. A fixed date (the proposal's creation) makes a retry rebuild the
+   * same commit on the same master HEAD, so re-pushing the feature branch is a no-op.
+   */
+  readonly committedAt: Date;
 }
 
 export interface Workspace {

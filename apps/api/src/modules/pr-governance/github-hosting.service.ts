@@ -6,7 +6,11 @@ import { HostingError, type GitHostingPort, type PullRequest, type PullRequestRe
 
 const HOSTING_TIMEOUT_MS = 15_000;
 const GITHUB_REPO = /^https:\/\/github\.com\/([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+?)(?:\.git)?\/?$/;
-const pullResponseSchema = z.object({ number: z.number().int().positive(), html_url: z.url() });
+const pullResponseSchema = z.object({
+  number: z.number().int().positive(),
+  html_url: z.url({ protocol: /^https$/ }),
+  base: z.object({ ref: z.string() }).optional(),
+});
 const pullListResponseSchema = z.array(pullResponseSchema);
 
 /** GitHub REST adapter (native fetch). Draft PRs only, no redirects, the token only in the header. */
@@ -14,14 +18,23 @@ const pullListResponseSchema = z.array(pullResponseSchema);
 export class GitHubHosting implements GitHostingPort {
   constructor(private readonly config: ConfigService) {}
 
-  async openPullRequest(request: PullRequestRequest): Promise<PullRequest> {
-    const match = GITHUB_REPO.exec(request.repositoryUrl);
+  assertSupported(repositoryUrl: string): void {
+    this.ownerAndName(repositoryUrl);
+  }
+
+  private ownerAndName(repositoryUrl: string): { readonly owner: string; readonly name: string } {
+    const match = GITHUB_REPO.exec(repositoryUrl);
     if (match?.[1] === undefined || match[2] === undefined) throw new HostingError("unsupported_host");
+    return { owner: match[1], name: match[2] };
+  }
+
+  async openPullRequest(request: PullRequestRequest): Promise<PullRequest> {
+    const { owner, name } = this.ownerAndName(request.repositoryUrl);
     if (request.token === null) throw new HostingError("hosting_unauthorized");
-    const repo = `${encodeURIComponent(match[1])}/${encodeURIComponent(match[2])}`;
-    const head = encodeURIComponent(`${match[1]}:${request.head}`);
-    const existing = pullListResponseSchema.safeParse(await this.call(`/repos/${repo}/pulls?state=open&head=${head}`, request.token));
-    const found = existing.success ? existing.data[0] : undefined;
+    const repo = `${encodeURIComponent(owner)}/${encodeURIComponent(name)}`;
+    const query = `state=open&head=${encodeURIComponent(`${owner}:${request.head}`)}&base=${encodeURIComponent(request.base)}`;
+    const existing = pullListResponseSchema.safeParse(await this.call(`/repos/${repo}/pulls?${query}`, request.token));
+    const found = existing.success ? existing.data.find((pull) => pull.base?.ref === request.base) : undefined;
     if (found !== undefined) return { number: found.number, url: found.html_url };
     const body = { title: request.title, head: request.head, base: request.base, body: request.body, draft: true };
     const created = pullResponseSchema.safeParse(await this.call(`/repos/${repo}/pulls`, request.token, body));

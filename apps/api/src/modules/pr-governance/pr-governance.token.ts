@@ -22,7 +22,9 @@ export interface PullRequest {
 }
 
 export interface GitHostingPort {
-  /** Opens a draft PR `head -> base`, or returns the open PR that already has this head (idempotent). */
+  /** Throws `unsupported_host` when the repository URL cannot get a PR here (checked before any push). */
+  assertSupported(repositoryUrl: string): void;
+  /** Opens a draft PR `head -> base`, or returns the open PR with this head and base (idempotent). */
   openPullRequest(request: PullRequestRequest): Promise<PullRequest>;
 }
 

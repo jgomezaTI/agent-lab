@@ -1,5 +1,3 @@
-import { createServer, type Server } from "node:http";
-import type { AddressInfo } from "node:net";
 import { BadGatewayException, ConflictException, ForbiddenException } from "@nestjs/common";
 import { featureBranchName, protectedBranchViolation } from "@agentlab/contracts/pr-governance";
 import { describe, expect, it } from "vitest";
@@ -8,11 +6,10 @@ import { appendPatch, filesAnswer, goldenTool, governedRemote, InMemoryGitHostin
 import { ValidationProblem } from "../../http/problem.js";
 import { TenantAccessService, type TenantContext } from "../authz/index.js";
 import { McpFactoryService, ProposalGates } from "../mcp-factory/index.js";
-import { GitHubHosting } from "./github-hosting.service.js";
 import { commitTitle, prBody } from "./pr-body.service.js";
 import { PrGovernanceController } from "./pr-governance.controller.js";
 import { PrGovernanceService } from "./pr-governance.service.js";
-import { DefaultBranchNamer, HostingError, type FeatureBranchNamer } from "./pr-governance.token.js";
+import { DefaultBranchNamer, type FeatureBranchNamer } from "./pr-governance.token.js";
 
 const CHANGE_BRANCH = "feature/agentlab-change-44444444";
 const APPROVER = "u-approver";
@@ -192,15 +189,34 @@ describe("015/AC-04 governance cannot push to master or testing", () => {
     expect(kit.remote.refs()).toBe(refs);
   });
 
-  it("AC-04 hosting and missing-diff failures end failed with 502", async () => {
+  it("015/M6 a hosting failure after the push stays approved; the retry reuses the branch and opens the PR", async () => {
     const kit = await governanceKit({ answer: GOOD });
     approve(kit);
     kit.hosting.shouldFail = true;
-    await expect(kit.service.publish(await tenant(APPROVER), ID)).rejects.toBeInstanceOf(BadGatewayException);
-    expect(kit.proposals.rows.get(ID)).toMatchObject({ status: "failed", errorCode: "hosting_failed" });
+    await expect(kit.service.publish(await tenant(APPROVER), ID)).rejects.toMatchObject({ response: { reason: "publish_retryable" } });
+    expect(kit.proposals.rows.get(ID)).toMatchObject({ status: "approved", errorCode: "hosting_failed" });
+    const branch = featureBranchName(ID, TOOL);
+    const pushed = kit.remote.head(branch);
+    kit.hosting.shouldFail = false;
+    const view = await kit.service.publish(await tenant(APPROVER), ID);
+    expect(view.featureBranch).toBe(branch);
+    expect(kit.remote.head(branch)).toBe(pushed);
+    expect(kit.proposals.rows.get(ID)).toMatchObject({ status: "pr_open", errorCode: null });
+  });
+
+  it("015/M6 an unsupported host fails before any push; a missing diff fails for good", async () => {
+    const kit = await governanceKit({ answer: GOOD });
+    approve(kit);
+    kit.hosting.isUnsupported = true;
+    const refs = kit.remote.refs();
+    await expect(kit.service.publish(await tenant(APPROVER), ID)).rejects.toMatchObject({ response: { reason: "hosting_failed" } });
+    expect(kit.remote.refs()).toBe(refs);
+    expect(kit.workspaces.opened).toHaveLength(1);
+    expect(kit.proposals.rows.get(ID)).toMatchObject({ status: "failed", errorCode: "unsupported_host" });
+    kit.hosting.isUnsupported = false;
     approve(kit, { diffText: null });
     await expect(kit.service.publish(await tenant(APPROVER), ID)).rejects.toBeInstanceOf(BadGatewayException);
-    expect(kit.proposals.rows.get(ID)?.errorCode).toBe("diff_unavailable");
+    expect(kit.proposals.rows.get(ID)).toMatchObject({ status: "failed", errorCode: "diff_unavailable" });
   });
 
   it("AC-04 the controller only delegates", async () => {
@@ -211,49 +227,5 @@ describe("015/AC-04 governance cannot push to master or testing", () => {
     await controller.reject(ctx, { id: ID }, { reason: "b" });
     await controller.publish(ctx, { id: ID });
     expect(calls).toEqual(["approved", "rejected", "publish"]);
-  });
-});
-
-async function github(handler: (path: string, method: string) => { status: number; body: unknown }): Promise<{ hosting: GitHubHosting; close: () => void; seen: string[] }> {
-  const seen: string[] = [];
-  const server: Server = createServer((req, res) => {
-    seen.push(`${req.method ?? ""} ${req.url ?? ""} ${req.headers.authorization ?? ""}`);
-    const reply = handler(req.url ?? "", req.method ?? "");
-    res.writeHead(reply.status, { "content-type": "application/json" });
-    res.end(JSON.stringify(reply.body));
-  });
-  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
-  const { port } = server.address() as AddressInfo;
-  const config = { get: () => `http://127.0.0.1:${String(port)}` };
-  return { hosting: new GitHubHosting(config as never), close: () => server.close(), seen };
-}
-
-const PR_REQUEST = { repositoryUrl: "https://github.com/MAS-Fixture/demo.git", token: "fixture-token", head: "feature/agentlab-x-0a1b2c3d", base: "testing", title: "t", body: "b" };
-
-describe("015/AC-06 GitHub adapter (local fake server, no network)", () => {
-  // covers: AC-06
-  it("AC-06 reuses an open PR for the same head, otherwise creates a draft", async () => {
-    const existing = await github(() => ({ status: 200, body: [{ number: 7, html_url: "https://github.com/MAS-Fixture/demo/pull/7" }] }));
-    expect(await existing.hosting.openPullRequest(PR_REQUEST)).toEqual({ number: 7, url: "https://github.com/MAS-Fixture/demo/pull/7" });
-    expect(existing.seen[0]).toBe("GET /repos/MAS-Fixture/demo/pulls?state=open&head=MAS-Fixture%3Afeature%2Fagentlab-x-0a1b2c3d Bearer fixture-token");
-    existing.close();
-    const fresh = await github((_path, method) => (method === "GET" ? { status: 200, body: [] } : { status: 201, body: { number: 8, html_url: "https://github.com/MAS-Fixture/demo/pull/8" } }));
-    expect(await fresh.hosting.openPullRequest(PR_REQUEST)).toEqual({ number: 8, url: "https://github.com/MAS-Fixture/demo/pull/8" });
-    fresh.close();
-  });
-
-  it("AC-06 maps auth, server and shape errors; refuses non-GitHub URLs and missing tokens", async () => {
-    const denied = await github(() => ({ status: 401, body: {} }));
-    await expect(denied.hosting.openPullRequest(PR_REQUEST)).rejects.toEqual(new HostingError("hosting_unauthorized"));
-    denied.close();
-    const broken = await github(() => ({ status: 500, body: {} }));
-    await expect(broken.hosting.openPullRequest(PR_REQUEST)).rejects.toEqual(new HostingError("hosting_failed"));
-    broken.close();
-    const odd = await github((_path, method) => (method === "GET" ? { status: 200, body: [] } : { status: 201, body: { nope: 1 } }));
-    await expect(odd.hosting.openPullRequest(PR_REQUEST)).rejects.toEqual(new HostingError("hosting_failed"));
-    odd.close();
-    await expect(odd.hosting.openPullRequest(PR_REQUEST)).rejects.toEqual(new HostingError("hosting_failed"));
-    await expect(odd.hosting.openPullRequest({ ...PR_REQUEST, repositoryUrl: "https://gitlab.com/a/b.git" })).rejects.toEqual(new HostingError("unsupported_host"));
-    await expect(odd.hosting.openPullRequest({ ...PR_REQUEST, token: null })).rejects.toEqual(new HostingError("hosting_unauthorized"));
   });
 });

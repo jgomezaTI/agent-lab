@@ -17,6 +17,7 @@ const MASTER_REF = "refs/heads/master";
 const ID = ["-c", "user.name=Fixture", "-c", "user.email=fixture@example.test"] as const;
 const POLICY = { productionBranch: "master", integrationBranch: "testing" };
 const FEATURE = "feature/agentlab-moodle-usuarios-listar-0a1b2c3d";
+const COMMITTED_AT = new Date("2026-12-11T12:00:00Z");
 
 function git(cwd: string, args: string[]): string {
   return execFileSync("git", [...ID, ...args], { cwd, env: gitEnvironment(cwd, null, { isLocalRemoteAllowed: true }), encoding: "utf8" }).trim();
@@ -59,13 +60,27 @@ describe("015/AC-03 ephemeral workspace branches from master only", () => {
     const staged = await workspace.stagedChanges();
     expect(staged.files).toMatchObject([{ path: TOOL.path, changeType: "added", content: TOOL.content, linesAdded: 2, isBinary: false }]);
     expect(staged.diffText).toContain("+export const a");
-    const commit = await workspace.publish({ branch: FEATURE, message: "feat(tools): add moodle_usuarios_listar mcp tool", policy: POLICY });
+    const commit = await workspace.publish({ branch: FEATURE, message: "feat(tools): add moodle_usuarios_listar mcp tool", policy: POLICY, committedAt: COMMITTED_AT });
     expect(git(bare, ["rev-parse", `refs/heads/${FEATURE}`])).toBe(commit);
     expect(git(bare, ["rev-parse", `${commit}^`])).toBe(masterHead);
     expect(git(bare, ["rev-parse", MASTER_REF])).toBe(masterHead);
     expect(git(bare, ["rev-parse", "refs/heads/testing"])).toBe(testingHead);
     await workspace.dispose();
     expect(existsSync(workspace.dir)).toBe(false);
+  });
+
+  it("015/M6 a retried publish rebuilds the same commit, so re-pushing the branch is a no-op", async () => {
+    const { bare, url } = remote();
+    const publishOnce = async (): Promise<string> => {
+      const workspace = await runner.open({ url, branch: "master", token: null });
+      await workspace.writeFiles([TOOL]);
+      const sha = await workspace.publish({ branch: FEATURE, message: "feat(tools): retry", policy: POLICY, committedAt: COMMITTED_AT });
+      await workspace.dispose();
+      return sha;
+    };
+    const first = await publishOnce();
+    expect(await publishOnce()).toBe(first);
+    expect(git(bare, ["rev-parse", `refs/heads/${FEATURE}`])).toBe(first);
   });
 
   it("AC-03 a stored diff re-applies on a fresh clone; a bad patch is rejected", async () => {
@@ -91,7 +106,7 @@ describe("015/AC-04 the workspace never pushes a protected branch", () => {
       const refs = git(bare, ["for-each-ref", "--format=%(refname) %(objectname)"]);
       const workspace = await runner.open({ url, branch: "master", token: null });
       await workspace.writeFiles([TOOL]);
-      await expect(workspace.publish({ branch, message: "x", policy: POLICY })).rejects.toBeInstanceOf(ProtectedBranchError);
+      await expect(workspace.publish({ branch, message: "x", policy: POLICY, committedAt: COMMITTED_AT })).rejects.toBeInstanceOf(ProtectedBranchError);
       expect(git(bare, ["for-each-ref", "--format=%(refname) %(objectname)"])).toBe(refs);
       await workspace.dispose();
     },
@@ -137,7 +152,7 @@ describe("015/A2 publish never follows an HTTP redirect", () => {
     const workspace = await runner.open({ url, branch: "master", token: null });
     git(workspace.dir, ["remote", "set-url", "origin", `http://127.0.0.1:${port(origin)}/repo.git`]);
     await workspace.writeFiles([TOOL]);
-    await expect(workspace.publish({ branch: FEATURE, message: "x", policy: POLICY })).rejects.toEqual(new WorkspaceError("push_failed"));
+    await expect(workspace.publish({ branch: FEATURE, message: "x", policy: POLICY, committedAt: COMMITTED_AT })).rejects.toEqual(new WorkspaceError("push_failed"));
     await workspace.dispose();
     await Promise.all([close(origin), close(target)]);
     expect(seen).toHaveLength(0);

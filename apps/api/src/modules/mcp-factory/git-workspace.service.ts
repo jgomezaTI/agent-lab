@@ -42,9 +42,9 @@ class EphemeralWorkspace implements Workspace {
     readonly baseCommitSha: string,
   ) {}
 
-  private async exec(args: readonly string[]): Promise<string> {
+  private async exec(args: readonly string[], extraEnv: Readonly<Record<string, string>> = {}): Promise<string> {
     const { stdout } = await run(this.git.binary, ["-C", this.dir, "-c", "core.hooksPath=/dev/null", ...args], {
-      env: this.git.env,
+      env: { ...this.git.env, ...extraEnv },
       timeout: GIT_TIMEOUT_MS,
       maxBuffer: MAX_OUTPUT_BYTES,
     });
@@ -109,7 +109,8 @@ class EphemeralWorkspace implements Workspace {
     try {
       await this.exec(["checkout", "-b", request.branch]);
       await this.exec(["add", "-A"]);
-      await this.exec([...COMMIT_IDENTITY, "commit", "--no-verify", "-m", request.message]);
+      const date = request.committedAt.toISOString();
+      await this.exec([...COMMIT_IDENTITY, "commit", "--no-verify", "-m", request.message], { GIT_AUTHOR_DATE: date, GIT_COMMITTER_DATE: date });
       await this.exec(["push", "--no-verify", "origin", `HEAD:refs/heads/${request.branch}`]);
       return (await this.exec(["rev-parse", "HEAD"])).trim();
     } catch {
