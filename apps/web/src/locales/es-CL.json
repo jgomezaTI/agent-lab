@@ -118,7 +118,11 @@
     },
     "compliance": {
       "yes": "Cumple",
-      "no": "No cumple"
+      "no": "No cumple",
+      "slide10": "Cumple contrato MCP MAS (Node 26)"
+    },
+    "type": {
+      "knowledge": "MCP de Conocimiento (Manuales y PRDs)"
     }
   },
   "vault": {
@@ -243,6 +247,10 @@
       },
       "aws_secrets": {
         "prefix_violation": "Ruta de secreto fuera del prefijo del cliente"
+      },
+      "knowledge_mcp": {
+        "server_registered": "Servidor de conocimiento registrado",
+        "corpus_reindexed": "Corpus de conocimiento sincronizado"
       }
     }
   },
@@ -418,6 +426,50 @@
       "ruleExists": "Ya existe una regla para ese proyecto y etiqueta.",
       "repositoryMismatch": "El repositorio no pertenece al producto ni al cliente.",
       "repositoryRole": "El rol del repositorio no corresponde al modo."
+    }
+  },
+  "knowledgeMcp": {
+    "description": "Servidor MCP de solo lectura por cliente: AgentLab verifica el contrato de la diapositiva 10 antes de registrarlo y nunca guarda el token, solo su referencia en la bóveda.",
+    "empty": "Aún no hay servidores de conocimiento registrados.",
+    "register": "Registrar servidor de conocimiento",
+    "probing": "Verificando contrato…",
+    "syncAction": "Sincronizar corpus",
+    "failingChecks": "Controles fallidos: {{checks}}",
+    "corpusSummary": "{{documents}} documentos, {{quarantined}} en cuarentena",
+    "quarantine": {
+      "active": "Cuarentena anti-inyección activa"
+    },
+    "fields": {
+      "customer": "Cliente",
+      "clientId": "ID de cliente (CLIENT_ID)",
+      "baseUrl": "URL interna",
+      "baseUrlHint": "http://knowledge-mcp-cliente:8080",
+      "bearer": "Token de servicio (bóveda)",
+      "status": "Contrato",
+      "corpus": "Corpus",
+      "lastSync": "Última sincronización"
+    },
+    "status": {
+      "nonCompliant": "No cumple contrato MCP MAS"
+    },
+    "sync": {
+      "ok": "Correcta",
+      "failed": "Fallida"
+    },
+    "checks": {
+      "healthz_ok": "/healthz responde",
+      "client_id_match": "CLIENT_ID coincide",
+      "bearer_required": "Exige token Bearer",
+      "tools_listed": "Expone las 3 herramientas core",
+      "tool_names_valid": "Nombres de herramientas válidos",
+      "limit_enforced": "Respeta el límite de registros",
+      "corpus_listed": "Corpus listado y consistente"
+    },
+    "validation": {
+      "hostNotAllowed": "La URL no está en la lista de hosts permitidos (KNOWLEDGE_MCP_ALLOWED_HOSTS).",
+      "probeFailed": "El servidor no cumple el contrato MCP MAS; no se registró.",
+      "serverExists": "Ese cliente ya tiene un servidor de conocimiento registrado.",
+      "secretMismatch": "El token debe ser un secreto activo de tipo token de servicio del mismo cliente."
     }
   }
 }

@@ -13,6 +13,8 @@ const flags = {
   sastClean: true,
   secretScanClean: false,
 };
+const KNOWLEDGE = "/api/v1/knowledge-mcp-servers";
+const CHECKS = ["healthz_ok", "client_id_match", "bearer_required", "tools_listed", "tool_names_valid", "limit_enforced", "corpus_listed"] as const;
 const tool = {
   id: "t1",
   customerId: CUSTOMER_ID,
@@ -32,11 +34,45 @@ const tool = {
 };
 
 test("AC-05 MCP inventory shows lifecycle and MAS contract compliance without axe violations", { tag: "@critical" }, async ({ page }) => {
-  await mockApi(page, [CUSTOMERS, { path: "/api/v1/mcp-tools", body: list([tool]) }]);
+  await mockApi(page, [CUSTOMERS, { path: "/api/v1/mcp-tools", body: list([tool]) }, { path: KNOWLEDGE, body: list([]) }]);
   await page.goto("/mcp-tools");
   await expect(page.getByRole("cell", { name: "moodle_users_list" })).toBeVisible();
   await expect(page.getByRole("cell", { name: "En testing" })).toBeVisible();
   await expect(page.getByRole("cell", { name: "No cumple" })).toBeVisible();
+  const results = await new AxeBuilder({ page }).analyze();
+  expect(results.violations).toEqual([]);
+});
+
+function knowledgeServer(clientId: string, failing: string | null): Record<string, unknown> {
+  return {
+    id: `k-${clientId}`,
+    customerId: CUSTOMER_ID,
+    clientId,
+    baseUrl: `http://knowledge-mcp-${clientId}:8080`,
+    bearerSecretRefId: "55555555-5555-4555-8555-555555555555",
+    status: failing === null ? "compliant" : "non_compliant",
+    lastSyncStatus: failing === null ? "ok" : "failed",
+    lastErrorCode: failing === null ? null : "contract_failed",
+    corpusVersionHash: failing === null ? "a".repeat(64) : null,
+    documentCount: 6,
+    quarantinedCount: 4,
+    toolNames: ["knowledge_manual_search", "knowledge_section_get", "knowledge_source_list"],
+    checks: CHECKS.map((check) => ({ check, isPassing: check !== failing })),
+    lastSyncedAt: STAMP,
+    createdAt: STAMP,
+  };
+}
+
+test("017/AC-06 knowledge MCP servers show Slide 10 compliance, quarantine and the register form without axe violations", { tag: "@critical" }, async ({ page }) => {
+  // covers: AC-06
+  const servers = [knowledgeServer("sgdhabitat", null), knowledgeServer("enaex", "bearer_required")];
+  await mockApi(page, [CUSTOMERS, { path: "/api/v1/mcp-tools", body: list([]) }, { path: KNOWLEDGE, body: list(servers) }, { path: "/api/v1/secrets", body: list([]) }]);
+  await page.goto("/mcp-tools");
+  await expect(page.getByText("MCP de Conocimiento (Manuales y PRDs)")).toBeVisible();
+  await expect(page.getByText("Cuarentena anti-inyección activa")).toBeVisible();
+  await expect(page.getByRole("cell", { name: "sgdhabitat" })).toBeVisible();
+  await expect(page.getByText("Controles fallidos: Exige token Bearer")).toBeVisible();
+  await expect(page.getByRole("form", { name: "Registrar servidor de conocimiento" })).toBeVisible();
   const results = await new AxeBuilder({ page }).analyze();
   expect(results.violations).toEqual([]);
 });

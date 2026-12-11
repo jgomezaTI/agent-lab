@@ -5,6 +5,7 @@ import { Pager } from "../../../shared/components/pager";
 import { DataTable, type DataColumn } from "../../../shared/components/data-table";
 import { useMcpTools } from "../api/mcp-catalog";
 import { useToolSearch } from "../hooks/use-tool-search";
+import { KnowledgeServersPanel } from "./knowledge-servers";
 import { ToolFilterBar } from "./tool-filters";
 import { CATEGORY_LABELS, LIFECYCLE_LABELS, RISK_LABELS } from "./labels";
 
@@ -45,6 +46,7 @@ export function McpToolsPage(): ReactElement {
         total={tools.data?.total ?? 0}
         onPage={(page) => { setFilters({ ...filters, page }); }}
       />
+      <KnowledgeServersPanel />
     </main>
   );
 }
