@@ -8,7 +8,7 @@ import { ConfigService } from "@nestjs/config";
 import { assertPushAllowed } from "@agentlab/contracts/pr-governance";
 import { configString } from "../../config/read.js";
 import { cloneArgs, gitEnvironment } from "../repo-scanner/index.js";
-import { gateFiles } from "./git-changes.service.js";
+import { gateFiles, parseRaw } from "./git-changes.service.js";
 import {
   WorkspaceError,
   type GitWorkspacePort,
@@ -20,7 +20,8 @@ import {
 
 const run = promisify(execFile);
 const GIT_TIMEOUT_MS = 60_000;
-const MAX_OUTPUT_BYTES = 16 * 1024 * 1024;
+/** 16 MiB of git output per command. */
+const MAX_OUTPUT_BYTES = 16_777_216;
 const COMMIT_IDENTITY: readonly string[] = ["-c", "user.name=AgentLab", "-c", "user.email=agentlab@mas-consultores.cl"];
 
 export interface GitWorkspaceOptions {
@@ -96,7 +97,7 @@ class EphemeralWorkspace implements Workspace {
     const numstat = await this.exec([...diffArgs, "--numstat", "-z"]);
     const diffText = await this.exec(diffArgs);
     const contents = new Map<string, string>();
-    for (const path of raw.split("\0").filter((part, index) => index % 2 === 1 && part !== "")) {
+    for (const path of parseRaw(raw).keys()) {
       const stat = await lstat(join(this.dir, path)).catch(() => null);
       if (stat?.isFile() === true) contents.set(path, await readFile(join(this.dir, path), "utf8"));
     }

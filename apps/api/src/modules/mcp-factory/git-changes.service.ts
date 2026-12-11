@@ -1,6 +1,9 @@
 import type { GateFile } from "./gates.token.js";
 
 const SPECIAL_MODES: readonly string[] = ["120000", "160000"];
+const NO_MODE = "000000";
+/** `--raw -z` emits two NUL-separated fields per entry: metadata, then path. */
+const RAW_FIELDS_PER_ENTRY = 2;
 
 interface RawEntry {
   readonly status: string;
@@ -8,15 +11,18 @@ interface RawEntry {
 }
 
 /** `git diff --raw -z`: `:<old> <new> <sha> <sha> <status>\0<path>\0`. */
+function rawEntry(metadata: string): RawEntry {
+  const [oldMode = "", newMode = "", , , status = ""] = metadata.replace(/^:/, "").split(" ");
+  const isModeChange = oldMode !== NO_MODE && newMode !== NO_MODE && oldMode !== newMode;
+  return { status, isSpecialMode: SPECIAL_MODES.includes(newMode) || SPECIAL_MODES.includes(oldMode) || isModeChange };
+}
+
 export function parseRaw(output: string): Map<string, RawEntry> {
   const parts = output.split("\0");
   const entries = new Map<string, RawEntry>();
-  for (let index = 0; index + 1 < parts.length; index += 2) {
-    const meta = (parts[index] ?? "").replace(/^:/, "").split(" ");
+  for (let index = 0; index + 1 < parts.length; index += RAW_FIELDS_PER_ENTRY) {
     const path = parts[index + 1] ?? "";
-    const [oldMode = "", newMode = "", , , status = ""] = meta;
-    const isModeChange = oldMode !== "000000" && newMode !== "000000" && oldMode !== newMode;
-    if (path !== "") entries.set(path, { status, isSpecialMode: SPECIAL_MODES.includes(newMode) || SPECIAL_MODES.includes(oldMode) || isModeChange });
+    if (path !== "") entries.set(path, rawEntry(parts[index] ?? ""));
   }
   return entries;
 }

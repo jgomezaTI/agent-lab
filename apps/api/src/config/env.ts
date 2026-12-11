@@ -99,6 +99,14 @@ function httpsUrl(value: string | undefined, name: string, fallback = ""): strin
   return text.replace(/\/+$/, "");
 }
 
+function textOr(value: string | undefined, fallback: string): string {
+  return present(value) ? value : fallback;
+}
+
+function trimmed(value: string | undefined): string {
+  return typeof value === "string" ? value.trim() : "";
+}
+
 /** The only product helper that reads the environment. Callers use ConfigService. */
 export function readAppEnv(source: NodeJS.ProcessEnv = process.env): AppEnv {
   const databaseUrl = source["DATABASE_URL"];
@@ -122,18 +130,18 @@ export function readAppEnv(source: NodeJS.ProcessEnv = process.env): AppEnv {
     DATABASE_URL: requiredText(databaseUrl, "DATABASE_URL"),
     JWT_ACCESS_SECRET: signingSecret({ explicit: accessSecret, sessionSecret, purpose: "jwt-access", name: "JWT_ACCESS_SECRET" }),
     JWT_REFRESH_SECRET: signingSecret({ explicit: refreshSecret, sessionSecret, purpose: "jwt-refresh", name: "JWT_REFRESH_SECRET" }),
-    GIT_BINARY: present(gitBinary) ? gitBinary : "/usr/bin/git",
+    GIT_BINARY: textOr(gitBinary, "/usr/bin/git"),
     VAULT_MASTER_KEY: vaultKey(vaultMasterKey),
     LOGIN_THROTTLE_LIMIT: optionalNumber(throttle, DEFAULT_LOGIN_THROTTLE_LIMIT, "LOGIN_THROTTLE_LIMIT"),
     PORT: optionalNumber(port, 0, "PORT"),
-    CORS_ORIGIN: typeof corsOrigin === "string" ? corsOrigin : "",
-    TRUST_PROXY: typeof trustProxy === "string" ? trustProxy : "",
-    LOG_LEVEL: typeof logLevel === "string" && logLevel.length > 0 ? logLevel : "info",
-    NODE_ENV: typeof nodeEnv === "string" && nodeEnv.length > 0 ? nodeEnv : "development",
-    LOG_FILE: typeof logFile === "string" ? logFile.trim() : "",
+    CORS_ORIGIN: textOr(corsOrigin, ""),
+    TRUST_PROXY: textOr(trustProxy, ""),
+    LOG_LEVEL: textOr(logLevel, "info"),
+    NODE_ENV: textOr(nodeEnv, "development"),
+    LOG_FILE: trimmed(logFile),
     LOG_FILE_RETENTION_DAYS: optionalNumber(logRetention, DEFAULT_LOG_FILE_RETENTION_DAYS, "LOG_FILE_RETENTION_DAYS"),
     AGENTLAB_LLM_BASE_URL: httpsUrl(llmBaseUrl, "AGENTLAB_LLM_BASE_URL"),
-    AGENTLAB_LLM_MODEL: typeof llmModel === "string" ? llmModel.trim() : "",
+    AGENTLAB_LLM_MODEL: trimmed(llmModel),
     GITHUB_API_BASE_URL: httpsUrl(githubApi, "GITHUB_API_BASE_URL", DEFAULT_GITHUB_API_BASE_URL),
   };
 }

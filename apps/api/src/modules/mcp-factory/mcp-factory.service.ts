@@ -1,18 +1,8 @@
 import { Injectable, NotFoundException } from "@nestjs/common";
 import { EventEmitter2 } from "@nestjs/event-emitter";
 import type { RiskTier } from "@agentlab/contracts/catalog";
-import {
-  FACTORY_MESSAGES,
-  type ArtifactView,
-  type GateReport,
-  type ProposalAccepted,
-  type ProposalCreate,
-  type ProposalDetailView,
-  type ProposalListQuery,
-  type ProposalMode,
-  type ProposalStatus,
-  type ProposalView,
-} from "@agentlab/contracts/mcp-factory";
+import { FACTORY_MESSAGES } from "@agentlab/contracts/mcp-factory";
+import type { ArtifactView, GateReport, ProposalAccepted, ProposalCreate, ProposalDetailView, ProposalListQuery, ProposalMode, ProposalStatus, ProposalView } from "@agentlab/contracts/mcp-factory";
 import type { Page } from "@agentlab/contracts/pagination";
 import { pageWindow, rethrowConflict, toPage } from "../../http/page.js";
 import { ValidationProblem } from "../../http/problem.js";

@@ -9,9 +9,15 @@ import { CHECK_LABELS, MODE_LABELS, RISK_LABELS, STATUS_LABELS } from "./labels"
 
 const NONE = "common.none";
 
+const CONTRACT_LABELS = {
+  pending: { i18nKey: "factory.contract.pending" },
+  passed: { i18nKey: "factory.contract.passed" },
+  failed: { i18nKey: "factory.contract.failed" },
+} as const;
+
 function contractKey(report: GateReport | null): string {
-  if (report === null) return "factory.contract.pending";
-  return report.isPassed ? "factory.contract.passed" : "factory.contract.failed";
+  if (report === null) return CONTRACT_LABELS.pending.i18nKey;
+  return report.isPassed ? CONTRACT_LABELS.passed.i18nKey : CONTRACT_LABELS.failed.i18nKey;
 }
 
 function Checklist({ report }: { readonly report: GateReport }): ReactElement {

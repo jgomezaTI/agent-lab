@@ -1,18 +1,10 @@
-import {
-  proposalAcceptedResponseSchema,
-  proposalDetailResponseSchema,
-  proposalResponseSchema,
-  type ProposalAccepted,
-  type ProposalCreate,
-  type ProposalDetailView,
-  type ProposalStatus,
-  type ProposalView,
-} from "@agentlab/contracts/mcp-factory";
+import { proposalAcceptedResponseSchema, proposalDetailResponseSchema, proposalResponseSchema } from "@agentlab/contracts/mcp-factory";
+import type { ProposalAccepted, ProposalCreate, ProposalDetailView, ProposalStatus, ProposalView } from "@agentlab/contracts/mcp-factory";
 import { pageResponseSchema, type Page } from "@agentlab/contracts/pagination";
 import { useMutation, useQuery, useQueryClient, type UseMutationResult, type UseQueryResult } from "@tanstack/react-query";
 import { apiRequest, toQuery } from "../../../shared/api/http";
 
-export const PROPOSALS_KEY = "change-proposals";
+const PROPOSALS_KEY = "change-proposals";
 const PROPOSALS_PATH = "/api/v1/change-proposals";
 const POLL_MS = 2000;
 const IN_FLIGHT: readonly ProposalStatus[] = ["queued", "generating", "publishing"];

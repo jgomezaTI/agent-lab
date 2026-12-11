@@ -14,7 +14,11 @@ export interface ProposalListProps {
   readonly onChange: (next: ProposalFilters) => void;
   /** Status filter options; an empty string first means "all". */
   readonly statuses: readonly (ProposalStatus | "")[];
+  /** Empty-state copy; the factory list by default. */
+  readonly empty?: { readonly i18nKey: string };
 }
+
+const FACTORY_EMPTY = { i18nKey: "factory.list.empty" } as const;
 
 function useColumns(onOpen: (id: string) => void): readonly DataColumn<ProposalView>[] {
   const { t, i18n } = useTranslation();
@@ -43,29 +47,41 @@ export function statusOf(value: string, statuses: readonly (ProposalStatus | "")
   return statuses.find((status) => status === value) ?? "";
 }
 
-/** Server-paginated proposal list with a status filter; opening a row puts its id in the URL. */
-export function ProposalList({ filters, onChange, statuses }: ProposalListProps): ReactElement {
+function StatusFilter({ filters, onChange, statuses }: Omit<ProposalListProps, "empty">): ReactElement {
   const { t } = useTranslation();
   const statusId = useId();
+  return (
+    <div className="flex gap-2">
+      <Label htmlFor={statusId}>{t("factory.fields.status")}</Label>
+      <NativeSelect id={statusId} className="w-auto" value={filters.status} onChange={(event) => { onChange({ ...filters, page: 1, status: statusOf(event.target.value, statuses) }); }}>
+        {statuses.map((status) => (
+          <option key={status} value={status}>
+            {status === "" ? t("common.all") : t(STATUS_LABELS[status].i18nKey)}
+          </option>
+        ))}
+      </NativeSelect>
+    </div>
+  );
+}
+
+/** Server-paginated proposal list with a status filter; opening a row puts its id in the URL. */
+function useProposalPage(filters: ProposalFilters): { items: readonly ProposalView[]; isEmpty: boolean; pageSize: number; total: number } {
   const proposals = useProposals(filters);
-  const columns = useColumns((proposalId) => { onChange({ ...filters, proposalId }); });
   const items = proposals.data?.items ?? [];
+  return { items, isEmpty: items.length === 0 && !proposals.isPending, pageSize: proposals.data?.pageSize ?? 1, total: proposals.data?.total ?? 0 };
+}
+
+export function ProposalList({ filters, onChange, statuses, empty = FACTORY_EMPTY }: ProposalListProps): ReactElement {
+  const { t } = useTranslation();
+  const { items, isEmpty, pageSize, total } = useProposalPage(filters);
+  const columns = useColumns((proposalId) => { onChange({ ...filters, proposalId }); });
   return (
     <section className="flex flex-col gap-2" aria-label={t("factory.list.title")}>
       <h2 className="text-lg font-semibold">{t("factory.list.title")}</h2>
-      <div className="flex gap-2">
-        <Label htmlFor={statusId}>{t("factory.fields.status")}</Label>
-        <NativeSelect id={statusId} className="w-auto" value={filters.status} onChange={(event) => { onChange({ ...filters, page: 1, status: statusOf(event.target.value, statuses) }); }}>
-          {statuses.map((status) => (
-            <option key={status} value={status}>
-              {status === "" ? t("common.all") : t(STATUS_LABELS[status].i18nKey)}
-            </option>
-          ))}
-        </NativeSelect>
-      </div>
-      {items.length === 0 && !proposals.isPending ? <p>{t("factory.list.empty")}</p> : null}
+      <StatusFilter filters={filters} onChange={onChange} statuses={statuses} />
+      {isEmpty ? <p>{t(empty.i18nKey)}</p> : null}
       {items.length > 0 ? <DataTable columns={columns} data={items} rowId={(item) => item.id} /> : null}
-      <Pager page={filters.page} pageSize={proposals.data?.pageSize ?? 1} total={proposals.data?.total ?? 0} onPage={(page) => { onChange({ ...filters, page }); }} />
+      <Pager page={filters.page} pageSize={pageSize} total={total} onPage={(page) => { onChange({ ...filters, page }); }} />
     </section>
   );
 }

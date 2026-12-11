@@ -308,13 +308,10 @@
     "actions": {
       "approve": "Aprobar propuesta",
       "reject": "Rechazar propuesta",
-      "openPr": "Abrir PR hacia testing",
-      "cancel": "Cancelar",
-      "confirm": "Confirmar"
+      "openPr": "Abrir PR hacia testing"
     },
     "fields": {
       "reason": "Motivo",
-      "proposal": "Propuesta",
       "provenance": "Origen de la rama"
     },
     "validation": {
@@ -324,8 +321,7 @@
     "viewPr": "Ver PR en GitHub",
     "empty": "No hay propuestas por revisar.",
     "dialog": {
-      "approveTitle": "Aprobar propuesta",
-      "rejectTitle": "Rechazar propuesta"
+      "approveTitle": "Aprobar propuesta"
     }
   }
 }

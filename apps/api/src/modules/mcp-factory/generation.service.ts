@@ -18,7 +18,7 @@ import { McpFactoryRepository, type ProposalRow } from "./mcp-factory.repository
 
 /** Event emitted after the intake transaction commits. */
 export const PROPOSAL_QUEUED = "mcp_factory.proposal_queued";
-export const SYSTEM_ACTOR = "system:mcp-factory";
+const SYSTEM_ACTOR = "system:mcp-factory";
 
 export class GenerationFailure extends Error {
   constructor(readonly code: string) {

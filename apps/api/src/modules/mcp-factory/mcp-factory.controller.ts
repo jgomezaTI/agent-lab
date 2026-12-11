@@ -1,14 +1,7 @@
 import { Body, Controller, Get, HttpCode, Param, Post, Query } from "@nestjs/common";
 import { idParamSchema } from "@agentlab/contracts/clients";
-import {
-  proposalCreateSchema,
-  proposalListQuery,
-  type ProposalAccepted,
-  type ProposalCreate,
-  type ProposalDetailView,
-  type ProposalListQuery,
-  type ProposalView,
-} from "@agentlab/contracts/mcp-factory";
+import { proposalCreateSchema, proposalListQuery } from "@agentlab/contracts/mcp-factory";
+import type { ProposalAccepted, ProposalCreate, ProposalDetailView, ProposalListQuery, ProposalView } from "@agentlab/contracts/mcp-factory";
 import type { Page } from "@agentlab/contracts/pagination";
 import { zodPipe } from "../../http/zod.pipe.js";
 import { Audit } from "../audit/index.js";
