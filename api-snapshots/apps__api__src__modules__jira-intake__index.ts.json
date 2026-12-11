@@ -1,0 +1,8 @@
+[
+  "JIRA_CLIENT",
+  "JiraClientError",
+  "JiraDispatchService",
+  "JiraIntakeModule",
+  "type JiraClient",
+  "type JiraCommentRequest"
+]

@@ -76,6 +76,15 @@ export class PrismaService implements OnModuleDestroy {
   get mcpToolRecord(): AppTransaction["mcpToolRecord"] {
     return this.db.mcpToolRecord;
   }
+  get jiraConnection(): AppTransaction["jiraConnection"] {
+    return this.db.jiraConnection;
+  }
+  get jiraRoutingRule(): AppTransaction["jiraRoutingRule"] {
+    return this.db.jiraRoutingRule;
+  }
+  get jiraWebhookDelivery(): AppTransaction["jiraWebhookDelivery"] {
+    return this.db.jiraWebhookDelivery;
+  }
   get $executeRaw(): AppTransaction["$executeRaw"] {
     const db = this.db;
     return db.$executeRaw.bind(db);

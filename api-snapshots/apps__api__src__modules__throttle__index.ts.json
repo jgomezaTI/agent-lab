@@ -1,4 +1,7 @@
 [
+  "RateLimiter",
   "SensitiveThrottle",
-  "ThrottleModule"
+  "ThrottleModule",
+  "UnthrottledProbe",
+  "type RateWindow"
 ]

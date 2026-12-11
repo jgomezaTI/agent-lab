@@ -6,5 +6,6 @@ export const featureRoutes = [
   { to: "/mcp-factory", labelKey: "nav.mcpFactory" },
   { to: "/approvals", labelKey: "nav.prGovernance" },
   { to: "/vault", labelKey: "nav.vault" },
+  { to: "/integrations", labelKey: "nav.integrations" },
   { to: "/activity", labelKey: "nav.audit" },
 ] as const;

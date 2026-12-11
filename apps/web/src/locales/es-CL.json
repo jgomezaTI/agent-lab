@@ -12,7 +12,8 @@
     "vault": "Bóveda de Secretos",
     "audit": "Actividad",
     "mcpFactory": "Fábrica MCP",
-    "prGovernance": "Aprobaciones y PR"
+    "prGovernance": "Aprobaciones y PR",
+    "integrations": "Integraciones"
   },
   "common": {
     "loading": "Cargando…",
@@ -137,7 +138,9 @@
       "github_pat": "GitHub PAT",
       "litellm_api_key": "LiteLLM API key",
       "client_service_token": "Token de servicio del cliente",
-      "generic": "Genérico"
+      "generic": "Genérico",
+      "jira_api_token": "Jira API token",
+      "jira_webhook_secret": "Secreto de webhook Jira"
     },
     "status": {
       "active": "Activo",
@@ -227,6 +230,19 @@
         "proposal_rejected": "Propuesta rechazada",
         "pr_opened": "PR abierto hacia testing",
         "protected_branch_blocked": "Push a rama protegida bloqueado"
+      },
+      "jira_intake": {
+        "connection_created": "Conexión Jira creada",
+        "connection_deleted": "Conexión Jira eliminada",
+        "routing_rule_created": "Regla de enrutamiento creada",
+        "routing_rule_deleted": "Regla de enrutamiento eliminada",
+        "webhook_accepted": "Webhook Jira recibido",
+        "webhook_rejected": "Webhook Jira rechazado",
+        "comment_posted": "Comentario publicado en Jira",
+        "dispatch_failed": "Ticket Jira no procesado"
+      },
+      "aws_secrets": {
+        "prefix_violation": "Ruta de secreto fuera del prefijo del cliente"
       }
     }
   },
@@ -323,6 +339,85 @@
     "fourEyes": "Creaste esta propuesta: otra persona con permiso de aprobación debe decidir.",
     "dialog": {
       "approveTitle": "Aprobar propuesta"
+    }
+  },
+  "integrations": {
+    "title": "Integraciones",
+    "intro": "Los tickets de Jira Automation crean propuestas de solo lectura que siempre requieren aprobación humana.",
+    "jira": {
+      "title": "Webhook de Jira Automation",
+      "addRule": "Agregar regla de enrutamiento Jira",
+      "answers": "Jira recibe 202 ({{accepted}}) por cada entrega nueva y 200 ({{duplicate}}) si la repite.",
+      "commentPreview": "Comentarios que AgentLab publica en el ticket",
+      "commentHeader": "Propuesta generada por AgentLab (rama feature desde master → PR a testing)",
+      "unmappedComment": "Hola. AgentLab no encontró una regla de enrutamiento para este ticket (proyecto y etiqueta). No se creó ninguna rama ni PR. Pide a un administrador que agregue la regla o revisa la etiqueta del ticket."
+    },
+    "aws": {
+      "title": "Almacén de Secretos (AWS SSM / Secrets Manager)",
+      "active": "AWS SSM activo (producción)",
+      "secretsManager": "AWS Secrets Manager activo",
+      "local": "Bóveda local cifrada (solo desarrollo)"
+    },
+    "vault": {
+      "backend": "Backend",
+      "environment": "Ambiente",
+      "production": "Producción",
+      "development": "Desarrollo",
+      "backends": {
+        "local_dev_encrypted": "Local cifrado (solo desarrollo)",
+        "aws_ssm": "AWS SSM Parameter Store",
+        "aws_secrets_manager": "AWS Secrets Manager"
+      }
+    },
+    "connections": {
+      "title": "Conexiones Jira",
+      "create": "Agregar conexión",
+      "siteUrl": "Sitio Jira",
+      "apiCredential": "Credencial API de Jira",
+      "webhookSecret": "Secreto del webhook",
+      "webhookUrl": "URL del webhook",
+      "empty": "Aún no hay conexiones.",
+      "delete": "Eliminar conexión",
+      "deleteBlocked": "No se puede eliminar: la conexión tiene reglas activas.",
+      "webhookHint": "Configura esta URL en Jira Automation con el encabezado X-AgentLab-Webhook-Secret."
+    },
+    "rules": {
+      "title": "Reglas de enrutamiento",
+      "project": "Proyecto Jira",
+      "label": "Etiqueta",
+      "mode": "Modo",
+      "repository": "Repositorio",
+      "empty": "Aún no hay reglas.",
+      "delete": "Eliminar regla"
+    },
+    "deliveries": {
+      "title": "Historial de entregas",
+      "issue": "Ticket",
+      "status": "Estado",
+      "errorCode": "Código de error",
+      "correlation": "Correlación",
+      "empty": "Aún no hay entregas."
+    },
+    "fields": {
+      "customer": "Cliente",
+      "product": "Producto",
+      "proposal": "Propuesta",
+      "createdAt": "Recibida"
+    },
+    "status": {
+      "accepted": "Aceptada",
+      "unmapped": "Sin regla",
+      "completed": "Completada",
+      "failed": "Falló",
+      "duplicate": "Duplicada"
+    },
+    "validation": {
+      "connectionExists": "El cliente ya tiene una conexión Jira.",
+      "connectionInUse": "La conexión tiene reglas activas.",
+      "secretMismatch": "Los secretos deben ser del mismo cliente, del tipo correcto y del host del sitio.",
+      "ruleExists": "Ya existe una regla para ese proyecto y etiqueta.",
+      "repositoryMismatch": "El repositorio no pertenece al producto ni al cliente.",
+      "repositoryRole": "El rol del repositorio no corresponde al modo."
     }
   }
 }

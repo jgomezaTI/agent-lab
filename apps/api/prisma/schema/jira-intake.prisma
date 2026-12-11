@@ -1,0 +1,60 @@
+/// One Jira Cloud site per customer. The webhook URL carries `id`; secrets live in the vault.
+model JiraConnection {
+  id                 String    @id
+  customerId         String    @map("customer_id")
+  siteUrl            String    @map("site_url")
+  apiCredentialRefId String    @map("api_credential_ref_id")
+  webhookSecretRefId String    @map("webhook_secret_ref_id")
+  createdById        String    @map("created_by_id")
+  createdAt          DateTime  @default(now()) @map("created_at")
+  updatedAt          DateTime  @updatedAt @map("updated_at")
+  deletedAt          DateTime? @map("deleted_at")
+  deletedBy          String?   @map("deleted_by")
+  customer           Customer  @relation(fields: [customerId], references: [id])
+
+  @@index([customerId, deletedAt, createdAt])
+  @@map("jira_connections")
+}
+
+/// Jira (project, label) -> product repository and generation mode, per customer.
+model JiraRoutingRule {
+  id                    String    @id
+  customerId            String    @map("customer_id")
+  jiraProjectKey        String    @map("jira_project_key")
+  triggerLabel          String    @map("trigger_label")
+  productId             String    @map("product_id")
+  repositoryId          String    @map("repository_id")
+  defaultMode           String    @map("default_mode")
+  shouldAutoOpenDraftPr Boolean   @default(false) @map("auto_open_draft_pr")
+  createdAt             DateTime  @default(now()) @map("created_at")
+  updatedAt             DateTime  @updatedAt @map("updated_at")
+  deletedAt             DateTime? @map("deleted_at")
+  deletedBy             String?   @map("deleted_by")
+  customer              Customer  @relation(fields: [customerId], references: [id])
+
+  @@index([customerId, deletedAt, createdAt])
+  @@map("jira_routing_rules")
+}
+
+/// Idempotent webhook delivery tracker. No raw payload is stored.
+model JiraWebhookDelivery {
+  id            String   @id
+  customerId    String   @map("customer_id")
+  connectionId  String   @map("connection_id")
+  deliveryId    String   @map("delivery_id")
+  jiraIssueKey  String   @map("jira_issue_key")
+  status        String   @default("accepted")
+  ruleId        String?  @map("rule_id")
+  proposalId    String?  @map("proposal_id")
+  jiraCommentId String?  @map("jira_comment_id")
+  errorCode     String?  @map("error_code")
+  correlationId String?  @map("correlation_id")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+  customer      Customer @relation(fields: [customerId], references: [id])
+
+  @@unique([customerId, jiraIssueKey, deliveryId])
+  @@index([customerId, createdAt])
+  @@index([status, updatedAt])
+  @@map("jira_webhook_deliveries")
+}

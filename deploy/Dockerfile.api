@@ -1,0 +1,25 @@
+# syntax=docker/dockerfile:1
+# AgentLab API: Node 26 Alpine, non-root, production dependencies only. No secret is
+# copied or baked in (.dockerignore drops .env*, deploy/staging.env and .agentlab/).
+FROM node:26-alpine AS build
+WORKDIR /repo
+RUN corepack enable
+COPY . .
+RUN pnpm install --frozen-lockfile \
+ && pnpm --filter @agentlab/contracts build \
+ && DATABASE_URL=postgresql://build:build@127.0.0.1:1/build pnpm --filter @agentlab/api exec prisma generate \
+ && pnpm --filter @agentlab/api build \
+ && pnpm --filter @agentlab/api deploy --prod --legacy /out \
+ && cp -r apps/api/dist /out/dist \
+ && cp -r apps/api/prisma /out/prisma
+
+FROM node:26-alpine
+ENV NODE_ENV=production
+WORKDIR /app
+RUN apk add --no-cache git \
+ && addgroup -g 10001 -S agentlab \
+ && adduser -u 10001 -S -G agentlab -H agentlab
+COPY --from=build --chown=root:root /out /app
+USER 10001:10001
+EXPOSE 3000
+CMD ["node", "dist/main.js"]

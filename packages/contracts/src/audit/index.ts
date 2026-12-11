@@ -51,6 +51,15 @@ export const AUDIT_CATALOG = {
   "pr_governance.proposal_rejected": { i18nKey: "activity.events.pr_governance.proposal_rejected", tone: "warning" },
   "pr_governance.pr_opened": { i18nKey: "activity.events.pr_governance.pr_opened", tone: "success" },
   "pr_governance.protected_branch_blocked": { i18nKey: "activity.events.pr_governance.protected_branch_blocked", tone: "danger" },
+  "jira_intake.connection_created": { i18nKey: "activity.events.jira_intake.connection_created", tone: "success" },
+  "jira_intake.connection_deleted": { i18nKey: "activity.events.jira_intake.connection_deleted", tone: "warning" },
+  "jira_intake.routing_rule_created": { i18nKey: "activity.events.jira_intake.routing_rule_created", tone: "success" },
+  "jira_intake.routing_rule_deleted": { i18nKey: "activity.events.jira_intake.routing_rule_deleted", tone: "warning" },
+  "jira_intake.webhook_accepted": { i18nKey: "activity.events.jira_intake.webhook_accepted", tone: "neutral" },
+  "jira_intake.webhook_rejected": { i18nKey: "activity.events.jira_intake.webhook_rejected", tone: "danger" },
+  "jira_intake.comment_posted": { i18nKey: "activity.events.jira_intake.comment_posted", tone: "success" },
+  "jira_intake.dispatch_failed": { i18nKey: "activity.events.jira_intake.dispatch_failed", tone: "danger" },
+  "aws_secrets.prefix_violation": { i18nKey: "activity.events.aws_secrets.prefix_violation", tone: "danger" },
 } as const satisfies Record<string, AuditEventDefinition>;
 
 export type AuditEventKey = keyof typeof AUDIT_CATALOG;

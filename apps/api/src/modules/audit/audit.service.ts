@@ -1,6 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import { AUDIT_EXPORT_MAX_ROWS, AUDIT_RESULTS, requireAuditEventKey, type AuditLogView, type AuditResult } from "@agentlab/contracts/audit";
-import { AuditRepository, type AuditStoredRow } from "./audit.repository.js";
+import { maskPiiText } from "../../logging/pii.js";
+import { AuditRepository, type AuditRow, type AuditStoredRow } from "./audit.repository.js";
 
 export type { AuditResult };
 
@@ -16,8 +17,6 @@ export interface AuditWrite {
 }
 
 const SECRET_KEY = /password|passwd|secret|token|hash|authorization|cookie|ciphertext|plaintext|^value$/i;
-const EMAIL = /([A-Za-z0-9._%+-])[A-Za-z0-9._%+-]*@([A-Za-z0-9.-]+\.[A-Za-z]{2,})/g;
-const RUT = /\b\d{1,2}\.?\d{3}\.?\d{3}-[\dkK]\b/g;
 const MAX_METADATA_VALUE = 500;
 
 /** Chilean PII masking (Ley 19.628 / 21.719): emails keep the first letter and the domain, RUTs are hidden. */
@@ -26,9 +25,7 @@ export function maskPii(value: string): string {
 }
 
 /** Same masking without the metadata length cap (for stored free text such as a change request). */
-export function maskPiiText(value: string): string {
-  return value.replace(EMAIL, "$1***@$2").replace(RUT, "**.***.***-*");
-}
+export { maskPiiText };
 
 export function publicAuditMetadata(input: Readonly<Record<string, string>> | undefined): Record<string, string> {
   const metadata: Record<string, string> = {};
@@ -82,24 +79,32 @@ function filterOf(query: AuditQuery): Parameters<AuditRepository["page"]>[0]["fi
   };
 }
 
+function auditRow(input: AuditWrite): AuditRow {
+  return {
+    action: requireAuditEventKey(input.eventKey),
+    entity: "activity",
+    entityType: input.entityType ?? "activity",
+    entityId: input.subjectId ?? input.actorId,
+    actorId: input.actorId,
+    subjectId: input.subjectId,
+    customerId: input.customerId ?? null,
+    correlationId: input.correlationId ?? null,
+    result: input.result,
+    metadata: publicAuditMetadata(input.metadata),
+  };
+}
+
 @Injectable()
 export class AuditService {
   constructor(private readonly records: AuditRepository) {}
 
   record(input: AuditWrite): Promise<unknown> {
-    const eventKey = requireAuditEventKey(input.eventKey);
-    return this.records.insert({
-      action: eventKey,
-      entity: "activity",
-      entityType: input.entityType ?? "activity",
-      entityId: input.subjectId ?? input.actorId,
-      actorId: input.actorId,
-      subjectId: input.subjectId,
-      customerId: input.customerId ?? null,
-      correlationId: input.correlationId ?? null,
-      result: input.result,
-      metadata: publicAuditMetadata(input.metadata),
-    });
+    return this.records.insert(auditRow(input));
+  }
+
+  /** Security denials that must survive a rollback of the request transaction (for example a 403). */
+  recordDetached(input: AuditWrite): Promise<unknown> {
+    return this.records.insertDetached(auditRow(input));
   }
 
   async page(

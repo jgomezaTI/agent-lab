@@ -9,6 +9,7 @@ import {
   productsPermissions,
   repositoriesPermissions,
 } from "../src/modules/clients/clients.permissions.js";
+import { jiraIntakePermissions } from "../src/modules/jira-intake/jira-intake.permissions.js";
 import { mcpCatalogPermissions } from "../src/modules/mcp-catalog/mcp-catalog.permissions.js";
 import { mcpFactoryPermissions } from "../src/modules/mcp-factory/mcp-factory.permissions.js";
 import { repoScannerPermissions } from "../src/modules/repo-scanner/repo-scanner.permissions.js";
@@ -27,6 +28,7 @@ const MANIFESTS: readonly Manifest[] = [
   vaultPermissions,
   mcpCatalogPermissions,
   mcpFactoryPermissions,
+  jiraIntakePermissions,
   auditLogPermissions,
   authzPermissions,
 ];

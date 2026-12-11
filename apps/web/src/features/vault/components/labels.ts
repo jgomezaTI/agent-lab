@@ -9,6 +9,8 @@ export const PROVIDER_LABELS: Readonly<Record<ProviderType, Label>> = {
   litellm_api_key: { i18nKey: "vault.providers.litellm_api_key" },
   client_service_token: { i18nKey: "vault.providers.client_service_token" },
   generic: { i18nKey: "vault.providers.generic" },
+  jira_api_token: { i18nKey: "vault.providers.jira_api_token" },
+  jira_webhook_secret: { i18nKey: "vault.providers.jira_webhook_secret" },
 };
 
 export const SECRET_STATUS_LABELS: Readonly<Record<SecretStatus, Label>> = {

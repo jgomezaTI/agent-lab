@@ -90,3 +90,20 @@ export function ensureRecord(
     throw new ForeignRecordException(permission);
   }
 }
+
+/**
+ * Tenant context for a background principal (for example `system:jira-intake`): never global, limited to
+ * one customer and to the listed permissions, so every 014/015 tenant check still applies to it.
+ */
+export function systemTenantContext(principal: { actorId: string; customerId: string; permissions: readonly string[]; correlationId: string | null }): TenantContext {
+  const customerIds = [principal.customerId];
+  const permissions = principal.permissions.filter((permission) => permission !== GLOBAL_PERMISSION);
+  return {
+    actorId: principal.actorId,
+    isGlobal: false,
+    customerIds,
+    permissions,
+    correlationId: principal.correlationId,
+    ability: buildTenantAbility(permissions, customerIds),
+  };
+}

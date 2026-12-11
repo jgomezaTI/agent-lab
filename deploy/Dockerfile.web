@@ -1,0 +1,21 @@
+# syntax=docker/dockerfile:1
+# AgentLab web: the built SPA served by deploy/web-server.mjs (no dependencies), which
+# proxies /api/ to the api service. Node 26 Alpine, non-root.
+FROM node:26-alpine AS build
+WORKDIR /repo
+RUN corepack enable
+COPY . .
+RUN pnpm install --frozen-lockfile \
+ && pnpm --filter @agentlab/contracts build \
+ && pnpm --filter @agentlab/web build
+
+FROM node:26-alpine
+ENV NODE_ENV=production
+WORKDIR /app
+RUN addgroup -g 10001 -S agentlab \
+ && adduser -u 10001 -S -G agentlab -H agentlab
+COPY --from=build --chown=root:root /repo/apps/web/dist /app/public
+COPY --chown=root:root deploy/web-server.mjs /app/web-server.mjs
+USER 10001:10001
+EXPOSE 8080
+CMD ["node", "web-server.mjs"]

@@ -52,11 +52,20 @@ As an operations engineer, I want a production-ready `deploy/docker-compose.mas.
 - A `SecretReference` attempts to reference an AWS SSM path outside `/agentlab/<env>/<customerSlug>/` (path traversal or another tenant's prefix) -> rejected with `403` and logged as `aws_secrets.prefix_violation`.
 - `NODE_ENV=production` boots with `VAULT_BACKEND=local_dev_encrypted` -> NestJS bootstrap refuses to start (fail-closed).
 
+## Clarifications
+
+### Session 2026-12-11 (implementer decisions under the owner's "most conservative option" rule; see plan.md Decisions)
+
+- Q: How does the public webhook know the tenant? -> A: Each customer has one `JiraConnection`; the webhook URL carries its id and the `X-AgentLab-Webhook-Secret` header is compared (constant time) only with that connection's vault secret. The body never selects a tenant.
+- Q: Is `x-jira-webhook-secret` accepted? -> A: No. `X-AgentLab-Webhook-Secret` is the only accepted header; both names are redacted in logs.
+- Q: Which principal and risk tier do Jira proposals use? -> A: `system:jira-intake`, scoped to the connection's customer with `mcp_factory:crear` only, `riskTier = read_only`; a different human still approves and publishes. `shouldAutoOpenDraftPr` must be `false` in 016.
+- Q: Is `duplicate` stored? -> A: No; a repeat answers `200` and creates no row.
+
 ## Requirements *(mandatory)*
 
 ### Functional Requirements
 
-- **FR-001**: `POST /api/v1/integrations/jira/webhook` MUST be explicitly decorated `@Public()` for cookie-auth bypass while enforcing mandatory shared-secret verification (`X-AgentLab-Webhook-Secret` header compared via `crypto.timingSafeEqual` against the Vault-stored secret), returning `401` on mismatch.
+- **FR-001**: `POST /api/v1/integrations/jira/webhook/:connectionId` (one Jira connection per customer, see Clarifications) MUST be explicitly decorated `@Public()` for cookie-auth bypass while enforcing mandatory shared-secret verification (`X-AgentLab-Webhook-Secret` header compared via `crypto.timingSafeEqual` against the Vault-stored secret), returning `401` on mismatch.
 - **FR-002**: The `jira-intake` module MUST enforce idempotency using `(jiraIssueKey, deliveryId)` persisted in PostgreSQL (`JiraWebhookDelivery`) so Jira Automation retries never generate duplicate branches or duplicate PRs.
 - **FR-003**: Admins with `integraciones:configurar` MUST be able to manage tenant-scoped `JiraRoutingRule` records mapping Jira `(projectKey, labelOrComponent)` to `(customerId, productId, repositoryId, defaultMode)` with full server-side pagination and soft-delete.
 - **FR-004**: On valid webhook receipt, `jira-intake` MUST return `202 Accepted` within 300 ms, emit an internal domain event (`jira.ticket.received`) to run `mcp-factory` asynchronously, and post a structured Jira comment (via Jira Cloud REST API v3 using a Vault-resolved token with 10s timeout) containing: proposal status, mode, target repository, `master` -> `feature/*` -> `testing` PR link (or approval-pending link in AgentLab UI), and `correlationId`.
@@ -68,12 +77,12 @@ As an operations engineer, I want a production-ready `deploy/docker-compose.mas.
 
 ### Key Entities
 
-- **JiraRoutingRule**: Tenant mapping from Jira project/label to AgentLab product/repository (`id`, `customerId`, `jiraProjectKey`, `triggerLabel`, `productId`, `repositoryId`, `defaultMode`, `autoOpenDraftPr`, `deletedAt`).
+- **JiraRoutingRule**: Tenant mapping from Jira project/label to AgentLab product/repository (`id`, `customerId`, `jiraProjectKey`, `triggerLabel`, `productId`, `repositoryId`, `defaultMode`, `shouldAutoOpenDraftPr`, `deletedAt`).
 - **JiraWebhookDelivery**: Idempotent delivery tracker (`id`, `customerId`, `deliveryId`, `jiraIssueKey`, `status` [`accepted` | `unmapped` | `completed` | `failed` | `duplicate`], `proposalId`, `jiraCommentId`, `errorCode`, `createdAt`).
 
 ## Criterios de aceptación
 
-- **AC-01**: Given a Jira webhook request with missing or invalid `X-AgentLab-Webhook-Secret`, when calling `POST /api/v1/integrations/jira/webhook`, then the API returns `401` using constant-time verification and logs `jira_intake.webhook_rejected`.
+- **AC-01**: Given a Jira webhook request with missing or invalid `X-AgentLab-Webhook-Secret`, when calling `POST /api/v1/integrations/jira/webhook/:connectionId`, then the API returns `401` using constant-time verification and logs `jira_intake.webhook_rejected`.
 - **AC-02**: Given a valid signed Jira webhook matching a `JiraRoutingRule`, when received twice with the same `(jiraIssueKey, deliveryId)`, then the first call returns `202`, triggers `mcp-factory`, and posts one Jira comment with the PR/approval link, while the second call returns `200` as a deduplicated no-op.
 - **AC-03**: Given `VAULT_BACKEND=aws_ssm` or `aws_secrets_manager`, when resolving a secret for `customerSlug="enaex_brasil"`, then paths under `/agentlab/<env>/enaex_brasil/*` succeed while any path outside that prefix fails with `403` and logs `aws_secrets.prefix_violation`.
 - **AC-04**: Given `NODE_ENV=production` with `VAULT_BACKEND=local_dev_encrypted`, when booting `apps/api`, then bootstrap fails closed with a clear configuration error.
@@ -89,9 +98,9 @@ All keys MUST be registered in `packages/contracts/src/audit/index.ts`:
 | `jira_intake.routing_rule_created` | Admin | JiraRoutingRule | `success` | `customerId`, `ruleId`, `jiraProjectKey`, `triggerLabel`, `defaultMode` | `positive` |
 | `jira_intake.routing_rule_deleted` | Admin | JiraRoutingRule | `success` | `customerId`, `ruleId`, `softDelete: true` | `warning` |
 | `jira_intake.webhook_accepted` | Jira Automation | JiraWebhookDelivery | `success` | `customerId`, `jiraIssueKey`, `deliveryId`, `proposalId` | `info` |
-| `jira_intake.webhook_rejected` | External caller | Jira webhook | `denied` | `reason`, `ipHash` | `danger` |
+| `jira_intake.webhook_rejected` | External caller | Jira webhook | `denied` | `reason`, `ipFingerprint` | `danger` |
 | `jira_intake.comment_posted` | System | Jira issue | `success` / `error` | `customerId`, `jiraIssueKey`, `proposalId`, `jiraCommentId` | `positive` |
-| `aws_secrets.prefix_violation` | System / Actor | SecretReference | `denied` | `customerId`, `attemptedPrefixHash` | `danger` |
+| `aws_secrets.prefix_violation` | System / Actor | SecretReference | `denied` | `customerId`, `attemptedPrefixFingerprint` | `danger` |
 
 ## User-Facing Copy
 

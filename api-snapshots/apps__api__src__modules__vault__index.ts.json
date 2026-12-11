@@ -1,5 +1,8 @@
 [
+  "SecretBindingRegistry",
   "VaultModule",
   "VaultService",
-  "type GitCredential"
+  "type BoundSecretRequest",
+  "type GitCredential",
+  "type SecretBindingCheck"
 ]

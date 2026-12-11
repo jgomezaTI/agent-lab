@@ -10,6 +10,7 @@ import { AuthModule } from "./modules/auth/index.js";
 import { AuthzModule } from "./modules/authz/index.js";
 import { ClientsModule } from "./modules/clients/index.js";
 import { HealthModule } from "./modules/health/index.js";
+import { JiraIntakeModule } from "./modules/jira-intake/index.js";
 import { McpCatalogModule } from "./modules/mcp-catalog/index.js";
 import { McpFactoryModule } from "./modules/mcp-factory/index.js";
 import { ApiMcpModule } from "./modules/mcp/index.js";
@@ -37,6 +38,7 @@ const mcpModules = mcpEnabled() ? [ApiMcpModule] : [];
     RepoScannerModule,
     McpFactoryModule,
     PrGovernanceModule,
+    JiraIntakeModule,
     AuditLogModule,
     ...mcpModules,
   ],

@@ -13,6 +13,14 @@ import {
   repositoryListQuery,
   repositoryUpdateSchema,
 } from "./clients/index.js";
+import {
+  connectionCreateSchema,
+  connectionListQuery,
+  deliveryListQuery,
+  jiraWebhookPayloadSchema,
+  routingRuleCreateSchema,
+  routingRuleListQuery,
+} from "./integrations/index.js";
 import { proposalCreateSchema, proposalListQuery } from "./mcp-factory/index.js";
 import { PROBLEM_CONTENT_TYPE, problemResponseSchema } from "./problem/index.js";
 import { decisionSchema } from "./pr-governance/index.js";
@@ -21,6 +29,8 @@ import { secretCreateSchema, secretListQuery, secretRotateSchema } from "./vault
 
 const AUTHENTICATED = "@Authenticated";
 const APPEND_ONLY = "Always 405 (append-only)";
+const INTEGRATIONS_VIEW = "integraciones:ver";
+const INTEGRATIONS_CONFIGURE = "integraciones:configurar";
 
 type HttpMethod = "get" | "post" | "patch" | "put" | "delete";
 
@@ -113,6 +123,17 @@ const ROUTES: readonly RouteSpec[] = [
   { path: "/api/v1/change-proposals/{id}/approve", method: "post", summary: "Approve a change proposal", permission: "mcp_factory:aprobar", status: "200", body: decisionSchema, auditKey: "pr_governance.proposal_approved" },
   { path: "/api/v1/change-proposals/{id}/reject", method: "post", summary: "Reject a change proposal", permission: "mcp_factory:aprobar", status: "200", body: decisionSchema, auditKey: "pr_governance.proposal_rejected" },
   { path: "/api/v1/change-proposals/{id}/publish", method: "post", summary: "Open the PR to testing", permission: "mcp_factory:publicar", status: "200", auditKey: "pr_governance.pr_opened" },
+  { path: "/api/v1/integrations/jira/webhook/{connectionId}", method: "post", summary: "Jira Automation webhook (X-AgentLab-Webhook-Secret)", permission: "@Public", status: "202", body: jiraWebhookPayloadSchema, auditKey: "jira_intake.webhook_accepted" },
+  { path: "/api/v1/integrations/jira/connections", method: "get", summary: "List Jira connections", permission: INTEGRATIONS_VIEW, status: "200", query: connectionListQuery },
+  { path: "/api/v1/integrations/jira/connections", method: "post", summary: "Create Jira connection", permission: INTEGRATIONS_CONFIGURE, status: "201", body: connectionCreateSchema, auditKey: "jira_intake.connection_created" },
+  { path: "/api/v1/integrations/jira/connections/{id}", method: "delete", summary: "Delete Jira connection", permission: INTEGRATIONS_CONFIGURE, status: "200", auditKey: "jira_intake.connection_deleted" },
+  { path: "/api/v1/integrations/jira/routing-rules", method: "get", summary: "List Jira routing rules", permission: INTEGRATIONS_VIEW, status: "200", query: routingRuleListQuery },
+  { path: "/api/v1/integrations/jira/routing-rules", method: "post", summary: "Create Jira routing rule", permission: INTEGRATIONS_CONFIGURE, status: "201", body: routingRuleCreateSchema, auditKey: "jira_intake.routing_rule_created" },
+  { path: "/api/v1/integrations/jira/routing-rules/{id}", method: "delete", summary: "Delete Jira routing rule", permission: INTEGRATIONS_CONFIGURE, status: "200", auditKey: "jira_intake.routing_rule_deleted" },
+  { path: "/api/v1/integrations/jira/deliveries", method: "get", summary: "Jira webhook delivery history", permission: INTEGRATIONS_VIEW, status: "200", query: deliveryListQuery },
+  { path: "/api/v1/integrations/vault-status", method: "get", summary: "Secret backend status", permission: INTEGRATIONS_VIEW, status: "200" },
+  { path: "/healthz", method: "get", summary: "Liveness without IO", permission: "@Public", status: "200" },
+  { path: "/readyz", method: "get", summary: "Readiness (database and secret backend)", permission: "@Public", status: "200" },
   { path: "/api/v1/audit-logs", method: "get", summary: "Query audit logs", permission: "auditoria:ver", status: "200", query: auditListQuery },
   { path: "/api/v1/audit-logs/export", method: "get", summary: "Export audit logs", permission: "auditoria:exportar", status: "200", query: auditExportQuery, auditKey: "audit.logs_exported" },
   { path: "/api/v1/audit-logs", method: "put", summary: APPEND_ONLY, permission: AUTHENTICATED, status: "405" },
@@ -129,7 +150,7 @@ function buildPaths(): Record<string, Record<string, unknown>> {
 }
 
 /** Released API version (OpenAPI `info.version` and the MCP server version). */
-export const API_VERSION = "0.15.0";
+export const API_VERSION = "0.16.0";
 
 export const openApiDocument = {
   openapi: "3.1.0",

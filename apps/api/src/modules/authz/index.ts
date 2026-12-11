@@ -6,6 +6,7 @@ export {
   TenantAccessService,
   ForeignRecordException,
   scopeWhere,
+  systemTenantContext,
   TenantDeniedException,
   type TenantContext,
 } from "./tenant-access.service.js";

@@ -1,4 +1,4 @@
-import { ConflictException, Inject, Injectable, Logger, NotFoundException } from "@nestjs/common";
+import { ConflictException, ForbiddenException, Inject, Injectable, Logger, NotFoundException } from "@nestjs/common";
 import type { Page } from "@agentlab/contracts/pagination";
 import { defaultAllowedHost, hostAllowed } from "@agentlab/contracts/vault";
 import type {
@@ -11,10 +11,12 @@ import type {
 } from "@agentlab/contracts/vault";
 import { isoOrNull, pageWindow, rethrowConflict, toPage } from "../../http/page.js";
 import { ValidationProblem } from "../../http/problem.js";
+import { PrefixViolationError } from "../aws-secrets/index.js";
 import { ensureCustomer, ensureRecord, scopeWhere, type TenantContext } from "../authz/index.js";
 import { SystemClock, SystemIdGenerator } from "../platform/index.js";
-import { VaultRepository, type SecretRow } from "./vault.repository.js";
-import { SECRET_VAULT_PORT, secretAad, type SecretVaultPort } from "./vault.token.js";
+import { SecretBindingRegistry } from "./secret-bindings.service.js";
+import { SECRET_STORE_PORT, type SecretLocation, type SecretStorePort } from "./secret-store.token.js";
+import { VaultRepository, type SecretRow, type StoredSecret } from "./vault.repository.js";
 
 /** Rotation result carries the previous version for the audit metadata. */
 export type RotatedSecretView = SecretView & { readonly previousVersion: number };
@@ -40,6 +42,20 @@ export type GitCredential =
   | { readonly kind: "unavailable" }
   | { readonly kind: "host_mismatch" };
 
+/** A secret bound to an integration: same customer, expected provider and, for outbound use, the URL's host. */
+export interface BoundSecretRequest {
+  readonly secretRefId: string;
+  readonly customerId: string;
+  readonly providerType: ProviderType;
+  /** Outbound credentials only travel to this URL's host. Inbound secrets (webhooks) omit it. */
+  readonly url?: string;
+}
+
+type Revealed = { readonly kind: "value"; readonly value: string } | { readonly kind: "unavailable" } | { readonly kind: "forbidden" };
+
+const SYSTEM_ACTOR = "system:vault";
+const PENDING_PATH = "pending://";
+
 function isLive(row: SecretRow | null, customerId: string): row is SecretRow {
   return row !== null && row.status === "active" && row.customerId === customerId && row.customer.deletedAt === null;
 }
@@ -48,17 +64,36 @@ function usableFor(row: SecretRow | null, customerId: string, gitUrl: string): b
   return isLive(row, customerId) && hostAllowed(gitUrl, row.allowedHost);
 }
 
-function unusableSecret(): ValidationProblem {
-  return new ValidationProblem([{ path: "secretRefId", code: "custom", message: "repos.validation.secretMismatch" }]);
+function boundUsable(row: SecretRow | null, request: BoundSecretRequest): row is SecretRow {
+  if (!isLive(row, request.customerId) || row.providerType !== request.providerType) return false;
+  return request.url === undefined ? row.allowedHost === null : hostAllowed(request.url, row.allowedHost);
+}
+
+function unusableSecret(path = "secretRefId", message = "repos.validation.secretMismatch"): ValidationProblem {
+  return new ValidationProblem([{ path, code: "custom", message }]);
+}
+
+function credential(revealed: Revealed): GitCredential {
+  return revealed.kind === "value" ? { kind: "token", token: revealed.value } : { kind: "unavailable" };
+}
+
+function location(row: SecretRow, version: number, actorId: string): SecretLocation {
+  return { customerId: row.customerId, customerSlug: row.customer.slug, secretRefId: row.id, name: row.name, version, secretKeyPath: row.secretKeyPath, actorId };
+}
+
+/** 403 for a secret whose stored path is outside its tenant prefix (already audited by the store). */
+function prefixForbidden(): ForbiddenException {
+  return new ForbiddenException({ reason: "prefix_violation" });
 }
 
 @Injectable()
 export class VaultService {
   constructor(
     private readonly secrets: VaultRepository,
-    @Inject(SECRET_VAULT_PORT) private readonly vault: SecretVaultPort,
+    @Inject(SECRET_STORE_PORT) private readonly store: SecretStorePort,
     private readonly ids: SystemIdGenerator,
     private readonly clock: SystemClock,
+    private readonly bindings: SecretBindingRegistry = new SecretBindingRegistry(),
   ) {}
 
   async list(tenant: TenantContext, query: SecretListQuery): Promise<Page<SecretView>> {
@@ -80,20 +115,20 @@ export class VaultService {
       customerId: input.customerId,
       name: input.name,
       providerType: input.providerType,
-      secretKeyPath: `local://${input.customerId}/${input.name}`,
+      secretKeyPath: `${PENDING_PATH}${id}`,
       allowedHost: input.allowedHost ?? defaultAllowedHost(input.providerType),
     };
-    const seal = (secretRefId: string) => this.vault.seal(input.value, secretAad(input.customerId, secretRefId, 1));
-    const row = await this.secrets.create(secret, seal).catch((error: unknown) => rethrowConflict(error, "name_taken"));
-    // Throwing here rolls back the request transaction, so no secret is left for a deleted customer.
-    if (row.customer.deletedAt !== null) throw new NotFoundException({ reason: "customer_not_found" });
+    const persist = (draft: SecretRow): Promise<StoredSecret> => this.persistNew(draft, input.value, tenant.actorId);
+    const row = await this.secrets.create(secret, persist).catch((error: unknown) => rethrowConflict(error, "name_taken"));
     return toSecretView(row);
   }
 
   async rotate(tenant: TenantContext, id: string, value: string): Promise<RotatedSecretView> {
     const current = await this.loadActive(tenant, "secretos:rotar", id);
     const nextVersion = current.version + 1;
-    const sealed = this.vault.seal(value, secretAad(current.customerId, id, nextVersion));
+    const sealed = await this.store.write(location(current, nextVersion, tenant.actorId), value).catch((error: unknown) => {
+      throw error instanceof PrefixViolationError ? prefixForbidden() : error;
+    });
     const row = await this.secrets
       .rotate({ id, nextVersion, rotatedAt: new Date(this.clock.now()), sealed })
       .catch((error: unknown) => rethrowConflict(error, "concurrent_rotation"));
@@ -103,13 +138,14 @@ export class VaultService {
   async test(tenant: TenantContext, id: string): Promise<SecretTestResult & { readonly id: string; readonly customerId: string; readonly providerType: string }> {
     const current = await this.loadActive(tenant, "secretos:probar", id);
     const started = this.clock.now();
-    const isOk = (await this.reveal(current)) !== null;
-    return { id, customerId: current.customerId, providerType: current.providerType, isOk, latencyMs: this.clock.now() - started };
+    const revealed = await this.reveal(current, tenant.actorId);
+    if (revealed.kind === "forbidden") throw prefixForbidden();
+    return { id, customerId: current.customerId, providerType: current.providerType, isOk: revealed.kind === "value", latencyMs: this.clock.now() - started };
   }
 
   async revoke(tenant: TenantContext, id: string): Promise<SecretView> {
     await this.loadActive(tenant, "secretos:revocar", id);
-    const row = await this.secrets.revokeUnbound(id, { deletedAt: new Date(this.clock.now()), deletedBy: tenant.actorId });
+    const row = await this.secrets.revokeUnbound(id, { deletedAt: new Date(this.clock.now()), deletedBy: tenant.actorId }, (secretRefId) => this.bindings.isBound(secretRefId));
     if (row === null) throw new ConflictException({ reason: "secret_bound" });
     return toSecretView(row);
   }
@@ -120,6 +156,12 @@ export class VaultService {
     if (!usableFor(row, customerId, gitUrl)) throw unusableSecret();
   }
 
+  /** Integrations may only bind a live secret of the same customer and provider (and host, for outbound use). */
+  async assertBoundUsable(request: BoundSecretRequest, field: string): Promise<void> {
+    const row = await this.secrets.findForBinding(request.secretRefId);
+    if (!boundUsable(row, request)) throw unusableSecret(field, "integrations.validation.secretMismatch");
+  }
+
   /**
    * Plaintext for the scanner's in-memory clone credentials, only for the secret's allowed host.
    * Never logged or returned over HTTP. `host_mismatch` means the token must not leave the box.
@@ -128,8 +170,7 @@ export class VaultService {
     const row = await this.secrets.findById(secretRefId);
     if (!isLive(row, customerId)) return { kind: "unavailable" };
     if (!hostAllowed(gitUrl, row.allowedHost)) return { kind: "host_mismatch" };
-    const token = await this.reveal(row);
-    return token === null ? { kind: "unavailable" } : { kind: "token", token };
+    return credential(await this.reveal(row, SYSTEM_ACTOR));
   }
 
   /**
@@ -140,18 +181,40 @@ export class VaultService {
     const row = await this.secrets.findActiveByProvider(customerId, providerType);
     if (!isLive(row, customerId)) return { kind: "unavailable" };
     if (!hostAllowed(url, row.allowedHost)) return { kind: "host_mismatch" };
-    const token = await this.reveal(row);
-    return token === null ? { kind: "unavailable" } : { kind: "token", token };
+    return credential(await this.reveal(row, SYSTEM_ACTOR));
   }
 
-  private async reveal(row: SecretRow): Promise<string | null> {
+  /** Plaintext of one integration secret (null when unusable). Never logged or returned over HTTP. */
+  async revealBound(request: BoundSecretRequest): Promise<string | null> {
+    const row = await this.secrets.findById(request.secretRefId);
+    if (!boundUsable(row, request)) return null;
+    const revealed = await this.reveal(row, SYSTEM_ACTOR);
+    return revealed.kind === "value" ? revealed.value : null;
+  }
+
+  /** Readiness of the configured store (AWS reachability; the local store is always up). */
+  ping(): Promise<boolean> {
+    return this.store.ping();
+  }
+
+  /** The customer must still be live before anything reaches the store (AWS writes are external). */
+  private async persistNew(draft: SecretRow, value: string, actorId: string): Promise<StoredSecret> {
+    if (draft.customer.deletedAt !== null) throw new NotFoundException({ reason: "customer_not_found" });
+    const secretKeyPath = this.store.locate({ customerId: draft.customerId, customerSlug: draft.customer.slug, secretRefId: draft.id, name: draft.name });
+    const sealed = await this.store.write(location({ ...draft, secretKeyPath }, 1, actorId), value).catch((error: unknown) => {
+      throw error instanceof PrefixViolationError ? prefixForbidden() : error;
+    });
+    return { secretKeyPath, sealed };
+  }
+
+  private async reveal(row: SecretRow, actorId: string): Promise<Revealed> {
     const sealed = await this.secrets.latestVersion(row.id, row.version);
-    if (sealed === null) return null;
     try {
-      return this.vault.open(sealed, secretAad(row.customerId, row.id, row.version));
+      return { kind: "value", value: await this.store.read(location(row, row.version, actorId), sealed) };
     } catch (error) {
+      if (error instanceof PrefixViolationError) return { kind: "forbidden" };
       Logger.warn({ event: "vault.decrypt_failed", secretRefId: row.id, error: error instanceof Error ? error.name : "unknown" }, "VaultService");
-      return null;
+      return { kind: "unavailable" };
     }
   }
 

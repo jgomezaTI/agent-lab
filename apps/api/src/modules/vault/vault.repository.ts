@@ -16,7 +16,7 @@ export interface SecretRow {
   createdAt: Date;
   deletedAt: Date | null;
   /** Owner liveness: a soft-deleted customer's secrets cannot be used, bound, rotated or listed. */
-  customer: { deletedAt: Date | null };
+  customer: { deletedAt: Date | null; slug: string };
 }
 
 const SECRET_SELECT = {
@@ -31,8 +31,17 @@ const SECRET_SELECT = {
   lastRotatedAt: true,
   createdAt: true,
   deletedAt: true,
-  customer: { select: { deletedAt: true } },
+  customer: { select: { deletedAt: true, slug: true } },
 } as const;
+
+/** Final location of a new secret plus the local ciphertext (null for the AWS stores). */
+export interface StoredSecret {
+  readonly secretKeyPath: string;
+  readonly sealed: SealedSecret | null;
+}
+
+/** The AWS write of a new secret runs inside this transaction (SDK: 2 attempts x 5 s). */
+const STORE_TRANSACTION = { maxWait: 5000, timeout: 15_000 } as const;
 
 export interface NewSecret {
   id: string;
@@ -97,21 +106,29 @@ export class VaultRepository {
     return this.findById(id);
   }
 
-  /** Reference + version 1 in one transaction. */
-  create(secret: NewSecret, seal: (secretRefId: string) => SealedSecret): Promise<SecretRow> {
+  /**
+   * Reference + version 1 in one transaction. `persist` sees the draft row (with the live customer) and
+   * returns the final location and, for the local backend only, the ciphertext of version 1.
+   */
+  create(secret: NewSecret, persist: (draft: SecretRow) => Promise<StoredSecret>): Promise<SecretRow> {
     return this.prisma.$transaction(async (tx) => {
-      const row = await tx.secretReference.create({ data: { ...secret, version: 1 }, select: SECRET_SELECT });
-      await tx.secretVersion.create({ data: { id: `${secret.id}-v1`, secretRefId: secret.id, version: 1, ...versionData(seal(secret.id)) } });
-      return row;
-    });
+      const draft = await tx.secretReference.create({ data: { ...secret, version: 1 }, select: SECRET_SELECT });
+      const stored = await persist(draft);
+      if (stored.sealed !== null) {
+        await tx.secretVersion.create({ data: { id: `${secret.id}-v1`, secretRefId: secret.id, version: 1, ...versionData(stored.sealed) } });
+      }
+      return tx.secretReference.update({ where: { id: secret.id }, data: { secretKeyPath: stored.secretKeyPath }, select: SECRET_SELECT });
+    }, STORE_TRANSACTION);
   }
 
-  /** Bumps the version and stores the new ciphertext atomically. */
-  rotate(args: { id: string; nextVersion: number; rotatedAt: Date; sealed: SealedSecret }): Promise<SecretRow> {
+  /** Bumps the version and stores the new ciphertext (local backend) atomically. */
+  rotate(args: { id: string; nextVersion: number; rotatedAt: Date; sealed: SealedSecret | null }): Promise<SecretRow> {
     return this.prisma.$transaction(async (tx) => {
-      await tx.secretVersion.create({
-        data: { id: `${args.id}-v${String(args.nextVersion)}`, secretRefId: args.id, version: args.nextVersion, ...versionData(args.sealed) },
-      });
+      if (args.sealed !== null) {
+        await tx.secretVersion.create({
+          data: { id: `${args.id}-v${String(args.nextVersion)}`, secretRefId: args.id, version: args.nextVersion, ...versionData(args.sealed) },
+        });
+      }
       return tx.secretReference.update({
         where: { id: args.id },
         data: { version: args.nextVersion, lastRotatedAt: args.rotatedAt },
@@ -128,17 +145,19 @@ export class VaultRepository {
   }
 
   /**
-   * Locks the reference row, re-checks that no live repository binds it, then revokes.
-   * Returns null when a repository still binds the secret.
+   * Locks the reference row, re-checks that no live repository (nor any other registered binding,
+   * such as a Jira connection) uses it, then revokes. Returns null while something still binds it.
+   * `isBoundElsewhere` runs inside this transaction, after the lock, so a concurrent binding either
+   * committed before (and is seen) or waits on its `FOR SHARE` and then finds the secret revoked.
    */
-  revokeUnbound(id: string, mark: { deletedAt: Date; deletedBy: string }): Promise<SecretRow | null> {
+  revokeUnbound(id: string, mark: { deletedAt: Date; deletedBy: string }, isBoundElsewhere: (id: string) => Promise<boolean>): Promise<SecretRow | null> {
     return this.prisma.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT id FROM secret_references WHERE id = ${id} FOR UPDATE`;
       const counted = await tx.secretReference.findUnique({
         where: { id },
         select: { _count: { select: { repositories: { where: { deletedAt: null } } } } },
       });
-      if ((counted?._count.repositories ?? 0) > 0) return null;
+      if ((counted?._count.repositories ?? 0) > 0 || (await isBoundElsewhere(id))) return null;
       return tx.secretReference.update({ where: { id }, data: { status: "revoked", ...mark }, select: SECRET_SELECT });
     });
   }

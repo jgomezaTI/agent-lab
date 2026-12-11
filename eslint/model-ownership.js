@@ -10,4 +10,5 @@ export const modelOwnership = {
   "mcp-catalog": ["mcpToolRecord"],
   "mcp-factory": ["changeProposal", "generatedFileArtifact"],
   "pr-governance": ["approvalDecision"],
+  "jira-intake": ["jiraConnection", "jiraRoutingRule", "jiraWebhookDelivery"],
 };

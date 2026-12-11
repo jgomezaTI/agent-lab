@@ -2,6 +2,7 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import { createRequire } from "node:module";
 import pino from "pino";
 import { assignRequestId } from "./request-id.js";
+import { maskPiiText } from "./pii.js";
 import { redactSensitive } from "./redact.js";
 
 const require = createRequire(import.meta.url);
@@ -19,8 +20,15 @@ function rollOptions(file: string, days: number): Record<string, unknown> {
 
 type LogMethod = (this: unknown, ...args: unknown[]) => void;
 
+type SerializedRequest = { id?: unknown; method?: string | undefined; url?: string | undefined };
+type SerializedResponse = { statusCode?: number | null; raw?: { statusCode?: number } };
+
 type PinoHttp = {
   level: string;
+  serializers: {
+    req: (req: SerializedRequest) => SerializedRequest;
+    res: (res: SerializedResponse) => SerializedResponse;
+  };
   customProps: (req: IncomingMessage & { id?: string }) => { requestId: string | undefined };
   genReqId: (req: IncomingMessage, res: ServerResponse) => string;
   hooks: { logMethod: (this: unknown, args: readonly unknown[], method: LogMethod) => void };
@@ -29,15 +37,26 @@ type PinoHttp = {
     | { targets: Array<{ target: string; options: Record<string, unknown> }> };
 };
 
+/** Every argument is redacted: objects by key, strings by email/RUT masking (016 FR-008). */
 function redactArgs(args: readonly unknown[]): readonly unknown[] {
-  const first = args[0];
-  if (typeof first === "object" && first !== null) return [redactSensitive(first), ...args.slice(1)];
-  return args;
+  return args.map((arg) => redactSensitive(arg));
 }
+
+/** The request line without its query string: query parameters may carry PII or tokens. */
+export function pathOnly(url: string | undefined): string | undefined {
+  return url === undefined ? undefined : maskPiiText(url.split("?")[0] ?? "");
+}
+
+/** pino-http request/response bindings bypass the logMethod hook: keep only non-sensitive fields. */
+const SERIALIZERS: PinoHttp["serializers"] = {
+  req: (req) => ({ id: req.id, method: req.method, url: pathOnly(req.url) }),
+  res: (res) => ({ statusCode: res.raw?.statusCode ?? res.statusCode ?? null }),
+};
 
 export function pinoHttpOptions(env: LogEnv): PinoHttp {
   const base: PinoHttp = {
     level: env.LOG_LEVEL,
+    serializers: SERIALIZERS,
     customProps: (req: IncomingMessage & { id?: string }) => ({ requestId: req.id }),
     genReqId: (req: IncomingMessage, res: ServerResponse) => {
       const raw = req.headers["x-request-id"];

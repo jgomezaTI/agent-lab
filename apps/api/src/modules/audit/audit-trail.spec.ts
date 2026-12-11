@@ -149,6 +149,6 @@ describe("AC-06 audit service and append-only repository", () => {
     expect(page.items[1]?.metadata).toEqual({});
     expect((await service.exportRows({ scope: {} })).length).toBe(2);
     expect(JSON.stringify(queries[1])).toContain('"take":10000');
-    expect(Object.getOwnPropertyNames(AuditRepository.prototype).sort()).toEqual(["constructor", "insert", "page"]);
+    expect(Object.getOwnPropertyNames(AuditRepository.prototype).sort()).toEqual(["constructor", "insert", "insertDetached", "page"]);
   });
 });
