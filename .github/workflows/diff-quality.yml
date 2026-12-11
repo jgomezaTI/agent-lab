@@ -1,0 +1,140 @@
+name: Diff quality
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+# Generated projects copy this file from `.specify/reference/.github/workflows/diff-quality.yml`.
+# fetch-depth 0 is required: a shallow checkout has no merge-base with the PR base,
+# so check-diff-quality would see an empty diff and skip new lines.
+
+jobs:
+  diff-quality:
+    if: github.event.pull_request.draft == false
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Fetch the PR base
+        run: git fetch origin "${GITHUB_BASE_REF}"
+
+      - name: Classify the diff
+        id: scope
+        shell: bash
+        run: |
+          set -euo pipefail
+          base="$(git merge-base HEAD "origin/${GITHUB_BASE_REF}" || true)"
+          if [ -z "${base}" ]; then
+            echo "mode=code" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          code="$(git diff --name-only "${base}" HEAD | grep -Ev '(^|/)specs/|(^|/)docs/|\.md$|\.mdx$' || true)"
+          if [ -n "${code}" ]; then
+            echo "mode=code" >> "$GITHUB_OUTPUT"
+          else
+            echo "mode=docs" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Activate pnpm
+        if: steps.scope.outputs.mode == 'code'
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm config set prefix "$HOME/.local"
+          export PATH="$HOME/.local/bin:$PATH"
+          npm i -g corepack@latest
+          corepack enable
+          corepack prepare pnpm@12.18.0 --activate
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Set up Node
+        if: steps.scope.outputs.mode == 'code'
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install
+        if: steps.scope.outputs.mode == 'code'
+        run: pnpm install --frozen-lockfile
+
+      - name: Adoption rules on the PR diff
+        if: steps.scope.outputs.mode == 'code'
+        run: node scripts/check-diff-quality.mjs
+
+      - name: Diff coverage gate
+        if: steps.scope.outputs.mode == 'code'
+        run: node scripts/check-diff-coverage.mjs --gate
+
+      - name: Build
+        if: steps.scope.outputs.mode == 'code'
+        run: pnpm build
+
+      - name: Bundle size
+        if: steps.scope.outputs.mode == 'code'
+        run: node scripts/check-size-budget.mjs --require-bundle
+
+  mutation:
+    needs: [diff-quality]
+    if: github.event.pull_request.draft == false
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Fetch the PR base
+        run: git fetch origin "${GITHUB_BASE_REF}"
+
+      - name: Activate pnpm
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm config set prefix "$HOME/.local"
+          export PATH="$HOME/.local/bin:$PATH"
+          npm i -g corepack@latest
+          corepack enable
+          corepack prepare pnpm@12.18.0 --activate
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Set up Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Detect mutable files
+        id: mutable
+        run: node scripts/check-mutation.mjs --has-mutable
+
+      - name: Install
+        if: steps.mutable.outputs.run == 'true'
+        run: pnpm install --frozen-lockfile
+
+      - name: Generate Prisma client and contracts
+        if: steps.mutable.outputs.run == 'true'
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/app
+        run: pnpm db:generate && pnpm --filter @agentlab/contracts build
+
+      - name: Restore Stryker incremental
+        if: steps.mutable.outputs.run == 'true'
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: apps/api/.stryker-incremental.json
+          key: stryker-incremental-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'quality-gates.json', 'scripts/check-mutation.mjs', 'apps/api/src/**/*.ts', 'apps/api/**/*.spec.ts') }}
+
+      - name: Mutation
+        if: steps.mutable.outputs.run == 'true'
+        run: node scripts/check-mutation.mjs --run

@@ -1,0 +1,44 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "includeEntryExports": false,
+  "ignore": [
+    "scripts/**",
+    ".specify/**",
+    ".dependency-cruiser.fixtures.cjs",
+    "templates/**",
+    "quality-gates.json",
+    "knip.product.json"
+  ],
+  "ignoreDependencies": ["@tanstack/router-generator", "zod", "@nestjs/testing", "@nestjs/schematics", "lint-staged", "@commitlint/cli", "@commitlint/config-conventional", "oxlint", "@stryker-mutator/core", "@stryker-mutator/vitest-runner", "size-limit", "@size-limit/file"],
+  "workspaces": {
+    "apps/api": {
+      "entry": [
+        "src/main.ts",
+        "src/modules/*/index.ts",
+        "src/modules/auth/auth.decorators.ts",
+        "src/**/*.spec.ts",
+        "test/**/*.ts"
+      ],
+      "project": ["src/**/*.ts", "test/**/*.ts", "prisma/**/*.ts"]
+    },
+    "apps/web": {
+      "entry": [
+        "index.html",
+        "src/icons/index.ts",
+        "src/shared/hooks/use-window-event.ts",
+        "src/shell/index.ts",
+        "src/features/*/index.ts",
+        "e2e/**/*.ts",
+        "src/**/*.spec.ts"
+      ],
+      "project": ["src/**/*.{ts,tsx}", "e2e/**/*.ts"]
+    },
+    "packages/contracts": {
+      "entry": ["src/**/index.ts", "src/client.ts"],
+      "project": ["src/**/*.ts"]
+    },
+    "packages/ui": {
+      "project": ["src/**/*.{ts,tsx}"]
+    }
+  }
+}

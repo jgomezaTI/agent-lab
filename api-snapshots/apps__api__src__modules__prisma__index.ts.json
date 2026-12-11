@@ -1,0 +1,8 @@
+[
+  "INCLUDE_DELETED",
+  "PrismaModule",
+  "PrismaService",
+  "UnitOfWork",
+  "type AppTransaction",
+  "type TransactionOptions"
+]

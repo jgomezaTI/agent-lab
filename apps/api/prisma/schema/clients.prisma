@@ -1,0 +1,66 @@
+model Customer {
+  id           String              @id
+  slug         String
+  displayName  String              @map("display_name")
+  status       String              @default("active")
+  createdAt    DateTime            @default(now()) @map("created_at")
+  updatedAt    DateTime            @updatedAt @map("updated_at")
+  deletedAt    DateTime?           @map("deleted_at")
+  deletedBy    String?             @map("deleted_by")
+  products     Product[]
+  repositories Repository[]
+  secrets      SecretReference[]
+  scans        RepoScanSnapshot[]
+  tools        McpToolRecord[]
+  scopes       UserCustomerScope[]
+
+  @@index([deletedAt, displayName])
+  @@map("customers")
+}
+
+model Product {
+  id           String          @id
+  customerId   String          @map("customer_id")
+  slug         String
+  displayName  String          @map("display_name")
+  stackType    String          @map("stack_type")
+  createdAt    DateTime        @default(now()) @map("created_at")
+  updatedAt    DateTime        @updatedAt @map("updated_at")
+  deletedAt    DateTime?       @map("deleted_at")
+  deletedBy    String?         @map("deleted_by")
+  customer     Customer        @relation(fields: [customerId], references: [id])
+  repositories Repository[]
+  tools        McpToolRecord[]
+
+  @@index([customerId, deletedAt])
+  @@map("products")
+}
+
+model Repository {
+  id                   String             @id
+  customerId           String             @map("customer_id")
+  productId            String             @map("product_id")
+  repoRole             String             @map("repo_role")
+  gitUrl               String             @map("git_url")
+  productionBranch     String             @default("master") @map("production_branch")
+  integrationBranch    String             @default("testing") @map("integration_branch")
+  allowedPaths         String[]           @default([]) @map("allowed_paths")
+  forbiddenPaths       String[]           @default([]) @map("forbidden_paths")
+  secretRefId          String?            @map("secret_ref_id")
+  lastScannedCommitSha String?            @map("last_scanned_commit_sha")
+  lastScannedFileCount Int?               @map("last_scanned_file_count")
+  createdAt            DateTime           @default(now()) @map("created_at")
+  updatedAt            DateTime           @updatedAt @map("updated_at")
+  deletedAt            DateTime?          @map("deleted_at")
+  deletedBy            String?            @map("deleted_by")
+  customer             Customer           @relation(fields: [customerId], references: [id])
+  product              Product            @relation(fields: [productId], references: [id])
+  secretRef            SecretReference?   @relation(fields: [secretRefId], references: [id])
+  scans                RepoScanSnapshot[]
+  tools                McpToolRecord[]
+
+  @@index([customerId, deletedAt, createdAt])
+  @@index([productId])
+  @@index([secretRefId])
+  @@map("repositories")
+}

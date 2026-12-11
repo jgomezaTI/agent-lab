@@ -1,0 +1,63 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { page, renderWithSession, stubApi } from "../../../shared/testing/render";
+import { RepositoryForm, splitPaths } from "./repository-form";
+
+const C1 = "11111111-1111-4111-8111-111111111111";
+const P1 = "22222222-2222-4222-8222-222222222222";
+const customers = [{ id: C1, slug: "enaex", displayName: "Enaex", status: "active" as const, createdAt: "2026-12-10T00:00:00Z", deletedAt: null }];
+const product = { id: P1, customerId: C1, slug: "lms", displayName: "LMS", stackType: "moodle5-portal", createdAt: "2026-12-10T00:00:00Z", deletedAt: null };
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+async function fillValid(): Promise<void> {
+  fireEvent.change(await screen.findByLabelText("Cliente"), { target: { value: C1 } });
+  await screen.findByRole("option", { name: "LMS" });
+  fireEvent.change(screen.getByLabelText("Producto"), { target: { value: P1 } });
+  fireEvent.input(screen.getByLabelText("URL Git (https)"), { target: { value: "https://github.com/MAS-Consultores/enaex-mcp.git" } });
+  fireEvent.input(screen.getByLabelText("Rutas prohibidas (separadas por coma)"), { target: { value: "secrets, vendor/private" } });
+}
+
+describe("AC-02 repository form (React Hook Form + zodResolver)", () => {
+  it("AC-02 splits comma-separated paths", () => {
+    expect(splitPaths(" a , b/c ,")).toEqual(["a", "b/c"]);
+    expect(splitPaths(["x", 1])).toEqual(["x"]);
+    expect(splitPaths(3)).toEqual([]);
+  });
+
+  it("AC-02 rejects the same production and integration branch with the es-CL message", async () => {
+    const calls = stubApi([{ path: "/api/v1/products", body: page([product]) }]);
+    renderWithSession(<RepositoryForm customers={customers} />);
+    await fillValid();
+    fireEvent.input(screen.getByLabelText("Rama de integración"), { target: { value: "master" } });
+    fireEvent.click(screen.getByRole("button", { name: "Registrar repositorio" }));
+    expect(await screen.findByText("La rama de producción (master) y la rama de integración (testing) deben ser distintas.")).toBeTruthy();
+    expect(calls.some((call) => call.method === "POST")).toBe(false);
+  });
+
+  it("AC-02 registers an mcp_server repository with master/testing defaults", async () => {
+    const calls = stubApi([
+      { path: "/api/v1/products", body: page([product]) },
+      { method: "POST", path: "/api/v1/repositories", status: 201, body: { id: "r1" } },
+    ]);
+    renderWithSession(<RepositoryForm customers={customers} />);
+    await fillValid();
+    fireEvent.click(screen.getByRole("button", { name: "Registrar repositorio" }));
+    await waitFor(() => {
+      expect(calls.some((call) => call.method === "POST")).toBe(true);
+    });
+    const post = calls.find((call) => call.method === "POST");
+    expect(JSON.parse(post?.body ?? "{}")).toMatchObject({
+      customerId: C1,
+      productId: P1,
+      repoRole: "mcp_server",
+      productionBranch: "master",
+      integrationBranch: "testing",
+      forbiddenPaths: ["secrets", "vendor/private"],
+    });
+  });
+});

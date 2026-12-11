@@ -1,0 +1,11 @@
+{
+  "warnings": {
+    "no-magic-numbers": {},
+    "mas/no-commented-code": {}
+  },
+  "knip": 0,
+  "jscpd": {
+    "percentage": 0.47,
+    "clones": 1
+  }
+}

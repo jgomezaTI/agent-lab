@@ -1,0 +1,19 @@
+model RepoScanSnapshot {
+  id                      String     @id
+  customerId              String     @map("customer_id")
+  repositoryId            String     @map("repository_id")
+  commitSha               String?    @map("commit_sha")
+  branch                  String
+  scannedFileCount        Int        @default(0) @map("scanned_file_count")
+  discoveredEndpointsJson Json       @default("[]") @map("discovered_endpoints_json")
+  discoveredToolsCount    Int        @default(0) @map("discovered_tools_count")
+  status                  String
+  diagnosticsJson         Json       @default("{}") @map("diagnostics_json")
+  createdAt               DateTime   @default(now()) @map("created_at")
+  customer                Customer   @relation(fields: [customerId], references: [id])
+  repository              Repository @relation(fields: [repositoryId], references: [id])
+
+  @@index([repositoryId, createdAt])
+  @@index([customerId])
+  @@map("repo_scan_snapshots")
+}

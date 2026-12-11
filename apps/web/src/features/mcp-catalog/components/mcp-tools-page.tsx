@@ -1,0 +1,50 @@
+import type { McpToolView } from "@agentlab/contracts/catalog";
+import { useMemo, type ReactElement } from "react";
+import { useTranslation } from "react-i18next";
+import { Pager } from "../../../shared/components/pager";
+import { DataTable, type DataColumn } from "../../../shared/components/data-table";
+import { useMcpTools } from "../api/mcp-catalog";
+import { useToolSearch } from "../hooks/use-tool-search";
+import { ToolFilterBar } from "./tool-filters";
+import { CATEGORY_LABELS, LIFECYCLE_LABELS, RISK_LABELS } from "./labels";
+
+function useToolColumns(): readonly DataColumn<McpToolView>[] {
+  const { t } = useTranslation();
+  return useMemo(
+    () => [
+      { id: "toolName", header: () => t("mcpCatalog.fields.toolName"), cell: ({ row }) => row.original.toolName },
+      { id: "category", header: () => t("mcpCatalog.fields.category"), cell: ({ row }) => t(CATEGORY_LABELS[row.original.category].i18nKey) },
+      { id: "riskTier", header: () => t("mcpCatalog.fields.riskTier"), cell: ({ row }) => t(RISK_LABELS[row.original.riskTier].i18nKey) },
+      { id: "status", header: () => t("mcpCatalog.fields.status"), cell: ({ row }) => t(LIFECYCLE_LABELS[row.original.lifecycleStatus].i18nKey) },
+      {
+        id: "compliance",
+        header: () => t("mcpCatalog.fields.compliance"),
+        cell: ({ row }) => t(row.original.contractCompliance.isCompliant ? "mcpCatalog.compliance.yes" : "mcpCatalog.compliance.no"),
+      },
+      { id: "source", header: () => t("mcpCatalog.fields.source"), cell: ({ row }) => row.original.sourceFilePath },
+    ],
+    [t],
+  );
+}
+
+export function McpToolsPage(): ReactElement {
+  const { t } = useTranslation();
+  const [filters, setFilters] = useToolSearch();
+  const columns = useToolColumns();
+  const tools = useMcpTools(filters);
+  const items = tools.data?.items ?? [];
+  return (
+    <main className="flex flex-col gap-4 p-4">
+      <h1 className="text-xl font-semibold">{t("nav.mcpCatalog")}</h1>
+      <ToolFilterBar filters={filters} onChange={setFilters} />
+      {items.length === 0 && !tools.isPending ? <p>{t("mcpCatalog.empty")}</p> : null}
+      {items.length > 0 ? <DataTable columns={columns} data={items} rowId={(tool) => tool.id} /> : null}
+      <Pager
+        page={filters.page}
+        pageSize={tools.data?.pageSize ?? 1}
+        total={tools.data?.total ?? 0}
+        onPage={(page) => { setFilters({ ...filters, page }); }}
+      />
+    </main>
+  );
+}

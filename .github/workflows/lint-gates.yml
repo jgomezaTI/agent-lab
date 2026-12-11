@@ -1,0 +1,163 @@
+name: Lint gates
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+jobs:
+  lint-gates:
+    # new-deps:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Fetch the PR base
+        run: git fetch origin "${GITHUB_BASE_REF}"
+
+      - name: Activate pnpm
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm config set prefix "$HOME/.local"
+          export PATH="$HOME/.local/bin:$PATH"
+          npm i -g corepack@latest
+          corepack enable
+          corepack prepare pnpm@12.18.0 --activate
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Set up Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: gitleaks
+        id: gitleaks
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          curl -sSfL "https://github.com/gitleaks/gitleaks/releases/download/v8.24.3/gitleaks_8.24.3_linux_x64.tar.gz" | tar -xz -C /tmp
+          /tmp/gitleaks detect --redact --exit-code 1 --config .gitleaks.toml
+
+      - name: commits
+        id: commits
+        if: always()
+        continue-on-error: true
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: node scripts/check-commits.mjs --title "$PR_TITLE"
+
+      - name: pr-hygiene
+        id: pr-hygiene
+        if: always()
+        continue-on-error: true
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+          PR_LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
+          PATH_PREFIX: ${{ github.workspace }}/node_modules/.bin
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PATH="${PATH_PREFIX}:$PATH"
+          base="$(git merge-base HEAD "origin/${GITHUB_BASE_REF}" || true)"
+          if [ -z "${base}" ]; then
+            echo "no se pudo calcular merge-base" >&2
+            exit 1
+          fi
+          tmp="$(mktemp -d)"
+          printf '%s\n' "${PR_BODY}" > "${tmp}/body"
+          git diff --numstat "${base}..HEAD" > "${tmp}/numstat"
+          git diff --diff-filter=A --name-only "${base}..HEAD" > "${tmp}/added"
+          git diff --unified=0 "${base}..HEAD" > "${tmp}/diff"
+          git diff --diff-filter=D --name-only "${base}..HEAD" > "${tmp}/deleted"
+          evidence=""
+          set +e
+          bash .specify/scripts/bash/check-tests-in-diff.sh --config .specify/hygiene.yml --numstat "${tmp}/numstat" >"${tmp}/tests.out" 2>&1
+          tests_rc=$?
+          set -e
+          if [ "${tests_rc}" -ne 0 ] || grep -q INFORMA "${tmp}/tests.out"; then
+            evidence="--evidence"
+          fi
+          if bash .specify/scripts/bash/check-pr-evidence.sh --names "${tmp}/added" --diff "${tmp}/diff" --title "${PR_TITLE}" | grep -q evidence; then
+            evidence="--evidence"
+          fi
+          # shellcheck disable=SC2086
+          bash .specify/scripts/bash/check-pr-body.sh --title "${PR_TITLE}" ${evidence} "${tmp}/body"
+          bash .specify/scripts/bash/check-pr-size.sh --config .specify/hygiene.yml --numstat "${tmp}/numstat" --labels "${PR_LABELS}" --body "${tmp}/body"
+          bash .specify/scripts/bash/check-junk-files.sh --config .specify/hygiene.yml --names "${tmp}/added"
+          bash .specify/scripts/bash/check-tests-in-diff.sh --config .specify/hygiene.yml --numstat "${tmp}/numstat"
+          bash .specify/scripts/bash/check-base-branch.sh --config .specify/hygiene.yml
+          bash .specify/scripts/bash/check-debug-leftovers.sh --config .specify/hygiene.yml --diff "${tmp}/diff" --deleted "${tmp}/deleted"
+          git diff --name-only "${base}..HEAD" > "${tmp}/names"
+          bash .specify/scripts/bash/check-clean-diff.sh --config .specify/hygiene.yml --names "${tmp}/names" --diff "${tmp}/diff" --root .
+
+      - name: oxlint
+        id: oxlint
+        if: always()
+        continue-on-error: true
+        run: pnpm exec oxlint
+
+      - name: madge
+        id: madge
+        if: always()
+        continue-on-error: true
+        run: pnpm madge
+
+      - name: "gate-gaming:"
+        id: gate-gaming
+        if: always()
+        continue-on-error: true
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: node scripts/check-gate-gaming.mjs
+
+      - name: Spec traceability
+        id: spec-traceability
+        if: always()
+        continue-on-error: true
+        run: node scripts/check-spec-traceability.mjs
+
+      - name: Restore the npm registry cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ${{ runner.temp }}/npm-registry-cache
+          key: npm-registry-${{ hashFiles('pnpm-lock.yaml') }}-schema-2
+
+      - name: New dependencies
+        id: new-deps
+        if: always()
+        continue-on-error: true
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+          NPM_REGISTRY_CACHE: ${{ runner.temp }}/npm-registry-cache
+        run: node scripts/check-new-deps.mjs
+
+      - name: Fail if a gate failed
+        if: always()
+        run: |
+          set -euo pipefail
+          test "${{ steps.gitleaks.outcome }}" = "success"
+          test "${{ steps.commits.outcome }}" = "success"
+          test "${{ steps.pr-hygiene.outcome }}" = "success"
+          test "${{ steps.oxlint.outcome }}" = "success"
+          test "${{ steps.madge.outcome }}" = "success"
+          test "${{ steps.gate-gaming.outcome }}" = "success"
+          test "${{ steps.spec-traceability.outcome }}" = "success"
+          test "${{ steps.new-deps.outcome }}" = "success"

@@ -92,34 +92,39 @@ As a security/operations administrator, I want tenant-scoped secret references (
 - **AC-04**: Given a registered secret reference created or rotated via `/api/v1/secrets`, when inspecting HTTP responses, `nestjs-pino` logs, and `AuditLog` entries, then the raw secret plaintext never appears anywhere and only masked metadata and `secretRefId` are stored/returned.
 - **AC-05**: Given a registered `mcp_server` repository containing `tools/core/` and `tools/custom/*.ts` files and a `product_app` repository containing PHP/TS endpoints, when triggering a static scan, then AgentLab parses files without executing target repo code, skips forbidden/symlink-escaping paths, persists a `RepoScanSnapshot`, and upserts accurate `McpToolRecord` rows with MAS contract compliance flags.
 - **AC-06**: Given state changes across clients, repositories, secrets, scans, and MCP tool records, when querying `/api/v1/audit-logs` with filters or exporting CSV/JSONL with `auditoria:exportar`, then every mutation appears with masked metadata and `correlationId`, and `PUT`/`PATCH`/`DELETE` on `/api/v1/audit-logs` are rejected (`405`).
-- **AC-07**: Given the `apps/web` SPA, when running the verification suite (`pnpm verify`: lint, typecheck, `eslint-plugin-boundaries`, `madge --circular`, unit + Supertest E2E + frontend tests, `check-spec-traceability`), then all gates pass with zero `localStorage` token usage and zero `dangerouslySetInnerHTML`.
+- **AC-07**: Given the `apps/web` SPA, when running the verification suite (`pnpm verify`: lint, typecheck, `eslint-plugin-boundaries`, `madge --circular`, unit + Supertest E2E + MCP E2E + Playwright/axe + frontend tests, `check-spec-traceability`), then all gates pass with zero `localStorage` token usage and zero `dangerouslySetInnerHTML`.
 
 ## Eventos de bitácora
 
-All keys MUST be registered in `packages/contracts/src/audit/index.ts` with `es-CL` and `en` i18n keys and UI tone:
+All keys MUST be registered in `packages/contracts/src/audit/index.ts` with `es-CL` i18n keys and a UI tone from the stack set (`success`, `neutral`, `warning`, `danger`). Every mutation is written in the same transaction as the audit row; a failed mutation is recorded with `result: failure` after rollback.
 
 | Event Key | Actor | Affected Person / Subject | Result | Safe Metadata | Tone |
 | --- | --- | --- | --- | --- | --- |
-| `auth.login_succeeded` | Authenticated user | User | `success` | `authMethod`, `ipHash`, `userAgent` | `positive` |
+| `auth.login_succeeded` | Authenticated user | User | `success` | `authMethod`, `ipHash`, `userAgent` | `success` |
 | `auth.login_failed` | Anonymous / user | Attempted email (masked) | `denied` | `reason`, `ipHash` | `warning` |
+| `auth.refresh` | Authenticated user | Session | `success` | `sessionIdHash` | `neutral` |
 | `auth.logout` | Authenticated user | User | `success` | `sessionIdHash` | `neutral` |
 | `authz.access_denied` | Authenticated user | Target entity | `denied` | `requiredPermission`, `route`, `customerId` | `danger` |
-| `clients.customer_created` | Admin | Customer | `success` | `customerId`, `slug` | `positive` |
-| `clients.customer_updated` | Admin | Customer | `success` | `customerId`, `changedFields` | `info` |
+| `clients.customer_created` | Admin | Customer | `success` | `customerId`, `slug` | `success` |
+| `clients.customer_updated` | Admin | Customer | `success` | `customerId`, `changedFields` | `neutral` |
 | `clients.customer_deleted` | Admin | Customer | `success` | `customerId`, `softDelete: true` | `warning` |
-| `clients.customer_restored` | Admin | Customer | `success` | `customerId` | `info` |
-| `clients.product_created` | Admin | Product | `success` | `customerId`, `productId`, `stackType` | `positive` |
-| `clients.repository_registered` | Admin | Repository | `success` | `customerId`, `repositoryId`, `repoRole`, `productionBranch`, `integrationBranch` | `positive` |
-| `clients.repository_updated` | Admin | Repository | `success` | `customerId`, `repositoryId`, `changedFields` | `info` |
+| `clients.customer_restored` | Admin | Customer | `success` | `customerId` | `neutral` |
+| `clients.product_created` | Admin | Product | `success` | `customerId`, `productId`, `stackType` | `success` |
+| `clients.product_updated` | Admin | Product | `success` | `customerId`, `productId`, `changedFields` | `neutral` |
+| `clients.product_deleted` | Admin | Product | `success` | `customerId`, `productId`, `softDelete: true` | `warning` |
+| `clients.product_restored` | Admin | Product | `success` | `customerId`, `productId` | `neutral` |
+| `clients.repository_registered` | Admin | Repository | `success` | `customerId`, `repositoryId`, `repoRole`, `productionBranch`, `integrationBranch` | `success` |
+| `clients.repository_updated` | Admin | Repository | `success` | `customerId`, `repositoryId`, `changedFields` | `neutral` |
 | `clients.repository_deleted` | Admin | Repository | `success` | `customerId`, `repositoryId`, `softDelete: true` | `warning` |
-| `vault.secret_created` | Admin | SecretReference | `success` | `customerId`, `secretRefId`, `providerType`, `version` (NO raw value) | `positive` |
-| `vault.secret_rotated` | Admin | SecretReference | `success` | `customerId`, `secretRefId`, `previousVersion`, `newVersion` (NO raw value) | `info` |
-| `vault.secret_tested` | Admin | SecretReference | `success` / `error` | `customerId`, `secretRefId`, `providerType`, `latencyMs` | `info` |
+| `clients.repository_restored` | Admin | Repository | `success` | `customerId`, `repositoryId` | `neutral` |
+| `vault.secret_created` | Admin | SecretReference | `success` | `customerId`, `secretRefId`, `providerType`, `allowedHost`, `version` (NO raw value) | `success` |
+| `vault.secret_rotated` | Admin | SecretReference | `success` | `customerId`, `secretRefId`, `previousVersion`, `newVersion` (NO raw value) | `neutral` |
+| `vault.secret_tested` | Admin | SecretReference | `success` / `error` | `customerId`, `secretRefId`, `providerType`, `latencyMs` | `neutral` |
 | `vault.secret_revoked` | Admin | SecretReference | `success` | `customerId`, `secretRefId` | `warning` |
-| `scanner.repository_scanned` | Engineer / Admin | Repository | `success` / `error` | `customerId`, `repositoryId`, `commitSha`, `scannedFileCount`, `discoveredToolsCount` | `info` |
-| `mcp_catalog.tool_registered` | Engineer / System | McpToolRecord | `success` | `customerId`, `toolId`, `toolName`, `category`, `riskTier` | `positive` |
-| `mcp_catalog.tool_status_changed` | Engineer / Approver | McpToolRecord | `success` | `customerId`, `toolId`, `toolName`, `fromStatus`, `toStatus` | `info` |
-| `audit.logs_exported` | Auditor / Admin | AuditLog query | `success` | `customerId`, `format`, `rowCount`, `filterHash` | `info` |
+| `scanner.repository_scanned` | Engineer / Admin | Repository | `success` / `error` | `customerId`, `repositoryId`, `commitSha`, `scannedFileCount`, `discoveredToolsCount` | `neutral` |
+| `mcp.tool_registered` | Engineer / System | McpToolRecord | `success` | `customerId`, `toolId`, `toolName`, `category`, `riskTier` | `success` |
+| `mcp.tool_status_changed` | Engineer / Approver | McpToolRecord | `success` | `customerId`, `toolId`, `toolName`, `fromStatus`, `toStatus` | `neutral` |
+| `audit.logs_exported` | Auditor / Admin | AuditLog query | `success` | `customerId`, `format`, `rowCount`, `filterHash` | `neutral` |
 
 ## User-Facing Copy
 
@@ -140,7 +145,7 @@ All keys MUST be registered in `packages/contracts/src/audit/index.ts` with `es-
 
 ## Success Criteria *(mandatory)*
 
-- **SC-001**: `pnpm verify` passes 100% locally (`eslint`, `tsc --noEmit`, `eslint-plugin-boundaries`, `madge --circular`, `openapi-diff`, permission manifest sync test, unit + Supertest E2E + frontend tests, `check-spec-traceability`).
+- **SC-001**: `pnpm verify` passes 100% locally (`eslint`, `tsc --noEmit`, `eslint-plugin-boundaries`, `madge --circular`, `openapi-diff`, permission manifest sync test, unit + Supertest E2E + MCP E2E + Playwright/axe + frontend tests, `check-spec-traceability`). In CI the e2e stage runs in the `integration` job, drafts included.
 - **SC-002**: Live scan against a real MAS repository (such as `MAS-Consultores/SGDHabitat`) completes without executing target code and populates endpoints/files within 15 seconds.
 - **SC-003**: Zero cross-tenant data leaks and zero raw secret leaks verified across all negative authorization and audit tests.
 - **SC-004**: Common paginated API endpoints achieve p95 latency < 300 ms on local PostgreSQL with explicit Prisma `select` and indexed filters.

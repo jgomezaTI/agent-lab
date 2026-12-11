@@ -1,0 +1,16 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "jsx": "react-jsx",
+    "lib": ["ES2022", "DOM"],
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "types": ["node"],
+    "paths": {
+      "@agentlab/ui/*": ["../../packages/ui/src/*"]
+    }
+  },
+  "include": ["src", "e2e", "playwright.config.ts", "playwright.critical.config.ts", "playwright.visual.config.ts", "vite.config.ts", "vitest.config.ts"]
+}

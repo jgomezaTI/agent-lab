@@ -1,0 +1,71 @@
+name: e2e-critical
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+jobs:
+  e2e-shard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ["1/2", "2/2"]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Activate pnpm
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm config set prefix "$HOME/.local"
+          export PATH="$HOME/.local/bin:$PATH"
+          npm i -g corepack@latest
+          corepack enable
+          corepack prepare pnpm@12.18.0 --activate
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Set up Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Caché de Playwright
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ hashFiles('pnpm-lock.yaml') }}-chromium
+
+      - name: Critical tag gate
+        if: matrix.shard == '1/2'
+        run: node scripts/check-critical-e2e.mjs
+
+      - name: Install Chromium
+        run: pnpm --filter @agentlab/web exec playwright install chromium
+
+      - name: Critical specs
+        run: pnpm --filter @agentlab/web exec playwright test --config playwright.critical.config.ts --grep @critical --shard=${{ matrix.shard }}
+        # retries: 2 when CI is set, in playwright.critical.config.ts
+        env:
+          CI: "true"
+
+  e2e-critical:
+    needs: [e2e-shard]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Juntar shards
+        run: test "${{ needs.e2e-shard.result }}" = "success"

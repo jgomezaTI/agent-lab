@@ -1,0 +1,9 @@
+[
+  "GIT_CHECKOUT_PORT",
+  "RepoScannerModule",
+  "cloneArgs",
+  "gitEnvironment",
+  "type Checkout",
+  "type CheckoutRequest",
+  "type GitCheckoutPort"
+]
