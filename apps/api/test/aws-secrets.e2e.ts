@@ -7,6 +7,7 @@ import { ADMIN_PERMISSIONS, bootApp, createUser, login, resetDatabase, seedTenan
 
 /** Built at runtime so no literal credential lives in the repository. */
 const PLAINTEXT = ["agentlab", "aws", "canary", "9c41e7"].join("-");
+const ROTATED = ["agentlab", "aws", "rotated", "52be0d"].join("-");
 const AWS_ENV = { VAULT_BACKEND: "aws_ssm", AGENTLAB_ENV: "e2e", AWS_REGION: "us-east-1" } as const;
 const ENV_KEYS = ["VAULT_BACKEND", "AGENTLAB_ENV", "AWS_REGION", "NODE_ENV"] as const;
 const SLUG = "enaex_brasil";
@@ -80,8 +81,17 @@ describe("AC-03 vault secrets resolve from AWS SSM under the tenant prefix", () 
     expect(ssm.values.get(expected)).toBe(PLAINTEXT);
     const row = await prisma.secretReference.findUniqueOrThrow({ where: { id: secretId } });
     expect(row.secretKeyPath).toBe(expected);
-    const versions = await prisma.secretVersion.findMany({ where: { secretRefId: secretId } });
-    expect(JSON.stringify(versions)).not.toContain(PLAINTEXT);
+    expect(await prisma.secretVersion.count({ where: { secretRefId: secretId } })).toBe(0);
+  });
+
+  it("AC-03 rotation overwrites the same SSM parameter and still writes no secret_versions row", async () => {
+    const rotated = await admin.post(`/api/v1/secrets/${secretId}/rotate`, { value: ROTATED });
+    expect(rotated.status).toBe(200);
+    expect(rotated.text).not.toContain(ROTATED);
+    const expected = `/agentlab/e2e/${SLUG}/jira-api/${secretId}`;
+    expect(ssm.sent.at(-1)).toEqual({ kind: "put", name: expected });
+    expect(ssm.values.get(expected)).toBe(ROTATED);
+    expect(await prisma.secretVersion.count({ where: { secretRefId: secretId } })).toBe(0);
   });
 
   it("AC-03 resolves the stored path through SSM for the connection test", async () => {
@@ -101,7 +111,7 @@ describe("AC-03 vault secrets resolve from AWS SSM under the tenant prefix", () 
     expect(rows).toHaveLength(1);
     expect(rows[0]?.customerId).toBe(tenant.customerId);
     expect(JSON.stringify(rows)).not.toContain("otro_cliente");
-    expect(JSON.stringify(rows)).not.toContain(PLAINTEXT);
+    expect(JSON.stringify(rows)).not.toContain(ROTATED);
   });
 });
 

@@ -84,6 +84,18 @@ describe("016 jira webhook intake over HTTP", () => {
     expect(await kit.prisma.changeProposal.count({ where: { requestedById: JIRA_ACTOR } })).toBe(1);
   });
 
+  it("AC-02 two concurrent deliveries of the same execution store one row: one 202, one 200, one proposal, one comment", async () => {
+    // covers: AC-02
+    const body = ticket("LMS-70", "rule-77:exec-race");
+    const comments = jira.comments.length;
+    const answers = await Promise.all([deliver(kit, wired.connectionId, { secret: wired.webhookSecret, body }), deliver(kit, wired.connectionId, { secret: wired.webhookSecret, body })]);
+    expect(answers.map((res) => res.status).sort()).toEqual([200, 202]);
+    expect(await settledDelivery(kit.author, "LMS-70")).toMatchObject({ status: "completed" });
+    expect(await kit.prisma.jiraWebhookDelivery.count({ where: { jiraIssueKey: "LMS-70" } })).toBe(1);
+    expect(await kit.prisma.changeProposal.count({ where: { requestedById: JIRA_ACTOR } })).toBe(2);
+    expect(jira.comments).toHaveLength(comments + 1);
+  });
+
   it("tenant isolation: another tenant's secret is a 401 here; foreign rows are 404 to delete and invisible in lists", async () => {
     const other = await seedTenant(kit.author, "jira-otro");
     const otherWired = await wireJira(kit.author, other, "b");
