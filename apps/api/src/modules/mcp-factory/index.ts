@@ -4,7 +4,7 @@ export { GenerationRunner, GenerationFailure, artifactsOf, gateSpec, storableDif
 export { ProposalGates, gateAuditEvents, type Evaluation } from "./gate-pipeline.service.js";
 export { hasCredential } from "./content-scan.guard.js";
 export { FactorySlots } from "./factory-slots.service.js";
-export { DEFAULT_FACTORY_CONCURRENCY } from "./factory-slots.token.js";
+export { DEFAULT_FACTORY_CONCURRENCY, DEFAULT_FACTORY_MAX_QUEUED, FactoryBusyError } from "./factory-slots.token.js";
 export { GitWorkspaceRunner } from "./git-workspace.service.js";
 export { GIT_WORKSPACE_PORT, WorkspaceError, type GitWorkspacePort, type Workspace, type WorkspaceRequest } from "./git-workspace.token.js";
 export { LLM_PORT, type LlmCompletion, type LlmPort, type LlmRequest } from "./llm.token.js";

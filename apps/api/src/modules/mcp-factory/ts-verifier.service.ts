@@ -63,8 +63,18 @@ function generatedErrors(output: string, dir: string, roots: ReadonlySet<string>
   return files.filter((file) => roots.has(file)).length;
 }
 
-function stdoutOf(error: unknown): string {
-  return typeof error === "object" && error !== null && "stdout" in error && typeof error.stdout === "string" ? error.stdout : "";
+/** What the child reported: a clean exit, diagnostics (tsc exited with its own code), or a process that never finished. */
+type TscOutcome = { readonly kind: "clean" } | { readonly kind: "interrupted" } | { readonly kind: "diagnostics"; readonly output: string };
+
+/**
+ * A timeout or kill leaves a signal (or `killed`), and a spawn or buffer failure has a string `code`: none of
+ * those is a verdict, even if the partial output holds no diagnostic for the generated files.
+ */
+function outcomeOf(error: unknown): TscOutcome {
+  if (typeof error !== "object" || error === null) return { kind: "interrupted" };
+  const failure = error as { killed?: unknown; signal?: unknown; code?: unknown; stdout?: unknown };
+  const isFinished = failure.killed !== true && (failure.signal === null || failure.signal === undefined) && typeof failure.code === "number";
+  return isFinished ? { kind: "diagnostics", output: typeof failure.stdout === "string" ? failure.stdout : "" } : { kind: "interrupted" };
 }
 
 /**
@@ -90,13 +100,13 @@ export class TsVerifier {
       const project = join(configDir, "tsconfig.json");
       await writeFile(project, projectConfig(roots, paths), "utf8");
       const options = { cwd: dir, env: { LC_ALL: "C" }, timeout: TSC_TIMEOUT_MS, maxBuffer: MAX_OUTPUT_BYTES };
-      // null: tsc exited 0; otherwise the diagnostics it printed before exiting non-zero.
-      const failure = await run(process.execPath, [tsc, "-p", project, "--pretty", "false"], options).then(
-        () => null,
-        (error: unknown) => stdoutOf(error),
+      const outcome = await run(process.execPath, [tsc, "-p", project, "--pretty", "false"], options).then(
+        (): TscOutcome => ({ kind: "clean" }),
+        outcomeOf,
       );
-      if (failure === null) return "passed";
-      const errors = generatedErrors(failure, dir, new Set(roots));
+      if (outcome.kind === "clean") return "passed";
+      if (outcome.kind === "interrupted") return "unavailable";
+      const errors = generatedErrors(outcome.output, dir, new Set(roots));
       if (errors === null) return "unavailable";
       return errors === 0 ? "passed" : "failed";
     } finally {

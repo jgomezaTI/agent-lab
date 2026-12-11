@@ -1,6 +1,6 @@
 /** 015 unit-test doubles shared by the mcp-factory and pr-governance specs (in-memory proposals, runner kit). */
 import type { RepositoryView } from "@agentlab/contracts/clients";
-import { DEFAULT_FACTORY_CONCURRENCY, FactorySlots, GenerationRunner, ProposalGates } from "../../src/modules/mcp-factory/index.js";
+import { DEFAULT_FACTORY_CONCURRENCY, DEFAULT_FACTORY_MAX_QUEUED, FactorySlots, GenerationRunner, ProposalGates } from "../../src/modules/mcp-factory/index.js";
 import type { ArtifactRow, ProposalRow, ProposalUpdate, ProposalWrite } from "../../src/modules/mcp-factory/mcp-factory.repository.js";
 import { FixtureWorkspaces, ScriptedLlm, type GovernedRemote } from "./factory-fixtures.e2e.js";
 
@@ -155,7 +155,7 @@ export function runnerKit(options: {
     { uuid: () => `00000000-0000-4000-8000-${String((counter += 1)).padStart(12, "0")}` } as never,
     { now: () => CLOCK_NOW },
     { get: (key: string) => config[key as keyof typeof config] } as never,
-    new FactorySlots(DEFAULT_FACTORY_CONCURRENCY),
+    new FactorySlots(DEFAULT_FACTORY_CONCURRENCY, DEFAULT_FACTORY_MAX_QUEUED),
   );
   return { runner, proposals, audits, llm, workspaces, audit };
 }

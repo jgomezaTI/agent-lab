@@ -7,6 +7,7 @@ import { AuditService } from "../audit/index.js";
 import type { TenantContext } from "../authz/index.js";
 import { McpCatalogService } from "../mcp-catalog/index.js";
 import {
+  FactoryBusyError,
   GenerationFailure,
   GenerationRunner,
   GIT_WORKSPACE_PORT,
@@ -53,7 +54,7 @@ function gateProblem(report: GateReport): ValidationProblem {
 }
 
 /** Transient publish failures: the proposal goes back to `approved` (with the code) and may be retried. */
-const RETRYABLE_CODES: readonly string[] = ["clone_failed", "push_failed", "repository_unavailable", "git_secret_unavailable", "hosting_failed", "hosting_unauthorized"];
+const RETRYABLE_CODES: readonly string[] = ["clone_failed", "push_failed", "repository_unavailable", "git_secret_unavailable", "hosting_failed", "hosting_unauthorized", "factory_busy"];
 
 function policyOf(target: JobTarget): BranchPolicy {
   return { productionBranch: target.repository.productionBranch, integrationBranch: target.repository.integrationBranch };
@@ -93,7 +94,7 @@ export class PrGovernanceService {
     if (proposal.status !== "approved") throw new ConflictException({ reason: "approval_required" });
     if (!(await this.factory.transition(id, ["approved"], { status: "publishing" }))) throw new ConflictException({ reason: "invalid_state" });
     try {
-      const published = await this.runner.exclusive(() => this.push(proposal));
+      const published = await this.runner.exclusive(proposal.id, () => this.push(proposal));
       await this.complete(proposal, published);
       return {
         id,
@@ -202,7 +203,7 @@ export class PrGovernanceService {
       for (const event of gateAuditEvents(error.evaluation.report)) await this.runner.record(proposal, { ...event, result: "denied" });
       return gateProblem(error.evaluation.report);
     }
-    const isCoded = error instanceof GenerationFailure || error instanceof WorkspaceError || error instanceof HostingError;
+    const isCoded = error instanceof GenerationFailure || error instanceof WorkspaceError || error instanceof HostingError || error instanceof FactoryBusyError;
     const errorCode = isCoded ? error.code : "hosting_failed";
     const isRetryable = RETRYABLE_CODES.includes(errorCode);
     await this.factory.transition(proposal.id, ["publishing"], { status: isRetryable ? "approved" : "failed", errorCode });

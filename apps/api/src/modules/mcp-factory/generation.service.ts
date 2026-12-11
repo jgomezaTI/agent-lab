@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { Inject, Injectable, Logger, type OnApplicationBootstrap } from "@nestjs/common";
+import { Inject, Injectable, Logger, type OnApplicationBootstrap, type OnModuleDestroy } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { OnEvent } from "@nestjs/event-emitter";
 import type { RiskTier } from "@agentlab/contracts/catalog";
@@ -11,7 +11,7 @@ import { SystemClock, SystemIdGenerator } from "../platform/index.js";
 import { UnitOfWork } from "../prisma/index.js";
 import { VaultService } from "../vault/index.js";
 import { FactorySlots } from "./factory-slots.service.js";
-import { STALE_JOB_MS } from "./factory-slots.token.js";
+import { FactoryBusyError, STALE_JOB_MS, STALE_SWEEP_INTERVAL_MS } from "./factory-slots.token.js";
 import { gateAuditEvents, ProposalGates, type Evaluation } from "./gate-pipeline.service.js";
 import { buildPrompt, parseOutput } from "./generation-prompt.service.js";
 import { WorkspaceError, GIT_WORKSPACE_PORT, type GitWorkspacePort, type Workspace } from "./git-workspace.token.js";
@@ -43,7 +43,7 @@ interface Generated {
 }
 
 function failureCode(error: unknown): string {
-  if (error instanceof GenerationFailure || error instanceof WorkspaceError) return error.code;
+  if (error instanceof GenerationFailure || error instanceof WorkspaceError || error instanceof FactoryBusyError) return error.code;
   return "internal_error";
 }
 
@@ -75,7 +75,11 @@ export function storableDiff(evaluation: Evaluation): string | null {
 
 /** Background generation: clone master, ask LiteLLM, run the gates, persist the report. Never pushes. */
 @Injectable()
-export class GenerationRunner implements OnApplicationBootstrap {
+export class GenerationRunner implements OnApplicationBootstrap, OnModuleDestroy {
+  private sweepTimer: NodeJS.Timeout | null = null;
+  /** Proposals this instance is working on (queued for a slot or running): never swept as stale. */
+  private readonly live = new Set<string>();
+
   constructor(
     private readonly proposals: McpFactoryRepository,
     private readonly repositories: RepositoriesService,
@@ -94,11 +98,28 @@ export class GenerationRunner implements OnApplicationBootstrap {
 
   /**
    * Recovery sweep: work interrupted by a restart is failed, never resumed or retried. Only rows
-   * untouched for STALE_JOB_MS count, so live jobs of another instance are left alone; a row this
-   * instance left behind more recently is swept by the next boot.
+   * untouched for STALE_JOB_MS count, so live jobs of another instance are left alone. The sweep runs
+   * at boot and then every STALE_SWEEP_INTERVAL_MS, so rows a fast restart left behind stop blocking
+   * their tool once they are stale, without waiting for another boot.
    */
   async onApplicationBootstrap(): Promise<void> {
+    await this.sweepStale();
+    this.sweepTimer = setInterval(() => {
+      this.sweepStale().catch((error: unknown) => {
+        Logger.error({ event: "mcp_factory.sweep_failed", error: error instanceof Error ? error.name : "unknown" }, "GenerationRunner");
+      });
+    }, STALE_SWEEP_INTERVAL_MS);
+    this.sweepTimer.unref();
+  }
+
+  onModuleDestroy(): void {
+    if (this.sweepTimer !== null) clearInterval(this.sweepTimer);
+    this.sweepTimer = null;
+  }
+
+  private async sweepStale(): Promise<void> {
     for (const proposal of await this.proposals.findInFlight(new Date(this.clock.now() - STALE_JOB_MS))) {
+      if (this.live.has(proposal.id)) continue;
       if (await this.proposals.transition(proposal.id, ["queued", "generating", "publishing"], { status: "failed", errorCode: "interrupted" })) {
         await this.record(proposal, { eventKey: "mcp_factory.generation_failed", result: "failure", metadata: { errorCode: "interrupted", durationMs: "0" } });
       }
@@ -111,6 +132,7 @@ export class GenerationRunner implements OnApplicationBootstrap {
     const proposal = await this.proposals.findLive(event.proposalId);
     if (proposal === null) return;
     const started = this.clock.now();
+    this.live.add(proposal.id);
     try {
       const generated = await this.slots.run(() => this.generate(proposal));
       await this.complete(proposal, generated, String(this.clock.now() - started));
@@ -119,12 +141,19 @@ export class GenerationRunner implements OnApplicationBootstrap {
       if (errorCode === "internal_error") Logger.error({ event: "mcp_factory.generation_crashed", proposalId: proposal.id, error: error instanceof Error ? error.name : "unknown" }, "GenerationRunner");
       await this.proposals.update(proposal.id, { status: "failed", errorCode });
       await this.record(proposal, { eventKey: "mcp_factory.generation_failed", result: "failure", metadata: { errorCode, durationMs: String(this.clock.now() - started) } });
+    } finally {
+      this.live.delete(proposal.id);
     }
   }
 
-  /** Runs a publish under the same concurrency cap as generation. */
-  exclusive<T>(work: () => Promise<T>): Promise<T> {
-    return this.slots.run(work);
+  /** Runs a publish under the same concurrency cap as generation; the proposal is not swept while it waits or runs. */
+  async exclusive<T>(proposalId: string, work: () => Promise<T>): Promise<T> {
+    this.live.add(proposalId);
+    try {
+      return await this.slots.run(work);
+    } finally {
+      this.live.delete(proposalId);
+    }
   }
 
   /** Repository and git credential for a background job (generation or publish). */
