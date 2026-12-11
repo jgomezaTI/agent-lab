@@ -236,6 +236,7 @@ export const boundaryRule = [
 
 export const envAllowFiles = [
   "apps/api/src/config/**",
+  "packages/knowledge-mcp/src/config.ts",
   "**/prisma.config.ts",
   "**/prisma/database-url.ts",
   "**/prisma/seed.ts",

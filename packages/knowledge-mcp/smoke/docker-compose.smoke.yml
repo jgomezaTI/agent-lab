@@ -1,0 +1,52 @@
+# SC-003 smoke (spec 017): the built image runs drop-in on an internal-only network next to a mock Support
+# Agent client. No port is published and the network has no egress. Run from the repository root:
+#   MCP_BEARER_TOKEN="$(openssl rand -hex 32)" docker compose -f packages/knowledge-mcp/smoke/docker-compose.smoke.yml \
+#     up --abort-on-container-exit --exit-code-from support-agent
+# The token is generated per run and never written anywhere.
+name: agentlab-knowledge-mcp-smoke
+
+services:
+  knowledge-mcp:
+    image: agentlab-knowledge-mcp:${KNOWLEDGE_MCP_TAG:-017-local}
+    user: "10001:10001"
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      NODE_ENV: production
+      PORT: "8080"
+      CLIENT_ID: sgdhabitat
+      CORPUS_DIR: /corpus
+      MCP_BEARER_TOKEN: ${MCP_BEARER_TOKEN:?generate a throwaway token for the smoke run}
+      LOG_LEVEL: info
+      UPSTREAM_TIMEOUT_MS: "10000"
+    volumes:
+      - ../test/fixtures/corpus/sgdhabitat:/corpus:ro
+    networks:
+      - smoke
+
+  support-agent:
+    image: node:26-alpine
+    user: "10001:10001"
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    depends_on:
+      knowledge-mcp:
+        condition: service_healthy
+    environment:
+      KNOWLEDGE_MCP_URL: http://knowledge-mcp:8080
+      MCP_BEARER_TOKEN: ${MCP_BEARER_TOKEN:?generate a throwaway token for the smoke run}
+    volumes:
+      - ./support-agent.mjs:/smoke/support-agent.mjs:ro
+    command: ["node", "/smoke/support-agent.mjs"]
+    networks:
+      - smoke
+
+networks:
+  smoke:
+    internal: true
