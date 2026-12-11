@@ -106,6 +106,7 @@ Diff coverage >= 80% lines/branches via `vitest --coverage` + `scripts/check-dif
 ## Migration checklist (Migraciones seguras sobre datos existentes)
 
 - [x] New SQL lives in a new `prisma/migrations/20261210000000_mcp_catalog_foundation/migration.sql`. No edits to the skeleton migrations already on the base branch.
+- [x] Review hardening adds `prisma/migrations/20261211000000_review_hardening/migration.sql`: nullable `secret_references.allowed_host` with a `github.com` backfill for `github_pat`, and the `audit_logs_no_truncate` statement trigger. Additive only.
 - [x] `NOT NULL` on an existing table has a `DEFAULT`: `audit_logs` only gains nullable columns (`customer_id`, `correlation_id`, `entity_type` default `'activity'`).
 - [x] No `DROP COLUMN`/`DROP TABLE`/rename in this migration (not applicable; additive only).
 - [x] `tasks.md` includes `pnpm lint` (migration lint + negative fixtures) and keeps the copied `.github/workflows/upgrade-on-data.yml` job.

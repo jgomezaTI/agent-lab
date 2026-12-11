@@ -85,12 +85,12 @@ description: "Task list for 014 MAS NestJS + React foundation and client MCP too
 - [x] T060 Web `apps/web/src/features/auth/` login page (RHF), session gate/context (CSRF read from the cookie, never web storage), logout; shell navigation keys `nav.*`; `login-page.test.tsx`.
 - [x] T061 `apps/web/src/web-hygiene.spec.ts`: no `localStorage`/`sessionStorage`/`dangerouslySetInnerHTML` in `apps/web/src` (AC-07).
 - [x] T062 Playwright + axe-core, `screenshot`/`video`/`trace` `'off'`, API mocked with `page.route` (`apps/web/e2e/api-mock.ts`), one `@critical` spec per user story: `apps/web/e2e/clients.spec.ts` (US1), `apps/web/e2e/mcp-tools.spec.ts` (US2), `apps/web/e2e/vault-activity.spec.ts` (US3); axe on `/clients`, `/mcp-tools`, `/vault`, `/activity` (login is covered by `login-page.test.tsx`). Registered in `quality-gates.json` `features`. Specs live next to `home.spec.ts` (the `e2e/critical/` config has no web server).
-- [ ] T063 DEFERRED: `pnpm verify` is unchanged. `check-spec-traceability --spec specs/014-…` passes but the global mode fails on older specs (AC-08/AC-09), and `pnpm test:e2e:api` needs Postgres, which runs in the CI job instead. Both ran in converge (see plan notes).
+- [x] T063 `pnpm verify` runs `check-spec-traceability --spec specs/014-mas-nestjs-react-mcp-catalog-foundation`, which now also counts `*.e2e.ts` (L10). Supertest E2E (`vitest.e2e.ts`) and Playwright + axe (`pnpm test:e2e:web`) need PostgreSQL, so they run in the `integration-shard` job of `ci.yml` (Playwright in shard 1), and the required `integration` job gates them. Locally: `scripts/with-env-local.sh pnpm test:e2e:api`, `test:e2e:mcp`, `test:e2e:web`. AC-07/SC-001 are met by `pnpm verify` + the required `integration` job together.
 - [x] T064 `pnpm lint` green (migration lint, negative fixtures, knip, jscpd, depcruise, diff quality, quality baseline) and `pnpm casl` green.
 - [x] T065 speckit-converge loop until `pnpm verify` passes (rounds recorded in the commit messages).
 - [x] T066 `.github/workflows/ci.yml` Postgres job kept (`prisma migrate deploy`, seed, health, sharded `vitest.e2e.ts`) and `upgrade-on-data.yml` unchanged.
 
-- [ ] T067 [P] DEFERRED (non-gating): the 500-repository p95 smoke (SC-004) is not automated because a timing assertion would break the deterministic test rule; SC-002 live scan against `MAS-Consultores/SGDHabitat` stays a manual quickstart step (needs a real PAT in the vault).
+- [ ] T067 [P] DEFERRED (non-gating): the 500-repository p95 smoke (SC-004) is not automated because a timing assertion would break the deterministic test rule; the manual procedure is in `quickstart.md` ("SC-004 manual p95 check"). SC-002 live scan against `MAS-Consultores/SGDHabitat` stays a manual quickstart step (needs a real PAT in the vault).
 
 ## E2E coverage matrix (one supertest case per REST endpoint, real Postgres)
 
@@ -150,6 +150,38 @@ Phase 1 -> Phase 2 -> (US1, US2, US3 in priority order; US2 depends on US1 repos
 | `apps/api/vitest.e2e.ts` | Excludes `test/support/**` (helpers renamed `*.e2e.ts` so env/prisma lint exceptions apply). |
 | `scripts/check-quality-baseline.mjs` | Knip count uses the same merged `knip.json` + `knip.product.json` config as `scripts/run-knip.mjs`; before, legacy `frontend/` was counted. |
 | `scripts/check-shadcn.mjs` | Skips `.git` and the gitignored `.specify/` tooling (reference copies keep the `@demo` scope). |
-| SPA libraries | No `@casl/react`, `lucide-react`, TanStack Table or router `validateSearch` in 014; filters live in component state and the server paginates. |
-| T063 / T067 | Deferred, see the task lines. |
+| SPA libraries | Resolved in review round 1 (A3): file routes + `validateSearch`, TanStack Table v9, `@casl/react`, shadcn primitives. The shadcn primitives use inlined Lucide paths (`packages/ui/src/icons`) because `lucide-react` is reserved to the web icon module. |
+| T063 | Done in review round 1 (A2). |
+| T067 | Deferred, manual procedure in `quickstart.md`. |
 
+
+## Review round 1 (OBSERVADO on 474e12c)
+
+| Finding | Status | Fix | Test |
+| --- | --- | --- | --- |
+| B1 PAT exfiltration via `gitUrl` change | Fixed | `SecretReference.allowedHost` + `hostAllowed` (contracts/vault); `repositories.service.ts` unbinds the secret when `gitUrl` changes, binding needs `secretos:rotar`, `assertBindable` checks the host; `VaultService.revealForGit` re-checks the host at scan time; clone runs with `http.followRedirects=false` | `vault.spec.ts`, `repo-scanner.spec.ts`, `scanner.e2e.ts` (422 foreign host, unbind on move, 403 without `secretos:rotar`, `secret_host_mismatch` without checkout) |
+| A1 MCP bypass on any `mcp` segment | Fixed | `session.token.ts`: exact `/api/v1/mcp` or prefix + `/` | `session-token.spec.ts`, `security.e2e.ts` |
+| A2 / T063 verify misses E2E, Playwright, traceability | Fixed | traceability in `pnpm verify`; Playwright step in `ci.yml` `integration-shard` (gated by `integration`) | `check-spec-traceability --self-test` (new `e2e` fixture), local `test:e2e:web` 5/5 |
+| A3 SPA stack MUSTs | Fixed | file routes `apps/web/src/routes/*` generated by `@tanstack/router-generator` (script + Vite plugin), `validateSearch` with `toolSearchQuery` / `activitySearchQuery` from contracts, URL filters (`use-tool-search.ts`, `use-activity-search.ts`), `DataTable` on `useTable` + `stockFeatures`, `@casl/react` `AbilityProvider`/`Can` from `/me`, `shadcn add` primitives in `packages/ui` | `use-tool-search.spec.ts`, `use-activity-search.spec.ts`, `render.test.tsx`, page tests on a memory router, Playwright |
+| M1 audit not atomic | Fixed | `AuditInterceptor` + `UnitOfWork` (ALS transaction in `PrismaService`) | `audit-trail.spec.ts`, `prisma.spec.ts`, `clients.e2e.ts` (trigger forces audit failure → 500 and rollback) |
+| M2 soft-delete extension | Fixed | `soft-delete.token.ts` | `prisma.spec.ts` |
+| M3 scan default branch | Fixed | default `productionBranch` | `repo-scanner.spec.ts`, `scanner.e2e.ts` |
+| M4 CSRF/cookies | Fixed | `timingSafeEqual`, Origin/`Sec-Fetch-Site` check (also on login), `__Host-`/`__Secure-` names in secure deployments, web reads both CSRF names | `guards.spec.ts`, `jwt-auth.guard.spec.ts`, `security.e2e.ts`, `http.spec.ts` |
+| M5 guard without `@Can` | Fixed | `PermissionsGuard` → 403 `missing_policy` | `guards.spec.ts` |
+| M6 SAST gaps | Fixed | raw-unsafe, SQL concatenation/templates, unencoded URL templates | `repo-scanner.spec.ts` |
+| M7 total bytes | Fixed | `maxTotalBytes` 50 MiB, `byte_limit_exceeded` | `repo-scanner.spec.ts` |
+| M8 Product FR-005 | Fixed | PATCH/DELETE/restore + permissions + audit keys | `clients.spec.ts`, `clients.e2e.ts` |
+| L1 GCM tag length | Fixed | `authTagLength: 16`, IV/tag shape check | `vault.spec.ts` |
+| L2 concurrent rotation 500 | Fixed | 409 `concurrent_rotation` | `vault.spec.ts` |
+| L3 revoke race | Fixed | `revokeUnbound` with `FOR UPDATE` | `vault.spec.ts`, `vault.e2e.ts` |
+| L4 TRUNCATE | Fixed | `audit_logs_no_truncate` trigger; `truncate-e2e.mjs` disables it only inside its own transaction | `audit.e2e.ts` (UPDATE, DELETE and TRUNCATE rejected) |
+| L5 demo names in MCP | Fixed | `mcp.module.ts`: server `agentlab`, version `API_VERSION` (also `openapi.json` `info.version`) | configuration only; `pnpm openapi:check` covers the version |
+| L6 spec/audit drift | Fixed | `spec.md` table uses `mcp.*`, stack tones and the product and restore keys, matching `AUDIT_CATALOG` | documentation |
+| L7 `includeDeleted` with `:ver` | Fixed | needs `*:restaurar` | `clients.spec.ts`, `clients.e2e.ts` |
+| L8 customer soft delete does not cascade | Skipped (justified) | FR-001 asks for soft delete and restore per entity; cascading would need restore semantics for children deleted on their own. Lists of children stay reachable for audit, product restore refuses a deleted customer, and spec 015 owns the lifecycle rework | — |
+| L9 catalog N+1 | Fixed | `listActive(repositoryId)` + in-memory map | `repo-scanner.spec.ts` |
+| L10 traceability ignores `*.e2e.ts` | Fixed | regex counts `e2e` | self-test fixture `scripts/fixtures/spec-trace/e2e` |
+| L11 gitleaks fixture | Informational, no change | the synthetic fixture is the gitleaks self-test input | — |
+| T067 | Deferred | manual p95 procedure in `quickstart.md` | — |
+
+`scripts/check-new-deps.mjs` now keeps one entry per `name@version` (the `packages:` entry with integrity, not the `snapshots:` one). Before, every new dependency failed with "el lockfile no trae integridad"; the self-test covers the case.

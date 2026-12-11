@@ -96,30 +96,35 @@ As a security/operations administrator, I want tenant-scoped secret references (
 
 ## Eventos de bitácora
 
-All keys MUST be registered in `packages/contracts/src/audit/index.ts` with `es-CL` and `en` i18n keys and UI tone:
+All keys MUST be registered in `packages/contracts/src/audit/index.ts` with `es-CL` i18n keys and a UI tone from the stack set (`success`, `neutral`, `warning`, `danger`). Every mutation is written in the same transaction as the audit row; a failed mutation is recorded with `result: failure` after rollback.
 
 | Event Key | Actor | Affected Person / Subject | Result | Safe Metadata | Tone |
 | --- | --- | --- | --- | --- | --- |
-| `auth.login_succeeded` | Authenticated user | User | `success` | `authMethod`, `ipHash`, `userAgent` | `positive` |
+| `auth.login_succeeded` | Authenticated user | User | `success` | `authMethod`, `ipHash`, `userAgent` | `success` |
 | `auth.login_failed` | Anonymous / user | Attempted email (masked) | `denied` | `reason`, `ipHash` | `warning` |
+| `auth.refresh` | Authenticated user | Session | `success` | `sessionIdHash` | `neutral` |
 | `auth.logout` | Authenticated user | User | `success` | `sessionIdHash` | `neutral` |
 | `authz.access_denied` | Authenticated user | Target entity | `denied` | `requiredPermission`, `route`, `customerId` | `danger` |
-| `clients.customer_created` | Admin | Customer | `success` | `customerId`, `slug` | `positive` |
-| `clients.customer_updated` | Admin | Customer | `success` | `customerId`, `changedFields` | `info` |
+| `clients.customer_created` | Admin | Customer | `success` | `customerId`, `slug` | `success` |
+| `clients.customer_updated` | Admin | Customer | `success` | `customerId`, `changedFields` | `neutral` |
 | `clients.customer_deleted` | Admin | Customer | `success` | `customerId`, `softDelete: true` | `warning` |
-| `clients.customer_restored` | Admin | Customer | `success` | `customerId` | `info` |
-| `clients.product_created` | Admin | Product | `success` | `customerId`, `productId`, `stackType` | `positive` |
-| `clients.repository_registered` | Admin | Repository | `success` | `customerId`, `repositoryId`, `repoRole`, `productionBranch`, `integrationBranch` | `positive` |
-| `clients.repository_updated` | Admin | Repository | `success` | `customerId`, `repositoryId`, `changedFields` | `info` |
+| `clients.customer_restored` | Admin | Customer | `success` | `customerId` | `neutral` |
+| `clients.product_created` | Admin | Product | `success` | `customerId`, `productId`, `stackType` | `success` |
+| `clients.product_updated` | Admin | Product | `success` | `customerId`, `productId`, `changedFields` | `neutral` |
+| `clients.product_deleted` | Admin | Product | `success` | `customerId`, `productId`, `softDelete: true` | `warning` |
+| `clients.product_restored` | Admin | Product | `success` | `customerId`, `productId` | `neutral` |
+| `clients.repository_registered` | Admin | Repository | `success` | `customerId`, `repositoryId`, `repoRole`, `productionBranch`, `integrationBranch` | `success` |
+| `clients.repository_updated` | Admin | Repository | `success` | `customerId`, `repositoryId`, `changedFields` | `neutral` |
 | `clients.repository_deleted` | Admin | Repository | `success` | `customerId`, `repositoryId`, `softDelete: true` | `warning` |
-| `vault.secret_created` | Admin | SecretReference | `success` | `customerId`, `secretRefId`, `providerType`, `version` (NO raw value) | `positive` |
-| `vault.secret_rotated` | Admin | SecretReference | `success` | `customerId`, `secretRefId`, `previousVersion`, `newVersion` (NO raw value) | `info` |
-| `vault.secret_tested` | Admin | SecretReference | `success` / `error` | `customerId`, `secretRefId`, `providerType`, `latencyMs` | `info` |
+| `clients.repository_restored` | Admin | Repository | `success` | `customerId`, `repositoryId` | `neutral` |
+| `vault.secret_created` | Admin | SecretReference | `success` | `customerId`, `secretRefId`, `providerType`, `allowedHost`, `version` (NO raw value) | `success` |
+| `vault.secret_rotated` | Admin | SecretReference | `success` | `customerId`, `secretRefId`, `previousVersion`, `newVersion` (NO raw value) | `neutral` |
+| `vault.secret_tested` | Admin | SecretReference | `success` / `error` | `customerId`, `secretRefId`, `providerType`, `latencyMs` | `neutral` |
 | `vault.secret_revoked` | Admin | SecretReference | `success` | `customerId`, `secretRefId` | `warning` |
-| `scanner.repository_scanned` | Engineer / Admin | Repository | `success` / `error` | `customerId`, `repositoryId`, `commitSha`, `scannedFileCount`, `discoveredToolsCount` | `info` |
-| `mcp_catalog.tool_registered` | Engineer / System | McpToolRecord | `success` | `customerId`, `toolId`, `toolName`, `category`, `riskTier` | `positive` |
-| `mcp_catalog.tool_status_changed` | Engineer / Approver | McpToolRecord | `success` | `customerId`, `toolId`, `toolName`, `fromStatus`, `toStatus` | `info` |
-| `audit.logs_exported` | Auditor / Admin | AuditLog query | `success` | `customerId`, `format`, `rowCount`, `filterHash` | `info` |
+| `scanner.repository_scanned` | Engineer / Admin | Repository | `success` / `error` | `customerId`, `repositoryId`, `commitSha`, `scannedFileCount`, `discoveredToolsCount` | `neutral` |
+| `mcp.tool_registered` | Engineer / System | McpToolRecord | `success` | `customerId`, `toolId`, `toolName`, `category`, `riskTier` | `success` |
+| `mcp.tool_status_changed` | Engineer / Approver | McpToolRecord | `success` | `customerId`, `toolId`, `toolName`, `fromStatus`, `toStatus` | `neutral` |
+| `audit.logs_exported` | Auditor / Admin | AuditLog query | `success` | `customerId`, `format`, `rowCount`, `filterHash` | `neutral` |
 
 ## User-Facing Copy
 
