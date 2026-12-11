@@ -1,11 +1,12 @@
 import type { CustomerView, RepositoryView } from "@agentlab/contracts/clients";
 import type { ScanSnapshotView } from "@agentlab/contracts/scanner";
 import { Button } from "@agentlab/ui/components/button";
-import { useMemo, useState, type ReactElement } from "react";
+import { useMemo, type ReactElement } from "react";
 import { useTranslation } from "react-i18next";
 import { DataTable, type DataColumn } from "../../../shared/components/data-table";
 import { Pager } from "../../../shared/components/pager";
 import { Can } from "../../auth/index";
+import { useClientsPage } from "../hooks/use-clients-page";
 import { useCustomers, useRepositories, useScanRepository } from "../api/clients";
 import { CustomerForm } from "./customer-form";
 import { ProductForm } from "./product-form";
@@ -89,7 +90,7 @@ function RepositoriesTable({ repositories }: { readonly repositories: readonly R
 
 export function ClientsPage(): ReactElement {
   const { t } = useTranslation();
-  const [page, setPage] = useState(1);
+  const [page, setPage] = useClientsPage();
   const customers = useCustomers();
   const repositories = useRepositories(page);
   const customerItems = customers.data?.items ?? [];

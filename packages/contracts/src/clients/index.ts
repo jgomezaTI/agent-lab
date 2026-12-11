@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { paginationQuery, queryFlag } from "../pagination/index.js";
+import { pageSearch, paginationQuery, queryFlag } from "../pagination/index.js";
 
 const MAX_NAME = 120;
 const MAX_SLUG = 64;
@@ -61,6 +61,11 @@ export function normalizedGitUrl(value: string): string | null {
 }
 
 /** Checked on the raw input: `z.url()` normalizes (drops tabs/newlines) before later refinements run. */
+/** URL search state of the Clientes y repos page (TanStack Router validateSearch). Invalid values are dropped. */
+export const clientsSearchQuery = z.object({ page: pageSearch });
+
+export type ClientsSearch = z.infer<typeof clientsSearchQuery>;
+
 export const gitUrlSchema = z
   .string()
   .max(MAX_URL)

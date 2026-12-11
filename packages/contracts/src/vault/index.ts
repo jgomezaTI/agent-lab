@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { isSafeGitUrl } from "../clients/index.js";
-import { paginationQuery } from "../pagination/index.js";
+import { pageSearch, paginationQuery } from "../pagination/index.js";
 
 const MAX_SECRET_BYTES = 8192;
 const MAX_NAME = 80;
@@ -62,6 +62,11 @@ export const secretCreateSchema = z
   })
   .strict();
 export const secretRotateSchema = z.object({ value: secretValue }).strict();
+
+/** URL search state of the Bóveda page (TanStack Router validateSearch). Invalid values are dropped. */
+export const vaultSearchQuery = z.object({ page: pageSearch });
+
+export type VaultSearch = z.infer<typeof vaultSearchQuery>;
 
 export const secretListQuery = paginationQuery(["name", "createdAt", "lastRotatedAt"]).extend({
   customerId: z.uuid().optional(),

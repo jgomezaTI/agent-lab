@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { page, renderWithSession, stubApi, VIEWER_SESSION, type StubRoute } from "../../../shared/testing/render";
 import { VaultPage } from "./vault-page";
 
+const VAULT_ROUTE = "/vault";
 const SECRETS_PATH = "/api/v1/secrets";
 const SECRET_NAME = "enaex-github";
 const C1 = "11111111-1111-4111-8111-111111111111";
@@ -35,7 +36,7 @@ afterEach(() => {
 describe("AC-04 secret vault page", () => {
   it("AC-04 the value is write-only: posted once, never rendered back", async () => {
     const calls = stubApi(routes);
-    const view = renderWithSession(<VaultPage />);
+    const view = renderWithSession(<VaultPage />, undefined, VAULT_ROUTE);
     expect(await screen.findByText(SECRET_NAME)).toBeTruthy();
     await screen.findAllByRole("option", { name: "Enaex" });
     fireEvent.change(screen.getByLabelText("Cliente"), { target: { value: C1 } });
@@ -51,14 +52,28 @@ describe("AC-04 secret vault page", () => {
     expect(view.container.innerHTML).not.toContain(RAW);
   });
 
+  it("N5 the secrets page comes from the URL and an invalid page falls back to the first", async () => {
+    const calls = stubApi(routes);
+    renderWithSession(<VaultPage />, undefined, "/vault?page=3");
+    await waitFor(() => {
+      expect(calls.some((call) => call.path.startsWith(SECRETS_PATH) && call.path.includes("page=3"))).toBe(true);
+    });
+    cleanup();
+    const second = stubApi(routes);
+    renderWithSession(<VaultPage />, undefined, "/vault?page=abc");
+    await waitFor(() => {
+      expect(second.some((call) => call.path.startsWith(SECRETS_PATH) && call.path.includes("page=1"))).toBe(true);
+    });
+  });
+
   it("AC-04 tests a connection and hides actions without permissions", async () => {
     stubApi(routes);
-    renderWithSession(<VaultPage />);
+    renderWithSession(<VaultPage />, undefined, VAULT_ROUTE);
     fireEvent.click(await screen.findByRole("button", { name: "Probar conexión" }));
     expect(await screen.findByText("Conexión correcta")).toBeTruthy();
     cleanup();
     stubApi(routes);
-    renderWithSession(<VaultPage />, VIEWER_SESSION);
+    renderWithSession(<VaultPage />, VIEWER_SESSION, VAULT_ROUTE);
     expect(await screen.findByText(SECRET_NAME)).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Revocar" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Guardar secreto" })).toBeNull();

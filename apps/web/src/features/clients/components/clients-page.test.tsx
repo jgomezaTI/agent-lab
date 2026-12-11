@@ -1,9 +1,11 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, screen } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { page, renderWithSession, stubApi, VIEWER_SESSION, type StubRoute } from "../../../shared/testing/render";
 import { ClientsPage } from "./clients-page";
 
+const CLIENTS_ROUTE = "/clients";
+const REPOS_PATH = "/api/v1/repositories";
 const CREATED_AT = "2026-12-10T00:00:00Z";
 const MASTER = "master";
 const GIT_URL = "https://github.com/MAS-Consultores/enaex-mcp.git";
@@ -39,7 +41,7 @@ const snapshot = {
 };
 const routes: readonly StubRoute[] = [
   { path: "/api/v1/clients", body: page([{ id: C1, slug: "enaex", displayName: "Enaex", status: "active", createdAt: CREATED_AT, deletedAt: null }]) },
-  { path: "/api/v1/repositories", body: page([repository]) },
+  { path: REPOS_PATH, body: page([repository]) },
   { method: "POST", path: `/api/v1/repositories/${repository.id}/scans`, status: 201, body: snapshot },
 ];
 
@@ -51,7 +53,7 @@ afterEach(() => {
 describe("AC-02 clients and repositories page", () => {
   it("AC-02 lists clients and repositories and runs a static scan", async () => {
     const calls = stubApi(routes);
-    renderWithSession(<ClientsPage />);
+    renderWithSession(<ClientsPage />, undefined, CLIENTS_ROUTE);
     expect(await screen.findByText(GIT_URL)).toBeTruthy();
     expect(screen.getByText("Enaex (enaex)")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Probar escaneo estático" }));
@@ -59,9 +61,21 @@ describe("AC-02 clients and repositories page", () => {
     expect(calls.some((call) => call.method === "POST" && call.path.endsWith("/scans"))).toBe(true);
   });
 
+  it("N5 the repositories page comes from the URL and paging updates it", async () => {
+    const calls = stubApi(routes);
+    renderWithSession(<ClientsPage />, undefined, "/clients?page=2");
+    await waitFor(() => {
+      expect(calls.some((call) => call.path.startsWith(REPOS_PATH) && call.path.includes("page=2"))).toBe(true);
+    });
+    fireEvent.click(await screen.findByRole("button", { name: "Anterior" }));
+    await waitFor(() => {
+      expect(calls.some((call) => call.path.startsWith(REPOS_PATH) && call.path.includes("page=1"))).toBe(true);
+    });
+  });
+
   it("AC-03 hides write actions without the permission (the API still enforces CASL)", async () => {
     stubApi(routes);
-    renderWithSession(<ClientsPage />, VIEWER_SESSION);
+    renderWithSession(<ClientsPage />, VIEWER_SESSION, CLIENTS_ROUTE);
     expect(await screen.findByText(GIT_URL)).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Probar escaneo estático" })).toBeNull();
     expect(screen.queryByRole("form", { name: "Registrar repositorio" })).toBeNull();
