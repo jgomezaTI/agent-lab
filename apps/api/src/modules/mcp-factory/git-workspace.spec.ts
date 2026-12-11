@@ -1,4 +1,3 @@
-/* eslint-disable sonarjs/no-duplicate-string -- fixture paths and rule codes repeat on purpose so each case reads standalone */
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, symlinkSync, writeFileSync } from "node:fs";
 import { createServer, type IncomingMessage, type Server } from "node:http";
@@ -11,6 +10,9 @@ import { gitEnvironment } from "../repo-scanner/index.js";
 import { addedLinesByFile, parseNumstat, parseRaw } from "./git-changes.service.js";
 import { GitWorkspaceRunner } from "./git-workspace.service.js";
 import { WorkspaceError } from "./git-workspace.token.js";
+
+const OUTSIDE_LINK = "tools/outside";
+const MASTER_REF = "refs/heads/master";
 
 const ID = ["-c", "user.name=Fixture", "-c", "user.email=fixture@example.test"] as const;
 const POLICY = { productionBranch: "master", integrationBranch: "testing" };
@@ -27,7 +29,7 @@ function remote(): { bare: string; url: string } {
   mkdirSync(join(work, "tools"), { recursive: true });
   writeFileSync(join(work, "tools/secure-tool-wrapper.ts"), "export const MAX_RECORDS_PER_CALL = 50;\n");
   writeFileSync(join(work, "README.md"), "# fixture\n");
-  symlinkSync("/tmp", join(work, "tools/outside"));
+  symlinkSync("/tmp", join(work, OUTSIDE_LINK));
   git(work, ["init", "-q", "-b", "master"]);
   git(work, ["add", "-A"]);
   git(work, ["commit", "-q", "-m", "master base"]);
@@ -47,7 +49,7 @@ describe("015/AC-03 ephemeral workspace branches from master only", () => {
   // covers: AC-03
   it("AC-03 the clone is master HEAD, never testing, and the feature branch has master as parent", async () => {
     const { bare, url } = remote();
-    const masterHead = git(bare, ["rev-parse", "refs/heads/master"]);
+    const masterHead = git(bare, ["rev-parse", MASTER_REF]);
     const testingHead = git(bare, ["rev-parse", "refs/heads/testing"]);
     expect(masterHead).not.toBe(testingHead);
     const workspace = await runner.open({ url, branch: "master", token: null });
@@ -60,7 +62,7 @@ describe("015/AC-03 ephemeral workspace branches from master only", () => {
     const commit = await workspace.publish({ branch: FEATURE, message: "feat(tools): add moodle_usuarios_listar mcp tool", policy: POLICY });
     expect(git(bare, ["rev-parse", `refs/heads/${FEATURE}`])).toBe(commit);
     expect(git(bare, ["rev-parse", `${commit}^`])).toBe(masterHead);
-    expect(git(bare, ["rev-parse", "refs/heads/master"])).toBe(masterHead);
+    expect(git(bare, ["rev-parse", MASTER_REF])).toBe(masterHead);
     expect(git(bare, ["rev-parse", "refs/heads/testing"])).toBe(testingHead);
     await workspace.dispose();
     expect(existsSync(workspace.dir)).toBe(false);
@@ -82,7 +84,7 @@ describe("015/AC-03 ephemeral workspace branches from master only", () => {
 
 describe("015/AC-04 the workspace never pushes a protected branch", () => {
   // covers: AC-04
-  it.each(["master", "testing", "refs/heads/master", "HEAD:master", "+feature/agentlab-x-0a1b2c3d", "main", "feature/other"])(
+  it.each(["master", "testing", MASTER_REF, "HEAD:master", "+feature/agentlab-x-0a1b2c3d", "main", "feature/other"])(
     "AC-04 push to %s is refused and the remote is unchanged",
     async (branch) => {
       const { bare, url } = remote();
@@ -149,8 +151,8 @@ describe("015/AC-05 workspace path safety", () => {
     const workspace = await runner.open({ url, branch: "master", token: null });
     await expect(workspace.writeFiles([{ path: "../escape.ts", content: "x" }])).rejects.toEqual(new WorkspaceError("unsafe_path"));
     await expect(workspace.writeFiles([{ path: "tools/outside/x.ts", content: "x" }])).rejects.toEqual(new WorkspaceError("unsafe_path"));
-    await expect(workspace.writeFiles([{ path: "tools/outside", content: "x" }])).rejects.toEqual(new WorkspaceError("unsafe_path"));
-    await expect(workspace.readFile("tools/outside")).rejects.toEqual(new WorkspaceError("unsafe_path"));
+    await expect(workspace.writeFiles([{ path: OUTSIDE_LINK, content: "x" }])).rejects.toEqual(new WorkspaceError("unsafe_path"));
+    await expect(workspace.readFile(OUTSIDE_LINK)).rejects.toEqual(new WorkspaceError("unsafe_path"));
     await expect(workspace.readFile("../x")).rejects.toEqual(new WorkspaceError("unsafe_path"));
     expect(await workspace.readFile("tools/secure-tool-wrapper.ts")).toContain("MAX_RECORDS_PER_CALL");
     await workspace.dispose();

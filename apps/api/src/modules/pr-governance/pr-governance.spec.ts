@@ -1,4 +1,3 @@
-/* eslint-disable sonarjs/no-duplicate-string -- fixture paths and rule codes repeat on purpose so each case reads standalone */
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { BadGatewayException, ConflictException, ForbiddenException } from "@nestjs/common";
@@ -14,6 +13,9 @@ import { commitTitle, prBody } from "./pr-body.service.js";
 import { PrGovernanceController } from "./pr-governance.controller.js";
 import { PrGovernanceService } from "./pr-governance.service.js";
 import { DefaultBranchNamer, HostingError, type FeatureBranchNamer } from "./pr-governance.token.js";
+
+const CHANGE_BRANCH = "feature/agentlab-change-44444444";
+const APPROVER = "u-approver";
 
 const { A, ID, TOOL } = FACTORY_IDS;
 const POLICY = { productionBranch: "master", integrationBranch: "testing" };
@@ -39,8 +41,8 @@ describe("015/AC-04 protected-branch guard", () => {
 
   it("AC-04 feature branch names are deterministic and always pass the guard", () => {
     expect(featureBranchName(ID, TOOL)).toBe("feature/agentlab-moodle-usuarios-listar-44444444");
-    expect(featureBranchName(ID, null)).toBe("feature/agentlab-change-44444444");
-    expect(new DefaultBranchNamer().name(ID, "--")).toBe("feature/agentlab-change-44444444");
+    expect(featureBranchName(ID, null)).toBe(CHANGE_BRANCH);
+    expect(new DefaultBranchNamer().name(ID, "--")).toBe(CHANGE_BRANCH);
     expect(protectedBranchViolation(featureBranchName(ID, TOOL), POLICY)).toBeNull();
   });
 });
@@ -107,7 +109,7 @@ const GOOD = filesAnswer({ [`tools/custom/${TOOL}.ts`]: goldenTool("read", TOOL)
 function approve(kit: GovernanceKit, overrides: Record<string, unknown> = {}): void {
   const row = kit.proposals.rows.get(ID);
   if (row === undefined) throw new Error("missing proposal");
-  kit.proposals.rows.set(ID, { ...row, status: "approved", approvedById: "u-approver", ...overrides });
+  kit.proposals.rows.set(ID, { ...row, status: "approved", approvedById: APPROVER, ...overrides });
 }
 
 describe("015/AC-06 four-eyes approval", () => {
@@ -119,25 +121,25 @@ describe("015/AC-06 four-eyes approval", () => {
 
   it("AC-06 another approver approves once; a second decision is invalid_state", async () => {
     const kit = await governanceKit({ answer: GOOD });
-    const view = await kit.service.decide(await tenant("u-approver"), ID, { outcome: "approved", reason: "revisado" });
-    expect(view).toMatchObject({ status: "approved", approvedById: "u-approver", reason: "revisado" });
-    expect(kit.decisions).toMatchObject([{ proposalId: ID, decision: "approved", decidedById: "u-approver", reason: "revisado" }]);
+    const view = await kit.service.decide(await tenant(APPROVER), ID, { outcome: "approved", reason: "revisado" });
+    expect(view).toMatchObject({ status: "approved", approvedById: APPROVER, reason: "revisado" });
+    expect(kit.decisions).toMatchObject([{ proposalId: ID, decision: "approved", decidedById: APPROVER, reason: "revisado" }]);
     await expect(kit.service.decide(await tenant("u-other"), ID, { outcome: "rejected", reason: "no" })).rejects.toBeInstanceOf(ConflictException);
   });
 
   it("AC-06 a rejection records the reason and no approver", async () => {
     const kit = await governanceKit({ answer: GOOD });
-    expect(await kit.service.decide(await tenant("u-approver"), ID, { outcome: "rejected", reason: "fuera de alcance" })).toMatchObject({ status: "rejected", approvedById: null });
+    expect(await kit.service.decide(await tenant(APPROVER), ID, { outcome: "rejected", reason: "fuera de alcance" })).toMatchObject({ status: "rejected", approvedById: null });
   });
 
   it("AC-06 publish needs an approved proposal", async () => {
     const kit = await governanceKit({ answer: GOOD });
-    await expect(kit.service.publish(await tenant("u-approver"), ID)).rejects.toMatchObject({ response: { reason: "approval_required" } });
+    await expect(kit.service.publish(await tenant(APPROVER), ID)).rejects.toMatchObject({ response: { reason: "approval_required" } });
     approve(kit, { status: "pr_open" });
-    await expect(kit.service.publish(await tenant("u-approver"), ID)).rejects.toMatchObject({ response: { reason: "already_published" } });
+    await expect(kit.service.publish(await tenant(APPROVER), ID)).rejects.toMatchObject({ response: { reason: "already_published" } });
     approve(kit);
     kit.proposals.transition = () => Promise.resolve(false);
-    await expect(kit.service.publish(await tenant("u-approver"), ID)).rejects.toMatchObject({ response: { reason: "invalid_state" } });
+    await expect(kit.service.publish(await tenant(APPROVER), ID)).rejects.toMatchObject({ response: { reason: "invalid_state" } });
   });
 });
 
@@ -147,7 +149,7 @@ describe("015/AC-03 publish branches from master and targets testing", () => {
     const kit = await governanceKit({ answer: GOOD });
     approve(kit);
     const masterHead = kit.remote.head("master");
-    const view = await kit.service.publish(await tenant("u-approver"), ID);
+    const view = await kit.service.publish(await tenant(APPROVER), ID);
     const branch = `feature/agentlab-moodle-usuarios-listar-44444444`;
     expect(view).toMatchObject({ prNumber: 1, featureBranch: branch, baseBranch: "master", targetBranch: "testing", baseCommitSha: masterHead });
     expect(kit.remote.head(branch)).not.toBe(masterHead);
@@ -160,8 +162,8 @@ describe("015/AC-03 publish branches from master and targets testing", () => {
   it("AC-03 product changes publish without touching the catalog", async () => {
     const kit = await governanceKit({ answer: JSON.stringify({ patch: appendPatch("src/app.php", "<?php", "echo 1;") }), isProduct: true });
     approve(kit);
-    const view = await kit.service.publish(await tenant("u-approver"), ID);
-    expect(view.featureBranch).toBe("feature/agentlab-change-44444444");
+    const view = await kit.service.publish(await tenant(APPROVER), ID);
+    expect(view.featureBranch).toBe(CHANGE_BRANCH);
     expect(kit.hosting.requests[0]?.title).toBe("fix(agentlab): apply governed change 44444444");
     expect(kit.registered).toEqual([]);
   });
@@ -173,7 +175,7 @@ describe("015/AC-04 governance cannot push to master or testing", () => {
     const kit = await governanceKit({ answer: GOOD, namer: { name: () => "testing" } });
     approve(kit);
     const refs = kit.remote.refs();
-    await expect(kit.service.publish(await tenant("u-approver"), ID)).rejects.toMatchObject({ response: { reason: "protected_branch" } });
+    await expect(kit.service.publish(await tenant(APPROVER), ID)).rejects.toMatchObject({ response: { reason: "protected_branch" } });
     expect(kit.remote.refs()).toBe(refs);
     expect(kit.hosting.requests).toEqual([]);
     expect(kit.proposals.rows.get(ID)?.status).toBe("approved");
@@ -185,7 +187,7 @@ describe("015/AC-04 governance cannot push to master or testing", () => {
     const row = kit.proposals.rows.get(ID);
     approve(kit, { diffText: (row?.diffText ?? "").replace("const items =", "console.log(input);\n+    const items =") });
     const refs = kit.remote.refs();
-    await expect(kit.service.publish(await tenant("u-approver"), ID)).rejects.toBeInstanceOf(ValidationProblem);
+    await expect(kit.service.publish(await tenant(APPROVER), ID)).rejects.toBeInstanceOf(ValidationProblem);
     expect(kit.proposals.rows.get(ID)?.status).toBe("gate_failed");
     expect(kit.remote.refs()).toBe(refs);
   });
@@ -194,17 +196,17 @@ describe("015/AC-04 governance cannot push to master or testing", () => {
     const kit = await governanceKit({ answer: GOOD });
     approve(kit);
     kit.hosting.shouldFail = true;
-    await expect(kit.service.publish(await tenant("u-approver"), ID)).rejects.toBeInstanceOf(BadGatewayException);
+    await expect(kit.service.publish(await tenant(APPROVER), ID)).rejects.toBeInstanceOf(BadGatewayException);
     expect(kit.proposals.rows.get(ID)).toMatchObject({ status: "failed", errorCode: "hosting_failed" });
     approve(kit, { diffText: null });
-    await expect(kit.service.publish(await tenant("u-approver"), ID)).rejects.toBeInstanceOf(BadGatewayException);
+    await expect(kit.service.publish(await tenant(APPROVER), ID)).rejects.toBeInstanceOf(BadGatewayException);
     expect(kit.proposals.rows.get(ID)?.errorCode).toBe("diff_unavailable");
   });
 
   it("AC-04 the controller only delegates", async () => {
     const calls: string[] = [];
     const controller = new PrGovernanceController({ decide: (_t: unknown, _i: unknown, d: { outcome: string }) => calls.push(d.outcome), publish: () => calls.push("publish") } as never);
-    const ctx = await tenant("u-approver");
+    const ctx = await tenant(APPROVER);
     await controller.approve(ctx, { id: ID }, { reason: "a" });
     await controller.reject(ctx, { id: ID }, { reason: "b" });
     await controller.publish(ctx, { id: ID });

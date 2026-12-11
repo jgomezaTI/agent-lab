@@ -1,4 +1,3 @@
-/* eslint-disable sonarjs/no-duplicate-string -- fixture paths and rule codes repeat on purpose so each case reads standalone */
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { ConflictException, NotFoundException } from "@nestjs/common";
@@ -14,6 +13,11 @@ import { LiteLlmClient } from "./litellm.service.js";
 import { McpFactoryController } from "./mcp-factory.controller.js";
 import { mcpFactoryPermissions } from "./mcp-factory.permissions.js";
 import { McpFactoryService } from "./mcp-factory.service.js";
+
+const APP_PHP = "src/app.php";
+const DB_CONFIG = "Config/db.php";
+const EMPTY_FILES = '{"files":[]}';
+const LLM_MODEL = "mas-default";
 
 const { A, B, P, R, ID, TOOL, URL_MCP } = FACTORY_IDS;
 
@@ -99,29 +103,29 @@ describe("015/AC-05 product-repository patches", () => {
   // covers: AC-05
   const productKit = (patch: string): RunnerKit =>
     runnerKit({
-      remote: governedRemote({ "src/app.php": "<?php\n", "Config/db.php": "<?php\n" }, { isMcp: false }),
+      remote: governedRemote({ [APP_PHP]: "<?php\n", [DB_CONFIG]: "<?php\n" }, { isMcp: false }),
       repository: repositoryView({ repoRole: "product_app" }),
       scenarios: { good: () => JSON.stringify({ patch }) },
     });
 
   it("AC-05 an in-scope patch reaches pending_approval with skipped_no_toolchain evidence", async () => {
-    const kit = productKit(appendPatch("src/app.php", "<?php", "echo 'hola';"));
+    const kit = productKit(appendPatch(APP_PHP, "<?php", "echo 'hola';"));
     kit.proposals.seed({ mode: "product_repo_change", toolName: null, riskTier: "write_reversible" });
     await kit.runner.handle({ proposalId: ID });
     expect(kit.proposals.rows.get(ID)).toMatchObject({ status: "pending_approval", validationReport: { syntaxCheck: "skipped_no_toolchain", typeCheck: "not_applicable" } });
-    expect(kit.llm.requests[0]?.user).toContain("src/app.php");
+    expect(kit.llm.requests[0]?.user).toContain(APP_PHP);
   });
 
   it("AC-05 a patch on a forbidden path is blocked with diff_scope_blocked", async () => {
-    const kit = productKit(appendPatch("Config/db.php", "<?php", "$pw = 1;"));
+    const kit = productKit(appendPatch(DB_CONFIG, "<?php", "$pw = 1;"));
     kit.proposals.seed({ mode: "product_repo_change", toolName: null, riskTier: "write_reversible" });
     await kit.runner.handle({ proposalId: ID });
     expect(kit.proposals.rows.get(ID)?.status).toBe("gate_failed");
-    expect(kit.audits).toMatchObject([{ eventKey: "mcp_factory.diff_scope_blocked", metadata: { blockedPaths: "Config/db.php" } }]);
+    expect(kit.audits).toMatchObject([{ eventKey: "mcp_factory.diff_scope_blocked", metadata: { blockedPaths: DB_CONFIG } }]);
   });
 
   it("AC-05 a patch that does not apply fails patch_rejected", async () => {
-    const kit = productKit(appendPatch("src/app.php", "<?php different", "x"));
+    const kit = productKit(appendPatch(APP_PHP, "<?php different", "x"));
     kit.proposals.seed({ mode: "product_repo_change", toolName: null, riskTier: "write_reversible" });
     await kit.runner.handle({ proposalId: ID });
     expect(kit.proposals.rows.get(ID)).toMatchObject({ status: "failed", errorCode: "patch_rejected" });
@@ -207,12 +211,12 @@ describe("015/AC-06 intake: validation, scope and queueing", () => {
 describe("015/AC-01 prompt and LiteLLM adapter", () => {
   // covers: AC-01
   it("AC-01 product prompts list only files under allowed paths; output parsing is strict", () => {
-    const prompt = buildPrompt({ mode: "product_repo_change", customerSlug: "acme", stackType: "php", toolName: null, riskTier: "write_reversible", prompt: "x", wrapperSource: null, allowedPaths: ["src/"], repoFiles: ["src/a.php", "Config/db.php"] });
+    const prompt = buildPrompt({ mode: "product_repo_change", customerSlug: "acme", stackType: "php", toolName: null, riskTier: "write_reversible", prompt: "x", wrapperSource: null, allowedPaths: ["src/"], repoFiles: ["src/a.php", DB_CONFIG] });
     expect(prompt.user).toContain("src/a.php");
-    expect(prompt.user).not.toContain("Config/db.php");
+    expect(prompt.user).not.toContain(DB_CONFIG);
     expect(parseOutput("mcp_custom_tool", '{"files":[{"path":"a","content":"b"}],"extra":1}')).toBeNull();
     expect(parseOutput("product_repo_change", '{"patch":"diff"}')).toEqual({ kind: "patch", patch: "diff" });
-    expect(parseOutput("product_repo_change", '{"files":[]}')).toBeNull();
+    expect(parseOutput("product_repo_change", EMPTY_FILES)).toBeNull();
   });
 
   it("AC-01 LiteLLM is called through the openai SDK with JSON output and no retries", async () => {
@@ -223,16 +227,16 @@ describe("015/AC-01 prompt and LiteLLM adapter", () => {
       req.on("end", () => {
         seen.push({ auth: req.headers.authorization, body });
         res.setHeader("content-type", "application/json");
-        res.end(JSON.stringify({ id: "c", object: "chat.completion", created: 1, model: "mas-default", choices: [{ index: 0, finish_reason: "stop", message: { role: "assistant", content: '{"files":[]}' } }] }));
+        res.end(JSON.stringify({ id: "c", object: "chat.completion", created: 1, model: LLM_MODEL, choices: [{ index: 0, finish_reason: "stop", message: { role: "assistant", content: EMPTY_FILES } }] }));
       });
     });
     await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
     const { port } = server.address() as AddressInfo;
-    const config = { get: (key: string) => (key === "AGENTLAB_LLM_BASE_URL" ? `http://127.0.0.1:${String(port)}/v1` : "mas-default") };
+    const config = { get: (key: string) => (key === "AGENTLAB_LLM_BASE_URL" ? `http://127.0.0.1:${String(port)}/v1` : LLM_MODEL) };
     const result = await new LiteLlmClient(config as never).complete({ apiKey: "fixture-key", system: "s", user: "u" });
     server.close();
-    expect(result).toEqual({ text: '{"files":[]}', model: "mas-default" });
+    expect(result).toEqual({ text: EMPTY_FILES, model: LLM_MODEL });
     expect(seen[0]?.auth).toBe("Bearer fixture-key");
-    expect(JSON.parse(seen[0]?.body ?? "{}")).toMatchObject({ model: "mas-default", temperature: 0, response_format: { type: "json_object" } });
+    expect(JSON.parse(seen[0]?.body ?? "{}")).toMatchObject({ model: LLM_MODEL, temperature: 0, response_format: { type: "json_object" } });
   });
 });

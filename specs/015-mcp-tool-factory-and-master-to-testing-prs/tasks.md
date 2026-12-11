@@ -106,7 +106,7 @@ Phase 1 -> Phase 2 -> US1 (T020–T035 before T040) -> US2 -> US3 -> Polish -> C
 | A4 | HIGH | Executing generated tests on the API host | T028 type check only; client CI runs tests (plan Q15-04) |
 | A5 | HIGH | TOCTOU between approval and push | T052 re-runs every gate on the exact tree before push |
 | A6 | HIGH | `check-spec-traceability` only ran for 014 | T004 |
-| A7 | HIGH | `check-gate-gaming` flags any added `eslint-disable` (014 N-R3-1) | T005; no suppression in 015 code |
+| A7 | HIGH | `check-gate-gaming` flags any added lint suppression comment (014 N-R3-1) | T005; no suppression in 015 code |
 | A8 | MEDIUM | Spec result `error` not in `AUDIT_RESULTS` | stored as `failure` |
 | A9 | MEDIUM | E.6 repo CI | T070 tracked follow-up (Complexity Tracking) |
 | A10 | MEDIUM | Generation inside the request transaction would be invisible to the worker | create endpoint `isTransactional: false`, emit after commit |

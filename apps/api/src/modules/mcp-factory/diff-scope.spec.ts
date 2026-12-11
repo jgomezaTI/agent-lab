@@ -1,8 +1,9 @@
-/* eslint-disable sonarjs/no-duplicate-string -- fixture paths and rule codes repeat on purpose so each case reads standalone */
 import { MAX_DIFF_LENGTH, type GateRule } from "@agentlab/contracts/mcp-factory";
 import { describe, expect, it } from "vitest";
 import { diffScopeFindings, isForbiddenPath, MAX_CHANGED_FILES, MAX_CHANGED_LINES } from "./diff-scope.guard.js";
 import type { GateFile, GateInput } from "./gates.token.js";
+
+const TOOL_PATH = "tools/custom/moodle_a_b.ts";
 
 function file(path: string, extra: Partial<GateFile> = {}): GateFile {
   return { path, changeType: "modified", isBinary: false, isSpecialMode: false, linesAdded: 1, linesRemoved: 1, content: "x", addedLines: ["x"], ...extra };
@@ -67,10 +68,10 @@ describe("015/AC-05 DiffScopeGuard rejects out-of-scope patches", () => {
 
   it("AC-05 mcp mode only touches tools/custom/<tool>.ts and its spec", () => {
     const mcp = (files: GateFile[]): GateInput => product(files, { mode: "mcp_custom_tool", toolName: "moodle_a_b", allowedPaths: [] });
-    expect(rules(mcp([file("tools/custom/moodle_a_b.ts"), file("tools/custom/moodle_a_b.test.ts")]))).toEqual([]);
-    expect(rules(mcp([file("tools/custom/moodle_a_b.ts"), file("tools/index.ts")]))).toEqual(["SCOPE-001"]);
+    expect(rules(mcp([file(TOOL_PATH), file("tools/custom/moodle_a_b.test.ts")]))).toEqual([]);
+    expect(rules(mcp([file(TOOL_PATH), file("tools/index.ts")]))).toEqual(["SCOPE-001"]);
     expect(rules(mcp([file("tools/custom/moodle_a_b.spec.ts")]))).toEqual(["SCOPE-008"]);
-    expect(rules(mcp([file("tools/custom/moodle_a_b.ts", { content: null })]))).toEqual(["SCOPE-008"]);
+    expect(rules(mcp([file(TOOL_PATH, { content: null })]))).toEqual(["SCOPE-008"]);
   });
 
   it("AC-05 isForbiddenPath rejects absolute and empty segments", () => {

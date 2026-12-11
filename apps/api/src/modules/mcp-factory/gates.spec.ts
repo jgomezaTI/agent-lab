@@ -1,4 +1,3 @@
-/* eslint-disable sonarjs/no-duplicate-string -- fixture paths and rule codes repeat on purpose so each case reads standalone */
 import { readFileSync } from "node:fs";
 import type { RiskTier } from "@agentlab/contracts/catalog";
 import type { GateRule } from "@agentlab/contracts/mcp-factory";
@@ -7,6 +6,9 @@ import { contentFindings, hasCredential } from "./content-scan.guard.js";
 import { importSpecifiers } from "./dependency-allowlist.guard.js";
 import { gateAuditEvents, runGates } from "./gate-pipeline.service.js";
 import type { GateFile, GateInput } from "./gates.token.js";
+
+const ANCHOR = "const items =";
+const SECRET_RULE = "SECRET-001";
 
 const TOOL = "moodle_usuarios_listar";
 const WRITE_TOOL = "moodle_usuarios_actualizar";
@@ -78,7 +80,7 @@ const CONTRACT_CASES: readonly { name: string; content: string; rule: GateRule; 
   { name: "more than 50 records", content: READ.replace(".max(MAX_RECORDS_PER_CALL).default(20)", ".max(100).default(20)"), rule: "MCP-004" },
   { name: "array without a cap", content: READ.replaceAll(".max(MAX_RECORDS_PER_CALL)", ""), rule: "MCP-004" },
   { name: "PII masking disabled", content: READ.replace('riskTier: "read_only",', 'riskTier: "read_only",\n  maskPii: false,'), rule: "MCP-005" },
-  { name: "unmasked PII in a logger call", content: READ.replace("const items =", "ctx.logger.info({ email: input.resourceFilter });\n    const items ="), rule: "MCP-005" },
+  { name: "unmasked PII in a logger call", content: READ.replace(ANCHOR, "ctx.logger.info({ email: input.resourceFilter });\n    const items ="), rule: "MCP-005" },
   { name: "write tool without dryRun branch", content: WRITE.replace("if (input.dryRun) {", "if (input.ticketId === undefined) {"), rule: "MCP-006", riskTier: "write_reversible", toolName: WRITE_TOOL },
   { name: "declared name differs", content: READ.replace(TOOL, "moodle_usuarios_borrar"), rule: "MCP-007" },
   { name: "declared risk tier differs", content: READ, rule: "MCP-008", riskTier: "write_high_risk" },
@@ -99,37 +101,37 @@ describe("015/AC-02 contract violations are explicit rule codes", () => {
 
 const SECURITY_CASES: readonly { name: string; content: string; rule: GateRule }[] = [
   { name: "slopsquatted package", content: `import leftPad from "left-pad-utilz";\n${READ}`, rule: "SCA-001" },
-  { name: "dynamic import", content: READ.replace("const items =", "await import(input.resourceFilter);\n    const items ="), rule: "SCA-001" },
+  { name: "dynamic import", content: READ.replace(ANCHOR, "await import(input.resourceFilter);\n    const items ="), rule: "SCA-001" },
   { name: "require of an unlisted package", content: `const axiosLib = require("axioss");\n${READ}`, rule: "SCA-001" },
   { name: "child_process import", content: `import { exec } from "node:child_process";\n${READ}`, rule: "SCA-002" },
   { name: "fs import", content: `import { readFileSync } from "fs";\n${READ}`, rule: "SCA-002" },
   { name: "missing relative module", content: `import { helper } from "./helpers";\n${READ}`, rule: "SCA-003" },
-  { name: "eval", content: READ.replace("const items =", "eval(input.resourceFilter);\n    const items ="), rule: "SAST-001" },
-  { name: "new Function", content: READ.replace("const items =", "new Function(input.resourceFilter);\n    const items ="), rule: "SAST-001" },
-  { name: "raw fetch bypassing ctx.upstreamFetch", content: READ.replace("const items =", 'await fetch("https://api.example.cl/x");\n    const items ='), rule: "SAST-002" },
-  { name: "globalThis.fetch", content: READ.replace("const items =", 'await globalThis.fetch("https://api.example.cl/x");\n    const items ='), rule: "SAST-001" },
-  { name: "fetch alias", content: READ.replace("const items =", 'const f = fetch;\n    await f("https://api.example.cl/x");\n    const items ='), rule: "SAST-002" },
-  { name: "optional-call fetch", content: READ.replace("const items =", 'await fetch?.("https://api.example.cl/x");\n    const items ='), rule: "SAST-002" },
-  { name: "Reflect.apply(fetch)", content: READ.replace("const items =", 'await Reflect.apply(fetch, undefined, ["https://api.example.cl/x"]);\n    const items ='), rule: "SAST-002" },
-  { name: "Function(...)() without new", content: READ.replace("const items =", 'Function("return 1")();\n    const items ='), rule: "SAST-001" },
-  { name: "optional-call eval", content: READ.replace("const items =", "eval?.(input.resourceFilter);\n    const items ="), rule: "SAST-001" },
-  { name: "indirect (0, eval)()", content: READ.replace("const items =", "(0, eval)(input.resourceFilter);\n    const items ="), rule: "SAST-001" },
-  { name: "process.getBuiltinModule", content: READ.replace("const items =", 'process.getBuiltinModule("child_" + "process");\n    const items ='), rule: "SAST-001" },
-  { name: "process.env", content: READ.replace("const items =", "const home = process.env.HOME;\n    const items ="), rule: "SAST-001" },
-  { name: "process.binding", content: READ.replace("const items =", 'process.binding("fs");\n    const items ='), rule: "SAST-001" },
-  { name: "WebSocket", content: READ.replace("const items =", 'new WebSocket("wss://api.example.cl");\n    const items ='), rule: "SAST-002" },
-  { name: "XMLHttpRequest", content: READ.replace("const items =", "new XMLHttpRequest();\n    const items ="), rule: "SAST-002" },
-  { name: "EventSource", content: READ.replace("const items =", 'new EventSource("https://api.example.cl");\n    const items ='), rule: "SAST-002" },
-  { name: "computed console access", content: READ.replace("const items =", 'console["log"](input);\n    const items ='), rule: "SAST-002" },
-  { name: "require through module", content: READ.replace("const items =", 'module.require("fs");\n    const items ='), rule: "SAST-001" },
-  { name: "constructor chain to Function", content: READ.replace("const items =", '({}).constructor.constructor("return 1")();\n    const items ='), rule: "SAST-001" },
-  { name: "import.meta", content: READ.replace("const items =", "const here = import.meta.url;\n    const items ="), rule: "SAST-002" },
-  { name: "ctx member other than upstreamFetch", content: READ.replace("const items =", "await ctx.rawRequest(input);\n    const items ="), rule: "SAST-002" },
-  { name: "console.log", content: READ.replace("const items =", "console.log(input);\n    const items ="), rule: "SAST-002" },
+  { name: "eval", content: READ.replace(ANCHOR, "eval(input.resourceFilter);\n    const items ="), rule: "SAST-001" },
+  { name: "new Function", content: READ.replace(ANCHOR, "new Function(input.resourceFilter);\n    const items ="), rule: "SAST-001" },
+  { name: "raw fetch bypassing ctx.upstreamFetch", content: READ.replace(ANCHOR, 'await fetch("https://api.example.cl/x");\n    const items ='), rule: "SAST-002" },
+  { name: "globalThis.fetch", content: READ.replace(ANCHOR, 'await globalThis.fetch("https://api.example.cl/x");\n    const items ='), rule: "SAST-001" },
+  { name: "fetch alias", content: READ.replace(ANCHOR, 'const f = fetch;\n    await f("https://api.example.cl/x");\n    const items ='), rule: "SAST-002" },
+  { name: "optional-call fetch", content: READ.replace(ANCHOR, 'await fetch?.("https://api.example.cl/x");\n    const items ='), rule: "SAST-002" },
+  { name: "Reflect.apply(fetch)", content: READ.replace(ANCHOR, 'await Reflect.apply(fetch, undefined, ["https://api.example.cl/x"]);\n    const items ='), rule: "SAST-002" },
+  { name: "Function(...)() without new", content: READ.replace(ANCHOR, 'Function("return 1")();\n    const items ='), rule: "SAST-001" },
+  { name: "optional-call eval", content: READ.replace(ANCHOR, "eval?.(input.resourceFilter);\n    const items ="), rule: "SAST-001" },
+  { name: "indirect (0, eval)()", content: READ.replace(ANCHOR, "(0, eval)(input.resourceFilter);\n    const items ="), rule: "SAST-001" },
+  { name: "process.getBuiltinModule", content: READ.replace(ANCHOR, 'process.getBuiltinModule("child_" + "process");\n    const items ='), rule: "SAST-001" },
+  { name: "process.env", content: READ.replace(ANCHOR, "const home = process.env.HOME;\n    const items ="), rule: "SAST-001" },
+  { name: "process.binding", content: READ.replace(ANCHOR, 'process.binding("fs");\n    const items ='), rule: "SAST-001" },
+  { name: "WebSocket", content: READ.replace(ANCHOR, 'new WebSocket("wss://api.example.cl");\n    const items ='), rule: "SAST-002" },
+  { name: "XMLHttpRequest", content: READ.replace(ANCHOR, "new XMLHttpRequest();\n    const items ="), rule: "SAST-002" },
+  { name: "EventSource", content: READ.replace(ANCHOR, 'new EventSource("https://api.example.cl");\n    const items ='), rule: "SAST-002" },
+  { name: "computed console access", content: READ.replace(ANCHOR, 'console["log"](input);\n    const items ='), rule: "SAST-002" },
+  { name: "require through module", content: READ.replace(ANCHOR, 'module.require("fs");\n    const items ='), rule: "SAST-001" },
+  { name: "constructor chain to Function", content: READ.replace(ANCHOR, '({}).constructor.constructor("return 1")();\n    const items ='), rule: "SAST-001" },
+  { name: "import.meta", content: READ.replace(ANCHOR, "const here = import.meta.url;\n    const items ="), rule: "SAST-002" },
+  { name: "ctx member other than upstreamFetch", content: READ.replace(ANCHOR, "await ctx.rawRequest(input);\n    const items ="), rule: "SAST-002" },
+  { name: "console.log", content: READ.replace(ANCHOR, "console.log(input);\n    const items ="), rule: "SAST-002" },
   { name: "unencoded path segment", content: READ.replace('"/api/v1/resources"', "`/api/v1/resources/${input.resourceFilter}`"), rule: "SAST-003" },
-  { name: "raw SQL concatenation", content: READ.replace("const items =", 'const sql = "SELECT * FROM users WHERE id = " + input.page;\n    const items ='), rule: "SAST-003" },
-  { name: "hardcoded GitHub token", content: READ.replace("const items =", `const auth = "${leakedPat}";\n    const items =`), rule: "SECRET-001" },
-  { name: "inline password", content: READ.replace("const items =", 'const creds = { password: "Sup3rS3cretValue!" };\n    const items ='), rule: "SECRET-001" },
+  { name: "raw SQL concatenation", content: READ.replace(ANCHOR, 'const sql = "SELECT * FROM users WHERE id = " + input.page;\n    const items ='), rule: "SAST-003" },
+  { name: "hardcoded GitHub token", content: READ.replace(ANCHOR, `const auth = "${leakedPat}";\n    const items =`), rule: SECRET_RULE },
+  { name: "inline password", content: READ.replace(ANCHOR, 'const creds = { password: "Sup3rS3cretValue!" };\n    const items ='), rule: SECRET_RULE },
 ];
 
 describe("015/AC-08 AI-Code Security Gate (SCA, SAST, secrets)", () => {
@@ -146,7 +148,7 @@ describe("015/AC-08 AI-Code Security Gate (SCA, SAST, secrets)", () => {
 
   it("AC-08 a high-entropy literal counts as a credential", () => {
     const opaque = "Zq8rT2xV9mK4pL7wN1sB6yH3cF5gJ0dQ";
-    expect(rules(READ.replace("const items =", `const k = "${opaque}";\n    const items =`))).toContain("SECRET-001");
+    expect(rules(READ.replace(ANCHOR, `const k = "${opaque}";\n    const items =`))).toContain(SECRET_RULE);
     expect(hasCredential("Por favor lista los usuarios activos")).toBe(false);
     expect(hasCredential(`usa ${leakedPat}`)).toBe(true);
   });
@@ -157,7 +159,7 @@ describe("015/AC-08 AI-Code Security Gate (SCA, SAST, secrets)", () => {
   });
 
   it("AC-08 each failing family maps to its audit key with counts only", () => {
-    const report = runGates(toolInput(`import x from "evil-pkg";\n${READ.replace("const items =", "console.log(1);\n    const items =")}`), "failed");
+    const report = runGates(toolInput(`import x from "evil-pkg";\n${READ.replace(ANCHOR, "console.log(1);\n    const items =")}`), "failed");
     const events = gateAuditEvents(report);
     expect(events.map((event) => event.eventKey)).toEqual(["mcp_factory.contract_guard_failed", "mcp_factory.security_gate_failed"]);
     expect(events[1]?.metadata).toMatchObject({ sastFindingsCount: "1", blockedImports: "evil-pkg", credentialFindingsCount: "0" });
@@ -182,7 +184,7 @@ describe("015/AC-05 product patches: added lines are scanned", () => {
     expect(contentFindings(patch(["shell_exec($cmd);"])).map((item) => item.rule)).toEqual(["SAST-001"]);
     expect(contentFindings(patch(["$db->query('DROP TABLE users');"])).map((item) => item.rule)).toEqual(["SAST-003"]);
     expect(contentFindings(patch(["DELETE FROM users;"])).map((item) => item.rule)).toEqual(["SAST-003"]);
-    expect(contentFindings(patch([`$token = '${leakedPat}';`])).map((item) => item.rule)).toEqual(["SECRET-001"]);
+    expect(contentFindings(patch([`$token = '${leakedPat}';`])).map((item) => item.rule)).toEqual([SECRET_RULE]);
   });
 
   it("AC-05 a clean modification passes; regex exec and scoped DELETE are not flagged", () => {

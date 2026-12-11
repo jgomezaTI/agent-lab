@@ -26,7 +26,7 @@ Add the MCP-first generation engine (`mcp-factory`) and the Git/PR governance wo
 
 **Performance Goals**: list endpoints p95 < 300 ms (explicit `select`, `diff_text` excluded from list selects, indexes on `customer_id, deleted_at, status, created_at`); generation bounded by LLM timeout 60 s + clone timeout 60 s; publish bounded by clone + push 60 s each + GitHub 15 s.
 
-**Constraints**: no network or IO inside DB transactions; env only through `apps/api/src/config`; Prisma only in `*.repository.ts`; thin controllers; no module state; 300 lines/file, 60 lines/function, <= 3 params; no `eslint-disable` added anywhere (`check-gate-gaming`); no generated code is ever executed by the API host.
+**Constraints**: no network or IO inside DB transactions; env only through `apps/api/src/config`; Prisma only in `*.repository.ts`; thin controllers; no module state; 300 lines/file, 60 lines/function, <= 3 params; no lint suppression comment added anywhere (`check-gate-gaming`); no generated code is ever executed by the API host.
 
 **Scale/Scope**: tens of proposals per customer per week; diffs <= 512 KiB.
 
