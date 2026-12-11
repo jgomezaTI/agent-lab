@@ -8,7 +8,7 @@
   },
   "scripts": {
     "dev": "node --env-file-if-exists=.env scripts/dev.mjs",
-    "verify": "node scripts/harness-telemetry.mjs --gate lint-fast -- pnpm lint:fast && pnpm --filter @agentlab/contracts build && node scripts/harness-telemetry.mjs --gate lint -- pnpm lint && pnpm typecheck && pnpm madge && pnpm casl && pnpm shadcn:check && pnpm i18n:check && pnpm openapi:check && pnpm env:check && pnpm proxy:check && pnpm ports:check && pnpm example:check && pnpm schema:check && pnpm test && node scripts/check-diff-coverage.mjs --gate && node scripts/check-agents-md.mjs && pnpm skips:check && node scripts/check-spec-traceability.mjs --spec specs/014-mas-nestjs-react-mcp-catalog-foundation && node scripts/check-spec-traceability.mjs --spec specs/015-mcp-tool-factory-and-master-to-testing-prs && node scripts/check-spec-traceability.mjs --spec specs/016-jira-webhook-intake-and-aws-platform-adapters && node scripts/check-compose-mas.mjs --self-test && node scripts/check-compose-mas.mjs && pnpm test:fidelity && node scripts/harness-telemetry.mjs --gate public-api -- node scripts/check-public-api.mjs && node scripts/harness-telemetry.mjs --gate size -- node scripts/check-size-budget.mjs --allow-missing-bundle && node scripts/harness-telemetry.mjs --gate api-contract -- node scripts/check-api-contract.mjs && node scripts/harness-telemetry.mjs --gate mutation -- node scripts/check-mutation.mjs --self-test && node scripts/harness-telemetry.mjs --gate e2e-critical -- node scripts/check-critical-e2e.mjs && node scripts/harness-telemetry.mjs --gate visual-policy -- node scripts/check-visual-policy.mjs && pnpm verify:e2e",
+    "verify": "node scripts/harness-telemetry.mjs --gate lint-fast -- pnpm lint:fast && pnpm --filter @agentlab/contracts build && node scripts/harness-telemetry.mjs --gate lint -- pnpm lint && pnpm typecheck && pnpm madge && pnpm casl && pnpm shadcn:check && pnpm i18n:check && pnpm openapi:check && pnpm env:check && pnpm proxy:check && pnpm ports:check && pnpm example:check && pnpm schema:check && pnpm test && node scripts/check-diff-coverage.mjs --gate && node scripts/check-agents-md.mjs && pnpm skips:check && node scripts/check-spec-traceability.mjs --spec specs/014-mas-nestjs-react-mcp-catalog-foundation && node scripts/check-spec-traceability.mjs --spec specs/015-mcp-tool-factory-and-master-to-testing-prs && node scripts/check-spec-traceability.mjs --spec specs/016-jira-webhook-intake-and-aws-platform-adapters && node scripts/check-spec-traceability.mjs --spec specs/017-dropin-knowledge-mcp-server && node scripts/check-compose-mas.mjs --self-test && node scripts/check-compose-mas.mjs && pnpm test:fidelity && node scripts/harness-telemetry.mjs --gate public-api -- node scripts/check-public-api.mjs && node scripts/harness-telemetry.mjs --gate size -- node scripts/check-size-budget.mjs --allow-missing-bundle && node scripts/harness-telemetry.mjs --gate api-contract -- node scripts/check-api-contract.mjs && node scripts/harness-telemetry.mjs --gate mutation -- node scripts/check-mutation.mjs --self-test && node scripts/harness-telemetry.mjs --gate e2e-critical -- node scripts/check-critical-e2e.mjs && node scripts/harness-telemetry.mjs --gate visual-policy -- node scripts/check-visual-policy.mjs && pnpm verify:e2e",
     "verify:e2e": "bash scripts/verify-e2e.sh",
     "schema:check": "node scripts/check-prisma-layout.mjs",
     "test:fidelity": "pnpm --filter @agentlab/web exec node --experimental-strip-types e2e/fidelity.ts",
@@ -30,7 +30,7 @@
     "shadcn:check": "node scripts/check-shadcn.mjs",
     "i18n:check": "node scripts/check-i18n.mjs",
     "openapi:check": "node scripts/generate-openapi.mjs --check",
-    "test": "pnpm --filter @agentlab/api test && pnpm --filter @agentlab/web test",
+    "test": "pnpm --filter @agentlab/api test && pnpm --filter @agentlab/web test && pnpm --filter @agentlab/knowledge-mcp test",
     "skips:check": "node scripts/check-skips.mjs",
     "build": "pnpm --filter @agentlab/contracts build && pnpm --filter @agentlab/api build && pnpm --filter @agentlab/web build",
     "db:generate": "pnpm --filter @agentlab/api exec prisma generate",
@@ -38,7 +38,7 @@
     "db:seed": "pnpm --filter @agentlab/api exec prisma db seed",
     "db:setup": "node scripts/db-setup.mjs",
     "test:e2e:api": "pnpm --filter @agentlab/api test:e2e",
-    "test:e2e:mcp": "pnpm --filter @agentlab/api test:mcp",
+    "test:e2e:mcp": "pnpm --filter @agentlab/api test:mcp && pnpm --filter @agentlab/knowledge-mcp test:e2e",
     "test:e2e:web": "pnpm --filter @agentlab/web exec playwright test",
     "lint:fast": "node scripts/lint-stats.mjs --gate lint-fast -- oxlint --deny-warnings",
     "permissions:sync": "pnpm --filter @agentlab/api exec node --import tsx prisma/seed.ts --permissions-only"

@@ -48,6 +48,20 @@ module.exports = {
       to: { path: "^apps/|^packages/ui/" },
     },
     {
+      name: "knowledge-mcp-standalone",
+      severity: "error",
+      comment: "packages/knowledge-mcp is its own deployable (spec 017): no NestJS, no apps, no contracts or ui.",
+      from: { path: "^packages/knowledge-mcp/" },
+      to: { path: "^apps/|^packages/(contracts|ui)/|@nestjs|node_modules/@nestjs/" },
+    },
+    {
+      name: "nobody-imports-knowledge-mcp",
+      severity: "error",
+      comment: "The control plane talks to knowledge-mcp over HTTP only (spec 017), never by import.",
+      from: { pathNot: "^packages/knowledge-mcp/" },
+      to: { path: "^packages/knowledge-mcp/" },
+    },
+    {
       name: "no-controller-prisma",
       severity: "error",
       comment: "A controller may not import Prisma. Call a service; the repository owns Prisma.",

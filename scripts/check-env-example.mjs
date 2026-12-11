@@ -1,7 +1,8 @@
 /**
  * Every env name the app reads must appear in a committed .env.example.
  *
- * Scope is application code under apps/. scripts/ is harness and CI tooling.
+ * Scope is application code under apps/ plus the knowledge-mcp deployable (spec 017), whose
+ * names live in packages/knowledge-mcp/.env.example. scripts/ is harness and CI tooling.
  * A literal process.env.CI there is not product configuration and is not
  * required in .env.example. Inside apps/, the name has to be a literal
  * (process.env.NAME or process.env["NAME"]). Building it with join or with
@@ -12,7 +13,8 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const EXAMPLE_FILES = [".env.example", "apps/api/.env.example"];
+const EXAMPLE_FILES = [".env.example", "apps/api/.env.example", "packages/knowledge-mcp/.env.example"];
+const APP_DIRS = ["apps", "packages/knowledge-mcp/src"];
 const SKIP_DIRS = new Set(["node_modules", "dist", "generated", "coverage"]);
 
 function filesUnder(dir, acc = []) {
@@ -71,8 +73,7 @@ function exampleKeys(root) {
 export function auditEnv(root) {
   const hidden = [];
   const read = new Set();
-  const apps = join(root, "apps");
-  for (const file of filesUnder(apps)) {
+  for (const file of APP_DIRS.flatMap((dir) => filesUnder(join(root, dir)))) {
     const text = readFileSync(file, "utf8");
     if (hidesEnvName(text)) hidden.push(file);
     for (const name of namesIn(text)) read.add(name);

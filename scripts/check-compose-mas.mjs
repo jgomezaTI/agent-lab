@@ -1,6 +1,7 @@
 /**
  * Static gate for the MAS EC2 deployment (spec 016, FR-009).
- *   node scripts/check-compose-mas.mjs              checks deploy/docker-compose.mas.yml, the Dockerfiles and .dockerignore
+ *   node scripts/check-compose-mas.mjs              checks deploy/docker-compose.mas.yml, the Dockerfiles and .dockerignore,
+ *                                                  plus the per-client knowledge-mcp compose and Dockerfile (spec 017)
  *   node scripts/check-compose-mas.mjs --self-test  every broken variant of the real files must fail
  *
  * No YAML dependency: the compose file keeps to block maps, block lists and scalars, which
@@ -16,6 +17,8 @@ const FILES = {
   api: "deploy/Dockerfile.api",
   web: "deploy/Dockerfile.web",
   ignore: ".dockerignore",
+  knowledgeCompose: "deploy/docker-compose.knowledge-mcp.yml",
+  knowledge: "packages/knowledge-mcp/Dockerfile",
 };
 const SERVICES = ["api", "web"];
 const NODE_IMAGE = /^node:26-alpine(?:@sha256:[0-9a-f]{64})?$/;
@@ -141,6 +144,23 @@ export function checkCompose(text) {
   return errors;
 }
 
+/** Spec 017: one knowledge-mcp service, hardened like api/web, no port, read-only corpus, required bearer. */
+export function checkKnowledgeCompose(text) {
+  const errors = [];
+  const services = parseYaml(text).services ?? {};
+  const names = Object.keys(services);
+  if (names.join(",") !== "knowledge-mcp") errors.push(`knowledge compose: services must be exactly knowledge-mcp (found ${names.join(", ") || "none"})`);
+  const service = services["knowledge-mcp"] ?? {};
+  checkService("knowledge-mcp", service, errors);
+  if (service.ports !== undefined) errors.push("services.knowledge-mcp: publishes no port (internal network only)");
+  if (!required("MCP_BEARER_TOKEN", String(service.environment?.MCP_BEARER_TOKEN ?? ""))) errors.push("services.knowledge-mcp: MCP_BEARER_TOKEN must be required as ${MCP_BEARER_TOKEN:?...}");
+  if (service.environment?.CORPUS_DIR !== "/corpus") errors.push("services.knowledge-mcp: CORPUS_DIR must be /corpus");
+  const volumes = listOf(service.volumes);
+  if (volumes.length === 0 || !volumes.every((volume) => volume.endsWith(":ro"))) errors.push("services.knowledge-mcp: the corpus volume must be read-only");
+  if (!String(service.healthcheck?.test ?? "").includes("/healthz")) errors.push("services.knowledge-mcp: healthcheck must probe /healthz");
+  return errors;
+}
+
 export function checkDockerfile(label, text) {
   const errors = [];
   const lines = text.split("\n").map((line) => line.trim());
@@ -162,7 +182,14 @@ export function checkIgnore(text) {
 }
 
 export function checkAll(files) {
-  return [...checkCompose(files.compose), ...checkDockerfile(FILES.api, files.api), ...checkDockerfile(FILES.web, files.web), ...checkIgnore(files.ignore)];
+  return [
+    ...checkCompose(files.compose),
+    ...checkDockerfile(FILES.api, files.api),
+    ...checkDockerfile(FILES.web, files.web),
+    ...checkIgnore(files.ignore),
+    ...checkKnowledgeCompose(files.knowledgeCompose),
+    ...checkDockerfile(FILES.knowledge, files.knowledge),
+  ];
 }
 
 function readFiles() {
@@ -191,6 +218,16 @@ const BROKEN = [
   ["env file copied", (f) => ({ ...f, api: f.api.replace("COPY . .", "COPY .env.local .\nCOPY . .") })],
   ["dockerignore keeps .env.local", (f) => ({ ...f, ignore: f.ignore.replace("\n.env.*\n", "\n") })],
   ["dockerignore keeps nested env files", (f) => ({ ...f, ignore: f.ignore.replace("**/.env.*\n", "") })],
+  ["knowledge-mcp publishes a port", (f) => ({ ...f, knowledgeCompose: f.knowledgeCompose.replace("    networks:\n      - agentlab_internal\n", '    ports:\n      - "8081:8080"\n    networks:\n      - agentlab_internal\n') })],
+  ["knowledge-mcp literal token", (f) => ({ ...f, knowledgeCompose: f.knowledgeCompose.replace("MCP_BEARER_TOKEN: ${MCP_BEARER_TOKEN:?set MCP_BEARER_TOKEN from SSM or Secrets Manager}", "MCP_BEARER_TOKEN: hunter2-hunter2-hunter2-hunter2-hunter2") })],
+  ["knowledge-mcp writable corpus", (f) => ({ ...f, knowledgeCompose: f.knowledgeCompose.replace(":/corpus:ro", ":/corpus") })],
+  ["knowledge-mcp root user", (f) => ({ ...f, knowledgeCompose: f.knowledgeCompose.replace('    user: "10001:10001"\n', '    user: "0:0"\n') })],
+  ["knowledge-mcp writable root fs", (f) => ({ ...f, knowledgeCompose: f.knowledgeCompose.replace("    read_only: true\n", "") })],
+  ["knowledge-mcp second service", (f) => ({ ...f, knowledgeCompose: f.knowledgeCompose.replace("\nnetworks:\n", "\n  other:\n    image: busybox\n\nnetworks:\n") })],
+  ["knowledge-mcp healthcheck missing", (f) => ({ ...f, knowledgeCompose: f.knowledgeCompose.replace("127.0.0.1:8080/healthz", "127.0.0.1:8080/") })],
+  ["knowledge-mcp wrong base image", (f) => ({ ...f, knowledge: f.knowledge.replace("FROM node:26-alpine AS build", "FROM node:24 AS build") })],
+  ["knowledge-mcp root final stage", (f) => ({ ...f, knowledge: f.knowledge.replace("USER 10001:10001", "USER 0") })],
+  ["knowledge-mcp token baked in", (f) => ({ ...f, knowledge: f.knowledge.replace("ENV NODE_ENV=production", "ENV NODE_ENV=production\nENV MCP_BEARER_TOKEN=abc") })],
   ["dockerignore keeps nested .agentlab", (f) => ({ ...f, ignore: f.ignore.replace("**/.agentlab/\n", "") })],
 ];
 
