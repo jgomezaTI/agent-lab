@@ -44,3 +44,12 @@ Un cambio de exports en un `index.ts` actualiza el snapshot y deja aquí el arch
 - apps/web/src/features/mcp-factory/index.ts: new feature, Fábrica MCP page plus the shared proposal list/detail and URL search hook (AC-01, AC-02, AC-08).
 - apps/web/src/features/pr-governance/index.ts: new feature, Aprobaciones y PR page (AC-03, AC-06).
 - apps/web/src/features/clients/index.ts: `useProducts`/`useRepositories` for the proposal form selects.
+
+## 016 Jira webhook intake and AWS platform adapters (specs/016-jira-webhook-intake-and-aws-platform-adapters)
+
+- apps/api/src/modules/jira-intake/index.ts: new module, connection-scoped Jira Automation webhook, routing rules, delivery history, dispatch to the factory and the Jira comment port (AC-01, AC-02).
+- apps/api/src/modules/aws-secrets/index.ts: new module, SSM / Secrets Manager gateways and the tenant-prefix guard behind the vault store (AC-03).
+- apps/api/src/modules/vault/index.ts: `BoundSecretRequest` so Jira connections check that both bound secrets are live, same customer, provider and host.
+- apps/api/src/modules/authz/index.ts: `systemTenantContext` for the `system:jira-intake` principal (one customer, `mcp_factory:crear` only, never global).
+- apps/web/src/features/integrations/index.ts: new feature, Integraciones page (AC-02, AC-03).
+- packages/contracts/src/integrations/index.ts: new contract, webhook payload, connection/rule/delivery schemas, vault backends and status view.

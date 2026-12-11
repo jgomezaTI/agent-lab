@@ -1,5 +1,6 @@
 [
   "VaultModule",
   "VaultService",
+  "type BoundSecretRequest",
   "type GitCredential"
 ]
