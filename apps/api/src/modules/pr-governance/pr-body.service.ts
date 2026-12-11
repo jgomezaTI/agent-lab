@@ -4,6 +4,10 @@ import { CONTRACT_CHECK_KEYS } from "@agentlab/contracts/catalog";
 const ID_PREFIX = 8;
 const MAX_ENDPOINTS = 20;
 const UPSTREAM_CALL = /ctx\.upstreamFetch\(\s*["'`]([^"'`$]+)/g;
+/** Prompt characters quoted in the PR body. */
+const MAX_PROMPT_IN_BODY = 2000;
+/** Markdown and GitHub control characters: headings, mentions, issue refs, links, images, code, HTML. */
+const MARKDOWN_CONTROL = /[\\`*_[\]()#@!<>|~]/g;
 
 export interface PrBodyInput {
   readonly proposalId: string;
@@ -19,6 +23,29 @@ export interface PrBodyInput {
   /** Source of the generated tool (literal upstream paths are listed in the risk summary). */
   readonly toolSource: string | null;
   readonly correlationId: string | null;
+  /** In-process type check result (`null`: not applicable, product patches have no toolchain here). */
+  readonly typeCheck: "passed" | "failed" | "unavailable" | null;
+}
+
+/**
+ * The requester's free text as inert data: truncated, every markdown/GitHub control character
+ * backslash-escaped (no `## Excepciones de gates` heading, no @mention, no `Closes #1`, no link,
+ * image, fence or HTML), and quoted line by line.
+ */
+export function quotedPrompt(prompt: string): string {
+  const cut = prompt.length > MAX_PROMPT_IN_BODY ? `${prompt.slice(0, MAX_PROMPT_IN_BODY)}…` : prompt;
+  return cut
+    .replaceAll("\r", "")
+    .replace(MARKDOWN_CONTROL, (char) => `\\${char}`)
+    .split("\n")
+    .map((line) => `> ${line}`)
+    .join("\n");
+}
+
+function testsLine(typeCheck: PrBodyInput["typeCheck"]): string {
+  const generated = "Tests generados: se ejecutan en la CI del repositorio cliente.";
+  if (typeCheck === "passed") return `Type check en AgentLab: aprobado. ${generated}`;
+  return `Type check en AgentLab: no aplica (sin toolchain para este cambio). ${generated}`;
 }
 
 export function commitTitle(input: { readonly proposalId: string; readonly mode: ProposalMode; readonly toolName: string | null }): string {
@@ -44,13 +71,13 @@ export function prBody(input: PrBodyInput): string {
     ...input.files.map((file) => `- \`${file}\``),
     "",
     "## Por qué",
-    input.prompt,
+    quotedPrompt(input.prompt),
     "",
     "## Cómo probar",
     `Revisar el diff, ejecutar la CI del repositorio sobre esta rama y validar en QA (testing).`,
     "",
     "## Tests",
-    "Type check en AgentLab: aprobado. Tests generados: se ejecutan en la CI del repositorio cliente.",
+    testsLine(input.typeCheck),
     "",
     "## Nivel de riesgo",
     input.riskTier,

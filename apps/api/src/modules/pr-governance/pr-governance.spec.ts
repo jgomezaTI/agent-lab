@@ -51,14 +51,14 @@ describe("015/AC-03 PR metadata", () => {
   // covers: AC-03
   it("AC-03 the PR body carries the MAS template sections and the risk summary", () => {
     const report = { isPassed: true, findings: [], compliance: { usesGoldenWrapper: true, zodSchema: true, timeoutWithinLimit: true, maxRecordsWithinLimit: true, piiMaskedAudit: true, dryRunForWrites: true, dependencyAllowlist: true, sastClean: true, secretScanClean: true } };
-    const body = prBody({ proposalId: ID, mode: "mcp_custom_tool", toolName: TOOL, riskTier: "write_reversible", prompt: "p", baseBranch: "master", baseCommitSha: "abc", targetBranch: "testing", files: ["tools/custom/x.ts"], report, toolSource: 'ctx.upstreamFetch("/api/v1/users", {})', correlationId: null });
+    const body = prBody({ proposalId: ID, mode: "mcp_custom_tool", toolName: TOOL, riskTier: "write_reversible", prompt: "p", baseBranch: "master", baseCommitSha: "abc", targetBranch: "testing", files: ["tools/custom/x.ts"], report, toolSource: 'ctx.upstreamFetch("/api/v1/users", {})', correlationId: null, typeCheck: "passed" });
     for (const heading of ["## Qué cambia", "## Por qué", "## Cómo probar", "## Tests", "## Nivel de riesgo", "## Base commit (master)", "## Checklist contrato MCP MAS", "## Security & Risk Summary"]) {
       expect(body).toContain(heading);
     }
     expect(body).toContain("/api/v1/users");
     expect(body).toContain("- [x] usesGoldenWrapper");
     expect(body).toContain("`abc` → PR hacia `testing`");
-    const product = prBody({ proposalId: ID, mode: "product_repo_change", toolName: null, riskTier: "read_only", prompt: "p", baseBranch: "master", baseCommitSha: "abc", targetBranch: "testing", files: [], report, toolSource: null, correlationId: "c" });
+    const product = prBody({ proposalId: ID, mode: "product_repo_change", toolName: null, riskTier: "read_only", prompt: "p", baseBranch: "master", baseCommitSha: "abc", targetBranch: "testing", files: [], report, toolSource: null, correlationId: "c", typeCheck: null });
     expect(product).toContain("No aplica");
     expect(product).toContain("Endpoints upstream: ninguno");
     expect(commitTitle({ proposalId: ID, mode: "mcp_custom_tool", toolName: TOOL })).toBe(`feat(tools): add ${TOOL} mcp tool`);

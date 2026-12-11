@@ -145,6 +145,7 @@ export class PrGovernanceService {
       report: context.evaluation.report,
       toolSource,
       correlationId: proposal.correlationId,
+      typeCheck: context.evaluation.verification,
     });
     if (hasCredential(body)) throw new GenerationFailure("pr_body_rejected");
     return body;
