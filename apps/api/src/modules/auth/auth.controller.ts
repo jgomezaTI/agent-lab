@@ -19,7 +19,7 @@ export class AuthController {
   @Public()
   @Post("login")
   @SensitiveThrottle()
-  @Audit("auth.login_succeeded", { onFailure: "auth.login_failed", entity: "Session", flags: { authMethod: "local" }, shouldRecordRequestMeta: true })
+  @Audit("auth.login_succeeded", { onFailure: "auth.login_failed", entity: "Session", flags: { authMethod: "local" }, shouldRecordRequestMeta: true, isTransactional: false })
   login(
     @Body() body: unknown,
     @Req() request: Request & { id?: string },
@@ -32,7 +32,7 @@ export class AuthController {
   @Public()
   @Post("refresh")
   @SensitiveThrottle()
-  @Audit("auth.refresh", { entity: "Session" })
+  @Audit("auth.refresh", { entity: "Session", isTransactional: false })
   refresh(
     @Req() request: Request,
     @Res({ passthrough: true }) res: Response,
@@ -43,7 +43,7 @@ export class AuthController {
   @Authenticated()
   @Post("logout")
   @SensitiveThrottle()
-  @Audit("auth.logout", { entity: "Session", shouldRecordRequestMeta: true })
+  @Audit("auth.logout", { entity: "Session", shouldRecordRequestMeta: true, isTransactional: false })
   logout(
     @Req() request: Request & { user?: AccessPayload },
     @Res({ passthrough: true }) res: Response,

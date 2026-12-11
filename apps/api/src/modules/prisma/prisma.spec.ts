@@ -64,6 +64,8 @@ describe("AC-06 PrismaService request transactions", () => {
     expect(await prisma.$transaction([Promise.resolve("a")] as const)).toEqual(["a"]);
     expect(calls).toEqual(["interactive", "batch"]);
     expect(await new UnitOfWork(prisma).run(() => Promise.resolve(prisma.product))).toBe("tx:product");
+    const detached = await prisma.$transaction(() => prisma.$detached(() => Promise.resolve({ model: prisma.refreshToken, open: prisma.inTransaction })));
+    expect(detached).toEqual({ model: "root:refreshToken", open: false });
     await prisma.onModuleDestroy();
     expect(calls.at(-1)).toBe("disconnect");
   });

@@ -22,6 +22,7 @@ export class RepoScannerController {
       status: "status",
     },
     resultField: "status",
+    isTransactional: false,
   })
   @Post()
   scan(

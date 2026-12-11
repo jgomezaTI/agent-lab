@@ -19,6 +19,7 @@ process.env["LOGIN_THROTTLE_LIMIT"] = "1000";
 
 const actor = "refresh@infra.test";
 const password = "rotation-secret";
+const REFRESH_PATH = "/api/v1/auth/refresh";
 
 function cookie(res: request.Response, name: string): string {
   const line = headerLines(res.headers["set-cookie"]).find((item) => item.startsWith(`${name}=`));
@@ -66,7 +67,7 @@ async function assertRefreshRotation(app: INestApplication): Promise<void> {
   expect(joined).toMatch(/refresh_token=[^;]+;.*HttpOnly/i);
   const firstCsrf = cookie(login, "csrf_token");
   const refresh = await request(server(app))
-    .post("/api/v1/auth/refresh")
+    .post(REFRESH_PATH)
     .set("Cookie", [`refresh_token=${cookie(login, "refresh_token")}`, `csrf_token=${firstCsrf}`]);
   expect(refresh.status).toBe(201);
   const rotated = cookie(refresh, "csrf_token");
@@ -86,9 +87,33 @@ async function assertRefreshRotation(app: INestApplication): Promise<void> {
     .set("Cookie", [`access_token=${cookie(refresh, "access_token")}`]);
   expect(revoked.status).toBe(401);
   const reused = await request(server(app))
-    .post("/api/v1/auth/refresh")
+    .post(REFRESH_PATH)
     .set("Cookie", [`refresh_token=${cookie(login, "refresh_token")}`]);
   expect(reused.status).toBe(401);
+}
+
+function refreshWith(app: INestApplication, token: string): Promise<request.Response> {
+  return request(server(app)).post(REFRESH_PATH).set("Cookie", [`refresh_token=${token}`]);
+}
+
+/** AC-01: reusing a rotated refresh token revokes its whole family, and the revocation commits despite the 401. */
+async function assertReuseRevokesFamily(app: INestApplication): Promise<void> {
+  const login = await request(server(app)).post("/api/v1/auth/login").send({ email: actor, password });
+  expect(login.status).toBe(201);
+  const original = cookie(login, "refresh_token");
+  const rotated = await refreshWith(app, original);
+  expect(rotated.status).toBe(201);
+  const sibling = cookie(rotated, "refresh_token");
+  expect(sibling).not.toBe(original);
+  expect((await refreshWith(app, original)).status).toBe(401);
+  expect((await refreshWith(app, sibling)).status).toBe(401);
+  const prisma = new PrismaClient({ adapter: new PrismaPg(new pg.Pool({ connectionString: process.env["SEED_DATABASE_URL"] ?? "" })) });
+  const user = await prisma.user.findUniqueOrThrow({ where: { email: actor }, select: { id: true } });
+  const live = await prisma.refreshToken.count({ where: { userId: user.id, revokedAt: null } });
+  const reuseRows = await prisma.auditLog.count({ where: { action: "auth.refresh", result: "failure" } });
+  await prisma.$disconnect();
+  expect(live).toBe(0);
+  expect(reuseRows).toBeGreaterThanOrEqual(2);
 }
 
 describe("api", () => {
@@ -128,5 +153,9 @@ describe("api", () => {
 
   it("rotates refresh and csrf, then logout needs the rotated csrf", async () => {
     await assertRefreshRotation(app);
+  });
+
+  it("AC-01 reusing a rotated refresh token revokes the family: the sibling token is rejected too", async () => {
+    await assertReuseRevokesFamily(app);
   });
 });

@@ -23,6 +23,13 @@ export interface AuditOptions {
   readonly shouldRecordRequestMeta?: boolean;
   /** Result field whose `false` or `"failed"` value records the event as a failure. */
   readonly resultField?: string;
+  /**
+   * Default true: the handler and its success row share the request transaction. Set false for
+   * handlers whose writes must survive a rejection (refresh-token reuse revokes the family, then
+   * answers 401) or that do long work (a repository scan clones outside any transaction and
+   * persists in its own short transaction). The audit row is then written right after the handler.
+   */
+  readonly isTransactional?: boolean;
 }
 
 /** Records an append-only activity event. The key must exist in the audit catalog. */

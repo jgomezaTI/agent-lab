@@ -9,9 +9,11 @@ import { AuditRepository } from "./audit.repository.js";
 import { AuditService } from "./audit.service.js";
 
 const CREATED_KEY = "clients.customer_created";
+const SESSION = "Session";
+const REFRESH_KEY = "auth.refresh";
 
 class Probe {
-  @Audit("auth.login_succeeded", { onFailure: "auth.login_failed", entity: "Session" })
+  @Audit("auth.login_succeeded", { onFailure: "auth.login_failed", entity: SESSION })
   login(): void {}
 
   @Audit("vault.secret_tested", { entity: "SecretReference", resultField: "isOk" })
@@ -19,6 +21,9 @@ class Probe {
 
   @Audit("clients.customer_deleted", { entity: "Customer" })
   remove(): void {}
+
+  @Audit(REFRESH_KEY, { entity: SESSION, isTransactional: false })
+  refresh(): void {}
 
   @NoAudit("read-only probe")
   read(): void {}
@@ -80,6 +85,22 @@ describe("AC-06 audit interceptor writes one row per audited mutation", () => {
     const { subject, rows } = interceptor();
     await lastValueFrom(await subject.intercept(context("test", { user: { sub: "" } }), { handle: () => of({ id: "s1", isOk: false }) }));
     expect(rows[0]).toMatchObject({ eventKey: "vault.secret_tested", result: "failure", actorId: "anonymous" });
+  });
+
+  it("AC-01 a non-transactional handler runs outside the request transaction, so its writes survive a throw", async () => {
+    const { subject, rows } = interceptor();
+    let isHandlerInside: boolean | null = null;
+    const next: CallHandler = {
+      handle: () => {
+        isHandlerInside = rows.length > 0;
+        return throwError(() => new Error("reused refresh token"));
+      },
+    };
+    await expect(subject.intercept(context("refresh", { body: {} }), next)).rejects.toThrow("reused refresh token");
+    expect(isHandlerInside).toBe(false);
+    expect(rows).toEqual([expect.objectContaining({ eventKey: REFRESH_KEY, result: "failure", isInside: false })]);
+    await lastValueFrom(await subject.intercept(context("refresh", {}), { handle: () => of({ csrfToken: "x" }) }));
+    expect(rows.at(-1)).toMatchObject({ eventKey: REFRESH_KEY, result: "success", isInside: false });
   });
 
   it("AC-06 skips @NoAudit handlers", async () => {

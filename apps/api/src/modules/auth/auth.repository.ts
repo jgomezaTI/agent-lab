@@ -76,11 +76,14 @@ export class AuthRepository {
     return this.prisma.refreshToken.findUnique({ where: { tokenHash } });
   }
 
+  /** Commits on its own (outside any request transaction): reuse detection must survive the 401. */
   revokeFamily(familyId: string): Promise<unknown> {
-    return this.prisma.refreshToken.updateMany({
-      where: { familyId, revokedAt: null },
-      data: { revokedAt: new Date() },
-    });
+    return this.prisma.$detached(() =>
+      this.prisma.refreshToken.updateMany({
+        where: { familyId, revokedAt: null },
+        data: { revokedAt: new Date() },
+      }),
+    );
   }
 
   revokeById(id: string): Promise<unknown> {

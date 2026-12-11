@@ -76,6 +76,14 @@ export class PrismaService implements OnModuleDestroy {
     return db.$queryRaw.bind(db);
   }
 
+  /**
+   * Runs `work` on the root client even inside a request transaction, so its writes commit on
+   * their own and survive a later rollback (security writes such as revoking a token family).
+   */
+  $detached<R>(work: () => Promise<R>): Promise<R> {
+    return this.scope.exit(work);
+  }
+
   /** True inside a transaction opened by `$transaction(fn)`. */
   get inTransaction(): boolean {
     return this.scope.getStore() !== undefined;

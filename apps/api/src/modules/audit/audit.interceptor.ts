@@ -20,9 +20,9 @@ interface PendingAudit {
 
 /**
  * The audited handler and its success row share one transaction (ISO 27001: no mutation without
- * its audit row). Long enough for a repository scan (clone timeout 60 s, plus indexing).
+ * its audit row). Handlers are short CRUD; scans opt out (`isTransactional: false`).
  */
-const REQUEST_TRANSACTION = { maxWait: 10_000, timeout: 180_000 } as const;
+const REQUEST_TRANSACTION = { maxWait: 5000, timeout: 15_000 } as const;
 
 function actorOf(request: AuditedRequest): string {
   const subject = request.user?.sub;
@@ -54,16 +54,26 @@ export class AuditInterceptor implements NestInterceptor {
   /** Success: handler + audit row commit together. Failure: the transaction rolls back, then the failure row is written on its own. */
   private async finish(next: CallHandler, pending: PendingAudit): Promise<Observable<unknown>> {
     try {
-      const value = await this.unitOfWork.run(async () => {
-        const result: unknown = await firstValueFrom(next.handle());
-        await this.write(pending, result, false);
-        return result;
-      }, REQUEST_TRANSACTION);
+      const value = pending.options.isTransactional === false ? await this.handleDirect(next, pending) : await this.handleInTransaction(next, pending);
       return of(value);
     } catch (error) {
       await this.write(pending, undefined, true);
       throw error;
     }
+  }
+
+  private handleInTransaction(next: CallHandler, pending: PendingAudit): Promise<unknown> {
+    return this.unitOfWork.run(async () => {
+      const result: unknown = await firstValueFrom(next.handle());
+      await this.write(pending, result, false);
+      return result;
+    }, REQUEST_TRANSACTION);
+  }
+
+  private async handleDirect(next: CallHandler, pending: PendingAudit): Promise<unknown> {
+    const result: unknown = await firstValueFrom(next.handle());
+    await this.write(pending, result, false);
+    return result;
   }
 
   private async write(pending: PendingAudit, value: unknown, hasThrown: boolean): Promise<void> {
