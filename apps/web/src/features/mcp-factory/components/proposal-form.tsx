@@ -86,19 +86,18 @@ export function ProposalForm({ onCreated }: { readonly onCreated: (id: string) =
   const { t } = useTranslation();
   const create = useCreateProposal();
   const form: Form = useForm<ProposalCreateInput, unknown, ProposalCreate>({ resolver: zodResolver(proposalCreateSchema), defaultValues: DEFAULTS });
+  const accept = (accepted: { readonly id: string }): void => {
+    form.reset(DEFAULTS);
+    onCreated(accepted.id);
+  };
+  const fail = (): void => {
+    form.setError("root", { message: FORM_MESSAGES.saveFailed.i18nKey });
+  };
   const onSubmit = form.handleSubmit(async (values) => {
-    await create
-      .mutateAsync(values)
-      .then((accepted) => {
-        form.reset(DEFAULTS);
-        onCreated(accepted.id);
-      })
-      .catch(() => {
-        form.setError("root", { message: FORM_MESSAGES.saveFailed.i18nKey });
-      });
+    await create.mutateAsync(values).then(accept, fail);
   });
   const { errors } = form.formState;
-  const hasFieldError = Object.keys(errors).some((key) => key !== "root");
+  const hasFieldError = Object.keys(errors).filter((key) => key !== "root").length > 0;
   return (
     <form aria-label={t("factory.actions.generate")} className="grid max-w-2xl grid-cols-2 gap-2" onSubmit={(event) => void onSubmit(event)} noValidate>
       <TargetFields form={form} />
