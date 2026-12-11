@@ -141,7 +141,13 @@ Phase 1 -> Phase 2 -> US1 (T020–T035 before T040) -> US2 -> US3 -> Polish -> C
 - R2-1: any element access or computed property name that is not a string/number literal fails SAST-001 (fail closed: `obj[k]` with `k = "constructor"` cannot be told apart statically; arrays are indexed with literals). Destructuring a forbidden member, `Object.getPrototypeOf`/`getOwnPropertyDescriptor(s)`, and `import(<non-literal>)` fail too. One test per vector (computed key, `"con" + "structor"`, `window`, `self`, `global`, `process["env"]`, `globalThis["fetch"]`, `Reflect.construct(Function, ...)`, `require.resolve`).
 - R2-2: `invoke()` gives the handler a `ctx` whose `upstreamFetch` rejects (`POLICY_DENIED`) any method other than GET/HEAD for `read_only`, reading the method once; `wrapper-runtime.spec.ts` runs the template (alias, `.call`, `.apply`, getter, non-string). `GOLDEN_WRAPPER_SHA256` changed: client repositories must refresh `tools/secure-tool-wrapper.ts` or every tool fails MCP-009. `GOLDEN_TEMPLATE_VERSION` is unchanged. MCP-010 also flags any `upstreamFetch` reference that is not a direct call.
 - R2-3: endpoints, paths, branches, sha, tier and correlation id are printed as sanitized inline code spans.
-- R2-4: periodic sweep (Q15-16) next to the boot sweep; own jobs are never swept. Low: waiting queue capped at 50 (`factory_busy`, retryable on publish); an interrupted `tsc` is `unavailable`.
+- R2-4: periodic sweep (Q15-20) next to the boot sweep; own jobs are never swept. Low: waiting queue capped at 50 (`factory_busy`, retryable on publish); an interrupted `tsc` is `unavailable`.
 - R2-5: `publish()` reuses an already pushed identical feature branch (no push, no force); other content is `branch_exists` (not retryable). The PR keeps the base sha of the retry.
 - Still open (low): B2, B4, B9-B13, B15; the periodic sweep does not touch `updatedAt` of rows that wait for a slot (own jobs are exempt from the sweep instead).
+
+## Review round 4 (Revisor 015 round 3, 2026-12-11)
+
+- R3-1: assignment destructuring is an object literal, so every `PropertyAssignment` and `ShorthandPropertyAssignment` key named after a forbidden member (identifier, string literal or literal computed key, `__proto__` included) fails SAST-001; a non-literal computed key already failed. Five tests; the golden read and write templates still pass with no finding.
+- R3-2: the background-job decision added in round 3 is `Q15-20` (it reused `Q15-16`, which already names the risk tier decision).
+- R3-3: the correlation id and the proposal id are inline code spans, and `@` is no longer in the safe alphabet.
 

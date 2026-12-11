@@ -73,11 +73,11 @@ Add the MCP-first generation engine (`mcp-factory`) and the Git/PR governance wo
 | Q15-13 | See E.6 above (deferred, tracked). |
 | Q15-14 | `product_repo_change`: empty `allowedPaths` => blocked (`SCOPE-007`); only additions/modifications (no deletions, renames, binaries, symlinks, mode changes); max 20 files, 1,000 changed lines, 512 KiB diff; added lines scanned for credentials, destructive SQL and shell execution. |
 | Q15-15 | es-CL copy completed below. |
-| Q15-16 | Background-job mechanism (constitution: BullMQ or pg-boss still undecided): the stale-row sweep is one in-process `setInterval` (5 min, `unref()`, cleared in `onModuleDestroy`) in `GenerationRunner`, next to the existing `@nestjs/event-emitter` worker. It only fails in-flight rows untouched for 15 min and never a job this instance runs, so several instances are safe. It carries no queue or payload: when a queue is approved, the sweep moves into it. `mas/no-timer-scheduling` reports a warning here on purpose. |
 | Q15-16 | Risk tier chosen by the requester; the guard reads the tier declared in the generated tool and rejects a mismatch (`MCP-008`). One live proposal per `(repositoryId, toolName)` (`409 proposal_exists`). |
 | Q15-17 | Prompt <= 4,000 chars, rejected at intake if it contains a credential, PII-masked before persist; `diff_text` <= 512 KiB; no purge job in 015 (soft delete only). |
 | Q15-18 | Per-feature test files; describe names prefixed `015/AC-0X`; `pnpm verify` runs `check-spec-traceability.mjs` for 014 and 015. |
 | Q15-19 | `mcp_custom_tool` may only touch `tools/custom/<toolName>.ts` and `tools/custom/<toolName>.(spec|test).ts`; barrel edits are out of scope (`SCOPE-001`). |
+| Q15-20 | Background-job mechanism (constitution: BullMQ or pg-boss still undecided): the stale-row sweep is one in-process `setInterval` (5 min, `unref()`, cleared in `onModuleDestroy`) in `GenerationRunner`, next to the existing `@nestjs/event-emitter` worker. It only fails in-flight rows untouched for 15 min and never a job this instance runs, so several instances are safe. It carries no queue or payload: when a queue is approved, the sweep moves into it. `mas/no-timer-scheduling` reports a warning here on purpose. |
 
 ## Project Structure
 
