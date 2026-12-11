@@ -1,15 +1,7 @@
 import { Inject, Injectable, NotFoundException } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
-import {
-  KNOWLEDGE_COMPLIANCE_CHECKS,
-  KNOWLEDGE_MESSAGES,
-  type KnowledgeComplianceResult,
-  type KnowledgeServerListQuery,
-  type KnowledgeServerRegister,
-  type KnowledgeServerStatus,
-  type KnowledgeServerView,
-  type KnowledgeSyncStatus,
-} from "@agentlab/contracts/knowledge-mcp";
+import { KNOWLEDGE_COMPLIANCE_CHECKS, KNOWLEDGE_MESSAGES } from "@agentlab/contracts/knowledge-mcp";
+import type { KnowledgeComplianceResult, KnowledgeServerListQuery, KnowledgeServerRegister, KnowledgeServerStatus, KnowledgeServerView, KnowledgeSyncStatus } from "@agentlab/contracts/knowledge-mcp";
 import type { Page } from "@agentlab/contracts/pagination";
 import { z } from "zod";
 import { isoOrNull, pageWindow, rethrowConflict, toPage } from "../../http/page.js";
