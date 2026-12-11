@@ -9,6 +9,7 @@ const SUBJECT_BY_CATEGORY = {
   secretos: "SecretReference",
   herramientas_mcp: "McpToolRecord",
   mcp_factory: "ChangeProposal",
+  integraciones: "JiraRoutingRule",
   auditoria: "AuditLog",
 } as const;
 
