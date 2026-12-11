@@ -2,6 +2,7 @@ import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import type { AuditLogger } from "./audit.js";
 import { envelopeFor, toToolError } from "./errors.js";
 import type { KnowledgeBase } from "./knowledge.js";
+import { TICKET_ID_PATTERN } from "./limits.js";
 import type { KnowledgeTool } from "./tool-contract.js";
 
 const MAX_AUDIT_TICKET_CHARS = 64;
@@ -24,10 +25,14 @@ export async function withTimeout<T>(work: (signal: AbortSignal) => Promise<T>, 
   return Promise.race([work(signal), expired]);
 }
 
+const INVALID_TICKET = "[invalid]";
+
 function ticketOf(raw: unknown): string | null {
   if (typeof raw !== "object" || raw === null) return null;
   const value = (raw as { ticketId?: unknown }).ticketId;
-  return typeof value === "string" ? value.slice(0, MAX_AUDIT_TICKET_CHARS) : null;
+  if (typeof value !== "string") return null;
+  // Only a well-formed ticket id reaches the log; anything else (possibly PII the masks miss) is replaced.
+  return TICKET_ID_PATTERN.test(value) ? value.slice(0, MAX_AUDIT_TICKET_CHARS) : INVALID_TICKET;
 }
 
 /**

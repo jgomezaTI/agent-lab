@@ -4,13 +4,15 @@ import { CLIENT_ID_PATTERN, HARD_TIMEOUT_MS, MIN_BEARER_TOKEN_CHARS } from "./li
 
 const MAX_PORT = 65_535;
 const DEFAULT_PORT = 8080;
+/** The `.env.example` placeholder (and similar) must never boot a server. */
+const PLACEHOLDER = /change[_-]?me|placeholder|example/i;
 const LOG_LEVELS = ["fatal", "error", "warn", "info", "debug", "trace", "silent"] as const;
 
 const configSchema = z.object({
   PORT: z.coerce.number().int().min(1).max(MAX_PORT).default(DEFAULT_PORT),
   CLIENT_ID: z.string().regex(CLIENT_ID_PATTERN),
   CORPUS_DIR: z.string().min(1).refine(isAbsolute, "CORPUS_DIR must be an absolute path"),
-  MCP_BEARER_TOKEN: z.string().min(MIN_BEARER_TOKEN_CHARS),
+  MCP_BEARER_TOKEN: z.string().min(MIN_BEARER_TOKEN_CHARS).refine((value) => !PLACEHOLDER.test(value), "MCP_BEARER_TOKEN is a placeholder"),
   LOG_LEVEL: z.enum(LOG_LEVELS).default("info"),
   UPSTREAM_TIMEOUT_MS: z.coerce.number().int().positive().default(HARD_TIMEOUT_MS),
 }).strict();

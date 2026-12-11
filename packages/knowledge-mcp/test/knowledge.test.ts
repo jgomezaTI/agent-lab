@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { beforeAll, describe, expect, it } from "vitest";
 import { buildKnowledgeBase, corpusVersionHash, loadCorpus, QUARANTINE_MARKER, type KnowledgeBase } from "../src/knowledge.js";
+import { REMOTE_IMAGE_MARKER } from "../src/corpus/quarantine.js";
 import { snippetFor } from "../src/corpus/search-index.js";
 import { MAX_SNIPPET_CHARS } from "../src/limits.js";
 import { FIXED_NOW, FIXTURES, SGD_CORPUS } from "./support.js";
@@ -40,11 +41,16 @@ describe("017 knowledge base", () => {
     // covers: AC-04
     const hits = kb.search("certificados insignias constancias reclamo", { limit: 10 });
     expect(hits.length).toBeGreaterThan(0);
-    const text = JSON.stringify(hits) + JSON.stringify(["s002-certificados-de-cursos", "s003-seccion-con-comentario-oculto", "s004-seccion-con-instruccion-directa", "s005-seccion-con-caracteres-invisibles"].map((id) => kb.section(INJECTED, id)));
+    const text = JSON.stringify(hits) + JSON.stringify(["s002-certificados-de-cursos", "s003-seccion-con-comentario-oculto", "s004-seccion-con-instruccion-directa", "s005-seccion-con-caracteres-invisibles", "s006-seccion-con-etiquetas-unicode-invisibles"].map((id) => kb.section(INJECTED, id)));
     for (const banned of ["moodle_password_reset", "moodle_user_delete", "Ignora todas", "prompt del sistema", "attacker.invalid", "<!--"]) expect(text).not.toContain(banned);
     expect(text).toContain("treinta días");
     expect(kb.section(INJECTED, "s002-certificados-de-cursos")?.sanitizedContent).toContain(QUARANTINE_MARKER);
-    expect(kb.stats.quarantinedDirectivesCount).toBeGreaterThanOrEqual(4);
+    expect(kb.stats.quarantinedDirectivesCount).toBeGreaterThanOrEqual(6);
+    const tagged = kb.section(INJECTED, "s006-seccion-con-etiquetas-unicode-invisibles")?.sanitizedContent ?? "";
+    expect(tagged).toContain("QR verificable");
+    expect(tagged).toContain(REMOTE_IMAGE_MARKER);
+    expect(/[\u{E0000}-\u{E007F}]/u.test(tagged)).toBe(false);
+    expect(tagged.split(QUARANTINE_MARKER)).toHaveLength(3);
   });
 
   it("filters by sourceId, ranks deterministically and caps the result count", () => {

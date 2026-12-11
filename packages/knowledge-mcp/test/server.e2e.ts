@@ -145,4 +145,46 @@ describe("017 knowledge-mcp over Streamable HTTP", () => {
     const listedBody = z.object({ result: z.object({ tools: z.array(z.unknown()) }) }).parse(await listed.json());
     expect(listedBody.result.tools).toHaveLength(3);
   });
+
+  it("017/AC-01 M1 an unauthenticated flood gets 429 but never starves the authenticated agent, and its audit is capped", async () => {
+    // covers: AC-01
+    const flooded = await startTestServer();
+    try {
+      const statuses: number[] = [];
+      for (let batch = 0; batch < 13; batch += 1) {
+        const replies = await Promise.all(Array.from({ length: 100 }, async () => (await rpc(flooded.url, INITIALIZE, {})).status));
+        statuses.push(...replies);
+      }
+      expect(statuses.filter((status) => status === 401)).toHaveLength(60);
+      expect(statuses.filter((status) => status === 429)).toHaveLength(1_240);
+      const legit = await rpc(flooded.url, INITIALIZE);
+      expect(legit.status).toBe(200);
+      await legit.body?.cancel();
+      const rejected = flooded.logs.json().filter((line) => line["event"] === "mcp_auth_rejected");
+      expect(rejected).toHaveLength(20);
+      expect(flooded.logs.json().some((line) => line["event"] === "mcp_auth_rejected_suppressed")).toBe(false);
+    } finally {
+      await flooded.close();
+    }
+  });
+
+  it("M1 flushes the suppressed rejection count as one line when the next window logs again", async () => {
+    const clock = { now: 0 };
+    const logs = captureLogs();
+    const kb = new Proxy({}, { get: () => { throw new Error("rejections never touch the index"); } }) as KnowledgeBase;
+    const server = createHttpServer({ clientId: "sgdhabitat", bearerToken: TEST_TOKEN, timeoutMs: 1000, kb, logger: logs.logger, tools: knowledgeTools(), now: () => clock.now });
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    const address = server.address();
+    const url = `http://127.0.0.1:${String(typeof address === "object" && address !== null ? address.port : 0)}`;
+    try {
+      for (let attempt = 0; attempt < 25; attempt += 1) expect((await rpc(url, INITIALIZE, {})).status).toBe(401);
+      clock.now = 60_000;
+      expect((await rpc(url, INITIALIZE, {})).status).toBe(401);
+      const events = logs.json().map((line) => line["event"]);
+      expect(events.filter((event) => event === "mcp_auth_rejected")).toHaveLength(21);
+      expect(logs.json().find((line) => line["event"] === "mcp_auth_rejected_suppressed")?.["suppressed"]).toBe(5);
+    } finally {
+      await new Promise<void>((resolve) => { server.close(() => { resolve(); }); });
+    }
+  });
 });

@@ -11,10 +11,16 @@ const MINUTE_MS = 60_000;
 /** Whole-process caps (no per-caller map, so memory stays flat under abuse). */
 const MCP_REQUESTS_PER_MINUTE = 1_200;
 const AUTH_FAILURES_PER_MINUTE = 60;
+/** At most this many `mcp_auth_rejected` lines per minute; the rest are summed into one suppressed line. */
+const REJECTION_LOGS_PER_MINUTE = 20;
 const PAYLOAD_TOO_LARGE = 413;
 const METHOD_NOT_ALLOWED = 405;
 const UNSUPPORTED_MEDIA = 415;
 const JSON_RPC_PARSE_ERROR = -32_700;
+/** Explicit HTTP timeouts (Node defaults are 300 s / 60 s): slow clients cannot hold sockets open. */
+const REQUEST_TIMEOUT_MS = 15_000;
+const HEADERS_TIMEOUT_MS = 10_000;
+const KEEP_ALIVE_TIMEOUT_MS = 5_000;
 const RETRY_AFTER = { "retry-after": "60" } as const;
 
 export interface HttpServerDeps {
@@ -81,22 +87,42 @@ async function serveMcp(req: IncomingMessage, res: ServerResponse, deps: HttpSer
 
 interface Gates {
   readonly verify: ReturnType<typeof createBearerVerifier>;
+  /** Authenticated requests only: an unauthenticated flood can never starve the real agent. */
   readonly allowRequest: () => boolean;
+  /** Failed authentication only. */
   readonly allowFailure: () => boolean;
-  readonly logger: AuditLogger;
+  readonly auditRejection: (reason: RejectReason) => void;
 }
 
-/** Method, Origin, process rate limit, Bearer, content type. Null means "serve the MCP request". */
+const RATE_LIMITED: Reply = { status: 429, body: { error: "rate_limited" }, headers: RETRY_AFTER };
+
+type RejectReason = "missing_token" | "invalid_token" | "rate_limited";
+
+/** Bounded audit of rejections: N lines per window, then a counter flushed with the next logged rejection. */
+function createRejectionAudit(logger: AuditLogger, allowLog: () => boolean): (reason: RejectReason) => void {
+  let suppressed = 0;
+  return (reason) => {
+    if (!allowLog()) {
+      suppressed += 1;
+      return;
+    }
+    if (suppressed > 0) logger.info("mcp_auth_rejected_suppressed", { suppressed });
+    suppressed = 0;
+    logger.authRejected(reason);
+  };
+}
+
+/** Method, Origin, Bearer, then the matching rate window, then content type. Null means "serve the MCP request". */
 function gateMcp(req: IncomingMessage, gates: Gates): Reply | null {
   if (req.method !== "POST") return { status: METHOD_NOT_ALLOWED, body: { error: "method_not_allowed" }, headers: { allow: "POST" } };
   if (req.headers.origin !== undefined) return { status: 403, body: { error: "origin_not_allowed" } };
-  if (!gates.allowRequest()) return { status: 429, body: { error: "rate_limited" }, headers: RETRY_AFTER };
   const check = gates.verify(req.headers.authorization);
   if (check !== "ok") {
     const isLimited = !gates.allowFailure();
-    gates.logger.authRejected(isLimited ? "rate_limited" : check);
-    return isLimited ? { status: 429, body: { error: "rate_limited" }, headers: RETRY_AFTER } : { status: 401, body: { error: "unauthorized" }, headers: { "www-authenticate": "Bearer" } };
+    gates.auditRejection(isLimited ? "rate_limited" : check);
+    return isLimited ? RATE_LIMITED : { status: 401, body: { error: "unauthorized" }, headers: { "www-authenticate": "Bearer" } };
   }
+  if (!gates.allowRequest()) return RATE_LIMITED;
   const isJson = (req.headers["content-type"] ?? "").toLowerCase().startsWith("application/json");
   return isJson ? null : { status: UNSUPPORTED_MEDIA, body: { error: "unsupported_media_type" } };
 }
@@ -111,9 +137,9 @@ export function createHttpServer(deps: HttpServerDeps): Server {
     verify: createBearerVerifier(deps.bearerToken),
     allowRequest: createWindowLimiter({ limit: MCP_REQUESTS_PER_MINUTE, windowMs: MINUTE_MS, now }),
     allowFailure: createWindowLimiter({ limit: AUTH_FAILURES_PER_MINUTE, windowMs: MINUTE_MS, now }),
-    logger: deps.logger,
+    auditRejection: createRejectionAudit(deps.logger, createWindowLimiter({ limit: REJECTION_LOGS_PER_MINUTE, windowMs: MINUTE_MS, now })),
   };
-  return createServer((req, res) => {
+  const server = createServer({ requestTimeout: REQUEST_TIMEOUT_MS, headersTimeout: HEADERS_TIMEOUT_MS, keepAliveTimeout: KEEP_ALIVE_TIMEOUT_MS }, (req, res) => {
     const path = (req.url ?? "/").split("?")[0];
     if (path === "/healthz") {
       send(res, healthz(req, deps.clientId));
@@ -129,4 +155,5 @@ export function createHttpServer(deps: HttpServerDeps): Server {
       if (!res.headersSent) send(res, { status: 500, body: { error: "internal_error" } });
     });
   });
+  return server;
 }

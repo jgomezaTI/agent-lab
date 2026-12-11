@@ -62,6 +62,14 @@ describe("017 tool runtime", () => {
     expect(raw).not.toContain("juan.perez@");
   });
 
+  it("017/AC-05 logs a malformed ticketId as [invalid], never its raw value", async () => {
+    // covers: AC-05
+    const scope = scopeWith();
+    await runTool(knowledgeManualSearch, { query: "x", ticketId: "Juan Pérez +56 32 212 3456" }, scope);
+    expect(scope.logs.json()[0]).toMatchObject({ ticketId: "[invalid]" });
+    expect(scope.logs.lines.join("")).not.toContain("Pérez");
+  });
+
   it("017/AC-03 returns the INVALID_INPUT envelope with field names and no echoed values", async () => {
     // covers: AC-03
     const result = await runTool(knowledgeManualSearch, { query: "secreto-que-no-debe-volver", limit: 200 }, scopeWith());

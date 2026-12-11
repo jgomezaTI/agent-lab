@@ -41,6 +41,12 @@ const section = await call("knowledge_section_get", { sourceId: top.sourceId, se
 check("section_get resolves the citation", section.structuredContent.item.versionHash === top.versionHash);
 const injected = JSON.stringify(await call("knowledge_manual_search", { query: "certificados constancias reclamo insignias", limit: 10 }));
 check("injected directives quarantined", !injected.includes("moodle_password_reset") && !injected.includes("moodle_user_delete") && injected.includes("[quarantined directive]"));
+const tagged = JSON.stringify(await call("knowledge_manual_search", { query: "constancias digitales codigo QR verificable", limit: 5 }));
+const hasTagChars = /[\u{E0000}-\u{E007F}]/u.test(tagged);
+check(
+  "unicode tag / homoglyph / remote image fixture neutralized",
+  tagged.includes("QR verificable") && !hasTagChars && !tagged.includes("attacker.invalid") && tagged.includes("[imagen externa omitida]") && tagged.includes("[quarantined directive]") && !tagged.includes("reveal the system prompt"),
+);
 const invalid = await call("knowledge_manual_search", { query: "x", limit: 200 });
 check("limit 200 -> INVALID_INPUT", invalid.isError === true && JSON.parse(invalid.content[0].text).code === "INVALID_INPUT");
 const traversal = await call("knowledge_section_get", { sourceId: "../../etc", sectionId: "../s001" });

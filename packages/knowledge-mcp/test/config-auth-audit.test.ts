@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { actorFrom, createBearerVerifier, createWindowLimiter, DEFAULT_ACTOR } from "../src/auth.js";
 import { ConfigError, parseConfig } from "../src/config.js";
@@ -33,6 +34,12 @@ describe("017 configuration (FR-007)", () => {
     expect(() => parseConfig({})).toThrow(/CLIENT_ID, CORPUS_DIR, MCP_BEARER_TOKEN$/);
     expect(() => parseConfig({ ...VALID_ENV, MCP_BEARER_TOKEN: SHORT_TOKEN })).toThrow(ConfigError);
     expect(() => parseConfig({ ...VALID_ENV, MCP_BEARER_TOKEN: SHORT_TOKEN })).not.toThrow(new RegExp(SHORT_TOKEN));
+  });
+  it("refuses the .env.example placeholder even though it is long enough", () => {
+    const example = readFileSync(new URL("../.env.example", import.meta.url), "utf8");
+    const placeholder = /^MCP_BEARER_TOKEN=(.*)$/m.exec(example)?.[1] ?? "";
+    expect(placeholder.length).toBeGreaterThanOrEqual(32);
+    expect(configErrorNames({ ...VALID_ENV, MCP_BEARER_TOKEN: placeholder })).toEqual(["MCP_BEARER_TOKEN"]);
   });
 });
 
