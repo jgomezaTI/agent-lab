@@ -14,7 +14,7 @@ const COMMENT_COPY = {
 } as const;
 
 /** Values come from the stored proposal and delivery, never from the ticket text (FR-004). */
-export interface ProposalSummary {
+interface ProposalSummary {
   readonly proposalId: string;
   readonly status: string;
   readonly mode: string;
