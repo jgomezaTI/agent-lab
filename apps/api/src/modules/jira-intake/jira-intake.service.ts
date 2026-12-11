@@ -8,7 +8,7 @@ import { UnitOfWork } from "../prisma/index.js";
 import { VaultService } from "../vault/index.js";
 import { JiraIntakeRepository, type ConnectionRow } from "./jira-intake.repository.js";
 import { parseTicket, type ParsedTicket } from "./jira-ticket.service.js";
-import { ipHash, webhookSecretMatches } from "./webhook-secret.guard.js";
+import { ipFingerprint, webhookSecretMatches } from "./webhook-secret.guard.js";
 
 export const JIRA_DELIVERY_ACCEPTED = "jira_intake.delivery_accepted";
 export const JIRA_ACTOR = "system:jira-intake";
@@ -110,7 +110,7 @@ export class JiraIntakeService {
       customerId: outcome.customerId,
       entityType: "JiraConnection",
       correlationId: request.correlationId,
-      metadata: { reason: outcome.reason, ipHash: ipHash(request.ip) },
+      metadata: { reason: outcome.reason, ipFingerprint: ipFingerprint(request.ip) },
     });
   }
 

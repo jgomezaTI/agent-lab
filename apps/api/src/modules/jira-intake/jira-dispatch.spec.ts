@@ -1,6 +1,7 @@
 import { ConflictException, ForbiddenException, NotFoundException } from "@nestjs/common";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ValidationProblem } from "../../http/problem.js";
+import { AuditService } from "../audit/index.js";
 import { FactorySlots } from "../mcp-factory/index.js";
 import { JiraClientError, type JiraCommentRequest } from "./jira-client.token.js";
 import { DELIVERY_SWEEP_INTERVAL_MS, JiraDispatchService, proposalErrorCode, STALE_DELIVERY_MS } from "./jira-dispatch.service.js";
@@ -16,6 +17,9 @@ const NOW = new Date("2026-12-11T12:00:00.000Z");
 const ticket: ParsedTicket = { issueKey: "LMS-42", projectKey: "LMS", labels: ["agentlab"], prompt: "LMS-42: Listar cursos activos del LMS", toolName: undefined };
 const connection: ConnectionRow = { id: "c1", customerId: CUSTOMER, siteUrl: "https://enaex.atlassian.net", apiCredentialRefId: "api", webhookSecretRefId: "hook", createdAt: NOW };
 const rule: RuleRow = { id: "rule-1", customerId: CUSTOMER, jiraProjectKey: "LMS", triggerLabel: "agentlab", productId: PRODUCT, repositoryId: REPO, defaultMode: "mcp_custom_tool", shouldAutoOpenDraftPr: false, createdAt: NOW };
+
+/** Real AuditService over a no-op repository: every row still passes the event-key and metadata policy. */
+const AUDIT_POLICY = new AuditService({ insert: () => Promise.resolve(), insertDetached: () => Promise.resolve() } as never);
 
 function delivery(overrides: Partial<DeliveryRow> = {}): DeliveryRow {
   return { id: "d1", customerId: CUSTOMER, connectionId: "c1", deliveryId: "x", jiraIssueKey: "LMS-42", status: "accepted", ruleId: "rule-1", proposalId: null, jiraCommentId: null, errorCode: null, correlationId: "corr", createdAt: NOW, ...overrides };
@@ -50,7 +54,7 @@ function kit(options: Options = {}) {
     },
   };
   const vault = { revealBound: () => Promise.resolve(options.credential === undefined ? CREDENTIAL : options.credential) };
-  const audit = { record: (row: (typeof audits)[number]) => Promise.resolve(audits.push(row)) };
+  const audit = { record: (row: (typeof audits)[number]) => AUDIT_POLICY.record(row as never).then(() => audits.push(row)) };
   const jira = {
     addComment: (request: JiraCommentRequest) => {
       comments.push(request);

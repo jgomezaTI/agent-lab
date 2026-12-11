@@ -44,7 +44,7 @@ export function buildSecretPath(parts: SecretPathParts): string {
 }
 
 /** SHA-256 prefix of the first three segments of an attempted path: audit evidence without the path itself. */
-export function attemptedPrefixHash(path: string): string {
+export function attemptedPrefixFingerprint(path: string): string {
   const prefix = path.split("/").slice(0, PREFIX_SEGMENTS).join("/");
   return createHash("sha256").update(`agentlab-prefix:${prefix}`, "utf8").digest("hex").slice(0, HASH_CHARS);
 }

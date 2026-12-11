@@ -4,7 +4,7 @@ import type { VaultBackend } from "@agentlab/contracts/integrations";
 import { AuditService } from "../audit/index.js";
 import { PrefixViolationError, SECRET_GATEWAY, SecretBackendError } from "./aws-clients.token.js";
 import type { SecretGateway } from "./secret-gateway.service.js";
-import { attemptedPrefixHash, buildSecretPath, isWithinPrefix } from "./secret-path.guard.js";
+import { attemptedPrefixFingerprint, buildSecretPath, isWithinPrefix } from "./secret-path.guard.js";
 
 /** One secret of one tenant as the vault sees it. `secretKeyPath` is the stored path (reads) or the derived one (writes). */
 export interface ExternalSecretTarget {
@@ -78,7 +78,7 @@ export class AwsSecretStore {
       subjectId: target.secretRefId,
       customerId: target.customerId,
       entityType: "SecretReference",
-      metadata: { attemptedPrefixHash: attemptedPrefixHash(target.secretKeyPath) },
+      metadata: { attemptedPrefixFingerprint: attemptedPrefixFingerprint(target.secretKeyPath) },
     });
     throw new PrefixViolationError();
   }

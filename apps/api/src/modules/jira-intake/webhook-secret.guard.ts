@@ -19,8 +19,11 @@ export function webhookSecretMatches(provided: string | undefined, expected: str
   return isEqual && expected !== null && candidate.length > 0;
 }
 
-/** Truncated SHA-256 of the caller IP for the rejection audit (never the raw address). */
-export function ipHash(ip: string | undefined): string {
-  const HASH_HEX_LENGTH = 16;
-  return createHash("sha256").update(ip ?? "unknown", "utf8").digest("hex").slice(0, HASH_HEX_LENGTH);
+/**
+ * Salted, truncated SHA-256 of the caller IP for the rejection audit (never the raw address). Same
+ * derivation and key name as the 014 `ipFingerprint`: audit metadata rejects keys containing "hash".
+ */
+export function ipFingerprint(ip: string | undefined): string {
+  const FINGERPRINT_HEX_LENGTH = 16;
+  return createHash("sha256").update(`agentlab-audit:${ip ?? ""}`, "utf8").digest("hex").slice(0, FINGERPRINT_HEX_LENGTH);
 }

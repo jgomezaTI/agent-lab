@@ -1,6 +1,7 @@
 import { CreateSecretCommand, GetSecretValueCommand, PutSecretValueCommand } from "@aws-sdk/client-secrets-manager";
 import { GetParameterCommand, PutParameterCommand } from "@aws-sdk/client-ssm";
 import { describe, expect, it } from "vitest";
+import { AuditService } from "../audit/index.js";
 import { PrefixViolationError, SecretBackendError } from "./aws-clients.token.js";
 import { AwsSecretStore, type ExternalSecretTarget } from "./aws-secret-store.service.js";
 import { DisabledGateway, SecretsManagerGateway, SsmGateway, type SecretGateway } from "./secret-gateway.service.js";
@@ -54,10 +55,13 @@ function store(values: Map<string, string>, name: string | undefined, value: str
   return Promise.resolve({});
 }
 
+/** Real AuditService over a no-op repository: every row still passes the event-key and metadata policy. */
+const AUDIT_POLICY = new AuditService({ insert: () => Promise.resolve(), insertDetached: () => Promise.resolve() } as never);
+
 function storeOver(gateway: SecretGateway, backend = "aws_ssm"): { store: AwsSecretStore; audits: unknown[] } {
   const audits: unknown[] = [];
   const config = { get: (name: string) => ({ VAULT_BACKEND: backend, AGENTLAB_ENV: "prod" })[name] };
-  const audit = { recordDetached: (row: unknown) => Promise.resolve(audits.push(row)) };
+  const audit = { recordDetached: (row: unknown) => AUDIT_POLICY.recordDetached(row as never).then(() => audits.push(row)) };
   return { store: new AwsSecretStore(gateway, config as never, audit as never), audits };
 }
 
@@ -103,7 +107,7 @@ describe("016/AC-03 AWS SSM and Secrets Manager stores enforce the tenant prefix
     expect(audits).toHaveLength(2);
     const row = audits[0] as { eventKey: string; result: string; customerId: string; metadata: Record<string, string> };
     expect([row.eventKey, row.result, row.customerId]).toEqual(["aws_secrets.prefix_violation", "denied", CUSTOMER]);
-    expect(Object.keys(row.metadata)).toEqual(["attemptedPrefixHash"]);
+    expect(Object.keys(row.metadata)).toEqual(["attemptedPrefixFingerprint"]);
     expect(JSON.stringify(audits)).not.toContain(path);
   });
 

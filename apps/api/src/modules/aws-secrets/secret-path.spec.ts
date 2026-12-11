@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { attemptedPrefixHash, buildSecretPath, isWithinPrefix, tenantPrefix } from "./secret-path.guard.js";
+import { attemptedPrefixFingerprint, buildSecretPath, isWithinPrefix, tenantPrefix } from "./secret-path.guard.js";
 
 const ENV = "prod";
 const SLUG = "enaex_brasil";
@@ -40,9 +40,9 @@ describe("016/AC-03 tenant prefix policy for AWS secret paths", () => {
   });
 
   it("hashes only the first three segments of the attempted path", () => {
-    const hash = attemptedPrefixHash(`/agentlab/${ENV}/enaex/anything/${ID}`);
+    const hash = attemptedPrefixFingerprint(`/agentlab/${ENV}/enaex/anything/${ID}`);
     expect(hash).toMatch(/^[0-9a-f]{16}$/);
-    expect(attemptedPrefixHash(`/agentlab/${ENV}/enaex/other`)).toBe(hash);
-    expect(attemptedPrefixHash(INSIDE)).not.toBe(hash);
+    expect(attemptedPrefixFingerprint(`/agentlab/${ENV}/enaex/other`)).toBe(hash);
+    expect(attemptedPrefixFingerprint(INSIDE)).not.toBe(hash);
   });
 });

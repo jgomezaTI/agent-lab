@@ -1,10 +1,11 @@
 import { UnauthorizedException } from "@nestjs/common";
 import { describe, expect, it } from "vitest";
 import { ValidationProblem } from "../../http/problem.js";
+import { AuditService } from "../audit/index.js";
 import { ackHttpStatus, JIRA_DELIVERY_ACCEPTED, JiraIntakeService, type WebhookRequest } from "./jira-intake.service.js";
 import type { ConnectionRow, DeliveryWrite, RuleRow } from "./jira-intake.repository.js";
 import { JiraWebhookController } from "./jira-webhook.controller.js";
-import { ipHash, webhookSecretMatches } from "./webhook-secret.guard.js";
+import { ipFingerprint, webhookSecretMatches } from "./webhook-secret.guard.js";
 
 const CONNECTION = "33333333-3333-4333-8333-333333333333";
 const CUSTOMER = "11111111-1111-4111-8111-111111111111";
@@ -25,6 +26,9 @@ const rule: RuleRow = {
   shouldAutoOpenDraftPr: false,
   createdAt: NOW,
 };
+
+/** Real AuditService over a no-op repository: every row still passes the event-key and metadata policy. */
+const AUDIT_POLICY = new AuditService({ insert: () => Promise.resolve(), insertDetached: () => Promise.resolve() } as never);
 
 function payload(overrides: Record<string, unknown> = {}): Record<string, unknown> {
   return {
@@ -69,8 +73,8 @@ function kit(options: { found?: ConnectionRow | null; expected?: string | null; 
     },
   };
   const audit = {
-    record: (row: Kit["audits"][number]) => Promise.resolve(audits.push(row)),
-    recordDetached: (row: Kit["detached"][number]) => Promise.resolve(detached.push(row)),
+    record: (row: Kit["audits"][number]) => AUDIT_POLICY.record(row as never).then(() => audits.push(row)),
+    recordDetached: (row: Kit["detached"][number]) => AUDIT_POLICY.recordDetached(row as never).then(() => detached.push(row)),
   };
   const unitOfWork = { run: <T>(work: () => Promise<T>) => work() };
   let next = 0;
@@ -92,8 +96,8 @@ describe("016/AC-01 webhook authentication is constant-time and tenant-scoped", 
     expect(webhookSecretMatches(SECRET, null)).toBe(false);
     expect(webhookSecretMatches("agentlab-webhook-secret-placeholder", null)).toBe(false);
     expect(webhookSecretMatches("", "")).toBe(false);
-    expect(ipHash(IP)).toMatch(/^[0-9a-f]{16}$/);
-    expect(ipHash(undefined)).toBe(ipHash("unknown"));
+    expect(ipFingerprint(IP)).toMatch(/^[0-9a-f]{16}$/);
+    expect(ipFingerprint(undefined)).toBe(ipFingerprint(""));
   });
 
   it.each([
@@ -110,7 +114,7 @@ describe("016/AC-01 webhook authentication is constant-time and tenant-scoped", 
     expect(error).toBeInstanceOf(UnauthorizedException);
     expect((error as UnauthorizedException).getResponse()).toEqual({ reason: "webhook_unauthorized" });
     expect(run.detached).toHaveLength(1);
-    expect(run.detached[0]).toMatchObject({ eventKey: "jira_intake.webhook_rejected", metadata: { reason, ipHash: ipHash(IP) } });
+    expect(run.detached[0]).toMatchObject({ eventKey: "jira_intake.webhook_rejected", metadata: { reason, ipFingerprint: ipFingerprint(IP) } });
     expect(JSON.stringify(run.detached)).not.toContain(SECRET);
     expect([run.inserted, run.emitted, run.audits]).toEqual([[], [], []]);
   });
