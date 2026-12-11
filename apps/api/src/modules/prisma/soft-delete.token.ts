@@ -34,8 +34,9 @@ export function liveOnly<T>(model: string, args: T): T {
 /**
  * Reads that hide soft-deleted rows. Deliberately not covered:
  * - findUnique(OrThrow): by-id loads must still see deleted rows to answer restore and 404 vs 403.
- * - update(Many)/delete(Many)/upsert: writes target rows the service already loaded and checked;
+ * - update/delete/upsert (single row): they target a row the service already loaded and checked;
  *   restore itself is an update of a deleted row.
+ * updateMany and deleteMany are filtered: a bulk write never silently touches deleted rows.
  */
 export const softDeleteExtension = Prisma.defineExtension({
   name: "soft-delete",
@@ -51,6 +52,12 @@ export const softDeleteExtension = Prisma.defineExtension({
         return query(liveOnly(model, args));
       },
       count({ model, args, query }) {
+        return query(liveOnly(model, args));
+      },
+      updateMany({ model, args, query }) {
+        return query(liveOnly(model, args));
+      },
+      deleteMany({ model, args, query }) {
         return query(liveOnly(model, args));
       },
       aggregate({ model, args, query }) {

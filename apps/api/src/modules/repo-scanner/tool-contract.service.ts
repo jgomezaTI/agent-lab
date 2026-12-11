@@ -21,7 +21,11 @@ const SAST_PATTERNS: readonly RegExp[] = [
   // A tagged template (`$queryRaw\`...\``) is parameterized, so only untagged templates count.
   /(?<![\w$])`[^`]*\b(?:SELECT\s[^`]*\bFROM|INSERT\s+INTO|UPDATE\s+\w+\s+SET|DELETE\s+FROM)\b[^`]*\$\{/i,
   // URL built from a template whose interpolated segment is not passed through encodeURIComponent.
+  // Heuristic: it recognises literal-prefixed templates (`https://`, `/`) and a leading `${base}/`
+  // followed by another unencoded segment. A URL assembled in several statements or by concatenation
+  // is not detected; the review of the tool source stays the control for those.
   /`(?:https?:\/\/|\/)[^`]*?\$\{(?!\s*encodeURIComponent\()/,
+  /`\$\{[^}]+\}\/[^`]*?\$\{(?!\s*encodeURIComponent\()/,
 ];
 /** Built from parts so this source file does not itself look like a leaked key. */
 const SECRET_PATTERNS: readonly RegExp[] = [

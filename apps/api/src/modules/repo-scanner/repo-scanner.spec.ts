@@ -112,10 +112,13 @@ describe("AC-05 static analyzers", () => {
       "const q = `DELETE FROM users WHERE id = ${id}`;",
       "const url = `https://moodle.test/webservice/${input.fn}`;",
       "const path = `/api/users/${input.id}/roles`;",
+      "const url = `${base}/users/${input.id}`;",
     ];
     for (const line of flagged) expect(contractChecks(`${GOOD}${line}\n`).sastClean, line).toBe(false);
     const clean = [
       "const url = `https://moodle.test/users/${encodeURIComponent(input.id)}`;",
+      "const url = `${base}/users/${encodeURIComponent(input.id)}`;",
+      "const label = `${prefix} ready`;",
       "const rows = await prisma.$queryRaw`SELECT name FROM users WHERE id = ${input.id}`;",
       'const label = "Select a user";',
     ];

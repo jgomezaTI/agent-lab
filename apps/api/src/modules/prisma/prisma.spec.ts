@@ -15,6 +15,7 @@ describe("AC-02 soft-delete extension", () => {
     expect(liveOnly("Repository", { where: { AND: [{ id: "r1" }, INCLUDE_DELETED] } })).toEqual({ where: { AND: [{ id: "r1" }, INCLUDE_DELETED] } });
     expect(liveOnly("McpToolRecord", { where: { deletedAt: { not: null } } })).toEqual({ where: { deletedAt: { not: null } } });
     expect(liveOnly("SecretReference", { where: { status: "revoked" } })).toEqual({ where: { status: "revoked" } });
+    expect(liveOnly("Repository", { data: { gitUrl: "x" }, where: { customerId: "c1" } })).toEqual({ data: { gitUrl: "x" }, where: { AND: [{ customerId: "c1" }, { deletedAt: null }] } });
     expect(liveOnly("Repository", { by: ["customerId"], _count: true })).toEqual({ by: ["customerId"], _count: true, where: { deletedAt: null } });
     expect(SOFT_DELETE_MODELS.includes("User")).toBe(false);
   });
