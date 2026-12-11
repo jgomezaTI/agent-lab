@@ -8,8 +8,8 @@ import {
 import { Reflector } from "@nestjs/core";
 import { JwtService } from "@nestjs/jwt";
 import type { Request } from "express";
-import { readCookie } from "../../http.js";
 import { IS_PUBLIC } from "./auth.decorators.js";
+import { SessionCookies } from "./session-cookies.service.js";
 import { SessionLookup } from "./session.service.js";
 import {
   type AccessPayload,
@@ -26,6 +26,7 @@ export class JwtAuthGuard implements CanActivate {
     private readonly reflector: Reflector,
     private readonly jwt: JwtService,
     private readonly sessions: SessionLookup,
+    private readonly cookies: SessionCookies,
   ) {}
 
   canActivate(context: ExecutionContext): boolean | Promise<boolean> {
@@ -43,7 +44,7 @@ export class JwtAuthGuard implements CanActivate {
     if (isPublic) {
       return true;
     }
-    const token = readCookie(request, "access_token");
+    const token = this.cookies.read(request, "access");
     if (token === undefined || token.length === 0) {
       throw new UnauthorizedException({ reason: "unauthenticated" });
     }

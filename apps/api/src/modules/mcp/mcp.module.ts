@@ -1,5 +1,6 @@
 import { Module } from "@nestjs/common";
 import { McpModule } from "@nestjs/mcp";
+import { API_VERSION } from "@agentlab/contracts";
 import { AuthModule, Public, SkipCsrf } from "../auth/index.js";
 import { BearerVerifier } from "./bearer.service.js";
 
@@ -7,8 +8,8 @@ import { BearerVerifier } from "./bearer.service.js";
   imports: [
     AuthModule,
     McpModule.forRoot({
-      name: "demo",
-      version: "0.0.1",
+      name: "agentlab",
+      version: API_VERSION,
       path: "mcp",
       decorators: [Public(), SkipCsrf()],
       imports: [AuthModule],

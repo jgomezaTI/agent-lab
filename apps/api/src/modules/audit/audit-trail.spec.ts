@@ -31,10 +31,26 @@ function context(handler: keyof Probe, request: Record<string, unknown>): Execut
   } as unknown as ExecutionContext;
 }
 
-function interceptor(): { subject: AuditInterceptor; rows: Record<string, unknown>[] } {
+function interceptor(options: { shouldFailWrite?: boolean } = {}): { subject: AuditInterceptor; rows: Record<string, unknown>[] } {
   const rows: Record<string, unknown>[] = [];
-  const audit = { record: (row: Record<string, unknown>) => Promise.resolve(rows.push(row)) };
-  return { subject: new AuditInterceptor(new Reflector(), audit as never, new AuditDetailsResolver()), rows };
+  let isInside = false;
+  const audit = {
+    record: (row: Record<string, unknown>) => {
+      if (options.shouldFailWrite === true && isInside) return Promise.reject(new Error("audit insert failed"));
+      return Promise.resolve(rows.push({ ...row, isInside }));
+    },
+  };
+  const unitOfWork = {
+    run: async (work: () => Promise<unknown>) => {
+      isInside = true;
+      try {
+        return await work();
+      } finally {
+        isInside = false;
+      }
+    },
+  };
+  return { subject: new AuditInterceptor(new Reflector(), audit as never, new AuditDetailsResolver(), unitOfWork as never), rows };
 }
 
 describe("AC-06 audit interceptor writes one row per audited mutation", () => {
@@ -43,14 +59,21 @@ describe("AC-06 audit interceptor writes one row per audited mutation", () => {
     const next: CallHandler = { handle: () => of({ id: "c1" }) };
     const request = { id: "rid", user: { sub: "u1" }, params: { id: "c1" } };
     await lastValueFrom(await subject.intercept(context("remove", request), next));
-    expect(rows[0]).toMatchObject({ eventKey: "clients.customer_deleted", result: "success", actorId: "u1", customerId: "c1", correlationId: "rid" });
+    expect(rows[0]).toMatchObject({ eventKey: "clients.customer_deleted", result: "success", actorId: "u1", customerId: "c1", correlationId: "rid", isInside: true });
+  });
+
+  it("AC-06 a failed audit insert fails the request (the mutation rolls back) and is recorded outside", async () => {
+    const { subject, rows } = interceptor({ shouldFailWrite: true });
+    const request = { id: "rid", user: { sub: "u1" }, params: { id: "c1" } };
+    await expect(subject.intercept(context("remove", request), { handle: () => of({ id: "c1" }) })).rejects.toThrow("audit insert failed");
+    expect(rows).toEqual([expect.objectContaining({ result: "failure", isInside: false })]);
   });
 
   it("AC-01 records the onFailure key as denied when the handler throws", async () => {
     const { subject, rows } = interceptor();
     const next: CallHandler = { handle: () => throwError(() => new Error("bad credentials")) };
     await expect(subject.intercept(context("login", { body: {} }), next)).rejects.toThrow("bad credentials");
-    expect(rows[0]).toMatchObject({ eventKey: "auth.login_failed", result: "denied", actorId: "anonymous", correlationId: null });
+    expect(rows[0]).toMatchObject({ eventKey: "auth.login_failed", result: "denied", actorId: "anonymous", correlationId: null, isInside: false });
   });
 
   it("AC-04 a falsy result field records a failure without onFailure", async () => {

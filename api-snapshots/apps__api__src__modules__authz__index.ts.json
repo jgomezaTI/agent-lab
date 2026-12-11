@@ -6,6 +6,7 @@
   "TenantAccessService",
   "TenantDeniedException",
   "ensureCustomer",
+  "ensurePermission",
   "ensureRecord",
   "scopeWhere",
   "type TenantContext",

@@ -25,3 +25,5 @@ Un cambio de exports en un `index.ts` actualiza el snapshot y deja aquí el arch
 - packages/contracts/src/problem/index.ts: new contract, RFC 9457 problem details (AC-01).
 - packages/contracts/src/scanner/index.ts: new contract, scan snapshot schemas (AC-05).
 - packages/contracts/src/vault/index.ts: new contract, write-only secret schemas (AC-04).
+- apps/api/src/modules/prisma/index.ts: 014 review (M1/M2): `UnitOfWork` request transactions, `INCLUDE_DELETED` soft-delete opt-out, transaction types.
+- packages/contracts/src/index.ts: 014 review (L5/M8): `API_VERSION` shared by OpenAPI and the MCP server; product lifecycle routes.

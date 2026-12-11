@@ -15,6 +15,13 @@ const SAST_PATTERNS: readonly RegExp[] = [
   /console\.log\s*\(/,
   /(?<![.\w])fetch\s*\(/,
   /\b(?:writeFile|writeFileSync|appendFile|appendFileSync|createWriteStream|unlink|unlinkSync|rmSync)\s*\(/,
+  // Raw SQL: unsafe Prisma escapes, SQL built by string concatenation or template interpolation.
+  /\$(?:queryRawUnsafe|executeRawUnsafe)\s*\(/,
+  /["'`]\s*(?:SELECT|INSERT\s+INTO|UPDATE|DELETE\s+FROM)\b[^"'`]*["'`]\s*\+/i,
+  // A tagged template (`$queryRaw\`...\``) is parameterized, so only untagged templates count.
+  /(?<![\w$])`[^`]*\b(?:SELECT\s[^`]*\bFROM|INSERT\s+INTO|UPDATE\s+\w+\s+SET|DELETE\s+FROM)\b[^`]*\$\{/i,
+  // URL built from a template whose interpolated segment is not passed through encodeURIComponent.
+  /`(?:https?:\/\/|\/)[^`]*?\$\{(?!\s*encodeURIComponent\()/,
 ];
 /** Built from parts so this source file does not itself look like a leaked key. */
 const SECRET_PATTERNS: readonly RegExp[] = [

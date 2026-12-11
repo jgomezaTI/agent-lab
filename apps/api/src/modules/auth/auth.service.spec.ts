@@ -225,7 +225,11 @@ describe("AC-01 session view", () => {
       clock,
       ids,
     );
+    const names: unknown[] = [];
+    const named = { cookie: (...args: unknown[]) => names.push(args[0]), clearCookie: (name: string) => names.push(name) } as unknown as Response;
     await production.logout("u1", res);
     expect(options).toEqual([expect.objectContaining({ secure: true })]);
+    await production.logout("u1", named);
+    expect(names).toEqual(["__Host-access_token", "__Secure-refresh_token", "__Host-csrf_token"]);
   });
 });

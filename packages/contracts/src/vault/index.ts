@@ -13,10 +13,33 @@ export type SecretStatus = (typeof SECRET_STATUSES)[number];
 const secretValue = z.string().min(1).max(MAX_SECRET_BYTES);
 const MIN_NAME = 2;
 const secretName = z.string().min(MIN_NAME).max(MAX_NAME).regex(/^[a-z0-9]+(?:[_-][a-z0-9]+)*$/);
+const MAX_HOST = 253;
+const HOST_PATTERN = /^(?=.{1,253}$)[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*(?::\d{1,5})?$/;
+
+/** Git host a credential may be sent to (`host[:port]`, lowercase). `github_pat` defaults to `github.com`. */
+export const allowedHostSchema = z.string().max(MAX_HOST).regex(HOST_PATTERN);
+
+/** Default git host per provider; other providers stay unusable for git until a host is set. */
+export function defaultAllowedHost(providerType: ProviderType): string | null {
+  return providerType === "github_pat" ? "github.com" : null;
+}
+
+/** A credential only travels to the host it was bound to (compared on `URL.host`). */
+export function hostAllowed(gitUrl: string, allowedHost: string | null): boolean {
+  if (allowedHost === null || !URL.canParse(gitUrl)) return false;
+  const url = new URL(gitUrl);
+  return url.protocol === "https:" && url.host === allowedHost;
+}
 
 /** `value` is write-only: it is accepted on create/rotate and never returned. */
 export const secretCreateSchema = z
-  .object({ customerId: z.uuid(), name: secretName, providerType: z.enum(PROVIDER_TYPES), value: secretValue })
+  .object({
+    customerId: z.uuid(),
+    name: secretName,
+    providerType: z.enum(PROVIDER_TYPES),
+    value: secretValue,
+    allowedHost: allowedHostSchema.optional(),
+  })
   .strict();
 export const secretRotateSchema = z.object({ value: secretValue }).strict();
 
@@ -35,6 +58,7 @@ export interface SecretView {
   readonly name: string;
   readonly providerType: ProviderType;
   readonly secretKeyPath: string;
+  readonly allowedHost: string | null;
   readonly version: number;
   readonly status: SecretStatus;
   readonly lastRotatedAt: string | null;
@@ -52,6 +76,7 @@ export const secretResponseSchema: z.ZodType<SecretView> = z.object({
   name: z.string(),
   providerType: z.enum(PROVIDER_TYPES),
   secretKeyPath: z.string(),
+  allowedHost: z.string().nullable(),
   version: z.number().int(),
   status: z.enum(SECRET_STATUSES),
   lastRotatedAt: z.string().nullable(),

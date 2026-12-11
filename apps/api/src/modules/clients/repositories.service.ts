@@ -4,9 +4,10 @@ import type { RepoRole, RepositoryCreate, RepositoryListQuery, RepositoryUpdate,
 import type { Page } from "@agentlab/contracts/pagination";
 import { isoOrNull, pageWindow, rethrowConflict, toPage } from "../../http/page.js";
 import { ValidationProblem } from "../../http/problem.js";
-import { ensureCustomer, ensureRecord, scopeWhere } from "../authz/index.js";
+import { ensureCustomer, ensurePermission, ensureRecord, scopeWhere } from "../authz/index.js";
 import type { TenantContext } from "../authz/index.js";
 import { SystemClock, SystemIdGenerator } from "../platform/index.js";
+import { INCLUDE_DELETED } from "../prisma/index.js";
 import { VaultService } from "../vault/index.js";
 import { CustomersService } from "./customers.service.js";
 import { ProductsService } from "./products.service.js";
@@ -32,9 +33,16 @@ function toRepositoryView(row: RepositoryRow): RepositoryView {
   };
 }
 
+const RESTORE = "repositorios:restaurar";
+/** Binding a credential to a new git host needs a secrets permission on the customer. */
+const REBIND_SECRET = "secretos:rotar";
+
 function listFilters(tenant: TenantContext, query: RepositoryListQuery): unknown[] {
   const filters: unknown[] = [scopeWhere(tenant, "repositorios:ver", "Repository")];
-  if (query.includeDeleted !== true) filters.push({ deletedAt: null });
+  if (query.includeDeleted === true) {
+    ensurePermission(tenant, RESTORE, "Repository");
+    filters.push(scopeWhere(tenant, RESTORE, "Repository"), INCLUDE_DELETED);
+  }
   if (query.customerId !== undefined) {
     ensureCustomer(tenant, "repositorios:ver", query.customerId);
     filters.push({ customerId: query.customerId });
@@ -46,6 +54,18 @@ function listFilters(tenant: TenantContext, query: RepositoryListQuery): unknown
 
 function sameBranchProblem(): ValidationProblem {
   return new ValidationProblem([{ path: "integrationBranch", code: "custom", message: CLIENT_MESSAGES.sameBranch.i18nKey }]);
+}
+
+/**
+ * A credential is bound to one git host. Moving the URL drops the binding unless the caller
+ * explicitly re-binds a secret, which needs secrets permissions and a matching allowed host.
+ */
+function withSecretPolicy(tenant: TenantContext, current: RepositoryRow, input: RepositoryUpdate): RepositoryUpdate {
+  const isMoved = input.gitUrl !== undefined && input.gitUrl !== current.gitUrl;
+  if (!isMoved) return input;
+  if (input.secretRefId === undefined || input.secretRefId === null) return { ...input, secretRefId: null };
+  ensureCustomer(tenant, REBIND_SECRET, current.customerId);
+  return input;
 }
 
 function updateData(input: RepositoryUpdate): RepositoryWrite {
@@ -77,18 +97,20 @@ export class RepositoriesService {
     ensureCustomer(tenant, "repositorios:crear", input.customerId);
     await this.customers.requireActive(input.customerId);
     await this.products.requireOwned(input.productId, input.customerId);
-    if (input.secretRefId !== null) await this.vault.assertBindable(input.secretRefId, input.customerId);
+    if (input.secretRefId !== null) await this.vault.assertBindable(input.secretRefId, input.customerId, input.gitUrl);
     const row = await this.repositories
       .create({ ...input, id: this.ids.uuid() })
       .catch((error: unknown) => rethrowConflict(error, "git_url_taken"));
     return toRepositoryView(row);
   }
 
-  async update(tenant: TenantContext, id: string, input: RepositoryUpdate): Promise<RepositoryView> {
+  async update(tenant: TenantContext, id: string, requested: RepositoryUpdate): Promise<RepositoryView> {
     const current = await this.load(tenant, "repositorios:editar", id);
-    const production = input.productionBranch ?? current.productionBranch;
-    if (!branchesDiffer(production, input.integrationBranch ?? current.integrationBranch)) throw sameBranchProblem();
-    if (typeof input.secretRefId === "string") await this.vault.assertBindable(input.secretRefId, current.customerId);
+    const production = requested.productionBranch ?? current.productionBranch;
+    if (!branchesDiffer(production, requested.integrationBranch ?? current.integrationBranch)) throw sameBranchProblem();
+    const input = withSecretPolicy(tenant, current, requested);
+    const gitUrl = input.gitUrl ?? current.gitUrl;
+    if (typeof input.secretRefId === "string") await this.vault.assertBindable(input.secretRefId, current.customerId, gitUrl);
     const row = await this.repositories
       .update(id, updateData(input))
       .catch((error: unknown) => rethrowConflict(error, "git_url_taken"));
@@ -102,7 +124,7 @@ export class RepositoriesService {
   }
 
   async restore(tenant: TenantContext, id: string): Promise<RepositoryView> {
-    await this.load(tenant, "repositorios:restaurar", id);
+    await this.load(tenant, RESTORE, id);
     const row = await this.repositories
       .setDeleted(id, { deletedAt: null, deletedBy: null })
       .catch((error: unknown) => rethrowConflict(error, "git_url_taken"));

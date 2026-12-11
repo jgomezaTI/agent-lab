@@ -1,10 +1,20 @@
 import { lstat, readdir, readFile, realpath } from "node:fs/promises";
 import { join, relative, sep } from "node:path";
 import { Injectable } from "@nestjs/common";
-import type { ScanDiagnostics } from "@agentlab/contracts/scanner";
+import type { ScanDiagnosticCode, ScanDiagnostics } from "@agentlab/contracts/scanner";
 
-const MAX_INDEXED_FILES = 5000;
-const MAX_FILE_BYTES = 1_048_576;
+/** Caps for one walk: indexed files, bytes per file, and total indexed bytes. */
+export interface IndexLimits {
+  readonly maxFiles: number;
+  readonly maxFileBytes: number;
+  readonly maxTotalBytes: number;
+}
+
+export const DEFAULT_INDEX_LIMITS: IndexLimits = {
+  maxFiles: 5000,
+  maxFileBytes: 1_048_576,
+  maxTotalBytes: 52_428_800,
+};
 const BINARY_PROBE_BYTES = 8192;
 const SKIPPED_DIRS: readonly string[] = [".git", "node_modules", "vendor"];
 
@@ -46,18 +56,20 @@ class IndexWalk {
   skippedBinaries = 0;
   skippedForbidden = 0;
   skippedLarge = 0;
-  isOverflowing = false;
+  totalBytes = 0;
+  stopCode: ScanDiagnosticCode | null = null;
 
   constructor(
     private readonly root: string,
     private readonly rules: PathRules,
+    private readonly limits: IndexLimits,
   ) {}
 
   result(): RepoIndex {
     return {
       files: this.files,
       diagnostics: {
-        code: this.isOverflowing ? "file_limit_exceeded" : null,
+        code: this.stopCode,
         skippedSymlinks: this.skippedSymlinks,
         skippedBinaries: this.skippedBinaries,
         skippedForbidden: this.skippedForbidden,
@@ -70,7 +82,7 @@ class IndexWalk {
     const entries = await readdir(dir, { withFileTypes: true });
     entries.sort((left, right) => left.name.localeCompare(right.name));
     for (const entry of entries) {
-      if (this.isOverflowing) return;
+      if (this.stopCode !== null) return;
       if (entry.isDirectory() && SKIPPED_DIRS.includes(entry.name)) continue;
       const absolute = join(dir, entry.name);
       const path = relative(this.root, absolute).split(sep).join("/");
@@ -88,7 +100,7 @@ class IndexWalk {
   }
 
   private async read(absolute: string, file: { path: string; size: number }): Promise<void> {
-    if (file.size > MAX_FILE_BYTES) {
+    if (file.size > this.limits.maxFileBytes) {
       this.skippedLarge += 1;
       return;
     }
@@ -97,10 +109,15 @@ class IndexWalk {
       this.skippedBinaries += 1;
       return;
     }
-    if (this.files.length >= MAX_INDEXED_FILES) {
-      this.isOverflowing = true;
+    if (this.files.length >= this.limits.maxFiles) {
+      this.stopCode = "file_limit_exceeded";
       return;
     }
+    if (this.totalBytes + buffer.length > this.limits.maxTotalBytes) {
+      this.stopCode = "byte_limit_exceeded";
+      return;
+    }
+    this.totalBytes += buffer.length;
     this.files.push({ path: file.path, content: buffer.toString("utf8") });
   }
 }
@@ -108,9 +125,9 @@ class IndexWalk {
 /** Reads a checkout as text. Target code is never executed, imported or required. */
 @Injectable()
 export class RepoIndexer {
-  async index(root: string, rules: PathRules): Promise<RepoIndex> {
+  async index(root: string, rules: PathRules, limits: IndexLimits = DEFAULT_INDEX_LIMITS): Promise<RepoIndex> {
     const realRoot = await realpath(root);
-    const walk = new IndexWalk(realRoot, rules);
+    const walk = new IndexWalk(realRoot, rules, limits);
     await walk.walk(realRoot);
     return walk.result();
   }

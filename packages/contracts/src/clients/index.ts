@@ -62,6 +62,10 @@ export const productCreateSchema = z
   .object({ customerId: z.uuid(), slug, displayName, stackType: z.enum(STACK_TYPES) })
   .strict();
 
+export const productUpdateSchema = z
+  .object({ displayName: displayName.optional(), stackType: z.enum(STACK_TYPES).optional() })
+  .strict();
+
 export function branchesDiffer(production: string, integration: string): boolean {
   return production !== integration;
 }
@@ -102,6 +106,7 @@ export const customerListQuery = paginationQuery(["displayName", "slug", "create
 });
 export const productListQuery = paginationQuery(["displayName", "slug", "createdAt"]).extend({
   customerId: z.uuid().optional(),
+  includeDeleted: queryFlag.optional(),
 });
 export const repositoryListQuery = paginationQuery(["createdAt", "gitUrl", "repoRole"]).extend({
   customerId: z.uuid().optional(),
@@ -115,6 +120,7 @@ export const idParamSchema = z.object({ id: z.uuid() }).strict();
 export type CustomerCreate = z.infer<typeof customerCreateSchema>;
 export type CustomerUpdate = z.infer<typeof customerUpdateSchema>;
 export type ProductCreate = z.infer<typeof productCreateSchema>;
+export type ProductUpdate = z.infer<typeof productUpdateSchema>;
 export type RepositoryCreate = z.infer<typeof repositoryCreateSchema>;
 export type RepositoryCreateInput = z.input<typeof repositoryCreateSchema>;
 export type RepositoryUpdate = z.infer<typeof repositoryUpdateSchema>;
@@ -138,6 +144,7 @@ export interface ProductView {
   readonly displayName: string;
   readonly stackType: StackType;
   readonly createdAt: string;
+  readonly deletedAt: string | null;
 }
 
 export interface RepositoryView {
@@ -175,6 +182,7 @@ export const productResponseSchema: z.ZodType<ProductView> = z.object({
   displayName: z.string(),
   stackType: z.enum(STACK_TYPES),
   createdAt: z.string(),
+  deletedAt: z.string().nullable(),
 });
 
 export const repositoryResponseSchema: z.ZodType<RepositoryView> = z.object({

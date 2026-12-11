@@ -53,4 +53,12 @@ export class ProductsRepository {
   create(data: { id: string; customerId: string; slug: string; displayName: string; stackType: string }): Promise<ProductRow> {
     return this.prisma.product.create({ data, select: PRODUCT_SELECT });
   }
+
+  update(id: string, data: { displayName?: string; stackType?: string }): Promise<ProductRow> {
+    return this.prisma.product.update({ where: { id }, data, select: PRODUCT_SELECT });
+  }
+
+  setDeleted(id: string, mark: { deletedAt: Date | null; deletedBy: string | null }): Promise<ProductRow> {
+    return this.prisma.product.update({ where: { id }, data: mark, select: PRODUCT_SELECT });
+  }
 }

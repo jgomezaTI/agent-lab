@@ -2,7 +2,9 @@ import { ForbiddenException, UnauthorizedException, type ExecutionContext } from
 import { Reflector } from "@nestjs/core";
 import { JwtService } from "@nestjs/jwt";
 import { describe, expect, it } from "vitest";
+import { ConfigService } from "@nestjs/config";
 import { JwtAuthGuard } from "./jwt-auth.guard.js";
+import { SessionCookies } from "./session-cookies.service.js";
 import type { SessionLookup } from "./session.service.js";
 import type { SessionStamp } from "./session.token.js";
 
@@ -45,7 +47,7 @@ describe("JwtAuthGuard", () => {
   };
 
   function guard(stamp: SessionStamp | null = open): JwtAuthGuard {
-    return new JwtAuthGuard(new Reflector(), jwt, sessions(stamp));
+    return new JwtAuthGuard(new Reflector(), jwt, sessions(stamp), new SessionCookies(new ConfigService({ NODE_ENV: "test" })));
   }
 
   function token(ver = 0): string {

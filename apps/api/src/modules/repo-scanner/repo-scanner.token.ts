@@ -20,13 +20,18 @@ export interface GitCheckoutPort {
 
 export const CLONE_TIMEOUT_MS = 60_000;
 
-/** Clone flags shared by the system adapter and the e2e fixture adapter: no hooks, no ext protocol, shallow. */
+/**
+ * Clone flags shared by the system adapter and the e2e fixture adapter: no hooks, no ext protocol,
+ * no HTTP redirects (a redirect must never carry the credential header to another host), shallow.
+ */
 export function cloneArgs(source: string, ref: string, target: string): string[] {
   return [
     "-c",
     "core.hooksPath=/dev/null",
     "-c",
     "protocol.ext.allow=never",
+    "-c",
+    "http.followRedirects=false",
     "clone",
     "--depth",
     "1",

@@ -9,6 +9,7 @@ export interface SecretRow {
   name: string;
   providerType: string;
   secretKeyPath: string;
+  allowedHost: string | null;
   version: number;
   status: string;
   lastRotatedAt: Date | null;
@@ -22,6 +23,7 @@ const SECRET_SELECT = {
   name: true,
   providerType: true,
   secretKeyPath: true,
+  allowedHost: true,
   version: true,
   status: true,
   lastRotatedAt: true,
@@ -35,6 +37,7 @@ export interface NewSecret {
   name: string;
   providerType: string;
   secretKeyPath: string;
+  allowedHost: string | null;
 }
 
 function versionData(sealed: SealedSecret): { ciphertext: Uint8Array<ArrayBuffer>; iv: Uint8Array<ArrayBuffer>; authTag: Uint8Array<ArrayBuffer> } {
@@ -73,12 +76,13 @@ export class VaultRepository {
     return this.prisma.secretReference.findUnique({ where: { id }, select: SECRET_SELECT });
   }
 
-  async boundRepositoryCount(id: string): Promise<number> {
-    const row = await this.prisma.secretReference.findUnique({
-      where: { id },
-      select: { _count: { select: { repositories: { where: { deletedAt: null } } } } },
-    });
-    return row?._count.repositories ?? 0;
+  /**
+   * Reads the reference under a share lock so a concurrent revoke waits for the binding
+   * transaction (the request transaction opened by the audit interceptor) to finish.
+   */
+  async findForBinding(id: string): Promise<SecretRow | null> {
+    await this.prisma.$queryRaw`SELECT id FROM secret_references WHERE id = ${id} FOR SHARE`;
+    return this.findById(id);
   }
 
   /** Reference + version 1 in one transaction. */
@@ -111,11 +115,19 @@ export class VaultRepository {
     });
   }
 
-  revoke(id: string, mark: { deletedAt: Date; deletedBy: string }): Promise<SecretRow> {
-    return this.prisma.secretReference.update({
-      where: { id },
-      data: { status: "revoked", ...mark },
-      select: SECRET_SELECT,
+  /**
+   * Locks the reference row, re-checks that no live repository binds it, then revokes.
+   * Returns null when a repository still binds the secret.
+   */
+  revokeUnbound(id: string, mark: { deletedAt: Date; deletedBy: string }): Promise<SecretRow | null> {
+    return this.prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM secret_references WHERE id = ${id} FOR UPDATE`;
+      const counted = await tx.secretReference.findUnique({
+        where: { id },
+        select: { _count: { select: { repositories: { where: { deletedAt: null } } } } },
+      });
+      if ((counted?._count.repositories ?? 0) > 0) return null;
+      return tx.secretReference.update({ where: { id }, data: { status: "revoked", ...mark }, select: SECRET_SELECT });
     });
   }
 }

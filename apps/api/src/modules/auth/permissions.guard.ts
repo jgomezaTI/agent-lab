@@ -40,7 +40,11 @@ export class PermissionsGuard implements CanActivate {
     if (isAuthenticated === true && request.user === undefined) {
       throw new UnauthorizedException({ reason: "unauthenticated" });
     }
-    if (required === undefined || required.length === 0) return;
+    if (required === undefined || required.length === 0) {
+      // Deny by default: every route declares @Can(), @Authenticated() or @Public().
+      if (isAuthenticated === true) return;
+      throw new ForbiddenException({ reason: "missing_policy" });
+    }
     const scopes = request.user?.scopes ?? [];
     if (!scopes.includes(required)) throw new ForbiddenException({ reason: "permission", requiredPermission: required });
   }

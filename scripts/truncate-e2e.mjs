@@ -20,7 +20,16 @@ const tables = found.rows.map((row) => `"${String(row.table_name).replace(/"/g, 
 if (tables.length === 0) {
   console.log("no application tables to truncate");
 } else {
+  // audit_logs rejects TRUNCATE with a statement trigger (append-only). This test-only reset
+  // disables it inside one transaction, so production databases keep the guard.
+  const guard = await client.query(
+    `SELECT 1 FROM pg_trigger WHERE tgname = 'audit_logs_no_truncate' AND tgrelid = to_regclass('audit_logs')`,
+  );
+  await client.query("BEGIN");
+  if (guard.rowCount > 0) await client.query('ALTER TABLE "audit_logs" DISABLE TRIGGER "audit_logs_no_truncate"');
   await client.query(`TRUNCATE TABLE ${tables.join(", ")} RESTART IDENTITY CASCADE`);
+  if (guard.rowCount > 0) await client.query('ALTER TABLE "audit_logs" ENABLE TRIGGER "audit_logs_no_truncate"');
+  await client.query("COMMIT");
   console.log(`truncated ${String(tables.length)} tables`);
 }
 await client.end();

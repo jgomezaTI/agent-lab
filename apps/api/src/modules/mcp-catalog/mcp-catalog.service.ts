@@ -106,10 +106,12 @@ export class McpCatalogService {
     found: readonly DiscoveredTool[],
   ): Promise<McpToolView[]> {
     const created: McpToolView[] = [];
+    if (found.length === 0) return created;
+    const live = new Map((await this.tools.listActive(repository.id)).map((row) => [row.toolName, row]));
     for (const tool of found) {
       const write = { ...tool, id: this.ids.uuid(), customerId: repository.customerId, productId: repository.productId, repositoryId: repository.id };
-      const existing = await this.tools.findActive(repository.id, tool.toolName);
-      if (existing === null) created.push(toToolView(await this.tools.create(write)));
+      const existing = live.get(tool.toolName);
+      if (existing === undefined) created.push(toToolView(await this.tools.create(write)));
       else await this.tools.refresh(existing.id, write);
     }
     return created;

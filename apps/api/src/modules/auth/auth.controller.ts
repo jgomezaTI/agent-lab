@@ -1,6 +1,5 @@
 import { Body, Controller, Get, Post, Req, Res } from "@nestjs/common";
 import type { Request, Response } from "express";
-import { readCookie } from "../../http.js";
 import { Audit } from "../audit/index.js";
 import { CurrentTenant, type TenantContext } from "../authz/index.js";
 import type { SessionView } from "@agentlab/contracts/auth";
@@ -8,10 +7,14 @@ import { SensitiveThrottle } from "../throttle/index.js";
 import { AuthService } from "./auth.service.js";
 import { Authenticated, Public } from "./auth.decorators.js";
 import type { AccessPayload } from "./jwt-auth.guard.js";
+import { SessionCookies } from "./session-cookies.service.js";
 
 @Controller("auth")
 export class AuthController {
-  constructor(private readonly auth: AuthService) {}
+  constructor(
+    private readonly auth: AuthService,
+    private readonly cookies: SessionCookies,
+  ) {}
 
   @Public()
   @Post("login")
@@ -34,7 +37,7 @@ export class AuthController {
     @Req() request: Request,
     @Res({ passthrough: true }) res: Response,
   ): Promise<{ csrfToken: string }> {
-    return this.auth.refresh(readCookie(request, "refresh_token"), res);
+    return this.auth.refresh(this.cookies.read(request, "refresh"), res);
   }
 
   @Authenticated()

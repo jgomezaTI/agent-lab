@@ -14,6 +14,7 @@ import { RepositoriesRepository, type RepositoryRow } from "./repositories.repos
 import { RepositoriesService } from "./repositories.service.js";
 
 const STACK = "moodle5-portal";
+const REPO_VIEW = "repositorios:ver";
 
 const A = "11111111-1111-4111-8111-111111111111";
 const B = "22222222-2222-4222-8222-222222222222";
@@ -27,9 +28,9 @@ const ALL: readonly string[] = [
   ...repositoriesPermissions.actions.map((a) => `repositorios:${a.code}`),
 ] as const;
 
-function tenant(customerIds: string[], extra: string[] = []): Promise<TenantContext> {
+function tenant(customerIds: string[], extra: string[] = [], base: readonly string[] = ALL): Promise<TenantContext> {
   const scopes = { customerIdsFor: () => Promise.resolve(customerIds), grant: () => Promise.resolve() };
-  return new TenantAccessService(scopes as never).contextFor({ sub: "u1", scopes: [...ALL, ...extra] });
+  return new TenantAccessService(scopes as never).contextFor({ sub: "u1", scopes: [...base, ...extra] });
 }
 
 function customer(id: string, deletedAt: Date | null = null): CustomerRow {
@@ -109,9 +110,11 @@ function productsService(rows: Record<string, ProductRow> = { [P]: product }): P
     page: () => Promise.resolve({ rows: Object.values(rows), total: 1 }),
     findById: (id: string) => Promise.resolve(rows[id] ?? null),
     create: () => Promise.resolve(product),
+    update: (id: string, data: Partial<ProductRow>) => Promise.resolve({ ...product, ...rows[id], ...data }),
+    setDeleted: (id: string, mark: { deletedAt: Date | null }) => Promise.resolve({ ...product, ...rows[id], deletedAt: mark.deletedAt }),
   } as unknown as ProductsRepository;
   const customers = { requireActive: () => Promise.resolve(customer(A)) } as unknown as CustomersService;
-  return new ProductsService(repo, customers, ids);
+  return new ProductsService(repo, customers, ids, clock);
 }
 
 describe("AC-02 products service", () => {
@@ -128,14 +131,29 @@ describe("AC-02 products service", () => {
     await expect(productsService().requireOwned(P, B)).rejects.toThrow(ValidationProblem);
     await expect(productsService({}).requireOwned(P, A)).rejects.toThrow(ValidationProblem);
   });
+
+  it("AC-02 updates, soft-deletes and restores a product in scope", async () => {
+    const scoped = await tenant([A]);
+    const service = productsService();
+    expect((await service.update(scoped, P, { displayName: "LMS 2", stackType: "moodle3" })).displayName).toBe("LMS 2");
+    expect((await service.remove(scoped, P)).deletedAt).toBe(NOW.toISOString());
+    expect((await service.restore(scoped, P)).deletedAt).toBeNull();
+    const deleted = productsService({ [P]: { ...product, deletedAt: NOW } });
+    await expect(deleted.update(scoped, P, {})).rejects.toThrow(NotFoundException);
+    await expect(productsService({ [P]: { ...product, customerId: B } }).remove(scoped, P)).rejects.toThrow(NotFoundException);
+    await expect(service.update(scoped, "missing", {})).rejects.toThrow(NotFoundException);
+    const query = { page: 1, pageSize: 20, sort: "slug" as const, order: "asc" as const, includeDeleted: true };
+    expect((await service.list(scoped, query)).total).toBe(1);
+    await expect(service.list(await tenant([A], [], ["productos:ver"]), query)).rejects.toThrow(ForbiddenException);
+  });
 });
 
-function repositoriesService(rows: Record<string, RepositoryRow>, isBindable = true): RepositoriesService {
+function repositoriesService(rows: Record<string, RepositoryRow>, isBindable = true, writes: unknown[] = []): RepositoriesService {
   const repo = {
     page: () => Promise.resolve({ rows: Object.values(rows), total: Object.keys(rows).length }),
     findById: (id: string) => Promise.resolve(rows[id] ?? null),
     create: (data: Partial<RepositoryRow>) => Promise.resolve(repository(data)),
-    update: (id: string, data: Partial<RepositoryRow>) => Promise.resolve(repository({ id, ...data })),
+    update: (id: string, data: Partial<RepositoryRow>) => (writes.push(data), Promise.resolve(repository({ ...rows[id], id, ...data }))),
     setDeleted: (id: string, mark: { deletedAt: Date | null }) => Promise.resolve(repository({ id, deletedAt: mark.deletedAt })),
     markScanned: () => Promise.resolve(repository()),
   } as unknown as RepositoriesRepository;
@@ -172,6 +190,33 @@ describe("AC-02 repositories service", () => {
     expect(updated.allowedPaths).toEqual(["src"]);
   });
 
+  const EVIL = "https://evil.test/x.git";
+
+  it("AC-04 moving gitUrl unbinds the secret unless a secrets manager re-binds it", async () => {
+    const scoped = await tenant([A]);
+    const writes: unknown[] = [];
+    const bound = { r1: repository({ secretRefId: A }) };
+    const moved = await repositoriesService(bound, true, writes).update(scoped, "r1", { gitUrl: EVIL });
+    expect(moved.secretRefId).toBeNull();
+    expect(writes.at(-1)).toMatchObject({ gitUrl: EVIL, secretRefId: null });
+    const same = await repositoriesService(bound, true, writes).update(scoped, "r1", { gitUrl: repository().gitUrl, allowedPaths: ["src"] });
+    expect(same.secretRefId).toBe(A);
+    await expect(repositoriesService(bound).update(scoped, "r1", { gitUrl: EVIL, secretRefId: A })).rejects.toThrow(ForbiddenException);
+    const manager = await tenant([A], ["secretos:rotar"]);
+    expect((await repositoriesService(bound).update(manager, "r1", { gitUrl: "https://git.mas.cl/x.git", secretRefId: A })).secretRefId).toBe(A);
+    await expect(repositoriesService(bound, false).update(manager, "r1", { gitUrl: EVIL, secretRefId: A })).rejects.toThrow(ValidationProblem);
+  });
+
+  it("AC-03 includeDeleted needs the restore permission", async () => {
+    const order = "asc" as const;
+    const viewer = await tenant([A], [], [REPO_VIEW, "clients:ver"]);
+    const query = { page: 1, pageSize: 20, sort: "createdAt" as const, order, includeDeleted: true };
+    await expect(repositoriesService({ r1: repository() }).list(viewer, query)).rejects.toThrow(ForbiddenException);
+    const customers = new CustomersService(customersRepo({ [A]: customer(A) }), { grant: () => Promise.resolve() } as never, ids, clock);
+    await expect(customers.list(viewer, { page: 1, pageSize: 20, sort: "slug", order, includeDeleted: true })).rejects.toThrow(ForbiddenException);
+    expect((await customers.list(await tenant([A]), { page: 1, pageSize: 20, sort: "slug", order, includeDeleted: true })).total).toBe(1);
+  });
+
   it("AC-02 lists with filters, soft-deletes, restores and marks scans", async () => {
     const scoped = await tenant([A]);
     const service = repositoriesService({ r1: repository() });
@@ -185,9 +230,9 @@ describe("AC-02 repositories service", () => {
   it("AC-03 requireActive hides foreign, missing and deleted repositories", async () => {
     const scoped = await tenant([A]);
     const service = repositoriesService({ r1: repository(), r2: repository({ id: "r2", customerId: B }), r3: repository({ id: "r3", deletedAt: NOW }) });
-    expect((await service.requireActive(scoped, "repositorios:ver", "r1")).id).toBe("r1");
+    expect((await service.requireActive(scoped, REPO_VIEW, "r1")).id).toBe("r1");
     for (const id of ["r2", "r3", "nope"]) {
-      await expect(service.requireActive(scoped, "repositorios:ver", id)).rejects.toThrow(NotFoundException);
+      await expect(service.requireActive(scoped, REPO_VIEW, id)).rejects.toThrow(NotFoundException);
     }
   });
 });
@@ -208,6 +253,9 @@ describe("AC-02 thin controllers delegate to services", () => {
       clients.restore(scoped, { id: A }),
       products.list(scoped, query),
       products.create(scoped, { customerId: A, slug: "p1", displayName: "P", stackType: "moodle3" }),
+      products.update(scoped, { id: P }, {}),
+      products.remove(scoped, { id: P }),
+      products.restore(scoped, { id: P }),
       repos.list(scoped, { ...query, sort: "createdAt" }),
       repos.register(scoped, {} as never),
       repos.update(scoped, { id: "r1" }, {}),
@@ -215,7 +263,8 @@ describe("AC-02 thin controllers delegate to services", () => {
       repos.restore(scoped, { id: "r1" }),
     ]);
     expect(results.map((result) => (result as unknown as { name: string }).name)).toEqual([
-      "list", "create", "update", "remove", "restore", "list", "create", "list", "register", "update", "remove", "restore",
+      "list", "create", "update", "remove", "restore", "list", "create", "update", "remove", "restore",
+      "list", "register", "update", "remove", "restore",
     ]);
   });
 });
@@ -247,6 +296,8 @@ describe("AC-02 clients repositories use only their own Prisma delegates", () =>
     expect((await products.page(window)).rows).toHaveLength(1);
     expect(await products.findById(P)).toMatchObject({ id: P });
     expect(await products.create({ id: P, customerId: A, slug: "p1", displayName: "P", stackType: "moodle3" })).toMatchObject({ id: P });
+    expect(await products.update(P, { displayName: "P" })).toMatchObject({ id: P });
+    expect(await products.setDeleted(P, { deletedAt: null, deletedBy: null })).toMatchObject({ id: P });
     const repos = new RepositoriesRepository(prisma as never);
     expect((await repos.page(window)).total).toBe(1);
     expect(await repos.findById("r1")).toMatchObject({ id: "r1" });

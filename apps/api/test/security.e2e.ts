@@ -7,6 +7,9 @@ import { ADMIN_PERMISSIONS, bootApp, createUser, login, resetDatabase, server, s
 const API_V1_CLIENTS = "/api/v1/clients";
 const ADMIN_SECURITY_TEST = "admin@security.test";
 const AUTHZ_ACCESS_DENIED = "authz.access_denied";
+const AUTH_ME = "/api/v1/auth/me";
+const CSRF_COOKIE = "csrf_token=";
+const CROSS_SITE = "cross-site";
 
 const PROTECTED: readonly [string, string][] = [
   ["get", API_V1_CLIENTS],
@@ -15,7 +18,7 @@ const PROTECTED: readonly [string, string][] = [
   ["get", "/api/v1/secrets"],
   ["get", "/api/v1/mcp-tools"],
   ["get", "/api/v1/audit-logs"],
-  ["get", "/api/v1/auth/me"],
+  ["get", AUTH_ME],
 ];
 
 describe("AC-01 unauthenticated and CSRF-less requests are rejected and audited", () => {
@@ -54,12 +57,12 @@ describe("AC-01 unauthenticated and CSRF-less requests are rejected and audited"
 
   it("AC-01 rejects a mutation without the CSRF header with 403 and audits it", async () => {
     const session = await login(app, ADMIN_SECURITY_TEST);
-    const me = await session.get("/api/v1/auth/me");
+    const me = await session.get(AUTH_ME);
     expect(me.status).toBe(200);
     const { access, csrf } = await sessionCookies(app, ADMIN_SECURITY_TEST);
     const res = await request(server(app))
       .post(API_V1_CLIENTS)
-      .set("Cookie", [access, `csrf_token=${csrf}`])
+      .set("Cookie", [access, `${CSRF_COOKIE}${csrf}`])
       .send({ slug: "sin-csrf", displayName: "Sin CSRF" });
     expect(res.status).toBe(403);
     expect(res.headers["content-type"]).toMatch(/application\/problem\+json/);
@@ -68,6 +71,35 @@ describe("AC-01 unauthenticated and CSRF-less requests are rejected and audited"
     });
     expect(denied).not.toBeNull();
     expect(await prisma.customer.count({ where: { slug: "sin-csrf" } })).toBe(0);
+  });
+
+  it("AC-01 a browser write from another origin is a 403, login included", async () => {
+    const session = await login(app, ADMIN_SECURITY_TEST);
+    const { access, csrf } = await sessionCookies(app, ADMIN_SECURITY_TEST);
+    const cross = await request(server(app))
+      .post(API_V1_CLIENTS)
+      .set("Cookie", [access, `${CSRF_COOKIE}${csrf}`])
+      .set("x-csrf-token", csrf)
+      .set("Origin", "https://evil.test")
+      .send({ slug: CROSS_SITE, displayName: "Cross" });
+    expect(cross.status).toBe(403);
+    const fetchSite = await request(server(app))
+      .post("/api/v1/auth/login")
+      .set("Sec-Fetch-Site", CROSS_SITE)
+      .send({ email: ADMIN_SECURITY_TEST, password: "x" });
+    expect(fetchSite.status).toBe(403);
+    expect(await prisma.customer.count({ where: { slug: CROSS_SITE } })).toBe(0);
+    expect((await session.get(AUTH_ME)).status).toBe(200);
+  });
+
+  it("AC-01 only the exact /api/v1/mcp prefix bypasses the session guards", async () => {
+    for (const path of ["/api/v1/clients/mcp", "/api/v1/x/mcp/y"]) {
+      const res = await request(server(app)).get(path);
+      expect([401, 404], path).toContain(res.status);
+      expect(res.status, path).not.toBe(200);
+    }
+    const res = await request(server(app)).get("/api/v1/clients?x=/api/v1/mcp");
+    expect(res.status).toBe(401);
   });
 
   it("AC-01 answers 403 with the required permission when CASL denies", async () => {

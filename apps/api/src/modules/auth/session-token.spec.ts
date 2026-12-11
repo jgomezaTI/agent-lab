@@ -36,6 +36,12 @@ describe("AC-01 session token rules", () => {
     expect(isMcpTransport("/api/v1/mcp")).toBe(true);
     expect(isMcpTransport("/api/v1/clients?next=/mcp")).toBe(false);
     expect(isMcpTransport("/api/v1/clients#mcp")).toBe(false);
+    expect(isMcpTransport("/api/v1/mcp/messages?x=1")).toBe(true);
+    expect(isMcpTransport("/api/v1/clients/mcp")).toBe(false);
+    expect(isMcpTransport("/api/v1/x/mcp/y")).toBe(false);
+    expect(isMcpTransport("/api/v1/mcpx")).toBe(false);
+    expect(isMcpTransport("/mcp")).toBe(false);
+    expect(isMcpTransport("/api/v2/mcp")).toBe(false);
     expect(restrictedSessionAllows("/api/v1/auth/me")).toBe(true);
     expect(restrictedSessionAllows("/api/v1/clients?x=/auth/me")).toBe(false);
   });

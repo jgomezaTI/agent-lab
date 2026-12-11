@@ -2,6 +2,7 @@ import { Injectable, type CallHandler, type ExecutionContext, type NestIntercept
 import { Reflector } from "@nestjs/core";
 import type { Observable } from "rxjs";
 import { firstValueFrom, of } from "rxjs";
+import { UnitOfWork } from "../prisma/index.js";
 import { AUDIT_EVENT, AUDIT_OPTIONS, NO_AUDIT, type AuditOptions } from "./audit.decorators.js";
 import { AuditDetailsResolver, type AuditRequestShape } from "./audit-details.service.js";
 import { AuditService, type AuditResult } from "./audit.service.js";
@@ -16,6 +17,12 @@ interface PendingAudit {
   readonly options: AuditOptions;
   readonly request: AuditedRequest;
 }
+
+/**
+ * The audited handler and its success row share one transaction (ISO 27001: no mutation without
+ * its audit row). Long enough for a repository scan (clone timeout 60 s, plus indexing).
+ */
+const REQUEST_TRANSACTION = { maxWait: 10_000, timeout: 180_000 } as const;
 
 function actorOf(request: AuditedRequest): string {
   const subject = request.user?.sub;
@@ -32,6 +39,7 @@ export class AuditInterceptor implements NestInterceptor {
     private readonly reflector: Reflector,
     private readonly audit: AuditService,
     private readonly details: AuditDetailsResolver,
+    private readonly unitOfWork: UnitOfWork,
   ) {}
 
   async intercept(context: ExecutionContext, next: CallHandler): Promise<Observable<unknown>> {
@@ -43,10 +51,14 @@ export class AuditInterceptor implements NestInterceptor {
     return this.finish(next, { eventKey, options, request });
   }
 
+  /** Success: handler + audit row commit together. Failure: the transaction rolls back, then the failure row is written on its own. */
   private async finish(next: CallHandler, pending: PendingAudit): Promise<Observable<unknown>> {
     try {
-      const value: unknown = await firstValueFrom(next.handle());
-      await this.write(pending, value, false);
+      const value = await this.unitOfWork.run(async () => {
+        const result: unknown = await firstValueFrom(next.handle());
+        await this.write(pending, result, false);
+        return result;
+      }, REQUEST_TRANSACTION);
       return of(value);
     } catch (error) {
       await this.write(pending, undefined, true);

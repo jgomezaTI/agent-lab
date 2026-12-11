@@ -4,7 +4,13 @@ import { BRANCH_PATTERN } from "../clients/index.js";
 const MAX_REF = 100;
 
 export const SCAN_STATUSES = ["succeeded", "failed"] as const;
-export const SCAN_DIAGNOSTIC_CODES = ["clone_failed", "file_limit_exceeded", "secret_unavailable"] as const;
+export const SCAN_DIAGNOSTIC_CODES = [
+  "clone_failed",
+  "file_limit_exceeded",
+  "byte_limit_exceeded",
+  "secret_unavailable",
+  "secret_host_mismatch",
+] as const;
 export const ENDPOINT_KINDS = ["cakephp2", "moodle_service", "nestjs", "express", "python"] as const;
 
 export type ScanStatus = (typeof SCAN_STATUSES)[number];

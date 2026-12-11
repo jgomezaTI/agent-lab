@@ -58,6 +58,7 @@ describe("AC-04 secrets never leak in responses, logs or audit rows", () => {
       name: "github-pat",
       providerType: "github_pat",
       value: PLAINTEXT,
+      allowedHost: "git.fixture.test",
     });
     responses.push(res.text);
     expect(res.status).toBe(201);

@@ -13,6 +13,7 @@ import { CsrfGuard } from "./csrf.guard.js";
 import { JwtAuthGuard } from "./jwt-auth.guard.js";
 import { JwtStrategy } from "./jwt.strategy.js";
 import { PermissionsGuard } from "./permissions.guard.js";
+import { SessionCookies } from "./session-cookies.service.js";
 import { SessionLookup } from "./session.service.js";
 
 @Module({
@@ -32,6 +33,7 @@ import { SessionLookup } from "./session.service.js";
     AuthRepository,
     AuthService,
     SessionLookup,
+    SessionCookies,
     JwtStrategy,
     { provide: APP_GUARD, useClass: JwtAuthGuard },
     { provide: APP_GUARD, useClass: CsrfGuard },

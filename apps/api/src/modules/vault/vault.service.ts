@@ -1,5 +1,6 @@
 import { ConflictException, Inject, Injectable, Logger, NotFoundException } from "@nestjs/common";
 import type { Page } from "@agentlab/contracts/pagination";
+import { defaultAllowedHost, hostAllowed } from "@agentlab/contracts/vault";
 import type {
   ProviderType,
   SecretCreate,
@@ -25,11 +26,22 @@ function toSecretView(row: SecretRow): SecretView {
     name: row.name,
     providerType: row.providerType as ProviderType,
     secretKeyPath: row.secretKeyPath,
+    allowedHost: row.allowedHost,
     version: row.version,
     status: row.status as SecretStatus,
     lastRotatedAt: isoOrNull(row.lastRotatedAt),
     createdAt: row.createdAt.toISOString(),
   };
+}
+
+/** Outcome of asking the vault for a git credential. */
+export type GitCredential =
+  | { readonly kind: "token"; readonly token: string }
+  | { readonly kind: "unavailable" }
+  | { readonly kind: "host_mismatch" };
+
+function usableFor(row: SecretRow | null, customerId: string, gitUrl: string): boolean {
+  return row !== null && row.status === "active" && row.customerId === customerId && hostAllowed(gitUrl, row.allowedHost);
 }
 
 function unusableSecret(): ValidationProblem {
@@ -65,6 +77,7 @@ export class VaultService {
       name: input.name,
       providerType: input.providerType,
       secretKeyPath: `local://${input.customerId}/${input.name}`,
+      allowedHost: input.allowedHost ?? defaultAllowedHost(input.providerType),
     };
     const seal = (secretRefId: string) => this.vault.seal(input.value, secretAad(input.customerId, secretRefId, 1));
     const row = await this.secrets.create(secret, seal).catch((error: unknown) => rethrowConflict(error, "name_taken"));
@@ -75,7 +88,9 @@ export class VaultService {
     const current = await this.loadActive(tenant, "secretos:rotar", id);
     const nextVersion = current.version + 1;
     const sealed = this.vault.seal(value, secretAad(current.customerId, id, nextVersion));
-    const row = await this.secrets.rotate({ id, nextVersion, rotatedAt: new Date(this.clock.now()), sealed });
+    const row = await this.secrets
+      .rotate({ id, nextVersion, rotatedAt: new Date(this.clock.now()), sealed })
+      .catch((error: unknown) => rethrowConflict(error, "concurrent_rotation"));
     return { ...toSecretView(row), previousVersion: current.version };
   }
 
@@ -88,22 +103,27 @@ export class VaultService {
 
   async revoke(tenant: TenantContext, id: string): Promise<SecretView> {
     await this.loadActive(tenant, "secretos:revocar", id);
-    if ((await this.secrets.boundRepositoryCount(id)) > 0) throw new ConflictException({ reason: "secret_bound" });
-    const row = await this.secrets.revoke(id, { deletedAt: new Date(this.clock.now()), deletedBy: tenant.actorId });
+    const row = await this.secrets.revokeUnbound(id, { deletedAt: new Date(this.clock.now()), deletedBy: tenant.actorId });
+    if (row === null) throw new ConflictException({ reason: "secret_bound" });
     return toSecretView(row);
   }
 
-  /** Repositories may only bind an active secret of the same customer. */
-  async assertBindable(secretRefId: string, customerId: string): Promise<void> {
-    const row = await this.secrets.findById(secretRefId);
-    if (row === null || row.status !== "active" || row.customerId !== customerId) throw unusableSecret();
+  /** Repositories may only bind an active secret of the same customer whose allowed host is the git URL's host. */
+  async assertBindable(secretRefId: string, customerId: string, gitUrl: string): Promise<void> {
+    const row = await this.secrets.findForBinding(secretRefId);
+    if (!usableFor(row, customerId, gitUrl)) throw unusableSecret();
   }
 
-  /** Plaintext for the scanner's in-memory clone credentials. Never logged or returned over HTTP. */
-  async revealForCustomer(secretRefId: string, customerId: string): Promise<string | null> {
+  /**
+   * Plaintext for the scanner's in-memory clone credentials, only for the secret's allowed host.
+   * Never logged or returned over HTTP. `host_mismatch` means the token must not leave the box.
+   */
+  async revealForGit(secretRefId: string, customerId: string, gitUrl: string): Promise<GitCredential> {
     const row = await this.secrets.findById(secretRefId);
-    if (row === null || row.status !== "active" || row.customerId !== customerId) return null;
-    return this.reveal(row);
+    if (row === null || row.status !== "active" || row.customerId !== customerId) return { kind: "unavailable" };
+    if (!hostAllowed(gitUrl, row.allowedHost)) return { kind: "host_mismatch" };
+    const token = await this.reveal(row);
+    return token === null ? { kind: "unavailable" } : { kind: "token", token };
   }
 
   private async reveal(row: SecretRow): Promise<string | null> {

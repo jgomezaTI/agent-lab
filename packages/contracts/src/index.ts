@@ -7,6 +7,7 @@ import {
   customerListQuery,
   customerUpdateSchema,
   productCreateSchema,
+  productUpdateSchema,
   productListQuery,
   repositoryCreateSchema,
   repositoryListQuery,
@@ -86,6 +87,9 @@ const ROUTES: readonly RouteSpec[] = [
   { path: "/api/v1/clients/{id}/restore", method: "post", summary: "Restore customer", permission: "clients:restaurar", status: "200", auditKey: "clients.customer_restored" },
   { path: "/api/v1/products", method: "get", summary: "List products", permission: "productos:ver", status: "200", query: productListQuery },
   { path: "/api/v1/products", method: "post", summary: "Create product", permission: "productos:crear", status: "201", body: productCreateSchema, auditKey: "clients.product_created" },
+  { path: "/api/v1/products/{id}", method: "patch", summary: "Update product", permission: "productos:editar", status: "200", body: productUpdateSchema, auditKey: "clients.product_updated" },
+  { path: "/api/v1/products/{id}", method: "delete", summary: "Soft-delete product", permission: "productos:eliminar", status: "200", auditKey: "clients.product_deleted" },
+  { path: "/api/v1/products/{id}/restore", method: "post", summary: "Restore product", permission: "productos:restaurar", status: "200", auditKey: "clients.product_restored" },
   { path: "/api/v1/repositories", method: "get", summary: "List repositories", permission: "repositorios:ver", status: "200", query: repositoryListQuery },
   { path: "/api/v1/repositories", method: "post", summary: "Register repository", permission: "repositorios:crear", status: "201", body: repositoryCreateSchema, auditKey: "clients.repository_registered" },
   { path: "/api/v1/repositories/{id}", method: "patch", summary: "Update repository", permission: "repositorios:editar", status: "200", body: repositoryUpdateSchema, auditKey: "clients.repository_updated" },
@@ -116,9 +120,12 @@ function buildPaths(): Record<string, Record<string, unknown>> {
   return paths;
 }
 
+/** Released API version (OpenAPI `info.version` and the MCP server version). */
+export const API_VERSION = "0.14.0";
+
 export const openApiDocument = {
   openapi: "3.1.0",
-  info: { title: "AgentLab API", version: "0.14.0" },
+  info: { title: "AgentLab API", version: API_VERSION },
   paths: buildPaths(),
   components: {
     responses: {

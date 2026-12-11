@@ -1,6 +1,7 @@
 export { AuthzModule } from "./authz.module.js";
 export {
   ensureCustomer,
+  ensurePermission,
   ensureRecord,
   TenantAccessService,
   ForeignRecordException,

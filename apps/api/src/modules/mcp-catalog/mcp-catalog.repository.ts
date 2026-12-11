@@ -96,8 +96,9 @@ export class McpCatalogRepository {
     return this.prisma.mcpToolRecord.findUnique({ where: { id }, select: TOOL_SELECT });
   }
 
-  findActive(repositoryId: string, toolName: string): Promise<ToolRow | null> {
-    return this.prisma.mcpToolRecord.findFirst({ where: { repositoryId, toolName, deletedAt: null }, select: TOOL_SELECT });
+  /** Live tools of one repository (the soft-delete extension adds `deletedAt: null`). */
+  listActive(repositoryId: string): Promise<ToolRow[]> {
+    return this.prisma.mcpToolRecord.findMany({ where: { repositoryId }, select: TOOL_SELECT });
   }
 
   create(tool: ToolWrite): Promise<ToolRow> {

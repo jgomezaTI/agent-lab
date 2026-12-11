@@ -7,12 +7,14 @@ import argon2 from "argon2";
 import type { Response } from "express";
 import { configString } from "../../config/read.js";
 import { AuthRepository, type AuthUserRecord } from "./auth.repository.js";
+import { cookieNamesFor, isSecureDeployment, type SessionCookieNames } from "./session-cookies.service.js";
 import { businessScopes, refreshIssuedAfterPasswordChange } from "./session.token.js";
 import { emitAudit } from "../../logging/audit-log.js";
 import { SystemClock, SystemIdGenerator } from "../platform/index.js";
 
 const REFRESH_TTL_MS = 604_800_000;
 const CSRF_BYTES = 16;
+const REFRESH_PATH = "/api/v1/auth";
 
 /** Argon2id (m=65536, t=3, p=4), the same parameters as real password hashes. */
 export const DUMMY_PASSWORD_HASH =
@@ -104,9 +106,10 @@ export class AuthService {
   async logout(userId: string, res: Response): Promise<{ csrfToken: string }> {
     await this.users.revokeSessions(userId);
     const csrf = this.ids.bytes(CSRF_BYTES).toString("hex");
-    res.clearCookie("access_token", { path: "/" });
-    res.clearCookie("refresh_token", { path: "/api/v1/auth" });
-    res.cookie("csrf_token", csrf, { httpOnly: false, sameSite: "lax", path: "/", secure: this.cookieSecure() });
+    const names = this.cookieNames();
+    res.clearCookie(names.access, { path: "/", secure: this.cookieSecure() });
+    res.clearCookie(names.refresh, { path: REFRESH_PATH, secure: this.cookieSecure() });
+    res.cookie(names.csrf, csrf, { httpOnly: false, sameSite: "lax", path: "/", secure: this.cookieSecure() });
     return { csrfToken: csrf };
   }
 
@@ -120,7 +123,11 @@ export class AuthService {
   }
 
   private cookieSecure(): boolean {
-    return configString(this.config, "NODE_ENV") === "production";
+    return isSecureDeployment(this.config);
+  }
+
+  private cookieNames(): SessionCookieNames {
+    return cookieNamesFor(this.cookieSecure());
   }
 
   private async verifyPresentedPassword(hash: string | null, password: string): Promise<boolean> {
@@ -153,15 +160,17 @@ export class AuthService {
       tokenHash: hashToken(refresh),
       expiresAt: new Date(this.clock.now() + REFRESH_TTL_MS),
     });
-    res.cookie("access_token", access, { httpOnly: true, sameSite: "lax", path: "/", secure: this.cookieSecure() });
-    res.cookie("refresh_token", refresh, { httpOnly: true, sameSite: "lax", path: "/api/v1/auth", secure: this.cookieSecure() });
-    res.cookie("csrf_token", csrf, { httpOnly: false, sameSite: "lax", path: "/", secure: this.cookieSecure() });
+    const names = this.cookieNames();
+    res.cookie(names.access, access, { httpOnly: true, sameSite: "lax", path: "/", secure: this.cookieSecure() });
+    res.cookie(names.refresh, refresh, { httpOnly: true, sameSite: "lax", path: REFRESH_PATH, secure: this.cookieSecure() });
+    res.cookie(names.csrf, csrf, { httpOnly: false, sameSite: "lax", path: "/", secure: this.cookieSecure() });
   }
 
   private readCsrf(res: Response): string {
     const header = res.getHeader("set-cookie");
     const lines = cookieLines(header);
-    const match = lines.join("\n").match(/csrf_token=([^;]+)/);
-    return match?.[1] ?? "";
+    const prefix = `${this.cookieNames().csrf}=`;
+    const line = lines.find((entry) => entry.startsWith(prefix));
+    return line === undefined ? "" : (line.slice(prefix.length).split(";")[0] ?? "");
   }
 }

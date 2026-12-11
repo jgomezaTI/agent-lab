@@ -4,6 +4,7 @@ model SecretReference {
   name          String
   providerType  String          @map("provider_type")
   secretKeyPath String          @map("secret_key_path")
+  allowedHost   String?         @map("allowed_host")
   version       Int             @default(1)
   status        String          @default("active")
   lastRotatedAt DateTime?       @map("last_rotated_at")

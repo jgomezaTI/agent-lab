@@ -43,9 +43,13 @@ function requestPath(url: string): string {
   return withoutHash.split("?")[0] ?? "";
 }
 
+/** Mount point of the MCP transport (global prefix + URI version + `McpModule` path). */
+export const MCP_PATH = "/api/v1/mcp";
+
+/** Exact prefix match: `/api/v1/mcp` and its sub-paths only, never a segment named `mcp` elsewhere. */
 export function isMcpTransport(url: string): boolean {
-  const segments = requestPath(url).split("/").filter((segment) => segment.length > 0);
-  return segments.includes("mcp");
+  const path = requestPath(url);
+  return path === MCP_PATH || path.startsWith(`${MCP_PATH}/`);
 }
 
 export function restrictedSessionAllows(url: string): boolean {

@@ -2,8 +2,9 @@ import { Injectable, NotFoundException } from "@nestjs/common";
 import type { CustomerCreate, CustomerListQuery, CustomerUpdate, CustomerView, CustomerStatus } from "@agentlab/contracts/clients";
 import type { Page } from "@agentlab/contracts/pagination";
 import { isoOrNull, pageWindow, rethrowConflict, toPage } from "../../http/page.js";
-import { ensureRecord, scopeWhere, TenantAccessService, type TenantContext } from "../authz/index.js";
+import { ensurePermission, ensureRecord, scopeWhere, TenantAccessService, type TenantContext } from "../authz/index.js";
 import { SystemClock, SystemIdGenerator } from "../platform/index.js";
+import { INCLUDE_DELETED } from "../prisma/index.js";
 import { CustomersRepository, type CustomerRow } from "./customers.repository.js";
 
 function toCustomerView(row: CustomerRow): CustomerView {
@@ -17,9 +18,14 @@ function toCustomerView(row: CustomerRow): CustomerView {
   };
 }
 
+const CUSTOMER_RESTORE = "clients:restaurar";
+
 function listWhere(tenant: TenantContext, query: CustomerListQuery): Record<string, unknown> {
   const filters: Record<string, unknown>[] = [scopeWhere(tenant, "clients:ver", "Customer") as Record<string, unknown>];
-  if (query.includeDeleted !== true) filters.push({ deletedAt: null });
+  if (query.includeDeleted === true) {
+    ensurePermission(tenant, CUSTOMER_RESTORE, "Customer");
+    filters.push(scopeWhere(tenant, CUSTOMER_RESTORE, "Customer") as Record<string, unknown>, INCLUDE_DELETED);
+  }
   if (query.status !== undefined) filters.push({ status: query.status });
   if (query.q !== undefined && query.q.length > 0) {
     filters.push({
@@ -70,7 +76,7 @@ export class CustomersService {
   }
 
   async restore(tenant: TenantContext, id: string): Promise<CustomerView> {
-    await this.load(tenant, "clients:restaurar", id);
+    await this.load(tenant, CUSTOMER_RESTORE, id);
     const row = await this.customers
       .setDeleted(id, { deletedAt: null, deletedBy: null })
       .catch((error: unknown) => rethrowConflict(error, "slug_taken"));

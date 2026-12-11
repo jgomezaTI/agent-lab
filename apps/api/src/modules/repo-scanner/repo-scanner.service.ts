@@ -60,7 +60,7 @@ export class RepoScannerService {
 
   async scan(tenant: TenantContext, repositoryId: string, ref: string | undefined): Promise<ScanSnapshotView> {
     const repository = await this.repositories.requireActive(tenant, "repositorios:escanear", repositoryId);
-    const branch = ref ?? repository.integrationBranch;
+    const branch = ref ?? repository.productionBranch;
     const outcome = await this.run(tenant, repository, branch);
     const status: ScanStatus = outcome.diagnostics.code === null ? "succeeded" : "failed";
     const row = await this.snapshots.create({
@@ -88,7 +88,7 @@ export class RepoScannerService {
 
   private async run(tenant: TenantContext, repository: RepositoryView, branch: string): Promise<ScanOutcome> {
     const token = await this.credential(repository);
-    if (token === undefined) return failed("secret_unavailable");
+    if (typeof token === "object" && token !== null) return failed(token.code);
     const checkout = await this.git.checkout({ url: repository.gitUrl, ref: branch, token }).catch(() => null);
     if (checkout === null) return failed("clone_failed");
     try {
@@ -108,11 +108,15 @@ export class RepoScannerService {
     }
   }
 
-  /** `undefined` = a bound secret could not be decrypted; `null` = public repository. */
-  private async credential(repository: RepositoryView): Promise<string | null | undefined> {
+  /**
+   * `null` = public repository; a string = token for the secret's allowed host; otherwise the
+   * diagnostic to fail with. A host mismatch never reaches the checkout, so the token stays put.
+   */
+  private async credential(repository: RepositoryView): Promise<string | null | { readonly code: ScanDiagnosticCode }> {
     if (repository.secretRefId === null) return null;
-    const value = await this.vault.revealForCustomer(repository.secretRefId, repository.customerId);
-    return value ?? undefined;
+    const credential = await this.vault.revealForGit(repository.secretRefId, repository.customerId, repository.gitUrl);
+    if (credential.kind === "token") return credential.token;
+    return { code: credential.kind === "host_mismatch" ? "secret_host_mismatch" : "secret_unavailable" };
   }
 
   private async registerTools(

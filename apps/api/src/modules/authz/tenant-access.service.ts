@@ -64,6 +64,11 @@ export function scopeWhere(tenant: TenantContext, permission: string, model: Ten
   return accessibleWhere(tenant.ability, permission, model);
 }
 
+/** 403 when the user holds `permission` on no customer at all (gates flags such as `includeDeleted`). */
+export function ensurePermission(tenant: TenantContext, permission: string, model: TenantSubject): void {
+  if (!tenant.ability.can(permission, model)) throw new ForbiddenException({ reason: "permission", requiredPermission: permission });
+}
+
 /** Throws a 403 (audited by the problem filter) when the customer is outside the tenant scope. */
 export function ensureCustomer(
   tenant: TenantContext,

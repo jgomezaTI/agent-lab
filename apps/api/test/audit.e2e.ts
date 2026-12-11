@@ -24,7 +24,7 @@ describe("AC-06 append-only audit trail: query, export and 405", () => {
     await createUser(prisma, { email: ADMIN_AUDIT_TEST, permissions: ADMIN_PERMISSIONS });
     const mcp = createFixtureRepo(base, {
       name: "mcp",
-      branch: "testing",
+      branch: "master",
       files: { "tools/core/ping.ts": 'export const tool = { name: "lms_health_ping", riskTier: "read_only" };\n' },
     });
     app = await bootApp(new FixtureCheckout({ "https://git.fixture.test/audit-cliente/mcp.git": mcp }));

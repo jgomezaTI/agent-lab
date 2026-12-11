@@ -17,6 +17,9 @@ export const productsPermissions = {
   actions: [
     { code: "ver", description: "Listar productos del propio alcance." },
     { code: "crear", description: "Crear productos de un cliente." },
+    { code: "editar", description: "Editar nombre o stack de un producto." },
+    { code: "eliminar", description: "Eliminar (soft delete) un producto." },
+    { code: "restaurar", description: "Restaurar un producto eliminado." },
     { code: "eliminar_permanente", description: RESERVED_HARD_DELETE, reserved: true },
   ],
 } as const;

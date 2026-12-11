@@ -6,14 +6,16 @@ import { ExtractJwt, Strategy } from "passport-jwt";
 import { configString } from "../../config/read.js";
 import { readCookie } from "../../http.js";
 import type { AccessPayload } from "./jwt-auth.guard.js";
+import { cookieNamesFor, isSecureDeployment } from "./session-cookies.service.js";
 
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy) {
   constructor(config: ConfigService) {
+    const accessCookie = cookieNamesFor(isSecureDeployment(config)).access;
     super({
       jwtFromRequest: ExtractJwt.fromExtractors([
         (request: Request): string | null => {
-          return readCookie(request, "access_token") ?? null;
+          return readCookie(request, accessCookie) ?? null;
         },
       ]),
       ignoreExpiration: false,
