@@ -105,21 +105,20 @@ apps/api/prisma/schema/{mcp-factory,pr-governance}.prisma
 apps/api/prisma/migrations/20261212000000_mcp_factory_pr_governance/migration.sql
 apps/api/src/modules/mcp-factory/
   mcp-factory.{module,controller,service,repository,permissions}.ts, index.ts
-  generation/{llm.port,litellm.adapter,generation-prompt,generation.runner,llm-output}.ts
-  guards/{gate-pipeline,diff-scope.guard,mcp-contract.guard,dependency-allowlist.guard,content-scan.guard,gate-report}.ts
-  verification/{ts-verifier.port,ts-verifier}.ts
-  workspace/{git-workspace.port,git-workspace.runner}.ts
+  {llm.token,litellm.service,generation-prompt.service,generation.service}.ts
+  {gates.token,gate-pipeline.service,diff-scope.guard,mcp-contract.guard,dependency-allowlist.guard,content-scan.guard}.ts
+  ts-verifier.service.ts
+  {git-workspace.token,git-workspace.service,git-changes.service}.ts   (flat: mas/module-layout)
 apps/api/src/modules/pr-governance/
   pr-governance.{module,controller,service,repository}.ts, index.ts
-  hosting/{git-hosting.port,github.adapter}.ts
-  {branch-namer,pr-body,protected-branch.guard}.ts
+  {pr-governance.token,github-hosting.service,pr-body.service}.ts   (namer + hosting port in the token file)
 apps/api/src/modules/mcp-catalog/  + registerFromProposal(), feature_branch
 apps/api/src/modules/repo-scanner/ + exported sastFindings()/secretFindings() reused by contractChecks()
 apps/api/src/modules/vault/        + revealProviderSecret()
-apps/api/test/{mcp-factory,pr-governance}.e2e.ts + support/{factory-fixtures,fake-llm,fake-hosting}.e2e.ts
+apps/api/test/{mcp-factory,pr-governance}.e2e.ts + support/{factory-fixtures,factory-doubles,factory-app}.e2e.ts
 apps/web/src/features/mcp-factory/   studio, proposal detail, contract checklist, diff viewer
 apps/web/src/features/pr-governance/ queue, decision dialog, provenance, publish
-apps/web/e2e/{mcp-factory,pr-governance}.spec.ts
+apps/web/e2e/mcp-factory.spec.ts   (both pages; routes /mcp-factory and /approvals)
 ```
 
 **Structure Decision**: one Nest module + one web feature + one contracts folder per domain, same as 014. The Git workspace port lives in `mcp-factory` (generation needs it first) and is consumed by `pr-governance` through the barrel, which keeps the dependency one-way.

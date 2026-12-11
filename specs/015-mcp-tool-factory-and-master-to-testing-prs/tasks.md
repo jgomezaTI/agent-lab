@@ -14,75 +14,75 @@ description: "Task list for 015 MCP tool factory and master-to-testing PR govern
 
 | AC | Tasks | Test evidence |
 | --- | --- | --- |
-| AC-01 | T020–T024, T030–T034, T040 | `apps/api/src/modules/mcp-factory/guards/gates.spec.ts`, `apps/api/src/modules/mcp-factory/verification/ts-verifier.spec.ts`, `apps/api/test/mcp-factory.e2e.ts`, `apps/web/e2e/mcp-factory.spec.ts` |
-| AC-02 | T021, T022, T032, T040 | `apps/api/src/modules/mcp-factory/guards/gates.spec.ts`, `apps/api/test/mcp-factory.e2e.ts` |
-| AC-03 | T026, T027, T050–T053 | `apps/api/src/modules/mcp-factory/workspace/git-workspace.spec.ts`, `apps/api/test/pr-governance.e2e.ts` |
+| AC-01 | T020–T024, T030–T034, T040 | `apps/api/src/modules/mcp-factory/gates.spec.ts`, `apps/api/src/modules/mcp-factory/ts-verifier.spec.ts`, `apps/api/test/mcp-factory.e2e.ts`, `apps/web/e2e/mcp-factory.spec.ts` |
+| AC-02 | T021, T022, T032, T040 | `apps/api/src/modules/mcp-factory/gates.spec.ts`, `apps/api/test/mcp-factory.e2e.ts` |
+| AC-03 | T026, T027, T050–T053 | `apps/api/src/modules/mcp-factory/git-workspace.spec.ts`, `apps/api/test/pr-governance.e2e.ts` |
 | AC-04 | T028, T052, T054 | `apps/api/src/modules/pr-governance/pr-governance.spec.ts`, `apps/api/test/pr-governance.e2e.ts` |
-| AC-05 | T025, T035, T040 | `apps/api/src/modules/mcp-factory/guards/diff-scope.spec.ts`, `apps/api/test/mcp-factory.e2e.ts` |
-| AC-06 | T055–T058, T061 | `apps/api/test/pr-governance.e2e.ts`, `apps/api/src/modules/pr-governance/pr-governance.spec.ts`, `apps/web/e2e/pr-governance.spec.ts` |
+| AC-05 | T025, T035, T040 | `apps/api/src/modules/mcp-factory/diff-scope.spec.ts`, `apps/api/test/mcp-factory.e2e.ts` |
+| AC-06 | T055–T058, T061 | `apps/api/test/pr-governance.e2e.ts`, `apps/api/src/modules/pr-governance/pr-governance.spec.ts`, `apps/web/e2e/mcp-factory.spec.ts` |
 | AC-07 | T080–T083 | `apps/web/src/web-hygiene.spec.ts` (legacy dirs absent), `pnpm verify` before and after cutover |
-| AC-08 | T022, T023, T032, T040 | `apps/api/src/modules/mcp-factory/guards/gates.spec.ts`, `apps/api/test/mcp-factory.e2e.ts` |
+| AC-08 | T022, T023, T032, T040 | `apps/api/src/modules/mcp-factory/gates.spec.ts`, `apps/api/test/mcp-factory.e2e.ts` |
 
 ## Phase 1: Setup
 
-- [ ] T001 Branch `015-mcp-tool-factory-and-master-to-testing-prs` from local `main` (014 merged `--no-ff`); `.specify/feature.json` -> `specs/015-mcp-tool-factory-and-master-to-testing-prs`.
-- [ ] T002 Dependencies (versions >= 30 days, allowed licenses): `@nestjs/event-emitter` 12.0.2, `openai` 7.55.0 in `apps/api`; move `typescript` 6.0.3 to `apps/api` dependencies. `pnpm install`, lockfile committed.
-- [ ] T003 [P] Env: `AGENTLAB_LLM_BASE_URL`, `AGENTLAB_LLM_MODEL`, `GITHUB_API_BASE_URL` in `apps/api/src/config/env.ts` (zod-validated, empty LiteLLM URL = generation disabled with `llm_not_configured`) and `.env.example`; `env.spec.ts` cases.
-- [ ] T004 [P] `pnpm verify` runs `check-spec-traceability.mjs --spec` for 014 and 015 (`package.json`).
-- [ ] T005 [P] 014 review N-R3-1: replace the `no-control-regex` suppression in `packages/contracts/src/clients/index.ts` with a `charCodeAt` loop (same behaviour, unit-tested in `clients.spec.ts`).
+- [x] T001 Branch `015-mcp-tool-factory-and-master-to-testing-prs` from local `main` (014 merged `--no-ff`); `.specify/feature.json` -> `specs/015-mcp-tool-factory-and-master-to-testing-prs`.
+- [x] T002 Dependencies (versions >= 30 days, allowed licenses): `@nestjs/event-emitter` 12.0.2, `openai` 7.55.0 in `apps/api`; move `typescript` 6.0.3 to `apps/api` dependencies. `pnpm install`, lockfile committed.
+- [x] T003 [P] Env: `AGENTLAB_LLM_BASE_URL`, `AGENTLAB_LLM_MODEL`, `GITHUB_API_BASE_URL` in `apps/api/src/config/env.ts` (zod-validated, empty LiteLLM URL = generation disabled with `llm_not_configured`) and `.env.example`; `env.spec.ts` cases.
+- [x] T004 [P] `pnpm verify` runs `check-spec-traceability.mjs --spec` for 014 and 015 (`package.json`).
+- [x] T005 [P] 014 review N-R3-1: replace the `no-control-regex` suppression in `packages/contracts/src/clients/index.ts` with a `charCodeAt` loop (same behaviour, unit-tested in `clients.spec.ts`).
 
 ## Phase 2: Foundational
 
-- [ ] T010 Contracts `packages/contracts/src/mcp-factory/index.ts`: modes, statuses, rule codes, gate categories, `GOLDEN_TEMPLATE_VERSION`, create/list/search schemas, proposal views + response schemas.
-- [ ] T011 Contracts `packages/contracts/src/pr-governance/index.ts`: decision schema (reason 1..500), `FEATURE_BRANCH_PATTERN`, `featureBranchName()`, `protectedBranchViolation()`/`assertPushAllowed()`, publish view.
-- [ ] T012 Audit catalog: 10 spec keys (`mcp_factory.*`, `pr_governance.*`) with es-CL labels; `eslint/audit-rules.js` first segment accepts `_` (catalog membership still required).
-- [ ] T013 Prisma `mcp-factory.prisma`, `pr-governance.prisma`, `mcp_tool_records.feature_branch`; additive migration `20261212000000_mcp_factory_pr_governance` (partial unique index, append-only trigger on `approval_decisions`); `pnpm lint` migration lint + `upgrade-on-data` stay green.
-- [ ] T014 `eslint/model-ownership.js` (`mcp-factory`: changeProposal, generatedFileArtifact; `pr-governance`: approvalDecision); `authz/tenant.ability.ts` `mcp_factory -> ChangeProposal`; manifest `mcp-factory.permissions.ts` registered in `prisma/permission-catalog.ts`; `pnpm permissions:sync`.
-- [ ] T015 OpenAPI routes in `packages/contracts/src/index.ts`; regenerate `apps/api/openapi.json` + `client.ts`; `api-snapshots/` for new barrels.
+- [x] T010 Contracts `packages/contracts/src/mcp-factory/index.ts`: modes, statuses, rule codes, gate categories, `GOLDEN_TEMPLATE_VERSION`, create/list/search schemas, proposal views + response schemas.
+- [x] T011 Contracts `packages/contracts/src/pr-governance/index.ts`: decision schema (reason 1..500), `FEATURE_BRANCH_PATTERN`, `featureBranchName()`, `protectedBranchViolation()`/`assertPushAllowed()`, publish view.
+- [x] T012 Audit catalog: 10 spec keys (`mcp_factory.*`, `pr_governance.*`) with es-CL labels; `eslint/audit-rules.js` first segment accepts `_` (catalog membership still required).
+- [x] T013 Prisma `mcp-factory.prisma`, `pr-governance.prisma`, `mcp_tool_records.feature_branch`; additive migration `20261212000000_mcp_factory_pr_governance` (partial unique index, append-only trigger on `approval_decisions`); `pnpm lint` migration lint + `upgrade-on-data` stay green.
+- [x] T014 `eslint/model-ownership.js` (`mcp-factory`: changeProposal, generatedFileArtifact; `pr-governance`: approvalDecision); `authz/tenant.ability.ts` `mcp_factory -> ChangeProposal`; manifest `mcp-factory.permissions.ts` registered in `prisma/permission-catalog.ts`; `pnpm permissions:sync`.
+- [x] T015 OpenAPI routes in `packages/contracts/src/index.ts`; regenerate `apps/api/openapi.json` + `client.ts`; `api-snapshots/` for new barrels.
 
 ## Phase 3: User Story 1 — Generate a MAS-compliant custom MCP tool (P1)
 
-- [ ] T020 [US1] `repo-scanner/tool-contract.service.ts`: export `sastFindings()`/`secretFindings()` (rule ids) reused by `contractChecks()`; add Bearer, inline password and entropy secret rules; export through the `repo-scanner` barrel (no fork).
-- [ ] T021 [US1] `guards/mcp-contract.guard.ts`: contract rules MCP-001..MCP-008 on top of `contractChecks()` (wrapper, Zod, timeout, max 50, PII masking, write fields + `dryRun` branch, name regex/match, risk-tier match).
-- [ ] T022 [US1] `guards/dependency-allowlist.guard.ts`: TypeScript AST import extractor; allowlist `@modelcontextprotocol/sdk`, `zod`, `pino`; tests may import `node:test`/`node:assert`; relative imports must exist; manifests/lockfiles blocked (SCA-001..SCA-004).
-- [ ] T023 [US1] `guards/content-scan.guard.ts`: SAST-001 and SECRET-001 for TS files; product patch rules (credentials, destructive SQL, shell execution) on added lines.
-- [ ] T024 [US1] `guards/gate-pipeline.ts` + `gate-report.ts`: ordered pipeline, stable report, category -> audit key mapping; table-driven `gates.spec.ts` (one case per rule: missing Zod, timeout > 10 s, > 50, unmasked PII, write without `dryRun`, `child_process`, slopsquat import, hardcoded credential, raw `fetch`, `console.log`, `eval`, `package.json` edit).
-- [ ] T025 [US1/US2] `guards/diff-scope.guard.ts`: allowed/forbidden globs (forbidden wins), built-in forbidden (`.env*`, `.git/**`, `.github/**`, manifests, lockfiles), no deletions/binaries/symlinks, size caps, SCOPE-001..SCOPE-008; `diff-scope.spec.ts`.
-- [ ] T026 [US1] `workspace/git-workspace.port.ts` + `git-workspace.runner.ts`: shallow clone of `productionBranch` with 014 flags, `writeFiles`, `applyPatch` (`git apply --check` first), `changes()` (`--numstat`/`--name-status`/`--no-renames`), `publish()` (commit with AgentLab identity, push `HEAD:refs/heads/<feature>` only after `assertPushAllowed`), `dispose()` in `finally`.
-- [ ] T027 [US1] `git-workspace.spec.ts` with real git on local bare repos (diverged `master`/`testing`): base commit == `master` HEAD, push to `master`/`testing` refused and remote unchanged.
-- [ ] T028 [US1] `verification/ts-verifier.ts`: in-process type check (no execution), `VERIFY-001`/`VERIFY-002`; `ts-verifier.spec.ts` against the golden wrapper.
-- [ ] T030 [US1] `generation/llm.port.ts`, `litellm.adapter.ts` (`openai` SDK, LiteLLM `baseURL`, 60 s timeout, JSON output), `llm-output.ts` (Zod schemas for `{ files }` and `{ patch }`), `generation-prompt.ts` (Secure Prompt Blueprint constant + repo context, no secrets).
-- [ ] T031 [US1] `vault`: `revealProviderSecret(customerId, providerType, url)` (newest active secret, allowed-host check); `vault.spec.ts` case.
-- [ ] T032 [US1] `generation/generation.runner.ts`: `@OnEvent` worker, status steps, workspace discard, report + artifacts persisted, worker audit events (actor `system:mcp-factory`), boot recovery sweep.
-- [ ] T033 [US1] `mcp-factory.{repository,service,controller,module}.ts`, barrel: create (202, `SensitiveThrottle`, role/mode check, duplicate check, prompt credential check + PII masking), list (no diff), detail; `@Can()` + `@Audit("mcp_factory.proposal_created")`.
-- [ ] T034 [US1] `mcp-factory.spec.ts` (service/runner with fakes: success, LLM failure, malformed output, missing wrapper, gate failure -> zero pushes).
-- [ ] T035 [US1/US2] Test support: `apps/api/test/support/{factory-fixtures,fake-llm,fake-hosting}.e2e.ts` (bare repos with diverged branches, golden wrapper copy, scenario map); harness `bootApp({ overrides })`.
-- [ ] T036 [US1] Web `apps/web/src/features/mcp-factory/`: studio (mode tabs, customer/product/repository selects, tool name, risk tier, prompt, branch-policy banner, "Generar propuesta"), proposals list, detail (contract checklist badges, findings, plain-text diff viewer), status polling; route `/mcp-factory`, nav `nav.mcpFactory`; component tests.
-- [ ] T040 [US1] `apps/api/test/mcp-factory.e2e.ts`: good read/write tools reach `pending_approval` with real type check; every contract/security scenario ends `gate_failed` with the expected rule codes, audit rows, and zero push/PR calls; 401/403/CSRF/tenant 404.
-- [ ] T041 [US1] Playwright `apps/web/e2e/mcp-factory.spec.ts` `@critical` + axe.
+- [x] T020 [US1] `repo-scanner/tool-contract.service.ts`: export `sastFindings()`/`secretFindings()` (rule ids) reused by `contractChecks()`; add Bearer, inline password and entropy secret rules; export through the `repo-scanner` barrel (no fork).
+- [x] T021 [US1] `mcp-contract.guard.ts`: contract rules MCP-001..MCP-008 on top of `contractChecks()` (wrapper, Zod, timeout, max 50, PII masking, write fields + `dryRun` branch, name regex/match, risk-tier match).
+- [x] T022 [US1] `dependency-allowlist.guard.ts`: TypeScript AST import extractor; allowlist `@modelcontextprotocol/sdk`, `zod`, `pino`; tests may import `node:test`/`node:assert`; relative imports must exist; manifests/lockfiles blocked (SCA-001..SCA-004).
+- [x] T023 [US1] `content-scan.guard.ts`: SAST-001 and SECRET-001 for TS files; product patch rules (credentials, destructive SQL, shell execution) on added lines.
+- [x] T024 [US1] `gate-pipeline.service.ts` + `gates.token.ts`: ordered pipeline, stable report, category -> audit key mapping; table-driven `gates.spec.ts` (one case per rule: missing Zod, timeout > 10 s, > 50, unmasked PII, write without `dryRun`, `child_process`, slopsquat import, hardcoded credential, raw `fetch`, `console.log`, `eval`, `package.json` edit).
+- [x] T025 [US1/US2] `diff-scope.guard.ts`: allowed/forbidden globs (forbidden wins), built-in forbidden (`.env*`, `.git/**`, `.github/**`, manifests, lockfiles), no deletions/binaries/symlinks, size caps, SCOPE-001..SCOPE-008; `diff-scope.spec.ts`.
+- [x] T026 [US1] `git-workspace.token.ts` + `git-workspace.service.ts` (+ `git-changes.service.ts`): shallow clone of `productionBranch` with 014 flags, `writeFiles`, `applyPatch` (`git apply --check` first), `changes()` (`--numstat`/`--name-status`/`--no-renames`), `publish()` (commit with AgentLab identity, push `HEAD:refs/heads/<feature>` only after `assertPushAllowed`), `dispose()` in `finally`.
+- [x] T027 [US1] `git-workspace.spec.ts` with real git on local bare repos (diverged `master`/`testing`): base commit == `master` HEAD, push to `master`/`testing` refused and remote unchanged.
+- [x] T028 [US1] `ts-verifier.service.ts`: in-process type check (no execution), `VERIFY-001`/`VERIFY-002`; `ts-verifier.spec.ts` against the golden wrapper.
+- [x] T030 [US1] `llm.token.ts`, `litellm.service.ts` (`openai` SDK, LiteLLM `baseURL`, 60 s timeout, JSON output), `generation-prompt.service.ts` (Zod schemas for `{ files }` and `{ patch }`, (Secure Prompt Blueprint constant + repo context, no secrets).
+- [x] T031 [US1] `vault`: `revealProviderSecret(customerId, providerType, url)` (newest active secret, allowed-host check); `vault.spec.ts` case.
+- [x] T032 [US1] `generation.service.ts` (`GenerationRunner`): `@OnEvent` worker, status steps, workspace discard, report + artifacts persisted, worker audit events (actor `system:mcp-factory`), boot recovery sweep.
+- [x] T033 [US1] `mcp-factory.{repository,service,controller,module}.ts`, barrel: create (202, `SensitiveThrottle`, role/mode check, duplicate check, prompt credential check + PII masking), list (no diff), detail; `@Can()` + `@Audit("mcp_factory.proposal_created")`.
+- [x] T034 [US1] `mcp-factory.spec.ts` (service/runner with fakes: success, LLM failure, malformed output, missing wrapper, gate failure -> zero pushes).
+- [x] T035 [US1/US2] Test support: `apps/api/test/support/{factory-fixtures,factory-doubles,factory-app}.e2e.ts` (bare repos with diverged branches, golden wrapper copy, scenario map); harness `bootApp(checkout, overrides)`.
+- [x] T036 [US1] Web `apps/web/src/features/mcp-factory/`: studio (mode tabs, customer/product/repository selects, tool name, risk tier, prompt, branch-policy banner, "Generar propuesta"), proposals list, detail (contract checklist badges, findings, plain-text diff viewer), status polling; route `/mcp-factory`, nav `nav.mcpFactory`; component tests.
+- [x] T040 [US1] `apps/api/test/mcp-factory.e2e.ts`: good read/write tools reach `pending_approval` with real type check; every contract/security scenario ends `gate_failed` with the expected rule codes, audit rows, and zero push/PR calls; 401/403/CSRF/tenant 404.
+- [x] T041 [US1] Playwright `apps/web/e2e/mcp-factory.spec.ts` `@critical` + axe.
 
 ## Phase 4: User Story 2 — Governed product-repository change (P1)
 
-- [ ] T045 [US2] Product mode in runner: `{ patch }` output applied with `git apply`; `allowedPaths` required; added-line content scan; `syntaxCheck = skipped_no_toolchain` evidence.
-- [ ] T046 [US2] e2e: forbidden path patch (`Config/**`, `sql/**`, `.env.local`, `Vendor/**`) -> `gate_failed` + `mcp_factory.diff_scope_blocked`; publish -> 422 problem+json with `errors[]` rule codes; bare remote untouched; valid patch publishes from `master` to `testing`.
+- [x] T045 [US2] Product mode in runner: `{ patch }` output applied with `git apply`; `allowedPaths` required; added-line content scan; `syntaxCheck = skipped_no_toolchain` evidence.
+- [x] T046 [US2] e2e: forbidden path patch (`Config/**`, `sql/**`, `.env.local`, `Vendor/**`) -> `gate_failed` + `mcp_factory.diff_scope_blocked`; publish -> 422 problem+json with `errors[]` rule codes; bare remote untouched; valid patch publishes from `master` to `testing`.
 
 ## Phase 5: User Story 3 — Review, approve and track PRs to `testing` (P2)
 
-- [ ] T050 [US3] `pr-governance/hosting/git-hosting.port.ts` + `github.adapter.ts` (native `fetch`, draft PR, idempotent lookup by `head`, 15 s timeout, token only in header).
-- [ ] T051 [US3] `branch-namer.ts` (`feature/agentlab-<slug>-<id8>`), `pr-body.ts` (Qué cambia, Por qué, Cómo probar, Tests, Nivel de riesgo, Base commit (master), Checklist contrato MCP MAS, correlationId, Security & Risk Summary; secret-scanned).
-- [ ] T052 [US3] `pr-governance.service.ts` publish: approved-only, re-run all gates on the tree to push, `assertPushAllowed` (audited `pr_governance.protected_branch_blocked`), push, PR, catalog `registerFromProposal()` (`pr_open`, `prUrl`, `featureBranch`, compliance, `templateVersion`).
-- [ ] T053 [US3] `mcp-catalog`: `registerFromProposal()` + `featureBranch` in the view/contracts; `mcp-catalog.spec.ts` case.
-- [ ] T054 [US3] `pr-governance.spec.ts`: protected-branch table (`master`, `MASTER`, `testing`, `refs/heads/master`, `+feature:master`, `HEAD:master`, `--force`, wildcard), branch naming, PR body sections, publish state machine with fakes.
-- [ ] T055 [US3] Approve/reject: `ApprovalDecision` append-only repository, four-eyes, mandatory reason, `@Audit` keys with `reason`/`riskTier`.
-- [ ] T056 [US3] `pr-governance.controller.ts`/module/barrel; `@Can("mcp_factory:aprobar")`, `@Can("mcp_factory:publicar")`.
-- [ ] T057 [US3] `apps/api/test/pr-governance.e2e.ts`: AC-03 (feature parent == `master` HEAD, PR `base=testing`, both modes), AC-04 (tampered branch namer -> 409, audit row, remote refs unchanged), AC-06 (403 without permission, 409 before approval, four-eyes, approve -> PR + catalog `pr_open`), append-only decisions.
-- [ ] T058 [US3] Web `apps/web/src/features/pr-governance/`: queue, provenance line, decision dialog (RHF + zod, reason required), "Abrir PR hacia testing", GitHub link; route `/pr-governance`, nav; component tests.
-- [ ] T061 [US3] Playwright `apps/web/e2e/pr-governance.spec.ts` + axe.
+- [x] T050 [US3] `pr-governance.token.ts` + `github-hosting.service.ts` (native `fetch`, draft PR, idempotent lookup by `head`, 15 s timeout, token only in header).
+- [x] T051 [US3] `DefaultBranchNamer` in `pr-governance.token.ts` (`feature/agentlab-<slug>-<id8>`), `pr-body.service.ts` (Qué cambia, Por qué, Cómo probar, Tests, Nivel de riesgo, Base commit (master), Checklist contrato MCP MAS, correlationId, Security & Risk Summary; secret-scanned).
+- [x] T052 [US3] `pr-governance.service.ts` publish: approved-only, re-run all gates on the tree to push, `assertPushAllowed` (audited `pr_governance.protected_branch_blocked`), push, PR, catalog `registerFromProposal()` (`pr_open`, `prUrl`, `featureBranch`, compliance, `templateVersion`).
+- [x] T053 [US3] `mcp-catalog`: `registerFromProposal()` + `featureBranch` in the view/contracts; `mcp-catalog.spec.ts` case.
+- [x] T054 [US3] `pr-governance.spec.ts`: protected-branch table (`master`, `MASTER`, `testing`, `refs/heads/master`, `+feature:master`, `HEAD:master`, `--force`, wildcard), branch naming, PR body sections, publish state machine with fakes.
+- [x] T055 [US3] Approve/reject: `ApprovalDecision` append-only repository, four-eyes, mandatory reason, `@Audit` keys with `reason`/`riskTier`.
+- [x] T056 [US3] `pr-governance.controller.ts`/module/barrel; `@Can("mcp_factory:aprobar")`, `@Can("mcp_factory:publicar")`.
+- [x] T057 [US3] `apps/api/test/pr-governance.e2e.ts`: AC-03 (feature parent == `master` HEAD, PR `base=testing`, both modes), AC-04 (tampered branch namer -> 409, audit row, remote refs unchanged), AC-06 (403 without permission, 409 before approval, four-eyes, approve -> PR + catalog `pr_open`), append-only decisions.
+- [x] T058 [US3] Web `apps/web/src/features/pr-governance/`: queue, provenance line, decision dialog (RHF + zod, reason required), "Abrir PR hacia testing", GitHub link; route `/approvals`, nav; component tests.
+- [x] T061 [US3] Playwright `apps/web/e2e/mcp-factory.spec.ts` + axe.
 
 ## Phase 6: Polish & convergence
 
 - [ ] T070 Follow-up (not in 015 scope, tracked): package the gate pipeline as a CLI for client repository CI (constitution E.6).
-- [ ] T071 `pnpm openapi:check`, `check-public-api` snapshots, `knip`, `jscpd`, `quality-baseline.json` (never raised), i18n check.
+- [x] T071 `pnpm openapi:check`, `check-public-api` snapshots, `knip`, `jscpd`, `quality-baseline.json` (never raised), i18n check.
 - [ ] T072 `speckit-converge`: full `pnpm verify` green (`exit=0`), log in `~/.cache/agentlab-015/verify.log`.
 
 ## Phase 7: Legacy cutover (last, separate commit)
@@ -111,3 +111,11 @@ Phase 1 -> Phase 2 -> US1 (T020–T035 before T040) -> US2 -> US3 -> Polish -> C
 | A9 | MEDIUM | E.6 repo CI | T070 tracked follow-up (Complexity Tracking) |
 | A10 | MEDIUM | Generation inside the request transaction would be invisible to the worker | create endpoint `isTransactional: false`, emit after commit |
 | A11 | LOW | `templateVersion` not derivable from the template | contracts constant `GOLDEN_TEMPLATE_VERSION` |
+
+## Implementation notes (speckit-implement, 2026-12-11)
+
+- Layout: `mas/module-layout` requires flat Nest modules, so the planned `guards/`, `generation/`, `verification/`, `workspace/` and `hosting/` subfolders are flat files with role suffixes (`*.guard.ts`, `*.service.ts`, `*.token.ts`).
+- Conservative choices: approval also requires a reason (same `decisionSchema` as rejection); approval is required for every risk tier; a `product_repo_change` against a repository without `allowedPaths` fails closed (`SCOPE-007`); publish re-clones `master` and re-runs every gate on the stored diff (`baseCommitSha` = `master` HEAD at publish).
+- Shared analyzer (no fork): `sastFindings()` ignores comments (documentation that names `fetch`/`console.log` is not a call); the golden template passes every gate unchanged.
+- The approvals page is `/approvals` (nav "Aprobaciones y PR"); both web pages share one `@critical` Playwright spec, `apps/web/e2e/mcp-factory.spec.ts`.
+- `apps/api/tsconfig.build.json` excludes `*.spec.ts` (unit specs import shared doubles from `test/support`).
