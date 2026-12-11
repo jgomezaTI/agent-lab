@@ -23,7 +23,12 @@ export type AppEnv = {
   NODE_ENV: string;
   LOG_FILE: string;
   LOG_FILE_RETENTION_DAYS: number;
+  AGENTLAB_LLM_BASE_URL: string;
+  AGENTLAB_LLM_MODEL: string;
+  GITHUB_API_BASE_URL: string;
 };
+
+const DEFAULT_GITHUB_API_BASE_URL = "https://api.github.com";
 
 /** MCP HTTP stays off unless the process opts in. Projects without tools leave it unset. */
 export function mcpEnabled(source: NodeJS.ProcessEnv = process.env): boolean {
@@ -83,6 +88,25 @@ function vaultKey(value: string | undefined): string {
   return value.toLowerCase();
 }
 
+/** Empty stays empty (feature off); otherwise an https URL without credentials. */
+function httpsUrl(value: string | undefined, name: string, fallback = ""): string {
+  const text = typeof value === "string" ? value.trim() : "";
+  if (text === "") return fallback;
+  const parsed = z.url({ protocol: /^https$/ }).safeParse(text);
+  if (!parsed.success || text.includes("@")) {
+    throw new Error(`Invalid ${name}. Use an https URL in .env.local and .env.example.`);
+  }
+  return text.replace(/\/+$/, "");
+}
+
+function textOr(value: string | undefined, fallback: string): string {
+  return present(value) ? value : fallback;
+}
+
+function trimmed(value: string | undefined): string {
+  return typeof value === "string" ? value.trim() : "";
+}
+
 /** The only product helper that reads the environment. Callers use ConfigService. */
 export function readAppEnv(source: NodeJS.ProcessEnv = process.env): AppEnv {
   const databaseUrl = source["DATABASE_URL"];
@@ -99,19 +123,25 @@ export function readAppEnv(source: NodeJS.ProcessEnv = process.env): AppEnv {
   const nodeEnv = source["NODE_ENV"];
   const logFile = source["LOG_FILE"];
   const logRetention = source["LOG_FILE_RETENTION_DAYS"];
+  const llmBaseUrl = source["AGENTLAB_LLM_BASE_URL"];
+  const llmModel = source["AGENTLAB_LLM_MODEL"];
+  const githubApi = source["GITHUB_API_BASE_URL"];
   return {
     DATABASE_URL: requiredText(databaseUrl, "DATABASE_URL"),
     JWT_ACCESS_SECRET: signingSecret({ explicit: accessSecret, sessionSecret, purpose: "jwt-access", name: "JWT_ACCESS_SECRET" }),
     JWT_REFRESH_SECRET: signingSecret({ explicit: refreshSecret, sessionSecret, purpose: "jwt-refresh", name: "JWT_REFRESH_SECRET" }),
-    GIT_BINARY: present(gitBinary) ? gitBinary : "/usr/bin/git",
+    GIT_BINARY: textOr(gitBinary, "/usr/bin/git"),
     VAULT_MASTER_KEY: vaultKey(vaultMasterKey),
     LOGIN_THROTTLE_LIMIT: optionalNumber(throttle, DEFAULT_LOGIN_THROTTLE_LIMIT, "LOGIN_THROTTLE_LIMIT"),
     PORT: optionalNumber(port, 0, "PORT"),
-    CORS_ORIGIN: typeof corsOrigin === "string" ? corsOrigin : "",
-    TRUST_PROXY: typeof trustProxy === "string" ? trustProxy : "",
-    LOG_LEVEL: typeof logLevel === "string" && logLevel.length > 0 ? logLevel : "info",
-    NODE_ENV: typeof nodeEnv === "string" && nodeEnv.length > 0 ? nodeEnv : "development",
-    LOG_FILE: typeof logFile === "string" ? logFile.trim() : "",
+    CORS_ORIGIN: textOr(corsOrigin, ""),
+    TRUST_PROXY: textOr(trustProxy, ""),
+    LOG_LEVEL: textOr(logLevel, "info"),
+    NODE_ENV: textOr(nodeEnv, "development"),
+    LOG_FILE: trimmed(logFile),
     LOG_FILE_RETENTION_DAYS: optionalNumber(logRetention, DEFAULT_LOG_FILE_RETENTION_DAYS, "LOG_FILE_RETENTION_DAYS"),
+    AGENTLAB_LLM_BASE_URL: httpsUrl(llmBaseUrl, "AGENTLAB_LLM_BASE_URL"),
+    AGENTLAB_LLM_MODEL: trimmed(llmModel),
+    GITHUB_API_BASE_URL: httpsUrl(githubApi, "GITHUB_API_BASE_URL", DEFAULT_GITHUB_API_BASE_URL),
   };
 }

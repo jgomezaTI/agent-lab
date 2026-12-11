@@ -1,0 +1,9 @@
+[
+  "BRANCH_NAMER",
+  "GIT_HOSTING_PORT",
+  "PrGovernanceModule",
+  "type FeatureBranchNamer",
+  "type GitHostingPort",
+  "type PullRequest",
+  "type PullRequestRequest"
+]

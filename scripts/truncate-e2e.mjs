@@ -22,13 +22,18 @@ if (tables.length === 0) {
 } else {
   // audit_logs rejects TRUNCATE with a statement trigger (append-only). This test-only reset
   // disables it inside one transaction, so production databases keep the guard.
-  const guard = await client.query(
-    `SELECT 1 FROM pg_trigger WHERE tgname = 'audit_logs_no_truncate' AND tgrelid = to_regclass('audit_logs')`,
+  // Append-only tables reject TRUNCATE with `<table>_no_truncate` statement triggers; the e2e reset
+  // disables them inside its own transaction only.
+  const guards = await client.query(
+    `SELECT c.relname AS table_name, t.tgname AS trigger_name
+     FROM pg_trigger t JOIN pg_class c ON c.oid = t.tgrelid
+     WHERE NOT t.tgisinternal AND t.tgname LIKE '%\\_no\\_truncate' AND c.relnamespace = current_schema()::regnamespace`,
   );
+  const quote = (name) => `"${String(name).replace(/"/g, '""')}"`;
   await client.query("BEGIN");
-  if (guard.rowCount > 0) await client.query('ALTER TABLE "audit_logs" DISABLE TRIGGER "audit_logs_no_truncate"');
+  for (const row of guards.rows) await client.query(`ALTER TABLE ${quote(row.table_name)} DISABLE TRIGGER ${quote(row.trigger_name)}`);
   await client.query(`TRUNCATE TABLE ${tables.join(", ")} RESTART IDENTITY CASCADE`);
-  if (guard.rowCount > 0) await client.query('ALTER TABLE "audit_logs" ENABLE TRIGGER "audit_logs_no_truncate"');
+  for (const row of guards.rows) await client.query(`ALTER TABLE ${quote(row.table_name)} ENABLE TRIGGER ${quote(row.trigger_name)}`);
   await client.query("COMMIT");
   console.log(`truncated ${String(tables.length)} tables`);
 }

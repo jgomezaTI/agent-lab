@@ -46,6 +46,15 @@ describe("environment defaults and validation", () => {
     expect(() => readAppEnv({ ...base, LOGIN_THROTTLE_LIMIT: "x" })).toThrow(/Invalid LOGIN_THROTTLE_LIMIT/);
   });
 
+  it("LLM and GitHub endpoints: https only, empty LLM URL disables generation", () => {
+    const defaults = readAppEnv(base);
+    expect([defaults.AGENTLAB_LLM_BASE_URL, defaults.AGENTLAB_LLM_MODEL, defaults.GITHUB_API_BASE_URL]).toEqual(["", "", "https://api.github.com"]);
+    const explicit = readAppEnv({ ...base, AGENTLAB_LLM_BASE_URL: "https://llm.mas.test/v1/", AGENTLAB_LLM_MODEL: " m1 " });
+    expect([explicit.AGENTLAB_LLM_BASE_URL, explicit.AGENTLAB_LLM_MODEL]).toEqual(["https://llm.mas.test/v1", "m1"]);
+    expect(() => readAppEnv({ ...base, AGENTLAB_LLM_BASE_URL: "http://llm.mas.test" })).toThrow(/AGENTLAB_LLM_BASE_URL/);
+    expect(() => readAppEnv({ ...base, GITHUB_API_BASE_URL: "https://u:p@api.github.com" })).toThrow(/GITHUB_API_BASE_URL/);
+  });
+
   it("MCP stays off unless explicitly enabled", () => {
     expect([mcpEnabled({}), mcpEnabled({ MCP_ENABLED: "true" }), mcpEnabled({ MCP_ENABLED: "1" }), mcpEnabled({ MCP_ENABLED: "yes" })]).toEqual([false, true, true, false]);
   });

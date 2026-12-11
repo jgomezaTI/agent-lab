@@ -25,6 +25,13 @@ export interface DiscoveredTool {
 /** Status change result with the previous status for the audit metadata. */
 export type ToolStatusView = McpToolView & { readonly fromStatus: LifecycleStatus };
 
+/** A tool introduced by a governed PR (015): the catalog row follows the PR. */
+export interface ProposedTool extends DiscoveredTool {
+  readonly repository: { readonly id: string; readonly customerId: string; readonly productId: string };
+  readonly prUrl: string;
+  readonly featureBranch: string;
+}
+
 function compliance(raw: unknown, isCompliant: boolean): ContractCompliance {
   const source = typeof raw === "object" && raw !== null ? (raw as Record<string, unknown>) : {};
   const checks = Object.fromEntries(CONTRACT_CHECK_KEYS.map((key) => [key, source[key] === true]));
@@ -45,6 +52,7 @@ export function toToolView(row: ToolRow): McpToolView {
     sourceFilePath: row.sourceFilePath,
     contractCompliance: compliance(row.contractComplianceJson, row.isCompliant),
     prUrl: row.prUrl,
+    featureBranch: row.featureBranch,
     approvedById: row.approvedById,
     createdAt: row.createdAt.toISOString(),
   };
@@ -100,6 +108,20 @@ export class McpCatalogService {
     if (change.prUrl !== undefined) update.prUrl = change.prUrl;
     if (change.toStatus === "approved") update.approvedById = tenant.actorId;
     return { ...toToolView(await this.tools.setStatus(id, update)), fromStatus };
+  }
+
+  /**
+   * Upserts the tool of a published proposal and moves it to `pr_open` when the lifecycle allows it
+   * (a tool already in testing or later keeps its status; only PR metadata and compliance change).
+   */
+  async registerFromProposal(tool: ProposedTool): Promise<McpToolView> {
+    const { repository, prUrl, featureBranch, ...found } = tool;
+    const write = { ...found, id: this.ids.uuid(), customerId: repository.customerId, productId: repository.productId, repositoryId: repository.id };
+    const existing = (await this.tools.listActive(repository.id)).find((row) => row.toolName === tool.toolName);
+    const row = existing === undefined ? await this.tools.create(write) : await this.tools.refresh(existing.id, write);
+    const from = row.lifecycleStatus as LifecycleStatus;
+    const lifecycleStatus = canTransition(from, "pr_open") ? "pr_open" : from;
+    return toToolView(await this.tools.setStatus(row.id, { lifecycleStatus, prUrl, featureBranch }));
   }
 
   /** Upserts scanner findings for one repository. Returns the tools that did not exist before. */

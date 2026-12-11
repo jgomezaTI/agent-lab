@@ -45,9 +45,13 @@ export function testPrisma(): PrismaClient {
   return new PrismaClient({ adapter: new PrismaPg(new pg.Pool({ connectionString: url })) });
 }
 
-export async function bootApp(checkout?: GitCheckoutPort): Promise<INestApplication> {
+/** One provider replacement: an injection token and the test double that stands in for it. */
+export type ProviderOverride = readonly [token: symbol | string, value: unknown];
+
+export async function bootApp(checkout?: GitCheckoutPort, overrides: readonly ProviderOverride[] = []): Promise<INestApplication> {
   const builder = Test.createTestingModule({ imports: [AppModule] });
   if (checkout !== undefined) builder.overrideProvider(GIT_CHECKOUT_PORT).useValue(checkout);
+  for (const [token, value] of overrides) builder.overrideProvider(token).useValue(value);
   const moduleRef = await builder.compile();
   const app = moduleRef.createNestApplication({ logger: ["error"], abortOnError: false });
   applyRouting(app);
@@ -173,6 +177,10 @@ export const ALL_PERMISSIONS = [
   "herramientas_mcp:cambiar_estado",
   "auditoria:ver",
   "auditoria:exportar",
+  "mcp_factory:ver",
+  "mcp_factory:crear",
+  "mcp_factory:aprobar",
+  "mcp_factory:publicar",
 ] as const;
 
 export const ADMIN_PERMISSIONS = [...ALL_PERMISSIONS, "plataforma:global"] as const;

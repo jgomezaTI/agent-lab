@@ -4,6 +4,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { activitySearchQuery } from "@agentlab/contracts/audit";
 import { toolSearchQuery } from "@agentlab/contracts/catalog";
 import { clientsSearchQuery } from "@agentlab/contracts/clients";
+import { proposalSearchQuery } from "@agentlab/contracts/mcp-factory";
 import { vaultSearchQuery } from "@agentlab/contracts/vault";
 import { createMemoryHistory, createRootRoute, createRoute, createRouter, RouterProvider } from "@tanstack/react-router";
 import { render, type RenderResult } from "@testing-library/react";
@@ -61,12 +62,16 @@ function testRouter(ui: ReactElement, initialPath: string): ReturnType<typeof cr
     createRoute({ getParentRoute: () => rootRoute, path: "/activity", validateSearch: activitySearchQuery, component }),
     createRoute({ getParentRoute: () => rootRoute, path: "/clients", validateSearch: clientsSearchQuery, component }),
     createRoute({ getParentRoute: () => rootRoute, path: "/vault", validateSearch: vaultSearchQuery, component }),
+    createRoute({ getParentRoute: () => rootRoute, path: "/mcp-factory", validateSearch: proposalSearchQuery, component }),
+    createRoute({ getParentRoute: () => rootRoute, path: "/approvals", validateSearch: proposalSearchQuery, component }),
   ]);
   return createRouter({ routeTree, history: createMemoryHistory({ initialEntries: [initialPath] }) });
 }
 
 export function renderWithSession(ui: ReactElement, session: SessionView | null = ADMIN_SESSION, initialPath = "/"): RenderResult {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
+  // Same key as useSession: components that read the signed-in user get it without a request.
+  if (session !== null) client.setQueryData(["session"], session);
   return render(
     <QueryClientProvider client={client}>
       <AbilityProvider value={abilityFor(session ?? ANONYMOUS)}>

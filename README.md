@@ -4,7 +4,7 @@ AgentLab is MAS-Consultores' **MCP-first** control plane for cataloging and gove
 This repository is the official MAS `nestjs-react` skeleton (`apps/api`, `apps/web`, `packages/contracts`) adapted for AgentLab.
 Feature specs live in `specs/` (current: `specs/014-mas-nestjs-react-mcp-catalog-foundation/spec.md`; quickstart in `specs/014-mas-nestjs-react-mcp-catalog-foundation/quickstart.md`).
 
-The historical Python/FastAPI prototype README is preserved in `docs/legacy/README-python-prototype.md` until spec `015` retires `backend/` and `frontend/`.
+The historical Python/FastAPI prototype README is preserved in `docs/legacy/README-python-prototype.md`. Spec `015` retired `backend/` and `frontend/`; the code lives at tag `legacy-python-v1`.
 
 ## AgentLab local environment
 

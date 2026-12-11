@@ -28,7 +28,6 @@ deploy/staging.env
 Thumbs.db
 *.log
 node_modules/
-frontend/dist/
 # mas-hygiene-denylist
 .DS_Store
 Thumbs.db

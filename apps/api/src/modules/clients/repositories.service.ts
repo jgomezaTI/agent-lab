@@ -143,6 +143,15 @@ export class RepositoriesService {
     return toRepositoryView(await this.requireLive(tenant, permission, id));
   }
 
+  /**
+   * Background jobs (generation, publish) re-read the repository without a tenant: the job was
+   * authorized when it was accepted. Null when the repository, its product or customer is gone.
+   */
+  async findActiveForJob(id: string): Promise<RepositoryView | null> {
+    const row = await this.repositories.findLive(id);
+    return row === null ? null : toRepositoryView(row);
+  }
+
   async markScanned(id: string, scan: { commitSha: string; fileCount: number }): Promise<void> {
     await this.repositories.markScanned(id, scan);
   }

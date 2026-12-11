@@ -1,7 +1,8 @@
 [
-  "SessionContext",
+  "AbilityProvider",
+  "Can",
   "SessionGate",
-  "can",
-  "useCurrentSession",
-  "useLogout"
+  "abilityFor",
+  "useLogout",
+  "usePermission"
 ]

@@ -146,14 +146,14 @@ describe("AC-05 git checkout adapter", () => {
     expect(args).toEqual(expect.arrayContaining(["core.hooksPath=/dev/null", "http.followRedirects=false", "--depth", "1", "--", GIT_URL]));
     const childEnv = gitEnvironment("/tmp/h", { url: GIT_URL, token: "tok-123" });
     expect(JSON.stringify(args)).not.toContain("tok-123");
-    expect(childEnv["GIT_CONFIG_VALUE_0"]).toMatch(/^Authorization: Basic /);
-    expect(gitEnvironment("/tmp/h", null)["GIT_CONFIG_COUNT"]).toBeUndefined();
+    expect(childEnv["GIT_CONFIG_VALUE_3"]).toMatch(/^Authorization: Basic /);
+    expect(gitEnvironment("/tmp/h", null)["GIT_CONFIG_COUNT"]).toBe("3");
   });
 
   it("N8 the credential header is scoped to the clone URL origin, never global", () => {
     const childEnv = gitEnvironment("/tmp/h", { url: "https://git.example.cl:8443/org/repo.git", token: "t" });
-    expect(childEnv["GIT_CONFIG_KEY_0"]).toBe("http.https://git.example.cl:8443/.extraHeader");
-    expect(gitEnvironment("/tmp/h", { url: GIT_URL, token: "t" })["GIT_CONFIG_KEY_0"]).toBe("http.https://x.test/.extraHeader");
+    expect(childEnv["GIT_CONFIG_KEY_3"]).toBe("http.https://git.example.cl:8443/.extraHeader");
+    expect(gitEnvironment("/tmp/h", { url: GIT_URL, token: "t" })["GIT_CONFIG_KEY_3"]).toBe("http.https://x.test/.extraHeader");
   });
 
   it("N8 git does not follow a redirect, so the credential never reaches the redirect target", async () => {

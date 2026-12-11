@@ -55,24 +55,47 @@ export interface GitAuth {
 export const SCAN_CONCURRENCY = Symbol("SCAN_CONCURRENCY");
 export const DEFAULT_SCAN_CONCURRENCY = 2;
 
+/** Transport policy of a git child process. */
+interface GitTransportPolicy {
+  /** E2E fixtures only: allow `file://` and local-path remotes. Production refuses them. */
+  readonly isLocalRemoteAllowed: boolean;
+}
+
+const PRODUCTION_TRANSPORT: GitTransportPolicy = { isLocalRemoteAllowed: false };
+
+/** Config entries applied to every git command (clone, apply, commit and push alike). */
+function hardening(policy: GitTransportPolicy): [string, string][] {
+  const entries: [string, string][] = [
+    ["http.followRedirects", "false"],
+    ["protocol.ext.allow", "never"],
+  ];
+  if (!policy.isLocalRemoteAllowed) entries.push(["protocol.file.allow", "never"]);
+  return entries;
+}
+
 /**
- * Child environment: no inherited variables. The credential is an `http.<origin>/.extraHeader`
- * entry, so git only sends it to that origin even if a redirect or submodule points elsewhere.
+ * Child environment: no inherited variables, plus `GIT_CONFIG_*` entries that hold for every command
+ * of the process: no HTTP redirects (a 30x must never carry the credential to another URL), no ext
+ * transport and, in production, no local remotes. The credential is an `http.<origin>/.extraHeader`
+ * entry, so git only sends it to that origin even if a submodule points elsewhere.
  */
-export function gitEnvironment(home: string, auth: GitAuth | null): Record<string, string> {
+export function gitEnvironment(home: string, auth: GitAuth | null, policy: GitTransportPolicy = PRODUCTION_TRANSPORT): Record<string, string> {
+  const entries = hardening(policy);
+  if (auth !== null) {
+    const basic = Buffer.from(`x-access-token:${auth.token}`, "utf8").toString("base64");
+    entries.push([`http.${new URL(auth.url).origin}/.extraHeader`, `Authorization: Basic ${basic}`]);
+  }
   const env: Record<string, string> = {
     HOME: home,
     GIT_TERMINAL_PROMPT: "0",
     GIT_CONFIG_NOSYSTEM: "1",
     GIT_CONFIG_GLOBAL: "/dev/null",
     LC_ALL: "C",
+    GIT_CONFIG_COUNT: String(entries.length),
   };
-  if (auth === null) return env;
-  const basic = Buffer.from(`x-access-token:${auth.token}`, "utf8").toString("base64");
-  return {
-    ...env,
-    GIT_CONFIG_COUNT: "1",
-    GIT_CONFIG_KEY_0: `http.${new URL(auth.url).origin}/.extraHeader`,
-    GIT_CONFIG_VALUE_0: `Authorization: Basic ${basic}`,
-  };
+  entries.forEach(([key, value], index) => {
+    env[`GIT_CONFIG_KEY_${String(index)}`] = key;
+    env[`GIT_CONFIG_VALUE_${String(index)}`] = value;
+  });
+  return env;
 }

@@ -4,5 +4,6 @@
   "AuditService",
   "NoAudit",
   "maskPii",
+  "maskPiiText",
   "type AuditQuery"
 ]

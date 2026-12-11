@@ -16,6 +16,7 @@ export interface ToolRow {
   contractComplianceJson: unknown;
   isCompliant: boolean;
   prUrl: string | null;
+  featureBranch: string | null;
   approvedById: string | null;
   createdAt: Date;
 }
@@ -48,6 +49,7 @@ const TOOL_SELECT = {
   contractComplianceJson: true,
   isCompliant: true,
   prUrl: true,
+  featureBranch: true,
   approvedById: true,
   createdAt: true,
 } as const;
@@ -66,6 +68,13 @@ function createData(tool: ToolWrite): Prisma.McpToolRecordUncheckedCreateInput {
     contractComplianceJson: tool.compliance,
     isCompliant: tool.isCompliant,
   };
+}
+
+export interface ToolStatusWrite {
+  lifecycleStatus: string;
+  prUrl?: string;
+  featureBranch?: string;
+  approvedById?: string;
 }
 
 /** Tools of a soft-deleted customer, product or repository are hidden and frozen. */
@@ -129,7 +138,7 @@ export class McpCatalogRepository {
     });
   }
 
-  setStatus(id: string, change: { lifecycleStatus: string; prUrl?: string; approvedById?: string }): Promise<ToolRow> {
+  setStatus(id: string, change: ToolStatusWrite): Promise<ToolRow> {
     return this.prisma.mcpToolRecord.update({ where: { id }, data: change, select: TOOL_SELECT });
   }
 }

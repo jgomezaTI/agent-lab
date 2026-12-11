@@ -1,5 +1,7 @@
 [
   "ClientsPage",
   "default",
-  "useCustomers"
+  "useCustomers",
+  "useProducts",
+  "useRepositories"
 ]

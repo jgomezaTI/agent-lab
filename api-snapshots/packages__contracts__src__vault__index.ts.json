@@ -6,9 +6,11 @@
   "allowedHostSchema",
   "defaultAllowedHost",
   "hostAllowed",
+  "isPrivateGitHost",
   "secretCreateSchema",
   "secretListQuery",
   "secretResponseSchema",
   "secretRotateSchema",
-  "secretTestResponseSchema"
+  "secretTestResponseSchema",
+  "vaultSearchQuery"
 ]

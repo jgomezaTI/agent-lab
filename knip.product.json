@@ -1,7 +1,5 @@
 {
   "ignore": [
-    "frontend/**",
-    "backend/**",
     "packages/repository-mapper/**",
     "evals/**",
     "examples/**",

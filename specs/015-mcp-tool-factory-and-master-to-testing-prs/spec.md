@@ -17,7 +17,7 @@
   - `pr-governance`: PR & Approval queue showing branch provenance (`master` -> `feature/agentlab-*` -> PR to `testing`), approval/rejection actions with mandatory reason, and link to GitHub PR for human QA on `demo.*`.
 - **Shared Contracts** (`packages/contracts/src/`):
   - `mcp-factory/index.ts` and `pr-governance/index.ts` (Zod v4.2+ schemas shared between API and Web) + new audit keys in `packages/contracts/src/audit/index.ts`.
-- **Legacy Prototype Cutover**: Once `014` and `015` pass all acceptance criteria and live verification against `MAS-Consultores/SGDHabitat` and a MAS MCP server repository, the legacy Python `backend/` and `frontend/` directories from `legacy-python-v1` are removed cleanly in the final cutover task.
+- **Legacy Prototype Cutover**: Once `014` and `015` pass all acceptance criteria and live verification against `MAS-Consultores/SGDHabitat` and a MAS MCP server repository, the legacy Python `backend/` and `frontend/` directories from `legacy-python-v1` are removed cleanly in the final cutover task. *Owner decision (Javier Gómez, 2026-12-11): agents never create live branches or PRs on real remotes; the live dry run is deferred to the human runbook in `quickstart.md` (Q15-10).* The cutover ran after `pnpm verify` was green on local governed fixtures.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -80,7 +80,7 @@ As a technical reviewer, I want to inspect generated diffs, MAS MCP contract val
 - **FR-008**: Human approval gates MUST be enforced via CASL `@Can('mcp_factory:aprobar')` before publishing high-risk changes or write-tier MCP tools; manual QA on `demo.*` and merge from `testing` to `master` remain strictly human-owned (no forced auto-deploy to shared `demo.*` servers).
 - **FR-009**: Publishing a `mcp_custom_tool` PR MUST automatically create or update the corresponding `McpToolRecord` in `mcp-catalog` with `lifecycleStatus = 'pr_open'`, `prUrl`, `featureBranch`, and `contractComplianceJson`.
 - **FR-010**: The `apps/web` `mcp-factory` and `pr-governance` features MUST provide a Spanish (`es-CL`) guided studio to submit requests in either mode, inspect the generated diff + MAS MCP contract checklist + validation output, approve/reject, and open the PR to `testing`.
-- **FR-011**: Once `014` + `015` pass end-to-end verification (including a real dry-run/live PR verification against `MAS-Consultores/SGDHabitat` and a MAS MCP fixture repo), the legacy Python `backend/` prototype and old `frontend/` directory MUST be retired cleanly (historical snapshot preserved at Git tag `legacy-python-v1`).
+- **FR-011**: Once `014` + `015` pass end-to-end verification (including a real dry-run/live PR verification against `MAS-Consultores/SGDHabitat` and a MAS MCP fixture repo), the legacy Python `backend/` prototype and old `frontend/` directory MUST be retired cleanly (historical snapshot preserved at Git tag `legacy-python-v1`). *Owner decision (Javier Gómez, 2026-12-11): agents never create live branches or PRs on real remotes; the live dry run is deferred to the human runbook in `quickstart.md` (Q15-10).*
 
 ### Key Entities
 
@@ -96,7 +96,7 @@ As a technical reviewer, I want to inspect generated diffs, MAS MCP contract val
 - **AC-04**: Given any code generation or governance call attempting to push directly to `master` or `testing`, then `pr-governance` hard-blocks the operation and logs `pr_governance.protected_branch_blocked`.
 - **AC-05**: Given a `product_repo_change` request whose generated patch touches any path matching `forbiddenPaths` (e.g., `Config/**`, `sql/**`, `.env*`), then `DiffScopeGuard` rejects the patch before commit with RFC 9457 error details and leaves the remote repository untouched.
 - **AC-06**: Given a write-tier (`write_reversible` or `write_high_risk`) proposal, when an unapproved user attempts to publish the PR, then CASL rejects with `403`; once approved by an actor with `mcp_factory:aprobar`, the PR opens against `testing` and `mcp-catalog` transitions the tool to `pr_open` with `prUrl`.
-- **AC-07**: Given the cutover verification checklist, when `014` and `015` pass `pnpm verify` and live verification, then the retired Python prototype is removed without breaking any test or CI gate.
+- **AC-07**: Given the cutover verification checklist, when `014` and `015` pass `pnpm verify` and live verification, then the retired Python prototype is removed without breaking any test or CI gate. *Owner decision (Javier Gómez, 2026-12-11): agents never create live branches or PRs on real remotes; the live dry run is deferred to the human runbook in `quickstart.md` (Q15-10).* Verified here: full `pnpm verify` before and after the cutover commit, and `web-hygiene.spec.ts` asserts the retired paths are absent.
 - **AC-08**: Given an AI-generated `tools/custom/*.ts` that imports a hallucinated or unlisted npm package (slopsquatting), hardcodes a credential/token, calls raw `fetch()` bypassing `ctx.upstreamFetch`, or uses `console.log`/`eval`/`child_process`, then the pre-PR AI-Code Security Gate rejects the proposal with explicit SAST/SCA/secret findings, emits `mcp_factory.security_gate_failed`, and blocks branch push and PR creation.
 
 ## Eventos de bitácora
@@ -137,5 +137,5 @@ All keys MUST be registered in `packages/contracts/src/audit/index.ts`:
 
 - **SC-001**: 100% of generated `tools/custom/*.ts` tools that pass the MAS MCP Contract Guard compile cleanly under TypeScript (`tsc --noEmit`) and satisfy every rule from Slides 9–11 (Zod, 10s timeout, 50-record cap, `pino` PII masking, `dryRun` + `idempotencyId` on writes).
 - **SC-002**: 100% of opened PRs branch from `master` (`productionBranch`) and target `testing` (`integrationBranch`), with 0 direct pushes to protected branches.
-- **SC-003**: End-to-end live test creates a real `feature/agentlab-*` branch from `master` and opens a draft PR targeting `testing` on a MAS repository (`SGDHabitat` or client MCP repo) cleanly.
+- **SC-003**: End-to-end live test creates a real `feature/agentlab-*` branch from `master` and opens a draft PR targeting `testing` on a MAS repository (`SGDHabitat` or client MCP repo) cleanly. *Owner decision (Javier Gómez, 2026-12-11): agents never create live branches or PRs on real remotes; the live dry run is deferred to the human runbook in `quickstart.md` (Q15-10).* Until then it is covered against local bare repositories (`pr-governance.e2e.ts`, `git-workspace.spec.ts`).
 - **SC-004**: `pnpm verify` passes 100% locally with zero regressions in `014` modules.

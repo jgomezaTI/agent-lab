@@ -7,7 +7,9 @@
     {"name":  "clients", "spec":  "apps/web/e2e/clients.spec.ts"},
     {"name":  "mcp-catalog", "spec":  "apps/web/e2e/mcp-tools.spec.ts"},
     {"name":  "vault", "spec":  "apps/web/e2e/vault-activity.spec.ts"},
-    {"name":  "audit", "spec":  "apps/web/e2e/vault-activity.spec.ts"}
+    {"name":  "audit", "spec":  "apps/web/e2e/vault-activity.spec.ts"},
+    {"name":  "mcp-factory", "spec":  "apps/web/e2e/mcp-factory.spec.ts"},
+    {"name":  "pr-governance", "spec":  "apps/web/e2e/mcp-factory.spec.ts"}
   ],
   "deps": {
     "allowedLicenses": ["MIT", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "ISC", "0BSD", "BlueOak-1.0.0"]

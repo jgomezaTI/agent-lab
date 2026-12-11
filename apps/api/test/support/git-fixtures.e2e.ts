@@ -6,9 +6,10 @@ import { dirname, join } from "node:path";
 import { cloneArgs, gitEnvironment, type Checkout, type CheckoutRequest, type GitCheckoutPort } from "../../src/modules/repo-scanner/index.js";
 
 const GIT = "/usr/bin/git";
+const LOCAL = { isLocalRemoteAllowed: true } as const;
 
 function git(cwd: string, args: string[]): string {
-  return execFileSync(GIT, args, { cwd, env: gitEnvironment(cwd, null), encoding: "utf8" });
+  return execFileSync(GIT, args, { cwd, env: gitEnvironment(cwd, null, LOCAL), encoding: "utf8" });
 }
 
 export function writeTree(root: string, files: Readonly<Record<string, string | Buffer>>): void {
@@ -60,8 +61,8 @@ function cloneFixture(source: string, ref: string): Checkout {
     return Promise.resolve();
   };
   try {
-    execFileSync(GIT, cloneArgs(`file://${source}`, ref, dir), { env: gitEnvironment(root, null), stdio: "ignore" });
-    const commitSha = execFileSync(GIT, ["-C", dir, "rev-parse", "HEAD"], { env: gitEnvironment(root, null), encoding: "utf8" }).trim();
+    execFileSync(GIT, cloneArgs(`file://${source}`, ref, dir), { env: gitEnvironment(root, null, LOCAL), stdio: "ignore" });
+    const commitSha = execFileSync(GIT, ["-C", dir, "rev-parse", "HEAD"], { env: gitEnvironment(root, null, LOCAL), encoding: "utf8" }).trim();
     return { dir, commitSha, dispose };
   } catch (error) {
     rmSync(root, { recursive: true, force: true });

@@ -13,7 +13,9 @@ import {
   repositoryListQuery,
   repositoryUpdateSchema,
 } from "./clients/index.js";
+import { proposalCreateSchema, proposalListQuery } from "./mcp-factory/index.js";
 import { PROBLEM_CONTENT_TYPE, problemResponseSchema } from "./problem/index.js";
+import { decisionSchema } from "./pr-governance/index.js";
 import { scanRequestSchema } from "./scanner/index.js";
 import { secretCreateSchema, secretListQuery, secretRotateSchema } from "./vault/index.js";
 
@@ -105,6 +107,12 @@ const ROUTES: readonly RouteSpec[] = [
   { path: "/api/v1/mcp-tools", method: "get", summary: "List MCP tools", permission: "herramientas_mcp:ver", status: "200", query: toolListQuery },
   { path: "/api/v1/mcp-tools", method: "post", summary: "Register MCP tool", permission: "herramientas_mcp:crear", status: "201", body: toolRegisterSchema, auditKey: "mcp.tool_registered" },
   { path: "/api/v1/mcp-tools/{id}/status", method: "patch", summary: "Change MCP tool status", permission: "herramientas_mcp:cambiar_estado", status: "200", body: toolStatusSchema, auditKey: "mcp.tool_status_changed" },
+  { path: "/api/v1/change-proposals", method: "get", summary: "List change proposals", permission: "mcp_factory:ver", status: "200", query: proposalListQuery },
+  { path: "/api/v1/change-proposals", method: "post", summary: "Request a generated change", permission: "mcp_factory:crear", status: "202", body: proposalCreateSchema, auditKey: "mcp_factory.proposal_created" },
+  { path: "/api/v1/change-proposals/{id}", method: "get", summary: "Change proposal detail", permission: "mcp_factory:ver", status: "200" },
+  { path: "/api/v1/change-proposals/{id}/approve", method: "post", summary: "Approve a change proposal", permission: "mcp_factory:aprobar", status: "200", body: decisionSchema, auditKey: "pr_governance.proposal_approved" },
+  { path: "/api/v1/change-proposals/{id}/reject", method: "post", summary: "Reject a change proposal", permission: "mcp_factory:aprobar", status: "200", body: decisionSchema, auditKey: "pr_governance.proposal_rejected" },
+  { path: "/api/v1/change-proposals/{id}/publish", method: "post", summary: "Open the PR to testing", permission: "mcp_factory:publicar", status: "200", auditKey: "pr_governance.pr_opened" },
   { path: "/api/v1/audit-logs", method: "get", summary: "Query audit logs", permission: "auditoria:ver", status: "200", query: auditListQuery },
   { path: "/api/v1/audit-logs/export", method: "get", summary: "Export audit logs", permission: "auditoria:exportar", status: "200", query: auditExportQuery, auditKey: "audit.logs_exported" },
   { path: "/api/v1/audit-logs", method: "put", summary: APPEND_ONLY, permission: AUTHENTICATED, status: "405" },
@@ -121,7 +129,7 @@ function buildPaths(): Record<string, Record<string, unknown>> {
 }
 
 /** Released API version (OpenAPI `info.version` and the MCP server version). */
-export const API_VERSION = "0.14.0";
+export const API_VERSION = "0.15.0";
 
 export const openApiDocument = {
   openapi: "3.1.0",

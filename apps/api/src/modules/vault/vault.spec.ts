@@ -56,9 +56,11 @@ function fakeRepo(rows: Record<string, SecretRow>, bound = 0): { repo: VaultRepo
     page: () => Promise.resolve({ rows: [...store.values()], total: store.size }),
     findById: (id: string) => Promise.resolve(store.get(id) ?? null),
     findForBinding: (id: string) => Promise.resolve(store.get(id) ?? null),
-    create: (row: { id: string; allowedHost: string | null }, seal: (id: string) => SealedSecret) => {
+    findActiveByProvider: (customerId: string, providerType: string) =>
+      Promise.resolve([...store.values()].find((row) => row.customerId === customerId && row.providerType === providerType && row.status === "active") ?? null),
+    create: (row: { id: string; allowedHost: string | null; providerType: string }, seal: (id: string) => SealedSecret) => {
       versions.set(`${row.id}:1`, seal(row.id));
-      const created = secret({ id: row.id, allowedHost: row.allowedHost });
+      const created = secret({ id: row.id, allowedHost: row.allowedHost, providerType: row.providerType });
       store.set(row.id, created);
       return Promise.resolve(created);
     },
@@ -262,5 +264,18 @@ describe("N2/N8 git URL and allowed host hardening", () => {
     for (const host of ["127.0.0.1", "10.0.0.1:8443", "2130706433", "0x7f000001", "localhost", "api.localhost", "nas.local", "git.internal", "router.home.arpa", "[::1]"]) {
       expect(allowedHostSchema.safeParse(host).success, host).toBe(false);
     }
+  });
+});
+
+describe("015/AC-01 LiteLLM key for generation", () => {
+  it("AC-01 reveals the customer's active litellm_api_key only for its allowed host", async () => {
+    const { repo } = fakeRepo({});
+    const service = new VaultService(repo, cipher, ids, clock);
+    const scoped = await tenant([A]);
+    await service.create(scoped, { customerId: A, name: "llm", providerType: "litellm_api_key", value: PLAINTEXT, allowedHost: "llm.mas.test" });
+    expect(await service.revealProviderSecret(A, "litellm_api_key", "https://llm.mas.test/v1")).toEqual({ kind: "token", token: PLAINTEXT });
+    expect(await service.revealProviderSecret(A, "litellm_api_key", "https://evil.test")).toEqual({ kind: "host_mismatch" });
+    expect(await service.revealProviderSecret(B, "litellm_api_key", "https://llm.mas.test")).toEqual({ kind: "unavailable" });
+    expect(await service.revealProviderSecret(A, "github_pat", "https://github.com")).toEqual({ kind: "unavailable" });
   });
 });

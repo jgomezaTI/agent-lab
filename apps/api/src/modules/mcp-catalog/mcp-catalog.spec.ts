@@ -38,6 +38,7 @@ function tool(overrides: Partial<ToolRow> = {}): ToolRow {
     contractComplianceJson: { usesGoldenWrapper: true },
     isCompliant: false,
     prUrl: null,
+    featureBranch: null,
     approvedById: null,
     createdAt: NOW,
     ...overrides,
@@ -57,10 +58,14 @@ function service(rows: Record<string, ToolRow>, repoCustomer = A): { catalog: Mc
     },
     refresh: (id: string) => {
       writes.push(`refresh:${id}`);
-      return Promise.resolve(tool());
+      return Promise.resolve(rows[id] ?? tool());
     },
-    setStatus: (_id: string, change: { lifecycleStatus: string; approvedById?: string }) =>
-      Promise.resolve(tool({ lifecycleStatus: change.lifecycleStatus, approvedById: change.approvedById ?? null })),
+    setStatus: (_id: string, change: { lifecycleStatus: string; approvedById?: string; prUrl?: string; featureBranch?: string }) => {
+      writes.push(`status:${change.lifecycleStatus}`);
+      return Promise.resolve(
+        tool({ lifecycleStatus: change.lifecycleStatus, approvedById: change.approvedById ?? null, prUrl: change.prUrl ?? null, featureBranch: change.featureBranch ?? null }),
+      );
+    },
   } as unknown as McpCatalogRepository;
   const repositories = { requireActive: () => Promise.resolve({ id: R, customerId: repoCustomer, productId: P }) };
   return { catalog: new McpCatalogService(repo, repositories as never, ids), writes };
@@ -143,5 +148,40 @@ describe("AC-05 MCP tool catalog", () => {
     expect(await repo.create(write)).toMatchObject({ id: "t1" });
     expect(await repo.refresh("t1", write)).toMatchObject({ id: "t1" });
     expect(await repo.setStatus("t1", { lifecycleStatus: "pr_open" })).toMatchObject({ id: "t1" });
+  });
+});
+
+const REFRESH_T1 = "refresh:t1";
+const NEW_TOOL = "moodle_usuarios_listar";
+
+describe("015/AC-06 catalog registration from a published proposal", () => {
+  const proposed = {
+    toolName: NEW_TOOL,
+    category: "custom" as const,
+    riskTier: "read_only" as const,
+    sourceFilePath: "tools/custom/moodle_usuarios_listar.ts",
+    templateVersion: "mas-secure-tool@1.0.0",
+    compliance: { usesGoldenWrapper: true },
+    isCompliant: true,
+    repository: { id: R, customerId: A, productId: P },
+    prUrl: "https://github.com/acme/mcp/pull/7",
+    featureBranch: "feature/agentlab-moodle-usuarios-listar-44444444",
+  };
+
+  it("AC-06 a new tool is created and moves to pr_open with its PR URL and feature branch", async () => {
+    const { catalog, writes } = service({});
+    const view = await catalog.registerFromProposal(proposed);
+    expect(writes).toEqual([`create:${NEW_TOOL}`, "status:pr_open"]);
+    expect(view).toMatchObject({ lifecycleStatus: "pr_open", prUrl: proposed.prUrl, featureBranch: proposed.featureBranch });
+  });
+
+  it("AC-06 an existing tool is refreshed; a status that cannot go to pr_open is kept", async () => {
+    const { catalog, writes } = service({ t1: tool({ toolName: NEW_TOOL, lifecycleStatus: "production" }) });
+    expect(canTransition("production", "pr_open")).toBe(false);
+    await catalog.registerFromProposal(proposed);
+    expect(writes).toEqual([REFRESH_T1, "status:production"]);
+    const draft = service({ t1: tool({ toolName: NEW_TOOL }) });
+    expect((await draft.catalog.registerFromProposal(proposed)).lifecycleStatus).toBe("pr_open");
+    expect(draft.writes).toEqual([REFRESH_T1, "status:pr_open"]);
   });
 });

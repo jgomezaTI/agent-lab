@@ -17,7 +17,7 @@ AgentLab is MAS-Consultores' **MCP-first** web platform (`nestjs-react` monorepo
 
 ## Legacy reference
 
-The historical Python/FastAPI prototype (`001`–`013`) is preserved at Git tag `legacy-python-v1`. Remaining surviving Python modules (`backend/app/{web_api,repo_registry,code_change,pr_governance}`) serve only as migration reference until `014` and `015` complete cutover.
+The historical Python/FastAPI prototype (`001`–`013`) is preserved at Git tag `legacy-python-v1`. Spec `015` retired `backend/`, `frontend/` and the Python-only deploy files; read the tag for history. The only Python left is `packages/repository-mapper`.
 
 ---
 

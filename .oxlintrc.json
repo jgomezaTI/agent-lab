@@ -116,8 +116,6 @@
     "eslint.config.js",
     "eslint/**",
     ".specify/**",
-    "frontend/**",
-    "backend/**",
     "packages/repository-mapper/**",
     "evals/**",
     "examples/**",
