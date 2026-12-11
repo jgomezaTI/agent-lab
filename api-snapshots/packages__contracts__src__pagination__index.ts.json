@@ -4,6 +4,7 @@
   "Page",
   "SORT_ORDERS",
   "pageResponseSchema",
+  "pageSearch",
   "paginationQuery",
   "queryFlag",
   "skipFor"

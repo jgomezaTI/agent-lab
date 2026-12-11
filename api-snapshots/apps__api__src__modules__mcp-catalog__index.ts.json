@@ -1,5 +1,6 @@
 [
   "McpCatalogModule",
   "McpCatalogService",
-  "type DiscoveredTool"
+  "type DiscoveredTool",
+  "type ProposedTool"
 ]

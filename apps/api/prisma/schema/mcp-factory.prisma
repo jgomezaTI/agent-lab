@@ -1,0 +1,52 @@
+model ChangeProposal {
+  id                   String                  @id
+  customerId           String                  @map("customer_id")
+  productId            String                  @map("product_id")
+  repositoryId         String                  @map("repository_id")
+  mode                 String
+  prompt               String
+  toolName             String?                 @map("tool_name")
+  riskTier             String                  @map("risk_tier")
+  status               String                  @default("queued")
+  baseBranch           String                  @map("base_branch")
+  targetBranch         String                  @map("target_branch")
+  baseCommitSha        String?                 @map("base_commit_sha")
+  featureBranch        String?                 @map("feature_branch")
+  diffText             String?                 @map("diff_text")
+  contractReportJson   Json?                   @map("contract_report_json")
+  validationReportJson Json?                   @map("validation_report_json")
+  errorCode            String?                 @map("error_code")
+  prNumber             Int?                    @map("pr_number")
+  prUrl                String?                 @map("pr_url")
+  correlationId        String?                 @map("correlation_id")
+  requestedById        String                  @map("requested_by_id")
+  approvedById         String?                 @map("approved_by_id")
+  createdAt            DateTime                @default(now()) @map("created_at")
+  updatedAt            DateTime                @updatedAt @map("updated_at")
+  deletedAt            DateTime?               @map("deleted_at")
+  deletedBy            String?                 @map("deleted_by")
+  customer             Customer                @relation(fields: [customerId], references: [id])
+  product              Product                 @relation(fields: [productId], references: [id])
+  repository           Repository              @relation(fields: [repositoryId], references: [id])
+  artifacts            GeneratedFileArtifact[]
+
+  @@unique([repositoryId, featureBranch])
+  @@index([customerId, deletedAt, status, createdAt])
+  @@index([repositoryId])
+  @@map("change_proposals")
+}
+
+model GeneratedFileArtifact {
+  id           String         @id
+  proposalId   String         @map("proposal_id")
+  filePath     String         @map("file_path")
+  changeType   String         @map("change_type")
+  linesAdded   Int            @map("lines_added")
+  linesRemoved Int            @map("lines_removed")
+  sha256       String
+  createdAt    DateTime       @default(now()) @map("created_at")
+  proposal     ChangeProposal @relation(fields: [proposalId], references: [id])
+
+  @@index([proposalId])
+  @@map("generated_file_artifacts")
+}

@@ -38,6 +38,7 @@ function tool(overrides: Partial<ToolRow> = {}): ToolRow {
     contractComplianceJson: { usesGoldenWrapper: true },
     isCompliant: false,
     prUrl: null,
+    featureBranch: null,
     approvedById: null,
     createdAt: NOW,
     ...overrides,

@@ -10,6 +10,7 @@ import {
   repositoriesPermissions,
 } from "../src/modules/clients/clients.permissions.js";
 import { mcpCatalogPermissions } from "../src/modules/mcp-catalog/mcp-catalog.permissions.js";
+import { mcpFactoryPermissions } from "../src/modules/mcp-factory/mcp-factory.permissions.js";
 import { repoScannerPermissions } from "../src/modules/repo-scanner/repo-scanner.permissions.js";
 import { vaultPermissions } from "../src/modules/vault/vault.permissions.js";
 
@@ -25,6 +26,7 @@ const MANIFESTS: readonly Manifest[] = [
   repoScannerPermissions,
   vaultPermissions,
   mcpCatalogPermissions,
+  mcpFactoryPermissions,
   auditLogPermissions,
   authzPermissions,
 ];

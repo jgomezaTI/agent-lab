@@ -12,5 +12,6 @@
   "toolListQuery",
   "toolNameSchema",
   "toolRegisterSchema",
+  "toolSearchQuery",
   "toolStatusSchema"
 ]

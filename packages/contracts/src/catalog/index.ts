@@ -101,6 +101,8 @@ export interface McpToolView {
   readonly sourceFilePath: string;
   readonly contractCompliance: ContractCompliance;
   readonly prUrl: string | null;
+  /** `feature/agentlab-*` branch of the governed PR that introduced the tool (015). */
+  readonly featureBranch: string | null;
   readonly approvedById: string | null;
   readonly createdAt: string;
 }
@@ -123,6 +125,7 @@ export const mcpToolResponseSchema: z.ZodType<McpToolView> = z.object({
   sourceFilePath: z.string(),
   contractCompliance: z.object({ ...complianceFlags, isCompliant: z.boolean() }),
   prUrl: z.string().nullable(),
+  featureBranch: z.string().nullable(),
   approvedById: z.string().nullable(),
   createdAt: z.string(),
 });

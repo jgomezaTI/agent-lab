@@ -13,6 +13,7 @@ model Customer {
   scans        RepoScanSnapshot[]
   tools        McpToolRecord[]
   scopes       UserCustomerScope[]
+  proposals    ChangeProposal[]
 
   @@index([deletedAt, displayName])
   @@map("customers")
@@ -31,6 +32,7 @@ model Product {
   customer     Customer        @relation(fields: [customerId], references: [id])
   repositories Repository[]
   tools        McpToolRecord[]
+  proposals    ChangeProposal[]
 
   @@index([customerId, deletedAt])
   @@map("products")
@@ -58,6 +60,7 @@ model Repository {
   secretRef            SecretReference?   @relation(fields: [secretRefId], references: [id])
   scans                RepoScanSnapshot[]
   tools                McpToolRecord[]
+  proposals            ChangeProposal[]
 
   @@index([customerId, deletedAt, createdAt])
   @@index([productId])

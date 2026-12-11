@@ -58,6 +58,15 @@ export class PrismaService implements OnModuleDestroy {
   get secretReference(): AppTransaction["secretReference"] {
     return this.db.secretReference;
   }
+  get changeProposal(): AppTransaction["changeProposal"] {
+    return this.db.changeProposal;
+  }
+  get generatedFileArtifact(): AppTransaction["generatedFileArtifact"] {
+    return this.db.generatedFileArtifact;
+  }
+  get approvalDecision(): AppTransaction["approvalDecision"] {
+    return this.db.approvalDecision;
+  }
   get secretVersion(): AppTransaction["secretVersion"] {
     return this.db.secretVersion;
   }

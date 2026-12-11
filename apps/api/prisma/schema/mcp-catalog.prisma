@@ -12,6 +12,7 @@ model McpToolRecord {
   contractComplianceJson Json       @default("{}") @map("contract_compliance_json")
   isCompliant            Boolean    @default(false) @map("is_compliant")
   prUrl                  String?    @map("pr_url")
+  featureBranch          String?    @map("feature_branch")
   approvedById           String?    @map("approved_by_id")
   createdAt              DateTime   @default(now()) @map("created_at")
   updatedAt              DateTime   @updatedAt @map("updated_at")

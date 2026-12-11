@@ -41,6 +41,16 @@ export const AUDIT_CATALOG = {
   "mcp.tool_registered": { i18nKey: "activity.events.mcp.tool_registered", tone: "success" },
   "mcp.tool_status_changed": { i18nKey: "activity.events.mcp.tool_status_changed", tone: "neutral" },
   "audit.logs_exported": { i18nKey: "activity.events.audit.logs_exported", tone: "neutral" },
+  "mcp_factory.proposal_created": { i18nKey: "activity.events.mcp_factory.proposal_created", tone: "neutral" },
+  "mcp_factory.generation_succeeded": { i18nKey: "activity.events.mcp_factory.generation_succeeded", tone: "success" },
+  "mcp_factory.generation_failed": { i18nKey: "activity.events.mcp_factory.generation_failed", tone: "danger" },
+  "mcp_factory.contract_guard_failed": { i18nKey: "activity.events.mcp_factory.contract_guard_failed", tone: "warning" },
+  "mcp_factory.security_gate_failed": { i18nKey: "activity.events.mcp_factory.security_gate_failed", tone: "danger" },
+  "mcp_factory.diff_scope_blocked": { i18nKey: "activity.events.mcp_factory.diff_scope_blocked", tone: "danger" },
+  "pr_governance.proposal_approved": { i18nKey: "activity.events.pr_governance.proposal_approved", tone: "success" },
+  "pr_governance.proposal_rejected": { i18nKey: "activity.events.pr_governance.proposal_rejected", tone: "warning" },
+  "pr_governance.pr_opened": { i18nKey: "activity.events.pr_governance.pr_opened", tone: "success" },
+  "pr_governance.protected_branch_blocked": { i18nKey: "activity.events.pr_governance.protected_branch_blocked", tone: "danger" },
 } as const satisfies Record<string, AuditEventDefinition>;
 
 export type AuditEventKey = keyof typeof AUDIT_CATALOG;

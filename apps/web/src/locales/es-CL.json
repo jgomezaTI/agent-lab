@@ -10,7 +10,9 @@
     "clientsRepos": "Clientes y Repositorios",
     "mcpCatalog": "Herramientas MCP",
     "vault": "Bóveda de Secretos",
-    "audit": "Actividad"
+    "audit": "Actividad",
+    "mcpFactory": "Fábrica MCP",
+    "prGovernance": "Aprobaciones y PR"
   },
   "common": {
     "loading": "Cargando…",
@@ -211,7 +213,119 @@
       },
       "audit": {
         "logs_exported": "Actividad exportada"
+      },
+      "mcp_factory": {
+        "proposal_created": "Propuesta de cambio creada",
+        "generation_succeeded": "Generación completada",
+        "generation_failed": "Generación fallida",
+        "contract_guard_failed": "Incumple contrato MCP MAS",
+        "security_gate_failed": "Bloqueada por control de seguridad",
+        "diff_scope_blocked": "Diff fuera de alcance bloqueado"
+      },
+      "pr_governance": {
+        "proposal_approved": "Propuesta aprobada",
+        "proposal_rejected": "Propuesta rechazada",
+        "pr_opened": "PR abierto hacia testing",
+        "protected_branch_blocked": "Push a rama protegida bloqueado"
       }
+    }
+  },
+  "factory": {
+    "title": "Fábrica MCP",
+    "mode": {
+      "label": "Modo",
+      "mcpTool": "Crear herramienta MCP",
+      "productChange": "Cambio en repo de producto"
+    },
+    "branchPolicy": "Rama feature creada desde master → Pull Request hacia testing (QA manual en demo.*).",
+    "actions": {
+      "generate": "Generar propuesta",
+      "view": "Ver detalle"
+    },
+    "contract": {
+      "passed": "Contrato MCP MAS verificado",
+      "failed": "Incumple contrato MCP MAS",
+      "pending": "Contrato MCP MAS sin verificar"
+    },
+    "fields": {
+      "prompt": "Describe el cambio",
+      "toolName": "Nombre de la herramienta",
+      "riskTier": "Nivel de riesgo",
+      "repository": "Repositorio",
+      "status": "Estado",
+      "mode": "Modo",
+      "createdAt": "Creada",
+      "baseCommit": "Commit base (master)",
+      "errorCode": "Código de error"
+    },
+    "list": {
+      "title": "Propuestas",
+      "empty": "Aún no hay propuestas."
+    },
+    "detail": {
+      "title": "Detalle de la propuesta",
+      "diff": "Diff propuesto",
+      "findings": "Hallazgos de los controles",
+      "noFindings": "Sin hallazgos.",
+      "checklist": "Checklist contrato MCP MAS",
+      "noDiff": "Todavía no hay diff."
+    },
+    "status": {
+      "queued": "En cola",
+      "generating": "Generando",
+      "gate_failed": "Bloqueada por controles",
+      "pending_approval": "Pendiente de aprobación",
+      "approved": "Aprobada",
+      "rejected": "Rechazada",
+      "publishing": "Publicando",
+      "pr_open": "PR abierto",
+      "failed": "Falló"
+    },
+    "risk": {
+      "read_only": "Solo lectura",
+      "write_reversible": "Escritura reversible",
+      "write_high_risk": "Escritura de alto riesgo"
+    },
+    "checks": {
+      "usesGoldenWrapper": "Usa el wrapper seguro dorado",
+      "zodSchema": "Esquemas zod",
+      "timeoutWithinLimit": "Timeout de 10 s o menos",
+      "maxRecordsWithinLimit": "Máximo 50 registros",
+      "piiMaskedAudit": "Auditoría con PII enmascarada",
+      "dryRunForWrites": "dryRun en escrituras",
+      "dependencyAllowlist": "Solo dependencias permitidas",
+      "sastClean": "SAST sin hallazgos",
+      "secretScanClean": "Sin credenciales en el código"
+    },
+    "validation": {
+      "toolNameRequired": "Indica el nombre de la herramienta.",
+      "repositoryRole": "El repositorio no corresponde al modo elegido.",
+      "promptCredential": "La descripción contiene una credencial. Quítala antes de enviar."
+    }
+  },
+  "prGovernance": {
+    "title": "Aprobaciones y PR",
+    "actions": {
+      "approve": "Aprobar propuesta",
+      "reject": "Rechazar propuesta",
+      "openPr": "Abrir PR hacia testing",
+      "cancel": "Cancelar",
+      "confirm": "Confirmar"
+    },
+    "fields": {
+      "reason": "Motivo",
+      "proposal": "Propuesta",
+      "provenance": "Origen de la rama"
+    },
+    "validation": {
+      "reasonRequired": "Indica el motivo de la decisión."
+    },
+    "provenance": "{{base}} → {{feature}} → PR hacia {{target}}",
+    "viewPr": "Ver PR en GitHub",
+    "empty": "No hay propuestas por revisar.",
+    "dialog": {
+      "approveTitle": "Aprobar propuesta",
+      "rejectTitle": "Rechazar propuesta"
     }
   }
 }

@@ -13,7 +13,7 @@ function catalogKeys() {
   const block = text.match(/AUDIT_CATALOG\s*=\s*\{([\s\S]*?)\}\s*as const/);
   const body = block?.[1] ?? "";
   return new Set(
-    [...body.matchAll(/["']([a-z][a-z0-9]*(?:\.[a-z0-9_]+)*)["']\s*:/g)].map((match) => match[1]),
+    [...body.matchAll(/["']([a-z][a-z0-9_]*(?:\.[a-z0-9_]+)*)["']\s*:/g)].map((match) => match[1]),
   );
 }
 

@@ -1,0 +1,13 @@
+model ApprovalDecision {
+  id          String   @id
+  proposalId  String   @map("proposal_id")
+  customerId  String   @map("customer_id")
+  decision    String
+  decidedById String   @map("decided_by_id")
+  reason      String
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  @@index([proposalId])
+  @@index([customerId, createdAt])
+  @@map("approval_decisions")
+}

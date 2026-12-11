@@ -28,6 +28,7 @@ const tool = {
   sourceFilePath: "tools/core/users-list.ts",
   contractCompliance: { ...flags, isCompliant: true },
   prUrl: null,
+  featureBranch: null,
   approvedById: null,
   createdAt: "2026-12-10T00:00:00Z",
 };

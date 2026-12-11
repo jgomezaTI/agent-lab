@@ -8,4 +8,6 @@ export const modelOwnership = {
   vault: ["secretReference", "secretVersion"],
   "repo-scanner": ["repoScanSnapshot"],
   "mcp-catalog": ["mcpToolRecord"],
+  "mcp-factory": ["changeProposal", "generatedFileArtifact"],
+  "pr-governance": ["approvalDecision"],
 };

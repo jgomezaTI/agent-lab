@@ -8,6 +8,7 @@ const SUBJECT_BY_CATEGORY = {
   repositorios: "Repository",
   secretos: "SecretReference",
   herramientas_mcp: "McpToolRecord",
+  mcp_factory: "ChangeProposal",
   auditoria: "AuditLog",
 } as const;
 
