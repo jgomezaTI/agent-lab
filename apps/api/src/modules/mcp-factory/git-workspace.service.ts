@@ -1,0 +1,155 @@
+import { execFile } from "node:child_process";
+import { lstat, mkdir, mkdtemp, readFile, realpath, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { dirname, join, sep } from "node:path";
+import { promisify } from "node:util";
+import { Injectable } from "@nestjs/common";
+import { ConfigService } from "@nestjs/config";
+import { assertPushAllowed } from "@agentlab/contracts/pr-governance";
+import { configString } from "../../config/read.js";
+import { cloneArgs, gitEnvironment } from "../repo-scanner/index.js";
+import { gateFiles } from "./git-changes.service.js";
+import {
+  WorkspaceError,
+  type GitWorkspacePort,
+  type PublishRequest,
+  type StagedChanges,
+  type Workspace,
+  type WorkspaceRequest,
+} from "./git-workspace.token.js";
+
+const run = promisify(execFile);
+const GIT_TIMEOUT_MS = 60_000;
+const MAX_OUTPUT_BYTES = 16 * 1024 * 1024;
+const COMMIT_IDENTITY: readonly string[] = ["-c", "user.name=AgentLab", "-c", "user.email=agentlab@mas-consultores.cl"];
+
+export interface GitWorkspaceOptions {
+  readonly gitBinary: string;
+  /** E2E only: accept `file://` remotes (local bare fixtures). Production accepts `https://` only. */
+  readonly isLocalRemoteAllowed: boolean;
+}
+
+function isSafeRelative(path: string): boolean {
+  return path !== "" && !path.startsWith("/") && !path.includes("\\") && !path.split("/").some((part) => part === ".." || part === "." || part === "");
+}
+
+/** One ephemeral clone of the production branch. Hooks off, no inherited environment, never force-pushes. */
+class EphemeralWorkspace implements Workspace {
+  constructor(
+    private readonly git: { readonly binary: string; readonly env: Record<string, string>; readonly root: string },
+    readonly dir: string,
+    readonly baseCommitSha: string,
+  ) {}
+
+  private async exec(args: readonly string[]): Promise<string> {
+    const { stdout } = await run(this.git.binary, ["-C", this.dir, "-c", "core.hooksPath=/dev/null", ...args], {
+      env: this.git.env,
+      timeout: GIT_TIMEOUT_MS,
+      maxBuffer: MAX_OUTPUT_BYTES,
+    });
+    return stdout;
+  }
+
+  async trackedFiles(): Promise<ReadonlySet<string>> {
+    const output = await this.exec(["ls-files", "-z"]);
+    return new Set(output.split("\0").filter((path) => path !== ""));
+  }
+
+  async readFile(path: string): Promise<string> {
+    const base = await realpath(this.dir);
+    const target = join(base, path);
+    const resolved = isSafeRelative(path) ? await realpath(target).catch(() => null) : null;
+    const stat = resolved === target ? await lstat(target) : null;
+    if (stat?.isFile() !== true) throw new WorkspaceError("unsafe_path");
+    return readFile(target, "utf8");
+  }
+
+  async writeFiles(files: readonly { readonly path: string; readonly content: string }[]): Promise<void> {
+    const base = await realpath(this.dir);
+    for (const file of files) {
+      if (!isSafeRelative(file.path)) throw new WorkspaceError("unsafe_path");
+      const target = join(base, file.path);
+      await mkdir(dirname(target), { recursive: true });
+      const parent = await realpath(dirname(target));
+      if (parent !== base && !parent.startsWith(`${base}${sep}`)) throw new WorkspaceError("unsafe_path");
+      const existing = await lstat(target).catch(() => null);
+      if (existing !== null && !existing.isFile()) throw new WorkspaceError("unsafe_path");
+      await writeFile(target, file.content, "utf8");
+    }
+  }
+
+  async applyPatch(patch: string): Promise<void> {
+    const patchFile = join(this.git.root, "change.patch");
+    await writeFile(patchFile, patch.endsWith("\n") ? patch : `${patch}\n`, "utf8");
+    try {
+      await this.exec(["apply", "--check", "--whitespace=nowarn", patchFile]);
+      await this.exec(["apply", "--whitespace=nowarn", patchFile]);
+    } catch {
+      throw new WorkspaceError("patch_rejected");
+    }
+  }
+
+  async stagedChanges(): Promise<StagedChanges> {
+    await this.exec(["add", "-A"]);
+    const diffArgs = ["diff", "--cached", "--no-renames", "--no-ext-diff", "--no-color"];
+    const raw = await this.exec([...diffArgs, "--raw", "-z"]);
+    const numstat = await this.exec([...diffArgs, "--numstat", "-z"]);
+    const diffText = await this.exec(diffArgs);
+    const contents = new Map<string, string>();
+    for (const path of raw.split("\0").filter((part, index) => index % 2 === 1 && part !== "")) {
+      const stat = await lstat(join(this.dir, path)).catch(() => null);
+      if (stat?.isFile() === true) contents.set(path, await readFile(join(this.dir, path), "utf8"));
+    }
+    return { files: gateFiles({ raw, numstat, diff: diffText, contents }), diffText };
+  }
+
+  async publish(request: PublishRequest): Promise<string> {
+    assertPushAllowed(request.branch, request.policy);
+    try {
+      await this.exec(["checkout", "-b", request.branch]);
+      await this.exec(["add", "-A"]);
+      await this.exec([...COMMIT_IDENTITY, "commit", "--no-verify", "-m", request.message]);
+      await this.exec(["push", "--no-verify", "origin", `HEAD:refs/heads/${request.branch}`]);
+      return (await this.exec(["rev-parse", "HEAD"])).trim();
+    } catch {
+      throw new WorkspaceError("push_failed");
+    }
+  }
+
+  dispose(): Promise<void> {
+    return rm(this.git.root, { recursive: true, force: true });
+  }
+}
+
+/** Opens ephemeral workspaces with the system git through execFile (no shell). */
+export class GitWorkspaceRunner implements GitWorkspacePort {
+  constructor(private readonly options: GitWorkspaceOptions) {}
+
+  private isAllowedRemote(url: string): boolean {
+    return url.startsWith("https://") || (this.options.isLocalRemoteAllowed && url.startsWith("file://"));
+  }
+
+  async open(request: WorkspaceRequest): Promise<Workspace> {
+    if (!this.isAllowedRemote(request.url)) throw new WorkspaceError("clone_failed");
+    const root = await mkdtemp(join(tmpdir(), "agentlab-factory-"));
+    try {
+      const env = gitEnvironment(root, request.token === null ? null : { url: request.url, token: request.token });
+      const dir = join(root, "work");
+      const options = { env, timeout: GIT_TIMEOUT_MS };
+      await run(this.options.gitBinary, cloneArgs(request.url, request.branch, dir), options);
+      const { stdout } = await run(this.options.gitBinary, ["-C", dir, "rev-parse", "HEAD"], options);
+      return new EphemeralWorkspace({ binary: this.options.gitBinary, env, root }, dir, stdout.trim());
+    } catch {
+      await rm(root, { recursive: true, force: true });
+      throw new WorkspaceError("clone_failed");
+    }
+  }
+}
+
+/** Production adapter: https remotes only. */
+@Injectable()
+export class SystemGitWorkspace extends GitWorkspaceRunner {
+  constructor(config: ConfigService) {
+    super({ gitBinary: configString(config, "GIT_BINARY"), isLocalRemoteAllowed: false });
+  }
+}

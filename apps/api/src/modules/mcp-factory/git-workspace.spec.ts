@@ -1,0 +1,130 @@
+/* eslint-disable sonarjs/no-duplicate-string -- fixture paths and rule codes repeat on purpose so each case reads standalone */
+import { execFileSync } from "node:child_process";
+import { existsSync, mkdirSync, mkdtempSync, symlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { ProtectedBranchError } from "@agentlab/contracts/pr-governance";
+import { describe, expect, it } from "vitest";
+import { gitEnvironment } from "../repo-scanner/index.js";
+import { addedLinesByFile, parseNumstat, parseRaw } from "./git-changes.service.js";
+import { GitWorkspaceRunner } from "./git-workspace.service.js";
+import { WorkspaceError } from "./git-workspace.token.js";
+
+const ID = ["-c", "user.name=Fixture", "-c", "user.email=fixture@example.test"] as const;
+const POLICY = { productionBranch: "master", integrationBranch: "testing" };
+const FEATURE = "feature/agentlab-moodle-usuarios-listar-0a1b2c3d";
+
+function git(cwd: string, args: string[]): string {
+  return execFileSync("git", [...ID, ...args], { cwd, env: gitEnvironment(cwd, null), encoding: "utf8" }).trim();
+}
+
+/** Bare remote whose `master` and `testing` point to different commits. */
+function remote(): { bare: string; url: string } {
+  const root = mkdtempSync(join(tmpdir(), "agentlab-unit-ws-"));
+  const work = join(root, "work");
+  mkdirSync(join(work, "tools"), { recursive: true });
+  writeFileSync(join(work, "tools/secure-tool-wrapper.ts"), "export const MAX_RECORDS_PER_CALL = 50;\n");
+  writeFileSync(join(work, "README.md"), "# fixture\n");
+  symlinkSync("/tmp", join(work, "tools/outside"));
+  git(work, ["init", "-q", "-b", "master"]);
+  git(work, ["add", "-A"]);
+  git(work, ["commit", "-q", "-m", "master base"]);
+  git(work, ["checkout", "-q", "-b", "testing"]);
+  writeFileSync(join(work, "QA.md"), "qa only\n");
+  git(work, ["add", "-A"]);
+  git(work, ["commit", "-q", "-m", "testing only"]);
+  const bare = join(root, "remote.git");
+  git(root, ["clone", "-q", "--bare", work, bare]);
+  return { bare, url: `file://${bare}` };
+}
+
+const runner = new GitWorkspaceRunner({ gitBinary: "git", isLocalRemoteAllowed: true });
+const TOOL = { path: "tools/custom/moodle_usuarios_listar.ts", content: 'import { z } from "zod";\nexport const a = z.object({});\n' };
+
+describe("015/AC-03 ephemeral workspace branches from master only", () => {
+  // covers: AC-03
+  it("AC-03 the clone is master HEAD, never testing, and the feature branch has master as parent", async () => {
+    const { bare, url } = remote();
+    const masterHead = git(bare, ["rev-parse", "refs/heads/master"]);
+    const testingHead = git(bare, ["rev-parse", "refs/heads/testing"]);
+    expect(masterHead).not.toBe(testingHead);
+    const workspace = await runner.open({ url, branch: "master", token: null });
+    expect(workspace.baseCommitSha).toBe(masterHead);
+    expect((await workspace.trackedFiles()).has("QA.md")).toBe(false);
+    await workspace.writeFiles([TOOL]);
+    const staged = await workspace.stagedChanges();
+    expect(staged.files).toMatchObject([{ path: TOOL.path, changeType: "added", content: TOOL.content, linesAdded: 2, isBinary: false }]);
+    expect(staged.diffText).toContain("+export const a");
+    const commit = await workspace.publish({ branch: FEATURE, message: "feat(tools): add moodle_usuarios_listar mcp tool", policy: POLICY });
+    expect(git(bare, ["rev-parse", `refs/heads/${FEATURE}`])).toBe(commit);
+    expect(git(bare, ["rev-parse", `${commit}^`])).toBe(masterHead);
+    expect(git(bare, ["rev-parse", "refs/heads/master"])).toBe(masterHead);
+    expect(git(bare, ["rev-parse", "refs/heads/testing"])).toBe(testingHead);
+    await workspace.dispose();
+    expect(existsSync(workspace.dir)).toBe(false);
+  });
+
+  it("AC-03 a stored diff re-applies on a fresh clone; a bad patch is rejected", async () => {
+    const { url } = remote();
+    const first = await runner.open({ url, branch: "master", token: null });
+    await first.writeFiles([TOOL]);
+    const { diffText } = await first.stagedChanges();
+    await first.dispose();
+    const second = await runner.open({ url, branch: "master", token: null });
+    await second.applyPatch(diffText);
+    expect((await second.stagedChanges()).diffText).toBe(diffText);
+    await expect(second.applyPatch("not a patch")).rejects.toEqual(new WorkspaceError("patch_rejected"));
+    await second.dispose();
+  });
+});
+
+describe("015/AC-04 the workspace never pushes a protected branch", () => {
+  // covers: AC-04
+  it.each(["master", "testing", "refs/heads/master", "HEAD:master", "+feature/agentlab-x-0a1b2c3d", "main", "feature/other"])(
+    "AC-04 push to %s is refused and the remote is unchanged",
+    async (branch) => {
+      const { bare, url } = remote();
+      const refs = git(bare, ["for-each-ref", "--format=%(refname) %(objectname)"]);
+      const workspace = await runner.open({ url, branch: "master", token: null });
+      await workspace.writeFiles([TOOL]);
+      await expect(workspace.publish({ branch, message: "x", policy: POLICY })).rejects.toBeInstanceOf(ProtectedBranchError);
+      expect(git(bare, ["for-each-ref", "--format=%(refname) %(objectname)"])).toBe(refs);
+      await workspace.dispose();
+    },
+  );
+});
+
+describe("015/AC-05 workspace path safety", () => {
+  // covers: AC-05
+  it("AC-05 refuses traversal, symlinked parents and non-files", async () => {
+    const { url } = remote();
+    const workspace = await runner.open({ url, branch: "master", token: null });
+    await expect(workspace.writeFiles([{ path: "../escape.ts", content: "x" }])).rejects.toEqual(new WorkspaceError("unsafe_path"));
+    await expect(workspace.writeFiles([{ path: "tools/outside/x.ts", content: "x" }])).rejects.toEqual(new WorkspaceError("unsafe_path"));
+    await expect(workspace.writeFiles([{ path: "tools/outside", content: "x" }])).rejects.toEqual(new WorkspaceError("unsafe_path"));
+    await expect(workspace.readFile("tools/outside")).rejects.toEqual(new WorkspaceError("unsafe_path"));
+    await expect(workspace.readFile("../x")).rejects.toEqual(new WorkspaceError("unsafe_path"));
+    expect(await workspace.readFile("tools/secure-tool-wrapper.ts")).toContain("MAX_RECORDS_PER_CALL");
+    await workspace.dispose();
+  });
+
+  it("AC-05 only https remotes in production, missing branches fail the clone", async () => {
+    const { bare, url } = remote();
+    const production = new GitWorkspaceRunner({ gitBinary: "git", isLocalRemoteAllowed: false });
+    await expect(production.open({ url: `file://${bare}`, branch: "master", token: null })).rejects.toEqual(new WorkspaceError("clone_failed"));
+    await expect(runner.open({ url, branch: "nope", token: null })).rejects.toEqual(new WorkspaceError("clone_failed"));
+    await expect(runner.open({ url: "ssh://x/y", branch: "master", token: null })).rejects.toEqual(new WorkspaceError("clone_failed"));
+  });
+
+  it("AC-05 git change parsers flag deletions, mode changes and binaries", () => {
+    const raw = [":100644 000000 a b D", "gone.ts", ":100644 100755 a b M", "run.sh", ":000000 120000 a b A", "link", ""].join("\0");
+    expect([...parseRaw(raw).entries()]).toEqual([
+      ["gone.ts", { status: "D", isSpecialMode: false }],
+      ["run.sh", { status: "M", isSpecialMode: true }],
+      ["link", { status: "A", isSpecialMode: true }],
+    ]);
+    expect(parseNumstat(["-\t-\tlogo.png", "3\t1\tsrc/a.ts", ""].join("\0")).get("logo.png")).toEqual({ added: 0, removed: 0, isBinary: true });
+    const diff = "--- a/x.ts\n+++ b/x.ts\n@@ -1 +1 @@\n-old\n+new\n--- a/gone.ts\n+++ /dev/null\n-bye\n";
+    expect([...addedLinesByFile(diff).entries()]).toEqual([["x.ts", ["new"]]]);
+  });
+});
