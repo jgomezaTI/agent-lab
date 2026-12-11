@@ -157,6 +157,13 @@ export default tseslint.config(
           format: ["PascalCase", "camelCase", "UPPER_CASE"],
           prefix: ["is", "has", "can", "should"],
         },
+        // Radix/shadcn/react-hook-form props keep their upstream names (asChild, inset, invalid).
+        {
+          selector: ["parameter", "typeProperty"],
+          types: ["boolean"],
+          filter: { regex: "^(asChild|inset|invalid)$", match: true },
+          format: null,
+        },
       ],
       "@typescript-eslint/prefer-readonly": "error",
       "@typescript-eslint/consistent-type-imports": "error",
