@@ -331,6 +331,22 @@ jobs:
           set -euo pipefail
           pnpm --filter @agentlab/api exec vitest run --config vitest.e2e.ts --shard=${{ matrix.shard }}/2
 
+      # Web e2e (Playwright + axe) runs once, in shard 1; the required `integration` job gates it.
+      - name: Install Playwright Chromium
+        if: matrix.shard == '1'
+        run: pnpm --filter @agentlab/web exec playwright install --with-deps chromium
+
+      - name: Web end-to-end (Playwright + axe)
+        if: matrix.shard == '1'
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/app
+          SEED_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/e2e
+          JWT_ACCESS_SECRET: ci-access-secret-ci-access-secret
+          JWT_REFRESH_SECRET: ci-refresh-secret-ci-refresh-secret
+          LOGIN_THROTTLE_LIMIT: "1000"
+          MCP_ENABLED: "true"
+        run: pnpm test:e2e:web
+
   integration:
     needs: [verify, integration-shard]
     if: always() && github.event_name == 'pull_request' && github.event.pull_request.draft == false

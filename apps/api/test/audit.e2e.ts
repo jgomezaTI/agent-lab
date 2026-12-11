@@ -118,9 +118,10 @@ describe("AC-06 append-only audit trail: query, export and 405", () => {
     expect(await prisma.auditLog.count({ where: { id: row.id } })).toBe(1);
   });
 
-  it("AC-06 the database trigger rejects UPDATE and DELETE on audit_logs", async () => {
+  it("AC-06 the database trigger rejects UPDATE, DELETE and TRUNCATE on audit_logs", async () => {
     await expect(prisma.$executeRawUnsafe("UPDATE audit_logs SET result = 'tampered'")).rejects.toThrow(/append-only/);
     await expect(prisma.$executeRawUnsafe("DELETE FROM audit_logs")).rejects.toThrow(/append-only/);
+    await expect(prisma.$executeRawUnsafe("TRUNCATE audit_logs")).rejects.toThrow(/append-only/);
   });
 
   it("AC-06 stores masked metadata only (no raw IP, no secrets)", async () => {

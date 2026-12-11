@@ -44,7 +44,7 @@ function requestPath(url: string): string {
 }
 
 /** Mount point of the MCP transport (global prefix + URI version + `McpModule` path). */
-export const MCP_PATH = "/api/v1/mcp";
+const MCP_PATH = "/api/v1/mcp";
 
 /** Exact prefix match: `/api/v1/mcp` and its sub-paths only, never a segment named `mcp` elsewhere. */
 export function isMcpTransport(url: string): boolean {

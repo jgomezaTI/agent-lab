@@ -41,7 +41,7 @@ export function trace(root, onlySpec = null) {
     }
   });
   const specs = specRoot ? files(specRoot, [], skip).filter((path) => path.endsWith("spec.md")) : [];
-  const tests = files(root, [], skip).filter((path) => /\.(spec|test)\.tsx?$/.test(path));
+  const tests = files(root, [], skip).filter((path) => /\.(spec|test|e2e)\.tsx?$/.test(path));
   const declared = new Set();
   const required = new Set();
   for (const path of specs) {
@@ -78,7 +78,8 @@ if (process.argv.includes("--self-test")) {
   const bad = report(join(base, "missing"));
   const ghost = report(join(base, "unknown"));
   const good = report(join(base, "ok"));
-  if (bad !== 1 || ghost !== 1 || good !== 0) {
+  const endToEnd = report(join(base, "e2e"));
+  if (bad !== 1 || ghost !== 1 || good !== 0 || endToEnd !== 0) {
     console.error("spec-traceability self-test failed");
     process.exit(1);
   }

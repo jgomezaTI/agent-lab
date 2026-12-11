@@ -10,13 +10,13 @@ export interface SessionCookieNames {
 }
 
 /** Plain names for local http development (browsers refuse prefixed cookies without Secure). */
-export const PLAIN_COOKIE_NAMES: SessionCookieNames = { access: "access_token", refresh: "refresh_token", csrf: "csrf_token" };
+const PLAIN_COOKIE_NAMES: SessionCookieNames = { access: "access_token", refresh: "refresh_token", csrf: "csrf_token" };
 
 /**
  * Secure deployments: `__Host-` pins access and CSRF cookies to this exact host and path `/`
  * (no subdomain can plant them); the refresh cookie keeps its `/api/v1/auth` path, so it uses `__Secure-`.
  */
-export const SECURE_COOKIE_NAMES: SessionCookieNames = {
+const SECURE_COOKIE_NAMES: SessionCookieNames = {
   access: "__Host-access_token",
   refresh: "__Secure-refresh_token",
   csrf: "__Host-csrf_token",
