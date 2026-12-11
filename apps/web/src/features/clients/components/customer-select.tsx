@@ -1,9 +1,8 @@
 import type { CustomerView } from "@agentlab/contracts/clients";
-import { Label } from "@agentlab/ui/components/label";
-import { NativeSelect } from "@agentlab/ui/components/native-select";
 import type { ReactElement } from "react";
 import type { UseFormRegisterReturn } from "react-hook-form";
 import { useTranslation } from "react-i18next";
+import { Label, NativeSelect } from "../../../shared/components/form-fields";
 
 export interface CustomerSelectProps {
   readonly id: string;

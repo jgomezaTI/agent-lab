@@ -1,11 +1,10 @@
 import { LIFECYCLE_STATUSES, type LifecycleStatus } from "@agentlab/contracts/catalog";
-import { Label } from "@agentlab/ui/components/label";
-import { NativeSelect } from "@agentlab/ui/components/native-select";
 import { useId, type ReactElement } from "react";
 import { useTranslation } from "react-i18next";
 import { useCustomers } from "../../clients/index";
 import type { ToolFilters } from "../api/mcp-catalog";
 import { LIFECYCLE_LABELS } from "./labels";
+import { Label, NativeSelect } from "../../../shared/components/form-fields";
 
 const ALL = "";
 const ALL_LABEL = "common.all";

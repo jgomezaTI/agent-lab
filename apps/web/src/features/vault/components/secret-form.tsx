@@ -1,9 +1,6 @@
 import type { CustomerView } from "@agentlab/contracts/clients";
 import { PROVIDER_TYPES, secretCreateSchema, type SecretCreate } from "@agentlab/contracts/vault";
 import { Button } from "@agentlab/ui/components/button";
-import { Input } from "@agentlab/ui/components/input";
-import { Label } from "@agentlab/ui/components/label";
-import { NativeSelect } from "@agentlab/ui/components/native-select";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useId, type ReactElement } from "react";
 import { useForm } from "react-hook-form";
@@ -11,6 +8,7 @@ import { useTranslation } from "react-i18next";
 import { useCreateSecret } from "../api/vault";
 import { FORM_MESSAGES } from "../../../shared/i18n/form-messages";
 import { PROVIDER_LABELS } from "./labels";
+import { Input, Label, NativeSelect } from "../../../shared/components/form-fields";
 
 /** The value is write-only: the input is a password field, never echoed, and the form resets after saving. */
 export function SecretForm({ customers }: { readonly customers: readonly CustomerView[] }): ReactElement {

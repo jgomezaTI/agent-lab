@@ -1,13 +1,12 @@
 import { loginSchema, type Login } from "@agentlab/contracts/auth";
 import { Button } from "@agentlab/ui/components/button";
-import { Input } from "@agentlab/ui/components/input";
-import { Label } from "@agentlab/ui/components/label";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useId, type ReactElement } from "react";
 import { useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { useLogin } from "../api/session";
 import { FORM_MESSAGES } from "../../../shared/i18n/form-messages";
+import { Input, Label } from "../../../shared/components/form-fields";
 
 export function LoginPage(): ReactElement {
   const { t } = useTranslation();

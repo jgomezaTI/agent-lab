@@ -1,7 +1,5 @@
 import { customerCreateSchema, type CustomerCreate } from "@agentlab/contracts/clients";
 import { Button } from "@agentlab/ui/components/button";
-import { Input } from "@agentlab/ui/components/input";
-import { Label } from "@agentlab/ui/components/label";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useId, type ReactElement } from "react";
 import { useForm } from "react-hook-form";
@@ -9,6 +7,7 @@ import { useTranslation } from "react-i18next";
 import { useCreateCustomer } from "../api/clients";
 import { FieldError } from "./field-error";
 import { useCreateSubmit } from "../hooks/use-create-submit";
+import { Input, Label } from "../../../shared/components/form-fields";
 
 export function CustomerForm(): ReactElement {
   const { t } = useTranslation();

@@ -1,8 +1,5 @@
 import { STACK_TYPES, productCreateSchema, type CustomerView, type ProductCreate } from "@agentlab/contracts/clients";
 import { Button } from "@agentlab/ui/components/button";
-import { Input } from "@agentlab/ui/components/input";
-import { Label } from "@agentlab/ui/components/label";
-import { NativeSelect } from "@agentlab/ui/components/native-select";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useId, type ReactElement } from "react";
 import { useForm } from "react-hook-form";
@@ -11,6 +8,7 @@ import { useCreateProduct } from "../api/clients";
 import { FieldError } from "./field-error";
 import { useCreateSubmit } from "../hooks/use-create-submit";
 import { CustomerSelect } from "./customer-select";
+import { Input, Label, NativeSelect } from "../../../shared/components/form-fields";
 
 export function ProductForm({ customers }: { readonly customers: readonly CustomerView[] }): ReactElement {
   const { t } = useTranslation();

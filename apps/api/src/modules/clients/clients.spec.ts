@@ -3,14 +3,11 @@ import { describe, expect, it } from "vitest";
 import { TenantAccessService, type TenantContext } from "../authz/index.js";
 import { ValidationProblem } from "../../http/problem.js";
 import { clientsPermissions, productsPermissions, repositoriesPermissions } from "./clients.permissions.js";
-import type { CustomersRepository} from "./customers.repository.js";
-import { type CustomerRow } from "./customers.repository.js";
+import type { CustomersRepository, CustomerRow } from "./customers.repository.js";
 import { CustomersService } from "./customers.service.js";
-import type { ProductsRepository} from "./products.repository.js";
-import { type ProductRow } from "./products.repository.js";
+import type { ProductsRepository, ProductRow } from "./products.repository.js";
 import { ProductsService } from "./products.service.js";
-import type { RepositoriesRepository} from "./repositories.repository.js";
-import { type RepositoryRow } from "./repositories.repository.js";
+import type { RepositoriesRepository, RepositoryRow } from "./repositories.repository.js";
 import { RepositoriesService } from "./repositories.service.js";
 
 const STACK = "moodle5-portal";

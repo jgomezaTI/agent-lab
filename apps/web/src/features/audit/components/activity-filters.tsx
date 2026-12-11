@@ -1,11 +1,10 @@
 import { activityTypeFilter } from "@agentlab/contracts/audit";
-import { Label } from "@agentlab/ui/components/label";
-import { NativeSelect } from "@agentlab/ui/components/native-select";
 import { useId, type ReactElement } from "react";
 import { useTranslation } from "react-i18next";
 import { Can } from "../../auth/index";
 import { useCustomers } from "../../clients/index";
 import { exportHref, type ActivityFilters } from "../api/audit";
+import { Label, NativeSelect } from "../../../shared/components/form-fields";
 
 export function ActivityFilterBar({ filters, onChange }: { readonly filters: ActivityFilters; readonly onChange: (next: ActivityFilters) => void }): ReactElement {
   const { t } = useTranslation();

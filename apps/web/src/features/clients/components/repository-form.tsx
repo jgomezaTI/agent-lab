@@ -1,9 +1,6 @@
 import { REPO_ROLES, repositoryCreateSchema } from "@agentlab/contracts/clients";
 import type { CustomerView, RepositoryCreate, RepositoryCreateInput } from "@agentlab/contracts/clients";
 import { Button } from "@agentlab/ui/components/button";
-import { Input } from "@agentlab/ui/components/input";
-import { Label } from "@agentlab/ui/components/label";
-import { NativeSelect } from "@agentlab/ui/components/native-select";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useId, type ReactElement } from "react";
 import { useForm } from "react-hook-form";
@@ -13,6 +10,7 @@ import { CustomerProductSelects } from "./customer-product-selects";
 import { FieldError } from "./field-error";
 import { FORM_MESSAGES } from "../../../shared/i18n/form-messages";
 import { ROLE_LABELS } from "./labels";
+import { Input, Label, NativeSelect } from "../../../shared/components/form-fields";
 
 /** "secrets, vendor/private" -> ["secrets", "vendor/private"]. */
 export function splitPaths(value: unknown): string[] {

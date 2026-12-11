@@ -1,11 +1,10 @@
 import type { CustomerView, RepositoryCreate, RepositoryCreateInput } from "@agentlab/contracts/clients";
-import { Label } from "@agentlab/ui/components/label";
-import { NativeSelect } from "@agentlab/ui/components/native-select";
 import { useId, type ReactElement } from "react";
 import type { UseFormReturn } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { useProducts } from "../api/clients";
 import { CustomerSelect } from "./customer-select";
+import { Label, NativeSelect } from "../../../shared/components/form-fields";
 
 export interface CustomerProductSelectsProps {
   readonly form: UseFormReturn<RepositoryCreateInput, unknown, RepositoryCreate>;

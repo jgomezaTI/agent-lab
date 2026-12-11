@@ -1,7 +1,5 @@
 import type { SecretView } from "@agentlab/contracts/vault";
 import { Button } from "@agentlab/ui/components/button";
-import { Input } from "@agentlab/ui/components/input";
-import { Label } from "@agentlab/ui/components/label";
 import { useId, useMemo, type ReactElement } from "react";
 import { useTranslation } from "react-i18next";
 import { DataTable, type DataColumn } from "../../../shared/components/data-table";
@@ -12,6 +10,7 @@ import { useRevokeSecret, useRotateSecret, useSecrets, useTestSecret } from "../
 import { SecretForm } from "./secret-form";
 import { PROVIDER_LABELS, SECRET_STATUS_LABELS } from "./labels";
 import { useVaultPage } from "../hooks/use-vault-page";
+import { Input, Label } from "../../../shared/components/form-fields";
 
 function RotateForm({ secret }: { readonly secret: SecretView }): ReactElement {
   const { t } = useTranslation();
