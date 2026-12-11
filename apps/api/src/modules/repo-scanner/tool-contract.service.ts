@@ -84,8 +84,20 @@ const FORBIDDEN_GLOBALS = {
   navigator: "io",
   console: "io",
 } as const;
-/** Member names that reach the Function constructor or the prototype chain. */
-const FORBIDDEN_MEMBERS: readonly string[] = ["constructor", "__proto__", "prototype"];
+/** Member names that reach the Function constructor or the prototype chain (also by reflection helpers). */
+const FORBIDDEN_MEMBERS: readonly string[] = [
+  "constructor",
+  "__proto__",
+  "prototype",
+  "getPrototypeOf",
+  "setPrototypeOf",
+  "getOwnPropertyDescriptor",
+  "getOwnPropertyDescriptors",
+  "__lookupGetter__",
+  "__lookupSetter__",
+  "__defineGetter__",
+  "__defineSetter__",
+];
 const CONTEXT_PARAMETER = "ctx";
 const CONTEXT_EGRESS = "upstreamFetch";
 /** Declarations whose `name` is a property key, not a reference to a global. */
@@ -119,6 +131,33 @@ function memberName(node: ts.Node): string | null {
   return null;
 }
 
+/**
+ * Fail closed on any key that is not a literal: `obj[k]` with `k = "constructor"` reaches the same
+ * members as `obj.constructor`, and no static rule can tell what `k` holds. Only number literals
+ * (array positions) and string literals (checked against the denylist) pass.
+ */
+function isComputedKey(expression: ts.Expression | ts.PropertyName): boolean {
+  return !ts.isStringLiteralLike(expression) && !ts.isNumericLiteral(expression);
+}
+
+function computedRule(node: ts.Node): string | null {
+  if (ts.isElementAccessExpression(node)) return isComputedKey(node.argumentExpression) ? "exec" : null;
+  if (ts.isComputedPropertyName(node)) return isComputedKey(node.expression) ? "exec" : null;
+  if (ts.isCallExpression(node) && node.expression.kind === ts.SyntaxKind.ImportKeyword) {
+    const [specifier] = node.arguments;
+    return specifier !== undefined && ts.isStringLiteralLike(specifier) ? null : "exec";
+  }
+  return null;
+}
+
+/** Destructuring reads a member by name too: `const { constructor: C } = value`. */
+function bindingName(node: ts.Node): string | null {
+  if (!ts.isBindingElement(node)) return null;
+  const declared = node.propertyName ?? node.name;
+  const key = ts.isComputedPropertyName(declared) ? declared.expression : declared;
+  return ts.isIdentifier(key) || ts.isStringLiteralLike(key) ? key.text : null;
+}
+
 /** `ctx.<anything but upstreamFetch>(...)` or a computed member of `ctx`. */
 function contextRule(node: ts.Node): string | null {
   if (!ts.isPropertyAccessExpression(node) && !ts.isElementAccessExpression(node)) return null;
@@ -131,9 +170,9 @@ function contextRule(node: ts.Node): string | null {
 function nodeRule(node: ts.Node): string | null {
   if (ts.isIdentifier(node)) return identifierRule(node);
   if (ts.isMetaProperty(node) && node.keywordToken === ts.SyntaxKind.ImportKeyword) return "io";
-  const name = memberName(node);
+  const name = memberName(node) ?? bindingName(node);
   if (name !== null && FORBIDDEN_MEMBERS.includes(name)) return "exec";
-  return contextRule(node);
+  return computedRule(node) ?? contextRule(node);
 }
 
 /** Rule ids found on the TypeScript AST (references, not text, so aliases and computed access count). */

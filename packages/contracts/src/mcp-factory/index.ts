@@ -16,7 +16,7 @@ export const GOLDEN_WRAPPER_PATH = "tools/secure-tool-wrapper.ts";
  * sha256 (hex, LF line endings) of `templates/mcp-mas-secure-tool/secure-tool-wrapper.ts` for
  * GOLDEN_TEMPLATE_VERSION. A client wrapper with another digest fails MCP-009.
  */
-export const GOLDEN_WRAPPER_SHA256 = "e0094765522fc5804827c31b16f6bb4b5f658b176c85664e836e0b9f45c4d03e";
+export const GOLDEN_WRAPPER_SHA256 = "23ff6ae1feea97b5af2214100428cdbd611ace24517bd1ee5db999100c8cfc0a";
 
 export const PROPOSAL_MODES = ["mcp_custom_tool", "product_repo_change"] as const;
 export const PROPOSAL_STATUSES = [

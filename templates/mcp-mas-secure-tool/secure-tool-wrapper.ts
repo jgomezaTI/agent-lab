@@ -139,6 +139,31 @@ export function createAllowlistedUpstreamFetch(opts: {
   };
 }
 
+const READ_ONLY_METHODS: readonly string[] = ["GET", "HEAD"];
+
+/**
+ * Binds the HTTP method policy of a risk tier to the fetch helper a handler receives. The method is read
+ * once and passed on as a copy, so an alias (`const f = ctx.upstreamFetch`), `.call` or `.apply` still
+ * goes through this check: a `read_only` tool can only send GET or HEAD.
+ */
+export function withRiskTierMethods(
+  riskTier: McpRiskTier,
+  upstreamFetch: SecureExecutionContext["upstreamFetch"],
+): SecureExecutionContext["upstreamFetch"] {
+  return async (relativePath, init) => {
+    const method: unknown = init?.method ?? "GET";
+    if (riskTier === "read_only" && (typeof method !== "string" || !READ_ONLY_METHODS.includes(method.toUpperCase()))) {
+      const err: NormalizedMcpError = {
+        code: "POLICY_DENIED",
+        message: "Read-only tools may only send GET or HEAD requests upstream.",
+        retryable: false,
+      };
+      throw err;
+    }
+    return upstreamFetch(relativePath, { ...init, method: method as "GET" });
+  };
+}
+
 export const BaseWriteFieldsSchema = z.object({
   dryRun: z.boolean().default(true),
   idempotencyId: z.string().min(8).max(128).regex(/^[A-Za-z0-9._:-]+$/),
@@ -231,7 +256,8 @@ export function defineSecureMasMcpTool<
       }
 
       try {
-        const rawOutput = await config.handler(parsed.data, ctx);
+        const guardedContext: SecureExecutionContext = { ...ctx, upstreamFetch: withRiskTierMethods(config.riskTier, ctx.upstreamFetch) };
+        const rawOutput = await config.handler(parsed.data, guardedContext);
         const validatedOutput = config.outputSchema.parse(rawOutput);
 
         if (

@@ -56,13 +56,33 @@ function callMethod(init: ts.Expression | undefined): string {
   return method.initializer.text.toUpperCase();
 }
 
-/** Methods of every `*.upstreamFetch(...)` call of a tool source. */
+function isUpstreamReference(node: ts.Node): node is ts.PropertyAccessExpression | ts.ElementAccessExpression {
+  if (ts.isPropertyAccessExpression(node)) return node.name.text === UPSTREAM_CALL;
+  return ts.isElementAccessExpression(node) && ts.isStringLiteralLike(node.argumentExpression) && node.argumentExpression.text === UPSTREAM_CALL;
+}
+
+/** The call whose callee is exactly this reference, or null when it is used as a value. */
+function directCall(node: ts.Node): ts.CallExpression | null {
+  return ts.isCallExpression(node.parent) && node.parent.expression === node ? node.parent : null;
+}
+
+function isUpstreamBinding(node: ts.Node): boolean {
+  return ts.isBindingElement(node) && [node.propertyName, node.name].some((key) => key !== undefined && ts.isIdentifier(key) && key.text === UPSTREAM_CALL);
+}
+
+/**
+ * Methods of every `*.upstreamFetch(...)` call of a tool source. A reference that is not a direct call
+ * (alias, destructuring, `.call`, `.apply`, `.bind`, passing it as a value) hides its method: `<dynamic>`.
+ */
 export function upstreamMethods(content: string): string[] {
-  const source = ts.createSourceFile("tool.ts", content, ts.ScriptTarget.Latest, false, ts.ScriptKind.TS);
+  const source = ts.createSourceFile("tool.ts", content, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
   const methods: string[] = [];
   const visit = (node: ts.Node): void => {
-    if (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression) && node.expression.name.text === UPSTREAM_CALL) {
-      methods.push(callMethod(node.arguments[1]));
+    if (isUpstreamReference(node)) {
+      const call = directCall(node);
+      methods.push(call === null ? DYNAMIC_METHOD : callMethod(call.arguments[1]));
+    } else if (isUpstreamBinding(node)) {
+      methods.push(DYNAMIC_METHOD);
     }
     ts.forEachChild(node, visit);
   };
@@ -76,7 +96,7 @@ function writeContractOk(content: string): boolean {
 
 /**
  * MAS MCP contract (MCP-001..MCP-010) for the generated tool file, on top of 014 `contractChecks()`.
- * MCP-009: the repository wrapper is not the golden one. MCP-010: a read_only tool sends a non-GET.
+ * MCP-009: the repository wrapper is not the golden one. MCP-010: a read_only tool sends a non-GET or hides the method behind an alias.
  */
 export function contractFindings(input: GateInput, content: string, path: string): GateFinding[] {
   const checks = contractChecks(content);
