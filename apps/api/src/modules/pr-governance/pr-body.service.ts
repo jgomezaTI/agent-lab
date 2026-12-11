@@ -6,8 +6,8 @@ const MAX_ENDPOINTS = 20;
 const UPSTREAM_CALL = /ctx\.upstreamFetch\(\s*["'`]([^"'`$]+)/g;
 /** Longest value shown inside an inline code span. */
 const MAX_INLINE = 120;
-/** Anything a code span could not carry safely (whitespace, `#`, backticks, newlines, HTML, links) becomes `_`. */
-const UNSAFE_INLINE = /[^\w\-./~%:?=&,+@]/g;
+/** Anything a code span could not carry safely (whitespace, `#`, `@`, backticks, newlines, HTML, links) becomes `_`. */
+const UNSAFE_INLINE = /[^\w\-./~%:?=&,+]/g;
 /** Prompt characters quoted in the PR body. */
 const MAX_PROMPT_IN_BODY = 2000;
 /** Markdown and GitHub control characters: headings, mentions, issue refs, links, images, code, HTML. */
@@ -113,6 +113,6 @@ export function prBody(input: PrBodyInput): string {
     `- SAST / SCA / secret scan: sin hallazgos (${String(input.report.findings.length)})`,
     "- Aprobación humana (mcp_factory:aprobar): registrada",
     "",
-    `correlationId: ${plain(input.correlationId ?? "n/a")} · proposal: ${plain(input.proposalId)}`,
+    `correlationId: ${inlineCode(input.correlationId ?? "n/a")} · proposal: ${inlineCode(input.proposalId)}`,
   ].join("\n");
 }

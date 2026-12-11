@@ -96,6 +96,9 @@ describe("015/R2-3 text taken from the generated code and the diff is inert too"
     expect(text).not.toContain(GATES_HEADING);
     expect(text).not.toContain("\n## x");
     expect(inlineCode("a`b c")).toBe("`a_b_c`");
+    const mention = body({ correlationId: "@mas-consultores/admins ping" });
+    expect(mention).toContain("correlationId: `_mas-consultores/admins_ping`");
+    expect(mention).not.toContain("@mas-consultores");
     expect(inlineCode("x".repeat(500)).length).toBeLessThan(130);
   });
 });
