@@ -28,7 +28,7 @@
 
 Indexes: `(customer_id, deleted_at, status, created_at)`, `(repository_id)`, partial unique `(repository_id, tool_name) WHERE tool_name IS NOT NULL AND deleted_at IS NULL AND status NOT IN ('rejected','failed','gate_failed','pr_open')` (`pr_open` since migration `20261213000000_proposal_slot_release`, so a tool can be iterated after its PR), unique `(repository_id, feature_branch)`.
 
-State machine: `queued -> generating -> (pending_approval | gate_failed | failed)`; `pending_approval -> approved | rejected`; `approved -> publishing`; `publishing -> pr_open | approved (retryable: clone, push, credential or GitHub failure, `errorCode` kept; the retry rebuilds the same commit) | gate_failed | failed (unsupported host, missing diff, rejected PR body)`. Proposal `approved` means "may publish"; catalog `approved` means "QA on demo.* passed" — different words on purpose.
+State machine: `queued -> generating -> (pending_approval | gate_failed | failed)`; `pending_approval -> approved | rejected`; `approved -> publishing`; `publishing -> pr_open | approved (retryable: clone, push, credential or GitHub failure, `errorCode` kept; the retry rebuilds the same commit) | gate_failed | failed (unsupported host, missing diff, rejected PR body, `branch_exists`)`; `factory_busy` (slot queue full) is retryable. A periodic sweep (5 min) fails in-flight rows untouched for 15 min with `errorCode = interrupted`. Proposal `approved` means "may publish"; catalog `approved` means "QA on demo.* passed" — different words on purpose.
 
 ## GeneratedFileArtifact (`generated_file_artifacts`, owner `mcp-factory`, append-only)
 
