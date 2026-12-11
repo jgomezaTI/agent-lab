@@ -18,9 +18,9 @@ describe("N4/N10 soft-deleted customers and products stop their repositories, se
   let toolId = "";
 
   const scan = () => admin.post(`/api/v1/repositories/${tenant.mcpRepoId}/scans`, {});
-  const repoIds = async () => ((await admin.get(`/api/v1/repositories?customerId=${tenant.customerId}`)).body.items as { id: string }[]).map((row) => row.id);
-  const toolIds = async () => ((await admin.get(TOOLS)).body.items as { id: string }[]).map((row) => row.id);
-  const secretIds = async () => ((await admin.get(SECRETS)).body.items as { id: string }[]).map((row) => row.id);
+  const repoIds = async () => (await admin.get(`/api/v1/repositories?customerId=${tenant.customerId}`)).body.items.map((row) => row.id);
+  const toolIds = async () => (await admin.get(TOOLS)).body.items.map((row) => row.id);
+  const secretIds = async () => (await admin.get(SECRETS)).body.items.map((row) => row.id);
 
   beforeAll(async () => {
     resetDatabase();

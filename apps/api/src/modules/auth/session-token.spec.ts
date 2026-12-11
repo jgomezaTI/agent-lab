@@ -1,3 +1,4 @@
+import { MCP_PATH, MCP_RESOURCE, MCP_ROUTE } from "../../http/routes.js";
 import { describe, expect, it } from "vitest";
 import { accessTokenStillValid, businessScopes, isMcpTransport, refreshIssuedAfterPasswordChange, restrictedSessionAllows, type SessionStamp } from "./session.token.js";
 
@@ -40,6 +41,8 @@ describe("AC-01 session token rules", () => {
     expect(isMcpTransport("/api/v1/clients/mcp")).toBe(false);
     expect(isMcpTransport("/api/v1/x/mcp/y")).toBe(false);
     expect(isMcpTransport("/api/v1/mcpx")).toBe(false);
+    expect([MCP_PATH, MCP_RESOURCE]).toEqual(["/api/v1/mcp", "http://127.0.0.1/api/v1/mcp"]);
+    expect(isMcpTransport(`${MCP_PATH}/${MCP_ROUTE}`)).toBe(true);
     expect(isMcpTransport("/mcp")).toBe(false);
     expect(isMcpTransport("/api/v2/mcp")).toBe(false);
     expect(restrictedSessionAllows("/api/v1/auth/me")).toBe(true);

@@ -3,6 +3,7 @@ import { JwtService } from "@nestjs/jwt";
 import type { McpTokenVerifier } from "@nestjs/mcp";
 import type { AuthInfo } from "@modelcontextprotocol/server";
 import { SessionLookup, accessTokenStillValid, type AccessPayload } from "../auth/index.js";
+import { MCP_RESOURCE } from "../../http/routes.js";
 import { SystemClock } from "../platform/index.js";
 
 const ACCESS_TTL_SECONDS = 900;
@@ -28,7 +29,7 @@ export class BearerVerifier implements McpTokenVerifier {
         clientId: payload.sub,
         scopes: payload.scopes,
         expiresAt: Math.floor(this.clock.now() / MILLISECONDS_PER_SECOND) + ACCESS_TTL_SECONDS,
-        resource: new URL("http://127.0.0.1/api/v1/mcp"),
+        resource: new URL(MCP_RESOURCE),
       };
     } catch (error: unknown) {
       if (error instanceof Error) return null;

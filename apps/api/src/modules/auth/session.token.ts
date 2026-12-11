@@ -1,3 +1,5 @@
+import { MCP_PATH } from "../../http/routes.js";
+
 const MILLISECONDS_PER_SECOND = 1000;
 
 export interface AccessPayload {
@@ -43,10 +45,7 @@ function requestPath(url: string): string {
   return withoutHash.split("?")[0] ?? "";
 }
 
-/** Mount point of the MCP transport (global prefix + URI version + `McpModule` path). */
-const MCP_PATH = "/api/v1/mcp";
-
-/** Exact prefix match: `/api/v1/mcp` and its sub-paths only, never a segment named `mcp` elsewhere. */
+/** Exact prefix match: MCP_PATH (`/api/v1/mcp`) and its sub-paths only, never a segment named `mcp` elsewhere. */
 export function isMcpTransport(url: string): boolean {
   const path = requestPath(url);
   return path === MCP_PATH || path.startsWith(`${MCP_PATH}/`);

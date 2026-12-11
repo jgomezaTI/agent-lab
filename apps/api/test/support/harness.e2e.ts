@@ -1,7 +1,7 @@
 /** Shared e2e harness: one truncated + seeded e2e database per file, real Nest app, real Postgres. */
 import "reflect-metadata";
 import { execFileSync } from "node:child_process";
-import { VersioningType, type INestApplication } from "@nestjs/common";
+import type { INestApplication } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
 import { PrismaPg } from "@prisma/adapter-pg";
 import argon2 from "argon2";
@@ -9,6 +9,7 @@ import cookieParser from "cookie-parser";
 import pg from "pg";
 import request from "supertest";
 import { AppModule } from "../../src/app.module.js";
+import { applyRouting } from "../../src/http/routes.js";
 import { PrismaClient } from "../../src/generated/prisma/client.js";
 import { headerLines } from "../../src/http.js";
 import { GIT_CHECKOUT_PORT, type GitCheckoutPort } from "../../src/modules/repo-scanner/index.js";
@@ -49,8 +50,7 @@ export async function bootApp(checkout?: GitCheckoutPort): Promise<INestApplicat
   if (checkout !== undefined) builder.overrideProvider(GIT_CHECKOUT_PORT).useValue(checkout);
   const moduleRef = await builder.compile();
   const app = moduleRef.createNestApplication({ logger: ["error"], abortOnError: false });
-  app.setGlobalPrefix("api");
-  app.enableVersioning({ type: VersioningType.URI, defaultVersion: "1" });
+  applyRouting(app);
   app.use(cookieParser());
   await app.init();
   return app;
