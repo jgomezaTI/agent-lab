@@ -22,7 +22,7 @@ describe("017 knowledge MCP control plane over HTTP", () => {
     resetDatabase();
     process.env["KNOWLEDGE_MCP_ALLOWED_HOSTS"] = "127.0.0.1";
     prisma = testPrisma();
-    await createUser(prisma, { email: "admin@knowledge.test", permissions: [...ADMIN_PERMISSIONS, ...KNOWLEDGE_PERMISSIONS] });
+    await createUser(prisma, { email: "admin@knowledge.test", permissions: ADMIN_PERMISSIONS });
     app = await bootApp();
     admin = await login(app, "admin@knowledge.test");
     tenant = await seedTenant(admin, "knowledge-sgd");

@@ -183,6 +183,9 @@ export const ALL_PERMISSIONS = [
   "mcp_factory:publicar",
   "integraciones:ver",
   "integraciones:configurar",
+  "servidores_mcp:ver",
+  "servidores_mcp:registrar",
+  "servidores_mcp:sincronizar",
 ] as const;
 
 export const ADMIN_PERMISSIONS = [...ALL_PERMISSIONS, "plataforma:global"] as const;
