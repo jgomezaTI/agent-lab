@@ -150,12 +150,21 @@ function computedRule(node: ts.Node): string | null {
   return null;
 }
 
-/** Destructuring reads a member by name too: `const { constructor: C } = value`. */
-function bindingName(node: ts.Node): string | null {
-  if (!ts.isBindingElement(node)) return null;
-  const declared = node.propertyName ?? node.name;
+function keyText(declared: ts.Node): string | null {
   const key = ts.isComputedPropertyName(declared) ? declared.expression : declared;
   return ts.isIdentifier(key) || ts.isStringLiteralLike(key) ? key.text : null;
+}
+
+/**
+ * Destructuring reads a member by name too. A declaration (`const { constructor: C } = value`) is a
+ * BindingElement; an assignment (`({ constructor: C } = value)`, `({ constructor } = value)`) is an
+ * object literal, so every property key of an object literal counts: no tool needs a key named after
+ * a forbidden member.
+ */
+function bindingName(node: ts.Node): string | null {
+  if (ts.isBindingElement(node)) return keyText(node.propertyName ?? node.name);
+  if (ts.isPropertyAssignment(node) || ts.isShorthandPropertyAssignment(node)) return keyText(node.name);
+  return null;
 }
 
 /** `ctx.<anything but upstreamFetch>(...)` or a computed member of `ctx`. */
