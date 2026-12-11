@@ -10,6 +10,8 @@ import { ProductsService, RepositoriesService } from "../clients/index.js";
 import { SystemClock, SystemIdGenerator } from "../platform/index.js";
 import { UnitOfWork } from "../prisma/index.js";
 import { VaultService } from "../vault/index.js";
+import { FactorySlots } from "./factory-slots.service.js";
+import { STALE_JOB_MS } from "./factory-slots.token.js";
 import { gateAuditEvents, ProposalGates, type Evaluation } from "./gate-pipeline.service.js";
 import { buildPrompt, parseOutput } from "./generation-prompt.service.js";
 import { WorkspaceError, GIT_WORKSPACE_PORT, type GitWorkspacePort, type Workspace } from "./git-workspace.token.js";
@@ -87,11 +89,16 @@ export class GenerationRunner implements OnApplicationBootstrap {
     private readonly ids: SystemIdGenerator,
     private readonly clock: SystemClock,
     private readonly config: ConfigService,
+    private readonly slots: FactorySlots,
   ) {}
 
-  /** Recovery sweep: work interrupted by a restart is failed, never resumed or retried. */
+  /**
+   * Recovery sweep: work interrupted by a restart is failed, never resumed or retried. Only rows
+   * untouched for STALE_JOB_MS count, so live jobs of another instance are left alone; a row this
+   * instance left behind more recently is swept by the next boot.
+   */
   async onApplicationBootstrap(): Promise<void> {
-    for (const proposal of await this.proposals.findInFlight()) {
+    for (const proposal of await this.proposals.findInFlight(new Date(this.clock.now() - STALE_JOB_MS))) {
       if (await this.proposals.transition(proposal.id, ["queued", "generating", "publishing"], { status: "failed", errorCode: "interrupted" })) {
         await this.record(proposal, { eventKey: "mcp_factory.generation_failed", result: "failure", metadata: { errorCode: "interrupted", durationMs: "0" } });
       }
@@ -105,7 +112,7 @@ export class GenerationRunner implements OnApplicationBootstrap {
     if (proposal === null) return;
     const started = this.clock.now();
     try {
-      const generated = await this.generate(proposal);
+      const generated = await this.slots.run(() => this.generate(proposal));
       await this.complete(proposal, generated, String(this.clock.now() - started));
     } catch (error) {
       const errorCode = failureCode(error);
@@ -113,6 +120,11 @@ export class GenerationRunner implements OnApplicationBootstrap {
       await this.proposals.update(proposal.id, { status: "failed", errorCode });
       await this.record(proposal, { eventKey: "mcp_factory.generation_failed", result: "failure", metadata: { errorCode, durationMs: String(this.clock.now() - started) } });
     }
+  }
+
+  /** Runs a publish under the same concurrency cap as generation. */
+  exclusive<T>(work: () => Promise<T>): Promise<T> {
+    return this.slots.run(work);
   }
 
   /** Repository and git credential for a background job (generation or publish). */

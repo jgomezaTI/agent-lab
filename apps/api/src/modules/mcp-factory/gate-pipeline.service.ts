@@ -95,7 +95,7 @@ export class ProposalGates {
     const input: GateInput = { ...spec, files: staged.files, diffLength: staged.diffText.length, repoFiles, wrapperSha256 };
     const main = toolFilePath(spec.toolName ?? "");
     const hasMain = spec.mode === "mcp_custom_tool" && staged.files.some((file) => file.path === main && file.content !== null);
-    const verification = hasMain ? this.verifier.verify(workspace.dir, [main]) : null;
+    const verification = hasMain ? await this.verifier.verify(workspace.dir, [main]) : null;
     return { staged, report: runGates(input, verification), verification };
   }
 

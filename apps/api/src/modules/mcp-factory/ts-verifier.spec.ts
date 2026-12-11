@@ -1,4 +1,4 @@
-import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -21,12 +21,22 @@ const READ = readFileSync(new URL("example-read-tool.template.ts", TEMPLATES), "
 
 describe("015/AC-01 in-process type check of the generated tool", () => {
   // covers: AC-01
-  it("AC-01 the golden read tool type-checks against the repository wrapper", () => {
-    expect(new TsVerifier().verify(clientRepo(READ), [MAIN])).toBe("passed");
+  it("AC-01 the golden read tool type-checks against the repository wrapper", async () => {
+    await expect(new TsVerifier().verify(clientRepo(READ), [MAIN])).resolves.toBe("passed");
   }, 60_000);
 
-  it("AC-01 a type error in the generated tool fails VERIFY-001", () => {
+  it("AC-01 a type error in the generated tool fails VERIFY-001", async () => {
     const broken = READ.replace("page: input.page,", "page: input.missingField.toFixed(),");
-    expect(new TsVerifier().verify(clientRepo(broken), [MAIN])).toBe("failed");
+    await expect(new TsVerifier().verify(clientRepo(broken), [MAIN])).resolves.toBe("failed");
+  }, 60_000);
+
+  it("015/M5 the check runs in a child process, so the event loop keeps ticking", async () => {
+    let ticks = 0;
+    const timer = setInterval(() => (ticks += 1), 5);
+    const dir = clientRepo(READ);
+    await new TsVerifier().verify(dir, [MAIN]);
+    clearInterval(timer);
+    expect(ticks).toBeGreaterThan(3);
+    expect(readdirSync(dir).sort()).toEqual(["tools"]);
   }, 60_000);
 });

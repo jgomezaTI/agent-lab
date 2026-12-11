@@ -90,7 +90,7 @@ export class PrGovernanceService {
     if (proposal.status !== "approved") throw new ConflictException({ reason: "approval_required" });
     if (!(await this.factory.transition(id, ["approved"], { status: "publishing" }))) throw new ConflictException({ reason: "invalid_state" });
     try {
-      const published = await this.push(proposal);
+      const published = await this.runner.exclusive(() => this.push(proposal));
       await this.complete(proposal, published);
       return {
         id,

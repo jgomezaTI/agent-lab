@@ -1,6 +1,6 @@
 /** 015 unit-test doubles shared by the mcp-factory and pr-governance specs (in-memory proposals, runner kit). */
 import type { RepositoryView } from "@agentlab/contracts/clients";
-import { GenerationRunner, ProposalGates } from "../../src/modules/mcp-factory/index.js";
+import { DEFAULT_FACTORY_CONCURRENCY, FactorySlots, GenerationRunner, ProposalGates } from "../../src/modules/mcp-factory/index.js";
 import type { ArtifactRow, ProposalRow, ProposalUpdate, ProposalWrite } from "../../src/modules/mcp-factory/mcp-factory.repository.js";
 import { FixtureWorkspaces, ScriptedLlm, type GovernedRemote } from "./factory-fixtures.e2e.js";
 
@@ -15,6 +15,8 @@ export const FACTORY_IDS = {
 } as const;
 const { A, P, R, ID, TOOL, URL_MCP } = FACTORY_IDS;
 const NOW = new Date("2026-12-11T12:00:00Z");
+/** Runner clock: one hour after the seeded rows, so they are stale for the boot sweep. */
+export const CLOCK_NOW = NOW.getTime() + 3_600_000;
 
 export class MemoryProposals {
   readonly rows = new Map<string, ProposalRow>();
@@ -87,8 +89,9 @@ export class MemoryProposals {
     this.artifactRows.push(...rows.map((row) => ({ ...row, proposalId })));
     return Promise.resolve();
   }
-  findInFlight(): Promise<ProposalRow[]> {
-    return Promise.resolve([...this.rows.values()].filter((row) => ["queued", "generating", "publishing"].includes(row.status)));
+  /** The memory rows have no updatedAt: createdAt stands in for it. */
+  findInFlight(staleBefore: Date): Promise<ProposalRow[]> {
+    return Promise.resolve([...this.rows.values()].filter((row) => ["queued", "generating", "publishing"].includes(row.status) && row.createdAt < staleBefore));
   }
 }
 
@@ -146,12 +149,13 @@ export function runnerKit(options: {
     { revealProviderSecret: () => credential(options.llmKey), revealForGit: () => credential(options.gitKey) } as never,
     llm,
     workspaces,
-    new ProposalGates({ verify: () => "passed" } as never),
+    new ProposalGates({ verify: () => Promise.resolve("passed") } as never),
     audit as never,
     { run: <T>(work: () => Promise<T>) => work() } as never,
     { uuid: () => `00000000-0000-4000-8000-${String((counter += 1)).padStart(12, "0")}` } as never,
-    { now: () => 1000 },
+    { now: () => CLOCK_NOW },
     { get: (key: string) => config[key as keyof typeof config] } as never,
+    new FactorySlots(DEFAULT_FACTORY_CONCURRENCY),
   );
   return { runner, proposals, audits, llm, workspaces, audit };
 }

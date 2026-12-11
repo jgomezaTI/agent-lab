@@ -92,7 +92,7 @@ async function governanceKit(options: { answer: string; namer?: FeatureBranchNam
   const service = new PrGovernanceService(
     factory,
     kit.runner,
-    new ProposalGates({ verify: () => "passed" } as never),
+    new ProposalGates({ verify: () => Promise.resolve("passed") } as never),
     { record: (row: unknown) => Promise.resolve(void decisions.push(row)) } as never,
     { registerFromProposal: (tool: unknown) => Promise.resolve(void registered.push(tool)) } as never,
     kit.audit as never,

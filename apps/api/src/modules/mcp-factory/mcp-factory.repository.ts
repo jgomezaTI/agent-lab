@@ -147,7 +147,11 @@ export class McpFactoryRepository {
   }
 
   /** Proposals a crashed process left in flight. */
-  findInFlight(): Promise<ProposalRow[]> {
-    return this.prisma.changeProposal.findMany({ where: { status: { in: ["queued", "generating", "publishing"] }, deletedAt: null }, select: PROPOSAL_SELECT });
+  /** In-flight rows last updated before `staleBefore` (the boot sweep). */
+  findInFlight(staleBefore: Date): Promise<ProposalRow[]> {
+    return this.prisma.changeProposal.findMany({
+      where: { status: { in: ["queued", "generating", "publishing"] }, deletedAt: null, updatedAt: { lt: staleBefore } },
+      select: PROPOSAL_SELECT,
+    });
   }
 }

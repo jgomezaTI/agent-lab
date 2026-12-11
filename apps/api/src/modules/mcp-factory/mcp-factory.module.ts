@@ -5,6 +5,8 @@ import { ClientsModule } from "../clients/index.js";
 import { PlatformModule } from "../platform/index.js";
 import { PrismaModule } from "../prisma/index.js";
 import { VaultModule } from "../vault/index.js";
+import { FactorySlots } from "./factory-slots.service.js";
+import { DEFAULT_FACTORY_CONCURRENCY, FACTORY_CONCURRENCY } from "./factory-slots.token.js";
 import { ProposalGates } from "./gate-pipeline.service.js";
 import { GenerationRunner } from "./generation.service.js";
 import { SystemGitWorkspace } from "./git-workspace.service.js";
@@ -25,6 +27,8 @@ import { TsVerifier } from "./ts-verifier.service.js";
     GenerationRunner,
     ProposalGates,
     TsVerifier,
+    FactorySlots,
+    { provide: FACTORY_CONCURRENCY, useValue: DEFAULT_FACTORY_CONCURRENCY },
     { provide: LLM_PORT, useClass: LiteLlmClient },
     { provide: GIT_WORKSPACE_PORT, useClass: SystemGitWorkspace },
   ],
