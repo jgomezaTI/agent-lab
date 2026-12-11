@@ -40,3 +40,7 @@ Un cambio de exports en un `index.ts` actualiza el snapshot y deja aquí el arch
 - packages/contracts/src/catalog/index.ts: `featureBranch` on the MCP tool view.
 - packages/contracts/src/index.ts: 015 routes, `API_VERSION` 0.15.0.
 - api-snapshots refresh: 014 snapshots for web auth, clients, pagination and vault contracts had drifted from their barrels during the 014 review; rewritten with no 015 export change.
+- apps/api/src/modules/mcp-factory/index.ts: `WorkspaceRequest` type for the deterministic e2e workspace double.
+- apps/web/src/features/mcp-factory/index.ts: new feature, Fábrica MCP page plus the shared proposal list/detail and URL search hook (AC-01, AC-02, AC-08).
+- apps/web/src/features/pr-governance/index.ts: new feature, Aprobaciones y PR page (AC-03, AC-06).
+- apps/web/src/features/clients/index.ts: `useProducts`/`useRepositories` for the proposal form selects.

@@ -11,7 +11,9 @@
 import { Route as rootRouteImport } from "./routes/__root";
 import { Route as IndexRouteImport } from "./routes/index";
 import { Route as ActivityRouteImport } from "./routes/activity";
+import { Route as ApprovalsRouteImport } from "./routes/approvals";
 import { Route as ClientsRouteImport } from "./routes/clients";
+import { Route as McpFactoryRouteImport } from "./routes/mcp-factory";
 import { Route as McpToolsRouteImport } from "./routes/mcp-tools";
 import { Route as VaultRouteImport } from "./routes/vault";
 
@@ -25,9 +27,19 @@ const ActivityRoute = ActivityRouteImport.update({
   path: "/activity",
   getParentRoute: () => rootRouteImport,
 } as any);
+const ApprovalsRoute = ApprovalsRouteImport.update({
+  id: "/approvals",
+  path: "/approvals",
+  getParentRoute: () => rootRouteImport,
+} as any);
 const ClientsRoute = ClientsRouteImport.update({
   id: "/clients",
   path: "/clients",
+  getParentRoute: () => rootRouteImport,
+} as any);
+const McpFactoryRoute = McpFactoryRouteImport.update({
+  id: "/mcp-factory",
+  path: "/mcp-factory",
   getParentRoute: () => rootRouteImport,
 } as any);
 const McpToolsRoute = McpToolsRouteImport.update({
@@ -44,14 +56,18 @@ const VaultRoute = VaultRouteImport.update({
 export interface FileRoutesByFullPath {
   "/": typeof IndexRoute;
   "/activity": typeof ActivityRoute;
+  "/approvals": typeof ApprovalsRoute;
   "/clients": typeof ClientsRoute;
+  "/mcp-factory": typeof McpFactoryRoute;
   "/mcp-tools": typeof McpToolsRoute;
   "/vault": typeof VaultRoute;
 }
 export interface FileRoutesByTo {
   "/": typeof IndexRoute;
   "/activity": typeof ActivityRoute;
+  "/approvals": typeof ApprovalsRoute;
   "/clients": typeof ClientsRoute;
+  "/mcp-factory": typeof McpFactoryRoute;
   "/mcp-tools": typeof McpToolsRoute;
   "/vault": typeof VaultRoute;
 }
@@ -59,22 +75,48 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport;
   "/": typeof IndexRoute;
   "/activity": typeof ActivityRoute;
+  "/approvals": typeof ApprovalsRoute;
   "/clients": typeof ClientsRoute;
+  "/mcp-factory": typeof McpFactoryRoute;
   "/mcp-tools": typeof McpToolsRoute;
   "/vault": typeof VaultRoute;
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath;
-  fullPaths: "/" | "/activity" | "/clients" | "/mcp-tools" | "/vault";
+  fullPaths:
+    | "/"
+    | "/activity"
+    | "/approvals"
+    | "/clients"
+    | "/mcp-factory"
+    | "/mcp-tools"
+    | "/vault";
   fileRoutesByTo: FileRoutesByTo;
-  to: "/" | "/activity" | "/clients" | "/mcp-tools" | "/vault";
-  id: "__root__" | "/" | "/activity" | "/clients" | "/mcp-tools" | "/vault";
+  to:
+    | "/"
+    | "/activity"
+    | "/approvals"
+    | "/clients"
+    | "/mcp-factory"
+    | "/mcp-tools"
+    | "/vault";
+  id:
+    | "__root__"
+    | "/"
+    | "/activity"
+    | "/approvals"
+    | "/clients"
+    | "/mcp-factory"
+    | "/mcp-tools"
+    | "/vault";
   fileRoutesById: FileRoutesById;
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute;
   ActivityRoute: typeof ActivityRoute;
+  ApprovalsRoute: typeof ApprovalsRoute;
   ClientsRoute: typeof ClientsRoute;
+  McpFactoryRoute: typeof McpFactoryRoute;
   McpToolsRoute: typeof McpToolsRoute;
   VaultRoute: typeof VaultRoute;
 }
@@ -95,11 +137,25 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof ActivityRouteImport;
       parentRoute: typeof rootRouteImport;
     };
+    "/approvals": {
+      id: "/approvals";
+      path: "/approvals";
+      fullPath: "/approvals";
+      preLoaderRoute: typeof ApprovalsRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
     "/clients": {
       id: "/clients";
       path: "/clients";
       fullPath: "/clients";
       preLoaderRoute: typeof ClientsRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
+    "/mcp-factory": {
+      id: "/mcp-factory";
+      path: "/mcp-factory";
+      fullPath: "/mcp-factory";
+      preLoaderRoute: typeof McpFactoryRouteImport;
       parentRoute: typeof rootRouteImport;
     };
     "/mcp-tools": {
@@ -122,7 +178,9 @@ declare module "@tanstack/react-router" {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ActivityRoute: ActivityRoute,
+  ApprovalsRoute: ApprovalsRoute,
   ClientsRoute: ClientsRoute,
+  McpFactoryRoute: McpFactoryRoute,
   McpToolsRoute: McpToolsRoute,
   VaultRoute: VaultRoute,
 };

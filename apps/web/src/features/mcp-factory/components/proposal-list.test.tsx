@@ -1,0 +1,42 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { PROPOSAL_ID, proposalView } from "../../../shared/testing/proposals";
+import { page, renderWithSession, stubApi } from "../../../shared/testing/render";
+import type { ProposalFilters } from "../api/mcp-factory";
+import { ProposalList, statusOf } from "./proposal-list";
+
+const FILTERS: ProposalFilters = { page: 1, status: "", proposalId: "" };
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+describe("015 proposal list", () => {
+  it("shows the es-CL empty state", async () => {
+    stubApi([{ path: "/api/v1/change-proposals", body: page([]) }]);
+    renderWithSession(<ProposalList filters={FILTERS} onChange={vi.fn()} statuses={["", "pending_approval"]} />);
+    expect(await screen.findByText("Aún no hay propuestas.")).toBeTruthy();
+  });
+
+  it("lists proposals, filters by status server-side and opens one", async () => {
+    const calls = stubApi([{ path: "/api/v1/change-proposals", body: page([proposalView]) }]);
+    const onChange = vi.fn();
+    renderWithSession(<ProposalList filters={FILTERS} onChange={onChange} statuses={["", "pending_approval"]} />);
+    expect(await screen.findByRole("cell", { name: "moodle_usuarios_listar" })).toBeTruthy();
+    expect(screen.getByRole("cell", { name: "Pendiente de aprobación" })).toBeTruthy();
+    expect(calls[0]?.path).toContain("order=desc");
+    fireEvent.change(screen.getByLabelText("Estado"), { target: { value: "pending_approval" } });
+    expect(onChange).toHaveBeenCalledWith({ page: 1, status: "pending_approval", proposalId: "" });
+    fireEvent.click(screen.getByRole("button", { name: "Ver detalle" }));
+    await waitFor(() => {
+      expect(onChange).toHaveBeenCalledWith({ ...FILTERS, proposalId: PROPOSAL_ID });
+    });
+  });
+
+  it("ignores status values outside the offered options", () => {
+    expect(statusOf("hacked", ["", "approved"])).toBe("");
+    expect(statusOf("approved", ["", "approved"])).toBe("approved");
+  });
+});

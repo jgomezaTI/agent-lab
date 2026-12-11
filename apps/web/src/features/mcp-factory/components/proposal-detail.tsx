@@ -1,0 +1,95 @@
+import { CONTRACT_CHECK_KEYS } from "@agentlab/contracts/catalog";
+import type { GateReport, ProposalDetailView } from "@agentlab/contracts/mcp-factory";
+import { Badge } from "@agentlab/ui/components/badge";
+import { Card, CardContent, CardHeader, CardTitle } from "@agentlab/ui/components/card";
+import type { ReactElement, ReactNode } from "react";
+import { useTranslation } from "react-i18next";
+import { useProposal } from "../api/mcp-factory";
+import { CHECK_LABELS, MODE_LABELS, RISK_LABELS, STATUS_LABELS } from "./labels";
+
+const NONE = "common.none";
+
+function contractKey(report: GateReport | null): string {
+  if (report === null) return "factory.contract.pending";
+  return report.isPassed ? "factory.contract.passed" : "factory.contract.failed";
+}
+
+function Checklist({ report }: { readonly report: GateReport }): ReactElement {
+  const { t } = useTranslation();
+  return (
+    <ul aria-label={t("factory.detail.checklist")} className="grid gap-1">
+      {CONTRACT_CHECK_KEYS.map((key) => (
+        <li key={key} className="flex gap-2">
+          <span aria-hidden="true">{report.compliance[key] ? "✓" : "✗"}</span>
+          <span>{t(CHECK_LABELS[key].i18nKey)}</span>
+          <span className="sr-only">{t(report.compliance[key] ? "mcpCatalog.compliance.yes" : "mcpCatalog.compliance.no")}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function Findings({ report }: { readonly report: GateReport }): ReactElement {
+  const { t } = useTranslation();
+  if (report.findings.length === 0) return <p>{t("factory.detail.noFindings")}</p>;
+  return (
+    <ul aria-label={t("factory.detail.findings")} className="grid gap-1">
+      {report.findings.map((finding) => (
+        <li key={`${finding.rule}:${finding.path}`}>
+          <code>{finding.rule}</code> {finding.path}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function Summary({ proposal }: { readonly proposal: ProposalDetailView }): ReactElement {
+  const { t } = useTranslation();
+  const rows: readonly (readonly [string, string])[] = [
+    [t("factory.fields.mode"), t(MODE_LABELS[proposal.mode].i18nKey)],
+    [t("factory.fields.toolName"), proposal.toolName ?? t(NONE)],
+    [t("factory.fields.riskTier"), t(RISK_LABELS[proposal.riskTier].i18nKey)],
+    [t("factory.fields.baseCommit"), proposal.baseCommitSha ?? t(NONE)],
+    [t("factory.fields.errorCode"), proposal.errorCode ?? t(NONE)],
+    [t("prGovernance.fields.provenance"), t("prGovernance.provenance", { base: proposal.baseBranch, feature: proposal.featureBranch ?? "feature/agentlab-…", target: proposal.targetBranch })],
+  ];
+  return (
+    <dl className="grid grid-cols-2 gap-1">
+      {rows.map(([term, value]) => (
+        <div key={term} className="contents">
+          <dt className="font-medium">{term}</dt>
+          <dd className="break-all">{value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+/** Read-only view of one proposal: summary, MAS contract checklist, gate findings and the stored diff. */
+export function ProposalDetail({ id, actions }: { readonly id: string; readonly actions?: (proposal: ProposalDetailView) => ReactNode }): ReactElement | null {
+  const { t } = useTranslation();
+  const proposal = useProposal(id).data;
+  if (proposal === undefined) return <p>{t("common.loading")}</p>;
+  return (
+    <Card aria-label={t("factory.detail.title")}>
+      <CardHeader>
+        <CardTitle>{t("factory.detail.title")}</CardTitle>
+        <div className="flex gap-2">
+          <Badge variant="outline">{t(STATUS_LABELS[proposal.status].i18nKey)}</Badge>
+          <Badge variant={proposal.report?.isPassed === false ? "destructive" : "secondary"}>{t(contractKey(proposal.report))}</Badge>
+        </div>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-3">
+        <Summary proposal={proposal} />
+        {proposal.prUrl === null ? null : <a href={proposal.prUrl} target="_blank" rel="noreferrer noopener">{t("prGovernance.viewPr")}</a>}
+        <h3 className="font-semibold">{t("factory.detail.checklist")}</h3>
+        {proposal.report === null ? null : <Checklist report={proposal.report} />}
+        <h3 className="font-semibold">{t("factory.detail.findings")}</h3>
+        {proposal.report === null ? null : <Findings report={proposal.report} />}
+        <h3 className="font-semibold">{t("factory.detail.diff")}</h3>
+        {proposal.diffText === null ? <p>{t("factory.detail.noDiff")}</p> : <pre className="whitespace-pre-wrap break-all text-xs">{proposal.diffText}</pre>}
+        {actions?.(proposal)}
+      </CardContent>
+    </Card>
+  );
+}
