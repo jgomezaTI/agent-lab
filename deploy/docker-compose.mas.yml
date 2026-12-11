@@ -1,0 +1,101 @@
+# AgentLab on the MAS EC2 host (Plataformas model): api + web on Docker Compose,
+# private encrypted RDS PostgreSQL, CloudWatch from container stdout.
+#
+# Secrets never live in this file or in an env file: Plataformas exports them into
+# the shell environment at deploy time (from SSM, with the instance role) and the
+# bare names below pass them through. Tenant secrets are read at runtime from SSM or
+# Secrets Manager with the same instance role (VAULT_BACKEND). See
+# docs/runbooks/aws-platform-adapters.md. `scripts/check-compose-mas.mjs` gates this file.
+name: agentlab
+
+services:
+  api:
+    image: agentlab-api:${AGENTLAB_IMAGE_TAG:?set AGENTLAB_IMAGE_TAG}
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.api
+    restart: unless-stopped
+    user: "10001:10001"
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp:size=64m,mode=1777
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      LOG_LEVEL: info
+      TRUST_PROXY: "1"
+      VAULT_BACKEND: aws_ssm
+      # RDS: postgresql://...?sslmode=verify-full&sslrootcert=/etc/ssl/rds/global-bundle.pem
+      DATABASE_URL:
+      JWT_ACCESS_SECRET:
+      JWT_REFRESH_SECRET:
+      SESSION_SECRET:
+      AGENTLAB_ENV:
+      AWS_REGION:
+      AGENTLAB_WEB_BASE_URL:
+      AGENTLAB_LLM_BASE_URL:
+      AGENTLAB_LLM_MODEL:
+      CORS_ORIGIN:
+      GITHUB_API_BASE_URL:
+    volumes:
+      - /etc/ssl/rds:/etc/ssl/rds:ro
+    networks:
+      - internal
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/readyz').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
+
+  web:
+    image: agentlab-web:${AGENTLAB_IMAGE_TAG:?set AGENTLAB_IMAGE_TAG}
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.web
+    restart: unless-stopped
+    user: "10001:10001"
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      NODE_ENV: production
+      WEB_PORT: "8080"
+      API_UPSTREAM: http://api:3000
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "8080:8080"
+    networks:
+      - internal
+      - edge
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8080/healthz').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
+
+networks:
+  # api <-> web only. The api publishes no port: it is reachable from the web proxy alone.
+  # Egress to RDS, SSM/Secrets Manager and Jira goes through the VPC (security groups in the runbook).
+  internal:
+    driver: bridge
+  edge:
+    driver: bridge
