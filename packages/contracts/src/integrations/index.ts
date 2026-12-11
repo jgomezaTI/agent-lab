@@ -33,7 +33,7 @@ export function webhookPath(connectionId: string): string {
   return `/api/v1/integrations/jira/webhook/${connectionId}`;
 }
 
-/** Jira Automation body. Unknown keys are stripped; the description is a string or an ADF document. */
+/** Jira Automation body. Unknown top-level keys are rejected (strict); the description is a string or an ADF document. */
 export const jiraWebhookPayloadSchema = z
   .object({
     deliveryId: z.string().regex(DELIVERY_ID_PATTERN),
