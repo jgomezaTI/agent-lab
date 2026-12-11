@@ -250,9 +250,10 @@ jobs:
           fi
           CI_AFFECTED=1 node scripts/check-diff-coverage.mjs --gate
 
+  # Runs on drafts too: `pnpm verify` delegates its e2e stage (API, MCP, Playwright + axe) to this job in CI.
   integration-shard:
     needs: [verify]
-    if: github.event_name == 'pull_request' && github.event.pull_request.draft == false && needs.verify.result == 'success' && needs.verify.outputs.mode == 'code'
+    if: github.event_name == 'pull_request' && needs.verify.result == 'success' && needs.verify.outputs.mode == 'code'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -349,7 +350,7 @@ jobs:
 
   integration:
     needs: [verify, integration-shard]
-    if: always() && github.event_name == 'pull_request' && github.event.pull_request.draft == false
+    if: always() && github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     steps:
       - name: Juntar shards
@@ -357,13 +358,9 @@ jobs:
           SHARD_RESULT: ${{ needs.integration-shard.result }}
           VERIFY_RESULT: ${{ needs.verify.result }}
           VERIFY_MODE: ${{ needs.verify.outputs.mode }}
-          PR_DRAFT: ${{ github.event.pull_request.draft }}
         run: |
           set -euo pipefail
           if [ "${SHARD_RESULT}" = "success" ]; then
-            exit 0
-          fi
-          if [ "${SHARD_RESULT}" = "skipped" ] && [ "${PR_DRAFT}" = "true" ]; then
             exit 0
           fi
           if [ "${SHARD_RESULT}" = "skipped" ] && [ "${VERIFY_RESULT}" = "success" ] && [ "${VERIFY_MODE}" = "docs" ]; then

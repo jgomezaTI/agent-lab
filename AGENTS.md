@@ -92,7 +92,7 @@ Excepción para agentes en la nube: hacen push a su rama con el PR en borrador, 
 8. No subir archivos basura (Zone.Identifier, .env, builds). El .gitignore cubre `*:Zone.Identifier`, `.env*` salvo `.env.example`, `dist` y `build`.
 Antes de `git push`, corre `pnpm verify` en local y espera a que salga en verde.
 No relances GitHub Actions si el log y el árbol no cambiaron: hace falta un commit nuevo que corrija el fallo.
-En un borrador no corren mutation, diff-quality ni los e2e que no son critical. Arrancan con ready_for_review. verify, lint-gates, security y e2e-critical sí corren en borrador.
+En un borrador no corren mutation ni diff-quality; arrancan con ready_for_review. verify, lint-gates, security, e2e-critical e integration (API/MCP e2e y Playwright + axe) sí corren en borrador.
 La concurrencia cancela la corrida vieja del mismo pull request.
 No cancela un workflow que publica o escribe (`release`, `publish-metrics`).
 `visual.yml` no corre en el pull request y no toma capturas.
