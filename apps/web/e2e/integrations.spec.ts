@@ -50,8 +50,10 @@ test("AC-02 AC-03 Integraciones lists the Jira connection, rules, deliveries and
   await expect(page.getByText(connection.webhookPath)).toBeVisible();
   await expect(page.getByRole("cell", { name: "LMS-42" })).toBeVisible();
   await expect(page.getByRole("cell", { name: "Completada" })).toBeVisible();
-  await expect(page.getByText("AWS SSM Parameter Store")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Agregar regla" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Webhook de Jira Automation", level: 2 })).toBeVisible();
+  await expect(page.getByText("Almacén de Secretos (AWS SSM / Secrets Manager)")).toBeVisible();
+  await expect(page.getByText("AWS SSM activo (producción)")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Agregar regla de enrutamiento Jira" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Integraciones" })).toBeVisible();
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });

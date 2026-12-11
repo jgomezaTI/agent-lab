@@ -10,7 +10,7 @@ function customerNames(): ReadonlyMap<string, string> {
   return new Map([[C1, "Enaex"]]);
 }
 const failed = { id: "d1", customerId: C1, deliveryId: "x", jiraIssueKey: "LMS-9", status: "failed" as const, proposalId: null, jiraCommentId: null, errorCode: "interrupted", correlationId: null, createdAt: STAMP };
-const completed = { ...failed, id: "d2", jiraIssueKey: "LMS-10", status: "completed" as const, proposalId: "p-1", errorCode: null, customerId: "unknown-customer" };
+const completed = { ...failed, id: "d2", jiraIssueKey: "LMS-10", status: "completed" as const, proposalId: "p-1", errorCode: null, customerId: "unknown-customer", correlationId: "req-42" };
 
 afterEach(() => {
   cleanup();
@@ -19,7 +19,8 @@ afterEach(() => {
 describe("AC-02 integration tables", () => {
   it("AC-02 renders status, proposal and error code, falling back to the id for an unknown customer", async () => {
     renderWithSession(<DeliveriesTable deliveries={[failed, completed]} names={customerNames()} />);
-    expect(await screen.findByText("Fallida")).toBeTruthy();
+    expect(await screen.findByText("Falló")).toBeTruthy();
+    expect(screen.getByText("req-42").tagName).toBe("CODE");
     expect(screen.getByText("interrupted")).toBeTruthy();
     expect(screen.getByText("Completada")).toBeTruthy();
     expect(screen.getByText("p-1")).toBeTruthy();
@@ -34,8 +35,8 @@ describe("AC-02 integration tables", () => {
         <DeliveriesTable deliveries={[]} names={customerNames()} />
       </>,
     );
-    expect(await screen.findByText("No hay conexiones Jira.")).toBeTruthy();
-    expect(screen.getByText("No hay reglas de enrutamiento.")).toBeTruthy();
-    expect(screen.getByText("No hay entregas registradas.")).toBeTruthy();
+    expect(await screen.findByText("Aún no hay conexiones.")).toBeTruthy();
+    expect(screen.getByText("Aún no hay reglas.")).toBeTruthy();
+    expect(screen.getByText("Aún no hay entregas.")).toBeTruthy();
   });
 });

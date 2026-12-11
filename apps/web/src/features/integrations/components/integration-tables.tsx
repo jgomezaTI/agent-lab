@@ -9,6 +9,7 @@ import { useDeleteConnection, useDeleteRule } from "../api/integrations";
 import { DELIVERY_STATUS_LABELS, MODE_LABELS } from "./labels";
 
 const CUSTOMER_HEADER = "integrations.fields.customer";
+const NONE = "common.none";
 
 /** Customer id -> display name, from the customer list the page already loaded. */
 export type CustomerNames = ReadonlyMap<string, string>;
@@ -46,8 +47,8 @@ export function ConnectionsTable({ connections, names }: { readonly connections:
   const columns = useMemo<readonly DataColumn<JiraConnectionView>[]>(
     () => [
       { id: "customer", header: () => t(CUSTOMER_HEADER), cell: ({ row }) => nameOf(names, row.original.customerId) },
-      { id: "site", header: () => t("integrations.fields.siteUrl"), cell: ({ row }) => row.original.siteUrl },
-      { id: "webhook", header: () => t("integrations.fields.webhookPath"), cell: ({ row }) => <code>{row.original.webhookPath}</code> },
+      { id: "site", header: () => t("integrations.connections.siteUrl"), cell: ({ row }) => row.original.siteUrl },
+      { id: "webhook", header: () => t("integrations.connections.webhookUrl"), cell: ({ row }) => <code>{row.original.webhookPath}</code> },
       ...(canConfigure ? [{ id: "actions", header: () => t("common.actions"), cell: ({ row }) => <DeleteConnection id={row.original.id} /> } satisfies DataColumn<JiraConnectionView>] : []),
     ],
     [t, names, canConfigure],
@@ -66,9 +67,9 @@ export function RulesTable({ rules, names }: { readonly rules: readonly RoutingR
   const columns = useMemo<readonly DataColumn<RoutingRuleView>[]>(
     () => [
       { id: "customer", header: () => t(CUSTOMER_HEADER), cell: ({ row }) => nameOf(names, row.original.customerId) },
-      { id: "project", header: () => t("integrations.fields.projectKey"), cell: ({ row }) => row.original.jiraProjectKey },
-      { id: "label", header: () => t("integrations.fields.triggerLabel"), cell: ({ row }) => row.original.triggerLabel },
-      { id: "mode", header: () => t("integrations.fields.mode"), cell: ({ row }) => t(MODE_LABELS[row.original.defaultMode].i18nKey) },
+      { id: "project", header: () => t("integrations.rules.project"), cell: ({ row }) => row.original.jiraProjectKey },
+      { id: "label", header: () => t("integrations.rules.label"), cell: ({ row }) => row.original.triggerLabel },
+      { id: "mode", header: () => t("integrations.rules.mode"), cell: ({ row }) => t(MODE_LABELS[row.original.defaultMode].i18nKey) },
       ...(canConfigure ? [{ id: "actions", header: () => t("common.actions"), cell: ({ row }) => <DeleteRule id={row.original.id} /> } satisfies DataColumn<RoutingRuleView>] : []),
     ],
     [t, names, canConfigure],
@@ -87,10 +88,11 @@ export function DeliveriesTable({ deliveries, names }: { readonly deliveries: re
     () => [
       { id: "createdAt", header: () => t("integrations.fields.createdAt"), cell: ({ row }) => formatDateTime(row.original.createdAt, i18n.language) },
       { id: "customer", header: () => t(CUSTOMER_HEADER), cell: ({ row }) => nameOf(names, row.original.customerId) },
-      { id: "issue", header: () => t("integrations.fields.issueKey"), cell: ({ row }) => row.original.jiraIssueKey },
-      { id: "status", header: () => t("integrations.fields.status"), cell: ({ row }) => t(DELIVERY_STATUS_LABELS[row.original.status].i18nKey) },
-      { id: "proposal", header: () => t("integrations.fields.proposal"), cell: ({ row }) => row.original.proposalId ?? t("common.none") },
-      { id: "error", header: () => t("integrations.fields.errorCode"), cell: ({ row }) => row.original.errorCode ?? t("common.none") },
+      { id: "issue", header: () => t("integrations.deliveries.issue"), cell: ({ row }) => row.original.jiraIssueKey },
+      { id: "status", header: () => t("integrations.deliveries.status"), cell: ({ row }) => t(DELIVERY_STATUS_LABELS[row.original.status].i18nKey) },
+      { id: "proposal", header: () => t("integrations.fields.proposal"), cell: ({ row }) => row.original.proposalId ?? t(NONE) },
+      { id: "error", header: () => t("integrations.deliveries.errorCode"), cell: ({ row }) => row.original.errorCode ?? t(NONE) },
+      { id: "correlation", header: () => t("integrations.deliveries.correlation"), cell: ({ row }) => (row.original.correlationId === null ? t(NONE) : <code>{row.original.correlationId}</code>) },
     ],
     [t, i18n.language, names],
   );

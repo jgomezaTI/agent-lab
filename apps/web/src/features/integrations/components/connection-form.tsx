@@ -33,13 +33,13 @@ export function ConnectionForm({ customers }: { readonly customers: readonly Cus
   return (
     <form aria-label={t("integrations.connections.create")} className="grid max-w-xl grid-cols-2 gap-2" onSubmit={(event) => void onSubmit(event)} noValidate>
       <CustomerField customers={customers} field={form.register("customerId")} />
-      <Label htmlFor={ids.site}>{t("integrations.fields.siteUrl")}</Label>
+      <Label htmlFor={ids.site}>{t("integrations.connections.siteUrl")}</Label>
       <Input id={ids.site} className={FIELD} {...form.register("siteUrl")} />
-      <Label htmlFor={ids.api}>{t("integrations.fields.apiCredential")}</Label>
+      <Label htmlFor={ids.api}>{t("integrations.connections.apiCredential")}</Label>
       <NativeSelect id={ids.api} className={FIELD} {...form.register("apiCredentialRefId")}>
         <Choices choices={secretChoices(secrets, "jira_api_token")} />
       </NativeSelect>
-      <Label htmlFor={ids.hook}>{t("integrations.fields.webhookSecret")}</Label>
+      <Label htmlFor={ids.hook}>{t("integrations.connections.webhookSecret")}</Label>
       <NativeSelect id={ids.hook} className={FIELD} {...form.register("webhookSecretRefId")}>
         <Choices choices={secretChoices(secrets, "jira_webhook_secret")} />
       </NativeSelect>

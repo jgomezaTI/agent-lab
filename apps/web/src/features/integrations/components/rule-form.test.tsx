@@ -50,7 +50,7 @@ describe("AC-02 routing rule form", () => {
     fireEvent.change(screen.getByLabelText("Producto"), { target: { value: P1 } });
     await screen.findByRole("option", { name: GIT_URL });
     fireEvent.change(screen.getByLabelText("Repositorio"), { target: { value: R1 } });
-    fireEvent.click(screen.getByRole("button", { name: "Agregar regla" }));
+    fireEvent.click(screen.getByRole("button", { name: "Agregar regla de enrutamiento Jira" }));
     await waitFor(() => {
       expect(calls.some((call) => call.method === "POST" && call.path === RULES)).toBe(true);
     });
@@ -64,7 +64,7 @@ describe("AC-02 routing rule form", () => {
     const calls = stubApi([{ path: "/api/v1/products", body: page([product]) }]);
     renderWithSession(<RuleForm customers={customers} />);
     fireEvent.input(await screen.findByLabelText("Proyecto Jira"), { target: { value: "lms key" } });
-    fireEvent.click(screen.getByRole("button", { name: "Agregar regla" }));
+    fireEvent.click(screen.getByRole("button", { name: "Agregar regla de enrutamiento Jira" }));
     expect(await screen.findByText("Revisa los campos marcados.")).toBeTruthy();
     expect(calls.some((call) => call.method === "POST")).toBe(false);
   });

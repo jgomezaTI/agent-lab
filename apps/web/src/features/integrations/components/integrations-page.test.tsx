@@ -42,11 +42,38 @@ describe("AC-02 AC-03 integraciones page", () => {
     expect((await screen.findAllByRole("cell", { name: "Enaex" })).length).toBeGreaterThan(0);
   });
 
-  it("AC-03 shows the secret backend and environment", async () => {
+  it("AC-03 shows the secret backend card with the spec copy and the production SSM badge", async () => {
     stubApi(routes());
     renderWithSession(<IntegrationsPage />, undefined, ROUTE);
-    expect(await screen.findByText("AWS SSM Parameter Store")).toBeTruthy();
+    expect(await screen.findByText("AWS SSM activo (producción)")).toBeTruthy();
+    expect(screen.getByText("Almacén de Secretos (AWS SSM / Secrets Manager)")).toBeTruthy();
+    expect(screen.getByText("AWS SSM Parameter Store")).toBeTruthy();
     expect(screen.getByText("prod (Producción)")).toBeTruthy();
+  });
+
+  it.each([
+    [{ backend: "aws_secrets_manager", environment: "staging", isProduction: true }, "AWS Secrets Manager activo"],
+    [{ backend: "local_dev_encrypted", environment: "dev", isProduction: false }, "Bóveda local cifrada (solo desarrollo)"],
+  ])("AC-03 badges the %o backend", async (status, badge) => {
+    stubApi([{ path: "/api/v1/integrations/vault-status", body: status }, ...routes()]);
+    renderWithSession(<IntegrationsPage />, undefined, ROUTE);
+    expect(await screen.findByText(badge)).toBeTruthy();
+  });
+
+  it("AC-02 uses the es-CL copy of the spec: titles, add-rule button, comment texts and delivery columns", async () => {
+    stubApi(routes());
+    renderWithSession(<IntegrationsPage />, undefined, ROUTE);
+    expect(await screen.findByRole("heading", { level: 1, name: "Integraciones" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 2, name: "Webhook de Jira Automation" })).toBeTruthy();
+    for (const title of ["Conexiones Jira", "Reglas de enrutamiento", "Historial de entregas"]) expect(screen.getByRole("heading", { level: 3, name: title })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Agregar regla de enrutamiento Jira" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Agregar conexión" })).toBeTruthy();
+    expect(screen.getByText("Propuesta generada por AgentLab (rama feature desde master → PR a testing)")).toBeTruthy();
+    expect(screen.getByText(/^Hola\. AgentLab no encontró una regla de enrutamiento para este ticket/)).toBeTruthy();
+    expect(screen.getByText("Jira recibe 202 (Aceptada) por cada entrega nueva y 200 (Duplicada) si la repite.")).toBeTruthy();
+    for (const header of ["Ticket", "Estado", "Código de error", "Correlación", "URL del webhook", "Proyecto Jira", "Etiqueta", "Modo"]) {
+      expect(screen.getByRole("columnheader", { name: header })).toBeTruthy();
+    }
   });
 
   it("AC-02 keeps both table pages in the URL", async () => {
@@ -79,7 +106,7 @@ describe("AC-02 AC-03 integraciones page", () => {
     renderWithSession(<IntegrationsPage />, VIEWER_SESSION, ROUTE);
     expect(await screen.findByText("LMS-42")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Eliminar regla" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Crear conexión" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Agregar regla" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Agregar conexión" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Agregar regla de enrutamiento Jira" })).toBeNull();
   });
 });

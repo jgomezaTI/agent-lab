@@ -342,9 +342,23 @@
     }
   },
   "integrations": {
+    "title": "Integraciones",
     "intro": "Los tickets de Jira Automation crean propuestas de solo lectura que siempre requieren aprobación humana.",
+    "jira": {
+      "title": "Webhook de Jira Automation",
+      "addRule": "Agregar regla de enrutamiento Jira",
+      "answers": "Jira recibe 202 ({{accepted}}) por cada entrega nueva y 200 ({{duplicate}}) si la repite.",
+      "commentPreview": "Comentarios que AgentLab publica en el ticket",
+      "commentHeader": "Propuesta generada por AgentLab (rama feature desde master → PR a testing)",
+      "unmappedComment": "Hola. AgentLab no encontró una regla de enrutamiento para este ticket (proyecto y etiqueta). No se creó ninguna rama ni PR. Pide a un administrador que agregue la regla o revisa la etiqueta del ticket."
+    },
+    "aws": {
+      "title": "Almacén de Secretos (AWS SSM / Secrets Manager)",
+      "active": "AWS SSM activo (producción)",
+      "secretsManager": "AWS Secrets Manager activo",
+      "local": "Bóveda local cifrada (solo desarrollo)"
+    },
     "vault": {
-      "title": "Bóveda de secretos",
       "backend": "Backend",
       "environment": "Ambiente",
       "production": "Producción",
@@ -357,44 +371,45 @@
     },
     "connections": {
       "title": "Conexiones Jira",
-      "empty": "No hay conexiones Jira.",
-      "create": "Crear conexión",
+      "create": "Agregar conexión",
+      "siteUrl": "Sitio Jira",
+      "apiCredential": "Credencial API de Jira",
+      "webhookSecret": "Secreto del webhook",
+      "webhookUrl": "URL del webhook",
+      "empty": "Aún no hay conexiones.",
       "delete": "Eliminar conexión",
       "deleteBlocked": "No se puede eliminar: la conexión tiene reglas activas.",
       "webhookHint": "Configura esta URL en Jira Automation con el encabezado X-AgentLab-Webhook-Secret."
     },
     "rules": {
       "title": "Reglas de enrutamiento",
-      "empty": "No hay reglas de enrutamiento.",
-      "create": "Agregar regla",
+      "project": "Proyecto Jira",
+      "label": "Etiqueta",
+      "mode": "Modo",
+      "repository": "Repositorio",
+      "empty": "Aún no hay reglas.",
       "delete": "Eliminar regla"
     },
     "deliveries": {
-      "title": "Historial de webhooks",
-      "empty": "No hay entregas registradas."
+      "title": "Historial de entregas",
+      "issue": "Ticket",
+      "status": "Estado",
+      "errorCode": "Código de error",
+      "correlation": "Correlación",
+      "empty": "Aún no hay entregas."
     },
     "fields": {
       "customer": "Cliente",
-      "siteUrl": "Sitio Jira",
-      "apiCredential": "Credencial API Jira",
-      "webhookSecret": "Secreto del webhook",
-      "webhookPath": "URL del webhook",
-      "projectKey": "Proyecto Jira",
-      "triggerLabel": "Etiqueta",
       "product": "Producto",
-      "repository": "Repositorio",
-      "mode": "Modo",
-      "issueKey": "Ticket",
-      "status": "Estado",
       "proposal": "Propuesta",
-      "errorCode": "Código",
       "createdAt": "Recibida"
     },
     "status": {
-      "accepted": "Recibida",
+      "accepted": "Aceptada",
       "unmapped": "Sin regla",
       "completed": "Completada",
-      "failed": "Fallida"
+      "failed": "Falló",
+      "duplicate": "Duplicada"
     },
     "validation": {
       "connectionExists": "El cliente ya tiene una conexión Jira.",
