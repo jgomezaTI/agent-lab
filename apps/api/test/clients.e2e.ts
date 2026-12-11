@@ -84,6 +84,13 @@ describe("AC-02 clients, products and repositories", () => {
     expect((await admin.post(API_V1_REPOSITORIES, { ...base, gitUrl: "https://github.com/mas/b.git", forbiddenPaths: [] })).status).toBe(422);
   });
 
+  it("N2 rejects git URLs that git and the WHATWG parser read differently", async () => {
+    const base = { customerId, productId, repoRole: "product_app", forbiddenPaths: ["x"] };
+    for (const gitUrl of ["https://github.com\\@evil.test/x.git", "https://token@github.com/x.git", "https://github.com/a b.git", "https://github.com/a\tb.git"]) {
+      expect((await admin.post(API_V1_REPOSITORIES, { ...base, gitUrl })).status, gitUrl).toBe(422);
+    }
+  });
+
   it("AC-02 lists with server-side pagination and sorting", async () => {
     for (const slug of ["habitat", "banco-internacional", "carozzi"]) {
       await admin.post(API_V1_CLIENTS, { slug, displayName: slug });

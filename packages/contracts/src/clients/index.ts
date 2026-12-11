@@ -41,17 +41,31 @@ const displayName = z.string().trim().min(1).max(MAX_NAME);
 const branch = z.string().min(1).max(MAX_BRANCH).regex(BRANCH_PATTERN);
 const repoPath = z.string().min(1).max(MAX_PATH).regex(REPO_PATH_PATTERN);
 
-/** Credentials never live in a git URL; they belong in a vault secret. */
-export function hasNoCredentials(value: string): boolean {
-  if (!URL.canParse(value)) return false;
+/** Backslash, whitespace and control characters: parsers disagree on them (WHATWG vs git/curl). */
+// eslint-disable-next-line no-control-regex -- matching control characters is the point
+const PARSER_DIFFERENTIAL = /[\\\s\u0000-\u001f\u007f]/;
+
+/**
+ * A git URL git and the WHATWG parser read the same way (credentials belong in a vault secret): https, no `@` anywhere (no userinfo,
+ * even one only git would see), no backslash, whitespace, control characters or fragment.
+ */
+export function isSafeGitUrl(value: string): boolean {
+  if (PARSER_DIFFERENTIAL.test(value) || value.includes("@") || !URL.canParse(value)) return false;
   const url = new URL(value);
-  return url.username === "" && url.password === "";
+  return url.protocol === "https:" && url.username === "" && url.password === "" && url.hash === "";
 }
 
+/** The exact string handed to git: the normalized WHATWG `href` of a safe URL, otherwise null. */
+export function normalizedGitUrl(value: string): string | null {
+  return isSafeGitUrl(value) ? new URL(value).href : null;
+}
+
+/** Checked on the raw input: `z.url()` normalizes (drops tabs/newlines) before later refinements run. */
 export const gitUrlSchema = z
-  .url({ protocol: /^https$/, message: CLIENT_MESSAGES.httpsOnly.i18nKey })
+  .string()
   .max(MAX_URL)
-  .refine(hasNoCredentials, CLIENT_MESSAGES.httpsOnly.i18nKey);
+  .refine(isSafeGitUrl, CLIENT_MESSAGES.httpsOnly.i18nKey)
+  .pipe(z.url({ protocol: /^https$/, message: CLIENT_MESSAGES.httpsOnly.i18nKey }));
 
 export const customerCreateSchema = z.object({ slug, displayName }).strict();
 export const customerUpdateSchema = z

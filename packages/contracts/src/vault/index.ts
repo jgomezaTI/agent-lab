@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isSafeGitUrl } from "../clients/index.js";
 import { paginationQuery } from "../pagination/index.js";
 
 const MAX_SECRET_BYTES = 8192;
@@ -16,8 +17,27 @@ const secretName = z.string().min(MIN_NAME).max(MAX_NAME).regex(/^[a-z0-9]+(?:[_
 const MAX_HOST = 253;
 const HOST_PATTERN = /^(?=.{1,253}$)[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*(?::\d{1,5})?$/;
 
-/** Git host a credential may be sent to (`host[:port]`, lowercase). `github_pat` defaults to `github.com`. */
-export const allowedHostSchema = z.string().max(MAX_HOST).regex(HOST_PATTERN);
+/** Loopback, link-local style names and numeric hosts (dotted, decimal or hex IPv4); IPv6 never matches HOST_PATTERN. */
+const PRIVATE_NAME = /^(?:localhost|.+\.localhost|.+\.local|.+\.internal|.+\.home\.arpa)$/;
+const NUMERIC_LABEL = /^(?:\d+|0x[0-9a-f]*)$/;
+
+/** True for hosts a credential must never be sent to (SSRF): IP literals, localhost and internal names. */
+export function isPrivateGitHost(host: string): boolean {
+  const name = host.replace(/:\d+$/, "");
+  return PRIVATE_NAME.test(name) || name.split(".").every((label) => NUMERIC_LABEL.test(label));
+}
+
+/**
+ * Git host a credential may be sent to (`host[:port]`, normalized to lowercase). Public names only.
+ * A non-standard port must be written (`git.example.cl:8443`). `github_pat` defaults to `github.com`.
+ */
+export const allowedHostSchema = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .max(MAX_HOST)
+  .regex(HOST_PATTERN)
+  .refine((host) => !isPrivateGitHost(host), "private_host");
 
 /** Default git host per provider; other providers stay unusable for git until a host is set. */
 export function defaultAllowedHost(providerType: ProviderType): string | null {
@@ -26,7 +46,7 @@ export function defaultAllowedHost(providerType: ProviderType): string | null {
 
 /** A credential only travels to the host it was bound to (compared on `URL.host`). */
 export function hostAllowed(gitUrl: string, allowedHost: string | null): boolean {
-  if (allowedHost === null || !URL.canParse(gitUrl)) return false;
+  if (allowedHost === null || !isSafeGitUrl(gitUrl)) return false;
   const url = new URL(gitUrl);
   return url.protocol === "https:" && url.host === allowedHost;
 }

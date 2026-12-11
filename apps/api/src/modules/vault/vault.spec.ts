@@ -1,5 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { ConflictException, ForbiddenException, NotFoundException } from "@nestjs/common";
+import { isSafeGitUrl, normalizedGitUrl } from "@agentlab/contracts/clients";
+import { allowedHostSchema, hostAllowed } from "@agentlab/contracts/vault";
 import { describe, expect, it } from "vitest";
 import { ValidationProblem } from "../../http/problem.js";
 import { TenantAccessService, type TenantContext } from "../authz/index.js";
@@ -9,6 +11,8 @@ import { vaultPermissions } from "./vault.permissions.js";
 import { VaultRepository, type SecretRow } from "./vault.repository.js";
 import { VaultService } from "./vault.service.js";
 import { secretAad, type SealedSecret } from "./vault.token.js";
+
+const GITHUB = "github.com";
 
 const A = "11111111-1111-4111-8111-111111111111";
 const B = "22222222-2222-4222-8222-222222222222";
@@ -33,7 +37,7 @@ function secret(overrides: Partial<SecretRow> = {}): SecretRow {
     name: "github",
     providerType: "github_pat",
     secretKeyPath: `local://${A}/github`,
-    allowedHost: "github.com",
+    allowedHost: GITHUB,
     version: 1,
     status: "active",
     lastRotatedAt: null,
@@ -95,7 +99,7 @@ describe("AC-04 vault service never returns plaintext", () => {
     expect(tested).toMatchObject({ isOk: true, providerType: "github_pat", latencyMs: 0 });
     expect(JSON.stringify([created, rotated, tested])).not.toContain(PLAINTEXT);
     const github = "https://github.com/mas/x.git";
-    expect(created.allowedHost).toBe("github.com");
+    expect(created.allowedHost).toBe(GITHUB);
     expect(await service.revealForGit(created.id, A, github)).toEqual({ kind: "token", token: `${PLAINTEXT}-2` });
     expect(await service.revealForGit(created.id, A, "https://evil.test/mas/x.git")).toEqual({ kind: "host_mismatch" });
     expect(await service.revealForGit(created.id, A, "https://github.com.evil.test/x.git")).toEqual({ kind: "host_mismatch" });
@@ -200,5 +204,49 @@ describe("AC-04 vault repository stores ciphertext rows atomically", () => {
     boundCount = 0;
     expect(await repo.revokeUnbound("s1", { deletedAt: NOW, deletedBy: "u1" })).toMatchObject({ status: "revoked" });
     expect(locks).toHaveLength(3);
+  });
+});
+
+const BACKSLASH_AT = "https://github.com\\@evil.test/x.git";
+const CUSTOM_PORT_HOST = "git.example.cl:8443";
+
+describe("N2/N8 git URL and allowed host hardening", () => {
+  it("N2 rejects parser-differential git URLs: backslash, userinfo, whitespace, control characters, fragments", () => {
+    const unsafe = [
+      BACKSLASH_AT,
+      "https://github.com\\evil.test/x.git",
+      "https://token@github.com/x.git",
+      "https://user:pw@github.com/x.git",
+      "https://github.com/a b.git",
+      "https://github.com/a\u0000b.git",
+      "https://github.com/a.git#frag",
+      "http://github.com/a.git",
+      "not a url",
+    ];
+    for (const url of unsafe) expect(isSafeGitUrl(url), url).toBe(false);
+    expect(normalizedGitUrl(BACKSLASH_AT)).toBeNull();
+  });
+
+  it("N2 hands git the normalized href (lowercase host, default port dropped)", () => {
+    expect(normalizedGitUrl("HTTPS://GitHub.COM:443/Org/Repo.git")).toBe("https://github.com/Org/Repo.git");
+  });
+
+  it("N2 hostAllowed compares the parsed host and refuses unsafe URLs outright", () => {
+    expect(hostAllowed("https://github.com/a.git", GITHUB)).toBe(true);
+    expect(hostAllowed("https://GITHUB.com/a.git", GITHUB)).toBe(true);
+    expect(hostAllowed(BACKSLASH_AT, GITHUB)).toBe(false);
+    expect(hostAllowed(BACKSLASH_AT, "evil.test")).toBe(false);
+    expect(hostAllowed("https://github.com@evil.test/x.git", "evil.test")).toBe(false);
+    expect(hostAllowed("https://git.example.cl:8443/a.git", "git.example.cl")).toBe(false);
+    expect(hostAllowed("https://git.example.cl:8443/a.git", CUSTOM_PORT_HOST)).toBe(true);
+    expect(hostAllowed("https://github.com/a.git", null)).toBe(false);
+  });
+
+  it("N8 allowedHost normalizes case and rejects IP literals, localhost and internal names", () => {
+    expect(allowedHostSchema.parse(" GitHub.COM ")).toBe(GITHUB);
+    expect(allowedHostSchema.parse(CUSTOM_PORT_HOST)).toBe(CUSTOM_PORT_HOST);
+    for (const host of ["127.0.0.1", "10.0.0.1:8443", "2130706433", "0x7f000001", "localhost", "api.localhost", "nas.local", "git.internal", "router.home.arpa", "[::1]"]) {
+      expect(allowedHostSchema.safeParse(host).success, host).toBe(false);
+    }
   });
 });
