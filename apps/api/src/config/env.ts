@@ -23,7 +23,12 @@ export type AppEnv = {
   NODE_ENV: string;
   LOG_FILE: string;
   LOG_FILE_RETENTION_DAYS: number;
+  AGENTLAB_LLM_BASE_URL: string;
+  AGENTLAB_LLM_MODEL: string;
+  GITHUB_API_BASE_URL: string;
 };
+
+const DEFAULT_GITHUB_API_BASE_URL = "https://api.github.com";
 
 /** MCP HTTP stays off unless the process opts in. Projects without tools leave it unset. */
 export function mcpEnabled(source: NodeJS.ProcessEnv = process.env): boolean {
@@ -83,6 +88,17 @@ function vaultKey(value: string | undefined): string {
   return value.toLowerCase();
 }
 
+/** Empty stays empty (feature off); otherwise an https URL without credentials. */
+function httpsUrl(value: string | undefined, name: string, fallback = ""): string {
+  const text = typeof value === "string" ? value.trim() : "";
+  if (text === "") return fallback;
+  const parsed = z.url({ protocol: /^https$/ }).safeParse(text);
+  if (!parsed.success || text.includes("@")) {
+    throw new Error(`Invalid ${name}. Use an https URL in .env.local and .env.example.`);
+  }
+  return text.replace(/\/+$/, "");
+}
+
 /** The only product helper that reads the environment. Callers use ConfigService. */
 export function readAppEnv(source: NodeJS.ProcessEnv = process.env): AppEnv {
   const databaseUrl = source["DATABASE_URL"];
@@ -99,6 +115,9 @@ export function readAppEnv(source: NodeJS.ProcessEnv = process.env): AppEnv {
   const nodeEnv = source["NODE_ENV"];
   const logFile = source["LOG_FILE"];
   const logRetention = source["LOG_FILE_RETENTION_DAYS"];
+  const llmBaseUrl = source["AGENTLAB_LLM_BASE_URL"];
+  const llmModel = source["AGENTLAB_LLM_MODEL"];
+  const githubApi = source["GITHUB_API_BASE_URL"];
   return {
     DATABASE_URL: requiredText(databaseUrl, "DATABASE_URL"),
     JWT_ACCESS_SECRET: signingSecret({ explicit: accessSecret, sessionSecret, purpose: "jwt-access", name: "JWT_ACCESS_SECRET" }),
@@ -113,5 +132,8 @@ export function readAppEnv(source: NodeJS.ProcessEnv = process.env): AppEnv {
     NODE_ENV: typeof nodeEnv === "string" && nodeEnv.length > 0 ? nodeEnv : "development",
     LOG_FILE: typeof logFile === "string" ? logFile.trim() : "",
     LOG_FILE_RETENTION_DAYS: optionalNumber(logRetention, DEFAULT_LOG_FILE_RETENTION_DAYS, "LOG_FILE_RETENTION_DAYS"),
+    AGENTLAB_LLM_BASE_URL: httpsUrl(llmBaseUrl, "AGENTLAB_LLM_BASE_URL"),
+    AGENTLAB_LLM_MODEL: typeof llmModel === "string" ? llmModel.trim() : "",
+    GITHUB_API_BASE_URL: httpsUrl(githubApi, "GITHUB_API_BASE_URL", DEFAULT_GITHUB_API_BASE_URL),
   };
 }

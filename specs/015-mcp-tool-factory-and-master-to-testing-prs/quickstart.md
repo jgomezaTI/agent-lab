@@ -2,7 +2,7 @@
 
 ## Local
 1. `pnpm install`, `docker compose up -d postgres`, `pnpm db:setup`, `pnpm permissions:sync`.
-2. Environment only from `.env.local` through `scripts/with-env-local.sh` (never `.env`): `LITELLM_BASE_URL`, `LITELLM_MODEL`, `GITHUB_API_BASE_URL` (see `.env.example`).
+2. Environment only from `.env.local` through `scripts/with-env-local.sh` (never `.env`): `AGENTLAB_LLM_BASE_URL`, `AGENTLAB_LLM_MODEL`, `GITHUB_API_BASE_URL` (see `.env.example`).
 3. `pnpm verify` (lint, types, unit, API e2e with local git fixtures, MCP e2e, Playwright + axe). No test reaches GitHub or LiteLLM.
 
 ## Flow

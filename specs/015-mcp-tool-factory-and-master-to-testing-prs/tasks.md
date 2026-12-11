@@ -27,7 +27,7 @@ description: "Task list for 015 MCP tool factory and master-to-testing PR govern
 
 - [ ] T001 Branch `015-mcp-tool-factory-and-master-to-testing-prs` from local `main` (014 merged `--no-ff`); `.specify/feature.json` -> `specs/015-mcp-tool-factory-and-master-to-testing-prs`.
 - [ ] T002 Dependencies (versions >= 30 days, allowed licenses): `@nestjs/event-emitter` 12.0.2, `openai` 7.55.0 in `apps/api`; move `typescript` 6.0.3 to `apps/api` dependencies. `pnpm install`, lockfile committed.
-- [ ] T003 [P] Env: `LITELLM_BASE_URL`, `LITELLM_MODEL`, `GITHUB_API_BASE_URL` in `apps/api/src/config/env.ts` (zod-validated, empty LiteLLM URL = generation disabled with `llm_not_configured`) and `.env.example`; `env.spec.ts` cases.
+- [ ] T003 [P] Env: `AGENTLAB_LLM_BASE_URL`, `AGENTLAB_LLM_MODEL`, `GITHUB_API_BASE_URL` in `apps/api/src/config/env.ts` (zod-validated, empty LiteLLM URL = generation disabled with `llm_not_configured`) and `.env.example`; `env.spec.ts` cases.
 - [ ] T004 [P] `pnpm verify` runs `check-spec-traceability.mjs --spec` for 014 and 015 (`package.json`).
 - [ ] T005 [P] 014 review N-R3-1: replace the `no-control-regex` suppression in `packages/contracts/src/clients/index.ts` with a `charCodeAt` loop (same behaviour, unit-tested in `clients.spec.ts`).
 

@@ -41,16 +41,25 @@ const displayName = z.string().trim().min(1).max(MAX_NAME);
 const branch = z.string().min(1).max(MAX_BRANCH).regex(BRANCH_PATTERN);
 const repoPath = z.string().min(1).max(MAX_PATH).regex(REPO_PATH_PATTERN);
 
+const LAST_CONTROL_CODE = 0x1f;
+const DELETE_CODE = 0x7f;
+
 /** Backslash, whitespace and control characters: parsers disagree on them (WHATWG vs git/curl). */
-// eslint-disable-next-line no-control-regex -- matching control characters is the point
-const PARSER_DIFFERENTIAL = /[\\\s\u0000-\u001f\u007f]/;
+function hasParserDifferential(value: string): boolean {
+  if (/[\\\s]/.test(value)) return true;
+  for (let index = 0; index < value.length; index += 1) {
+    const code = value.charCodeAt(index);
+    if (code <= LAST_CONTROL_CODE || code === DELETE_CODE) return true;
+  }
+  return false;
+}
 
 /**
  * A git URL git and the WHATWG parser read the same way (credentials belong in a vault secret): https, no `@` anywhere (no userinfo,
  * even one only git would see), no backslash, whitespace, control characters or fragment.
  */
 export function isSafeGitUrl(value: string): boolean {
-  if (PARSER_DIFFERENTIAL.test(value) || value.includes("@") || !URL.canParse(value)) return false;
+  if (hasParserDifferential(value) || value.includes("@") || !URL.canParse(value)) return false;
   const url = new URL(value);
   return url.protocol === "https:" && url.username === "" && url.password === "" && url.hash === "";
 }
