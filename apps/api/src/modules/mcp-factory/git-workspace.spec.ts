@@ -136,8 +136,8 @@ function close(server: Server): Promise<void> {
 describe("015/A2 publish never follows an HTTP redirect", () => {
   // covers: AC-04
   it("AC-04 every git command refuses redirects and ext; production also refuses local remotes", () => {
-    const keys = (env: Record<string, string>): Record<string, string> =>
-      Object.fromEntries(Array.from({ length: Number(env["GIT_CONFIG_COUNT"]) }, (_, index) => [env[`GIT_CONFIG_KEY_${String(index)}`] ?? "", env[`GIT_CONFIG_VALUE_${String(index)}`] ?? ""]));
+    const keys = (vars: Record<string, string>): Record<string, string> =>
+      Object.fromEntries(Array.from({ length: Number(vars["GIT_CONFIG_COUNT"]) }, (_, index) => [vars[`GIT_CONFIG_KEY_${String(index)}`] ?? "", vars[`GIT_CONFIG_VALUE_${String(index)}`] ?? ""]));
     expect(keys(gitEnvironment("/tmp/h", null))).toEqual({ "http.followRedirects": "false", "protocol.ext.allow": "never", "protocol.file.allow": "never" });
     expect(keys(gitEnvironment("/tmp/h", null, { isLocalRemoteAllowed: true }))).toEqual({ "http.followRedirects": "false", "protocol.ext.allow": "never" });
   });

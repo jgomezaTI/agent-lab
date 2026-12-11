@@ -146,7 +146,7 @@ const SECURITY_CASES: readonly { name: string; content: string; rule: GateRule }
   { name: "optional-call eval", content: READ.replace(ANCHOR, "eval?.(input.resourceFilter);\n    const items ="), rule: "SAST-001" },
   { name: "indirect (0, eval)()", content: READ.replace(ANCHOR, "(0, eval)(input.resourceFilter);\n    const items ="), rule: "SAST-001" },
   { name: "process.getBuiltinModule", content: READ.replace(ANCHOR, 'process.getBuiltinModule("child_" + "process");\n    const items ='), rule: "SAST-001" },
-  { name: "process.env", content: READ.replace(ANCHOR, "const home = process.env.HOME;\n    const items ="), rule: "SAST-001" },
+  { name: "process.env", content: READ.replace(ANCHOR, "const home = process.env.secret;\n    const items ="), rule: "SAST-001" },
   { name: "process.binding", content: READ.replace(ANCHOR, 'process.binding("fs");\n    const items ='), rule: "SAST-001" },
   { name: "WebSocket", content: READ.replace(ANCHOR, 'new WebSocket("wss://api.example.cl");\n    const items ='), rule: "SAST-002" },
   { name: "XMLHttpRequest", content: READ.replace(ANCHOR, "new XMLHttpRequest();\n    const items ="), rule: "SAST-002" },
