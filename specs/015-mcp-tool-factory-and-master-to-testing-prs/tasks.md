@@ -20,7 +20,7 @@ description: "Task list for 015 MCP tool factory and master-to-testing PR govern
 | AC-04 | T028, T052, T054 | `apps/api/src/modules/pr-governance/pr-governance.spec.ts`, `apps/api/test/pr-governance.e2e.ts` |
 | AC-05 | T025, T035, T040 | `apps/api/src/modules/mcp-factory/diff-scope.spec.ts`, `apps/api/test/mcp-factory.e2e.ts` |
 | AC-06 | T055–T058, T061 | `apps/api/test/pr-governance.e2e.ts`, `apps/api/src/modules/pr-governance/pr-governance.spec.ts`, `apps/web/e2e/mcp-factory.spec.ts` |
-| AC-07 | T080–T083 | `apps/web/src/web-hygiene.spec.ts` (legacy dirs absent), `pnpm verify` before and after cutover |
+| AC-07 | T080–T083 | `apps/web/src/web-hygiene.spec.ts` (legacy dirs absent), `pnpm verify` before and after cutover; live verification deferred by owner decision (Q15-10) |
 | AC-08 | T022, T023, T032, T040 | `apps/api/src/modules/mcp-factory/gates.spec.ts`, `apps/api/test/mcp-factory.e2e.ts` |
 
 ## Phase 1: Setup
@@ -88,7 +88,7 @@ description: "Task list for 015 MCP tool factory and master-to-testing PR govern
 ## Phase 7: Legacy cutover (last, separate commit)
 
 - [x] T080 Precondition: 014 + 015 full `pnpm verify` green on the branch.
-- [x] T081 Tag `legacy-python-v1` exists (local) on the commit immediately before removal.
+- [x] T081 Tag `legacy-python-v1` exists locally and preserves the retired tree. It already existed (annotated, on `4818a71`, also on `origin`), an ancestor of the cutover; moving it to `9d1abc0^` would need a forced tag update, so it was kept. `git diff --stat legacy-python-v1 9d1abc0^ -- backend frontend`: every file removed by the cutover exists at the tag; 146 are identical and `backend/app/mcp/__init__.py` differs only by a one-line docstring stub (014 pruning, `6d35de2`).
 - [x] T082 `chore(legacy)!: retire Python prototype` removes `backend/`, `frontend/`, root Python tooling, Python tests/deploy files, and their ignore entries; `web-hygiene.spec.ts` asserts the directories are gone (AC-07).
 - [x] T083 Full `pnpm verify` after cutover (`exit=0`).
 
@@ -122,3 +122,17 @@ Phase 1 -> Phase 2 -> US1 (T020–T035 before T040) -> US2 -> US3 -> Polish -> C
 - Legacy tag: `legacy-python-v1` already existed (annotated, on `4818a71`, also on `origin`), an ancestor of the cutover commit whose `backend/`/`frontend/` are a superset of the removed tree. It was kept as is: moving it would need a force tag update on the remote.
 - Cutover kept `packages/repository-mapper` (Python, still used by skills) and `deploy/postgres/init-databases.sql` (used by the root `docker-compose.yml`). Untracked caches of the removed dirs were moved to `~/.cache/agentlab-015/legacy-untracked`, not deleted.
 - Gap: FR-011 asks for a live PR dry run against `MAS-Consultores/SGDHabitat` before cutover. It was not run (no live PRs on real remotes); `pr-governance.e2e.ts` covers the flow against a local bare repository.
+
+## Review round 2 (Revisor 015, 2026-12-11)
+
+- A1: `sastFindings()` also walks the TypeScript AST: any reference to a forbidden global (`fetch`, `eval`, `Function`, `process`, `globalThis`, `Reflect`, `require`, `module`, `WebSocket`, `XMLHttpRequest`, `EventSource`, `console`, ...), `constructor`/`prototype` members, `import.meta` and `ctx` members other than `upstreamFetch`. One gate test per bypass vector.
+- A2: `gitEnvironment()` sets `http.followRedirects=false`, `protocol.ext.allow=never` and (production) `protocol.file.allow=never` as `GIT_CONFIG_*` for every git command, push included; a two-server redirect test covers `publish()`.
+- M1: no lint suppression comments in 015 specs; repeated literals are constants.
+- M2: MCP-009 compares the LF-normalized sha256 of the repository wrapper with `GOLDEN_WRAPPER_SHA256`. M3: MCP-010 rejects non-GET/HEAD (or computed) methods in `read_only` tools.
+- M4: the prompt is quoted and markdown-escaped in the PR body; B3: the Tests line reports the real type check.
+- M5: `FactorySlots` (FIFO, 2) caps generation and publish; `TsVerifier` runs `tsc` through `execFile`; the boot sweep only fails rows untouched for 15 minutes.
+- M6: the PR host is validated before the clone; transient publish failures return to `approved` with `errorCode`; the commit date is the proposal creation, so a retry re-pushes the same commit (no-op). B5: PR lookup filters by base. B6: `html_url` must be https.
+- M7: migration `20261213000000_proposal_slot_release` excludes `pr_open` from the partial unique index (the applied 015 migration is not edited). B8: `decision` CHECK and TRUNCATE triggers on the governance tables.
+- B1: `Textarea` in `packages/ui`. B7: the requester does not get the approval form. B14: cross-tenant approve/publish 404 e2e.
+- Not changed this round: B2, B4, B9-B13, B15 (low; tracked for a later round).
+
