@@ -22,5 +22,6 @@
   "type LlmRequest",
   "type ProposalRow",
   "type Workspace",
+  "type WorkspaceRequest",
   "validationReport"
 ]
