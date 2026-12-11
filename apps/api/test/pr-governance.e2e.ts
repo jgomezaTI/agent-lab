@@ -57,6 +57,17 @@ describe("015 pr-governance: four eyes, master -> feature/* -> PR to testing", (
     expect(await kit.prisma.approvalDecision.count({ where: { proposalId: toolId } })).toBe(1);
   });
 
+  it("015/B14 approve and publish across tenants are 404 and change nothing", async () => {
+    await createUser(kit.prisma, { email: "ajeno@gobierno.test", permissions: ["mcp_factory:ver", "mcp_factory:aprobar", "mcp_factory:publicar"], customerIds: [] });
+    const outsider = await login(kit.app, "ajeno@gobierno.test");
+    const refs = kit.mcpRemote.refs();
+    expect((await outsider.post(`${PROPOSALS}/${toolId}/reject`, REASON)).status).toBe(404);
+    expect((await outsider.post(`${PROPOSALS}/${toolId}/publish`)).status).toBe(404);
+    expect(kit.mcpRemote.refs()).toBe(refs);
+    expect(await kit.prisma.approvalDecision.count({ where: { proposalId: toolId } })).toBe(1);
+    expect((await kit.author.get(`${PROPOSALS}/${toolId}`)).body["status"]).toBe("approved");
+  });
+
   it("AC-03 publish branches from master HEAD and opens a draft PR to testing; catalog -> pr_open", async () => {
     const masterHead = kit.mcpRemote.head("master");
     const testingHead = kit.mcpRemote.head("testing");
@@ -72,6 +83,20 @@ describe("015 pr-governance: four eyes, master -> feature/* -> PR to testing", (
     expect(tool).toMatchObject({ lifecycleStatus: "pr_open", prUrl: res.body["prUrl"], featureBranch: branch });
     expect(await kit.prisma.auditLog.count({ where: { action: "pr_governance.pr_opened", result: "success" } })).toBe(1);
     expect((await kit.approver.post(`${PROPOSALS}/${toolId}/publish`)).status).toBe(409);
+  });
+
+  it("015/M7 an open PR releases the tool slot; a second in-flight proposal is still a 409", async () => {
+    const again = await requestTool(kit, { scenario: "write", toolName: WRITE_TOOL, riskTier: "write_reversible" });
+    expect(again.status).toBe(202);
+    expect((await requestTool(kit, { scenario: "write", toolName: WRITE_TOOL, riskTier: "write_reversible" })).status).toBe(409);
+    expect((await settled(kit.author, again.id))["status"]).toBe("pending_approval");
+  });
+
+  it("015/B8 approval decisions reject unknown values and TRUNCATE", async () => {
+    const insert = `INSERT INTO approval_decisions (id, proposal_id, customer_id, decision, decided_by_id, reason) VALUES ('d1', '${toolId}', 'c1', 'maybe', 'u1', 'r')`;
+    await expect(kit.prisma.$executeRawUnsafe(insert)).rejects.toThrow(/approval_decisions_decision_check/);
+    await expect(kit.prisma.$executeRawUnsafe("TRUNCATE approval_decisions")).rejects.toThrow(/append-only/);
+    await expect(kit.prisma.$executeRawUnsafe("TRUNCATE generated_file_artifacts CASCADE")).rejects.toThrow(/append-only/);
   });
 
   it("AC-03 a product change also branches from master and targets testing", async () => {

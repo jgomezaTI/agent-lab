@@ -69,8 +69,11 @@ export type ProposalStatus = (typeof PROPOSAL_STATUSES)[number];
 export type GateCategory = (typeof GATE_CATEGORIES)[number];
 export type GateRule = (typeof GATE_RULES)[number];
 
-/** Statuses after which a proposal no longer blocks a new one for the same tool. */
-export const CLOSED_STATUSES: readonly ProposalStatus[] = ["rejected", "failed", "gate_failed"];
+/**
+ * Statuses after which a proposal no longer blocks a new one for the same tool (same predicate as the
+ * partial unique index). `pr_open` is included: after the PR the tool can be iterated (QA feedback).
+ */
+export const CLOSED_STATUSES: readonly ProposalStatus[] = ["rejected", "failed", "gate_failed", "pr_open"];
 
 export const FACTORY_MESSAGES = {
   toolNameRequired: { i18nKey: "factory.validation.toolNameRequired" },
