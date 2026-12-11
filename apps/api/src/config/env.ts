@@ -32,6 +32,8 @@ export type AppEnv = {
   AWS_REGION: string;
   AWS_KMS_KEY_ID: string;
   AGENTLAB_WEB_BASE_URL: string;
+  /** Spec 017: comma-separated `host` or `host:port` the knowledge-MCP probe may call. Empty = none (deny by default). */
+  KNOWLEDGE_MCP_ALLOWED_HOSTS: string;
 };
 
 const DEFAULT_GITHUB_API_BASE_URL = "https://api.github.com";
@@ -117,6 +119,15 @@ function httpsUrl(value: string | undefined, name: string, fallback = ""): strin
     throw new Error(`Invalid ${name}. Use an https URL in .env.local and .env.example.`);
   }
   return text.replace(/\/+$/, "");
+}
+
+const ALLOWED_HOST_ENTRY = /^[a-z0-9](?:[a-z0-9.-]{0,251}[a-z0-9])?(?::\d{1,5})?$/;
+
+/** Lowercased, de-duplicated host allowlist; any malformed entry stops the boot. */
+function hostAllowlist(value: string | undefined, name: string): string {
+  const entries = trimmed(value).toLowerCase().split(",").map((entry) => entry.trim()).filter((entry) => entry !== "");
+  if (entries.some((entry) => !ALLOWED_HOST_ENTRY.test(entry))) throw new Error(`Invalid ${name}. Use comma-separated host or host:port entries in .env.local and .env.example.`);
+  return [...new Set(entries)].join(",");
 }
 
 function textOr(value: string | undefined, fallback: string): string {
@@ -253,5 +264,6 @@ export function readAppEnv(source: NodeJS.ProcessEnv = process.env): AppEnv {
     AGENTLAB_LLM_MODEL: trimmed(llmModel),
     GITHUB_API_BASE_URL: httpsUrl(githubApi, "GITHUB_API_BASE_URL", DEFAULT_GITHUB_API_BASE_URL),
     AGENTLAB_WEB_BASE_URL: httpsUrl(webBaseUrl, "AGENTLAB_WEB_BASE_URL"),
+    KNOWLEDGE_MCP_ALLOWED_HOSTS: hostAllowlist(source["KNOWLEDGE_MCP_ALLOWED_HOSTS"], "KNOWLEDGE_MCP_ALLOWED_HOSTS"),
   };
 }

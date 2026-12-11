@@ -3,7 +3,7 @@
 # proxies /api/ to the api service. Node 26 Alpine, non-root.
 FROM node:26-alpine AS build
 WORKDIR /repo
-RUN corepack enable
+RUN npm install -g pnpm@12.18.0
 COPY . .
 RUN pnpm install --frozen-lockfile \
  && pnpm --filter @agentlab/contracts build \

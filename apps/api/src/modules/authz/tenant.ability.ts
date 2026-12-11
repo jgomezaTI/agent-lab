@@ -10,6 +10,7 @@ const SUBJECT_BY_CATEGORY = {
   herramientas_mcp: "McpToolRecord",
   mcp_factory: "ChangeProposal",
   integraciones: "JiraRoutingRule",
+  servidores_mcp: "KnowledgeMcpServer",
   auditoria: "AuditLog",
 } as const;
 

@@ -1,4 +1,5 @@
 import type { LifecycleStatus, RiskTier, ToolCategory } from "@agentlab/contracts/catalog";
+import type { KnowledgeComplianceCheck, KnowledgeServerStatus, KnowledgeSyncStatus } from "@agentlab/contracts/knowledge-mcp";
 
 interface Label {
   readonly i18nKey: string;
@@ -22,4 +23,24 @@ export const RISK_LABELS: Readonly<Record<RiskTier, Label>> = {
   read_only: { i18nKey: "mcpCatalog.risk.read_only" },
   write_reversible: { i18nKey: "mcpCatalog.risk.write_reversible" },
   write_high_risk: { i18nKey: "mcpCatalog.risk.write_high_risk" },
+};
+
+export const KNOWLEDGE_STATUS_LABELS: Readonly<Record<KnowledgeServerStatus, Label>> = {
+  compliant: { i18nKey: "mcpCatalog.compliance.slide10" },
+  non_compliant: { i18nKey: "knowledgeMcp.status.nonCompliant" },
+};
+
+export const KNOWLEDGE_SYNC_LABELS: Readonly<Record<KnowledgeSyncStatus, Label>> = {
+  ok: { i18nKey: "knowledgeMcp.sync.ok" },
+  failed: { i18nKey: "knowledgeMcp.sync.failed" },
+};
+
+export const KNOWLEDGE_CHECK_LABELS: Readonly<Record<KnowledgeComplianceCheck, Label>> = {
+  healthz_ok: { i18nKey: "knowledgeMcp.checks.healthz_ok" },
+  client_id_match: { i18nKey: "knowledgeMcp.checks.client_id_match" },
+  bearer_required: { i18nKey: "knowledgeMcp.checks.bearer_required" },
+  tools_listed: { i18nKey: "knowledgeMcp.checks.tools_listed" },
+  tool_names_valid: { i18nKey: "knowledgeMcp.checks.tool_names_valid" },
+  limit_enforced: { i18nKey: "knowledgeMcp.checks.limit_enforced" },
+  corpus_listed: { i18nKey: "knowledgeMcp.checks.corpus_listed" },
 };

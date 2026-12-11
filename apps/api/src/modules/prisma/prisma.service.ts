@@ -85,6 +85,9 @@ export class PrismaService implements OnModuleDestroy {
   get jiraWebhookDelivery(): AppTransaction["jiraWebhookDelivery"] {
     return this.db.jiraWebhookDelivery;
   }
+  get knowledgeMcpServer(): AppTransaction["knowledgeMcpServer"] {
+    return this.db.knowledgeMcpServer;
+  }
   get $executeRaw(): AppTransaction["$executeRaw"] {
     const db = this.db;
     return db.$executeRaw.bind(db);

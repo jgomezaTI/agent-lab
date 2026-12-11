@@ -17,6 +17,7 @@ model Customer {
   jiraConnections JiraConnection[]
   jiraRules       JiraRoutingRule[]
   jiraDeliveries  JiraWebhookDelivery[]
+  knowledgeServers KnowledgeMcpServer[]
 
   @@index([deletedAt, displayName])
   @@map("customers")

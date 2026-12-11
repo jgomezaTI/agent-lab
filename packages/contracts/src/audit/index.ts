@@ -60,6 +60,8 @@ export const AUDIT_CATALOG = {
   "jira_intake.comment_posted": { i18nKey: "activity.events.jira_intake.comment_posted", tone: "success" },
   "jira_intake.dispatch_failed": { i18nKey: "activity.events.jira_intake.dispatch_failed", tone: "danger" },
   "aws_secrets.prefix_violation": { i18nKey: "activity.events.aws_secrets.prefix_violation", tone: "danger" },
+  "knowledge_mcp.server_registered": { i18nKey: "activity.events.knowledge_mcp.server_registered", tone: "success" },
+  "knowledge_mcp.corpus_reindexed": { i18nKey: "activity.events.knowledge_mcp.corpus_reindexed", tone: "neutral" },
 } as const satisfies Record<string, AuditEventDefinition>;
 
 export type AuditEventKey = keyof typeof AUDIT_CATALOG;

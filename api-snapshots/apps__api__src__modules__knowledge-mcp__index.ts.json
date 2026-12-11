@@ -1,0 +1,7 @@
+[
+  "KNOWLEDGE_PROBE",
+  "KnowledgeMcpModule",
+  "type KnowledgeProbe",
+  "type KnowledgeProbeOutcome",
+  "type KnowledgeProbeTarget"
+]

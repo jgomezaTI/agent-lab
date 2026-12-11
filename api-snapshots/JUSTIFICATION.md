@@ -55,3 +55,11 @@ Un cambio de exports en un `index.ts` actualiza el snapshot y deja aquí el arch
 - packages/contracts/src/integrations/index.ts: new contract, webhook payload, connection/rule/delivery schemas, vault backends and status view.
 - apps/api/src/modules/throttle/index.ts: `UnthrottledProbe` (probes skip the DB-backed throttler, review A1) and `RateLimiter` for the dedicated public-webhook bounds (review M6).
 - apps/api/src/modules/vault/index.ts (round 2): `SecretBindingRegistry` port so Jira connections block revoking the secrets they use (review M5).
+
+## 017 Drop-in knowledge MCP server (specs/017-dropin-knowledge-mcp-server)
+
+- packages/knowledge-mcp/src/tools/custom/index.ts: new third deployable, empty registry for client custom tools (`knowledge_<cliente>_<accion>`), core tools stay fixed (FR-004).
+- packages/contracts/src/knowledge-mcp/index.ts: new contract, core tool names, `clientId` pattern, Slide 10 compliance checks, register/list schemas and the server view (AC-06).
+- apps/api/src/modules/knowledge-mcp/index.ts: new module, knowledge server registry with the Slide 10 compliance probe behind the `KNOWLEDGE_PROBE` port (AC-06).
+- packages/contracts/src/index.ts: 017 routes, `API_VERSION` 0.17.0.
+- packages/contracts/src/audit/index.ts: `knowledge_mcp.server_registered` and `knowledge_mcp.corpus_reindexed` audit events.
