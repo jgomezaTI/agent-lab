@@ -134,7 +134,8 @@ export class GitWorkspaceRunner implements GitWorkspacePort {
     if (!this.isAllowedRemote(request.url)) throw new WorkspaceError("clone_failed");
     const root = await mkdtemp(join(tmpdir(), "agentlab-factory-"));
     try {
-      const env = gitEnvironment(root, request.token === null ? null : { url: request.url, token: request.token });
+      const auth = request.token === null ? null : { url: request.url, token: request.token };
+      const env = gitEnvironment(root, auth, { isLocalRemoteAllowed: this.options.isLocalRemoteAllowed });
       const dir = join(root, "work");
       const options = { env, timeout: GIT_TIMEOUT_MS };
       await run(this.options.gitBinary, cloneArgs(request.url, request.branch, dir), options);

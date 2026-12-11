@@ -21,7 +21,7 @@ const TEMPLATES = new URL("../../../../templates/mcp-mas-secure-tool/", import.m
 const IDENTITY = ["-c", "user.name=AgentLab Fixture", "-c", "user.email=fixture@agentlab.test"] as const;
 
 function git(cwd: string, args: string[]): string {
-  return execFileSync(GIT, [...IDENTITY, ...args], { cwd, env: gitEnvironment(cwd, null), encoding: "utf8" }).trim();
+  return execFileSync(GIT, [...IDENTITY, ...args], { cwd, env: gitEnvironment(cwd, null, { isLocalRemoteAllowed: true }), encoding: "utf8" }).trim();
 }
 
 export function goldenWrapper(): string {

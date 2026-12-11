@@ -1,6 +1,8 @@
 /* eslint-disable sonarjs/no-duplicate-string -- fixture paths and rule codes repeat on purpose so each case reads standalone */
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, symlinkSync, writeFileSync } from "node:fs";
+import { createServer, type IncomingMessage, type Server } from "node:http";
+import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ProtectedBranchError } from "@agentlab/contracts/pr-governance";
@@ -15,7 +17,7 @@ const POLICY = { productionBranch: "master", integrationBranch: "testing" };
 const FEATURE = "feature/agentlab-moodle-usuarios-listar-0a1b2c3d";
 
 function git(cwd: string, args: string[]): string {
-  return execFileSync("git", [...ID, ...args], { cwd, env: gitEnvironment(cwd, null), encoding: "utf8" }).trim();
+  return execFileSync("git", [...ID, ...args], { cwd, env: gitEnvironment(cwd, null, { isLocalRemoteAllowed: true }), encoding: "utf8" }).trim();
 }
 
 /** Bare remote whose `master` and `testing` point to different commits. */
@@ -92,6 +94,52 @@ describe("015/AC-04 the workspace never pushes a protected branch", () => {
       await workspace.dispose();
     },
   );
+});
+
+function listen(server: Server): Promise<Server> {
+  return new Promise((resolve) => {
+    server.listen(0, "127.0.0.1", () => {
+      resolve(server);
+    });
+  });
+}
+
+function port(server: Server): string {
+  return String((server.address() as AddressInfo).port);
+}
+
+function close(server: Server): Promise<void> {
+  return new Promise((resolve) => {
+    server.close(() => {
+      resolve();
+    });
+  });
+}
+
+describe("015/A2 publish never follows an HTTP redirect", () => {
+  // covers: AC-04
+  it("AC-04 every git command refuses redirects and ext; production also refuses local remotes", () => {
+    const keys = (env: Record<string, string>): Record<string, string> =>
+      Object.fromEntries(Array.from({ length: Number(env["GIT_CONFIG_COUNT"]) }, (_, index) => [env[`GIT_CONFIG_KEY_${String(index)}`] ?? "", env[`GIT_CONFIG_VALUE_${String(index)}`] ?? ""]));
+    expect(keys(gitEnvironment("/tmp/h", null))).toEqual({ "http.followRedirects": "false", "protocol.ext.allow": "never", "protocol.file.allow": "never" });
+    expect(keys(gitEnvironment("/tmp/h", null, { isLocalRemoteAllowed: true }))).toEqual({ "http.followRedirects": "false", "protocol.ext.allow": "never" });
+  });
+
+  it("AC-04 a 302 from the remote fails the push and the redirect target receives nothing", async () => {
+    const seen: IncomingMessage[] = [];
+    const target = await listen(createServer((request, response) => (seen.push(request), response.writeHead(404).end())));
+    const origin = await listen(
+      createServer((request, response) => response.writeHead(302, { location: `http://127.0.0.1:${port(target)}/stolen.git${(request.url ?? "/").replace(/^\/repo\.git/, "")}` }).end()),
+    );
+    const { url } = remote();
+    const workspace = await runner.open({ url, branch: "master", token: null });
+    git(workspace.dir, ["remote", "set-url", "origin", `http://127.0.0.1:${port(origin)}/repo.git`]);
+    await workspace.writeFiles([TOOL]);
+    await expect(workspace.publish({ branch: FEATURE, message: "x", policy: POLICY })).rejects.toEqual(new WorkspaceError("push_failed"));
+    await workspace.dispose();
+    await Promise.all([close(origin), close(target)]);
+    expect(seen).toHaveLength(0);
+  }, 30_000);
 });
 
 describe("015/AC-05 workspace path safety", () => {
