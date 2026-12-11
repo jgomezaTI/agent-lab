@@ -4,6 +4,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { activitySearchQuery } from "@agentlab/contracts/audit";
 import { toolSearchQuery } from "@agentlab/contracts/catalog";
 import { clientsSearchQuery } from "@agentlab/contracts/clients";
+import { integrationsSearchQuery } from "@agentlab/contracts/integrations";
 import { proposalSearchQuery } from "@agentlab/contracts/mcp-factory";
 import { vaultSearchQuery } from "@agentlab/contracts/vault";
 import { createMemoryHistory, createRootRoute, createRoute, createRouter, RouterProvider } from "@tanstack/react-router";
@@ -64,6 +65,7 @@ function testRouter(ui: ReactElement, initialPath: string): ReturnType<typeof cr
     createRoute({ getParentRoute: () => rootRoute, path: "/vault", validateSearch: vaultSearchQuery, component }),
     createRoute({ getParentRoute: () => rootRoute, path: "/mcp-factory", validateSearch: proposalSearchQuery, component }),
     createRoute({ getParentRoute: () => rootRoute, path: "/approvals", validateSearch: proposalSearchQuery, component }),
+    createRoute({ getParentRoute: () => rootRoute, path: "/integrations", validateSearch: integrationsSearchQuery, component }),
   ]);
   return createRouter({ routeTree, history: createMemoryHistory({ initialEntries: [initialPath] }) });
 }
