@@ -58,4 +58,9 @@ describe("016/AC-05 liveness and readiness probes", () => {
     expect(await repo.ping()).toBe(true);
     expect(calls).toHaveLength(1);
   });
+
+  it("AC-05 probes and /api/v1/health skip the database-backed throttler (no bucket IO, no 5xx with PostgreSQL down)", () => {
+    // covers: AC-05
+    for (const controller of [ProbesController, HealthController]) expect(Reflect.getMetadata("THROTTLER:SKIPdefault", controller)).toBe(true);
+  });
 });
