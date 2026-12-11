@@ -228,9 +228,6 @@ export default tseslint.config(
       ".specify/**",
       "**/.snippet-check/**",
       "**/lint-fixtures/**",
-      // Legacy Python/FastAPI prototype (001-013); retired in spec 015, out of the TS monorepo.
-      "frontend/**",
-      "backend/**",
       "packages/repository-mapper/**",
       "evals/**",
       "examples/**",

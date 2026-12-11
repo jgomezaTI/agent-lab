@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
@@ -20,5 +20,11 @@ describe("AC-07 web hygiene", () => {
       BANNED.filter((word) => readFileSync(file, "utf8").includes(word)).map((word) => `${file}: ${word}`),
     );
     expect(hits).toEqual([]);
+  });
+
+  it("015/AC-07 the retired Python prototype directories are gone from the repository", () => {
+    const repoRoot = new URL("../../../", import.meta.url).pathname;
+    const legacy = ["backend", "frontend", "tests/__init__.py", "deploy/entrypoints.py"];
+    expect(legacy.filter((path) => existsSync(join(repoRoot, path)))).toEqual([]);
   });
 });

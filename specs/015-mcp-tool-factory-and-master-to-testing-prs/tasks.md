@@ -83,14 +83,14 @@ description: "Task list for 015 MCP tool factory and master-to-testing PR govern
 
 - [ ] T070 Follow-up (not in 015 scope, tracked): package the gate pipeline as a CLI for client repository CI (constitution E.6).
 - [x] T071 `pnpm openapi:check`, `check-public-api` snapshots, `knip`, `jscpd`, `quality-baseline.json` (never raised), i18n check.
-- [ ] T072 `speckit-converge`: full `pnpm verify` green (`exit=0`), log in `~/.cache/agentlab-015/verify.log`.
+- [x] T072 `speckit-converge`: full `pnpm verify` green (`exit=0`), log in `~/.cache/agentlab-015/verify.log`.
 
 ## Phase 7: Legacy cutover (last, separate commit)
 
-- [ ] T080 Precondition: 014 + 015 full `pnpm verify` green on the branch.
-- [ ] T081 Tag `legacy-python-v1` exists (local) on the commit immediately before removal.
-- [ ] T082 `chore(legacy)!: retire Python prototype` removes `backend/`, `frontend/`, root Python tooling, Python tests/deploy files, and their ignore entries; `web-hygiene.spec.ts` asserts the directories are gone (AC-07).
-- [ ] T083 Full `pnpm verify` after cutover (`exit=0`).
+- [x] T080 Precondition: 014 + 015 full `pnpm verify` green on the branch.
+- [x] T081 Tag `legacy-python-v1` exists (local) on the commit immediately before removal.
+- [x] T082 `chore(legacy)!: retire Python prototype` removes `backend/`, `frontend/`, root Python tooling, Python tests/deploy files, and their ignore entries; `web-hygiene.spec.ts` asserts the directories are gone (AC-07).
+- [x] T083 Full `pnpm verify` after cutover (`exit=0`).
 
 ## Dependencies
 
@@ -119,3 +119,6 @@ Phase 1 -> Phase 2 -> US1 (T020–T035 before T040) -> US2 -> US3 -> Polish -> C
 - Shared analyzer (no fork): `sastFindings()` ignores comments (documentation that names `fetch`/`console.log` is not a call); the golden template passes every gate unchanged.
 - The approvals page is `/approvals` (nav "Aprobaciones y PR"); both web pages share one `@critical` Playwright spec, `apps/web/e2e/mcp-factory.spec.ts`.
 - `apps/api/tsconfig.build.json` excludes `*.spec.ts` (unit specs import shared doubles from `test/support`).
+- Legacy tag: `legacy-python-v1` already existed (annotated, on `4818a71`, also on `origin`), an ancestor of the cutover commit whose `backend/`/`frontend/` are a superset of the removed tree. It was kept as is: moving it would need a force tag update on the remote.
+- Cutover kept `packages/repository-mapper` (Python, still used by skills) and `deploy/postgres/init-databases.sql` (used by the root `docker-compose.yml`). Untracked caches of the removed dirs were moved to `~/.cache/agentlab-015/legacy-untracked`, not deleted.
+- Gap: FR-011 asks for a live PR dry run against `MAS-Consultores/SGDHabitat` before cutover. It was not run (no live PRs on real remotes); `pr-governance.e2e.ts` covers the flow against a local bare repository.
