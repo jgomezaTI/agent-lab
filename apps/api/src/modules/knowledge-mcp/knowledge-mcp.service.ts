@@ -51,6 +51,12 @@ function problem(path: string, message: string): ValidationProblem {
   return new ValidationProblem([{ path, code: "custom", message }]);
 }
 
+function corpusOf(outcome: KnowledgeProbeOutcome): Pick<ProbeSnapshot, "corpusVersionHash" | "documentCount" | "quarantinedCount"> {
+  const corpus = outcome.corpus;
+  if (corpus === null) return { corpusVersionHash: null, documentCount: 0, quarantinedCount: 0 };
+  return { corpusVersionHash: corpus.corpusVersionHash, documentCount: corpus.documentCount, quarantinedCount: corpus.quarantinedCount };
+}
+
 /** Compliant only when every Slide 10 check passed and no transport error happened. */
 function snapshotOf(outcome: KnowledgeProbeOutcome, now: Date): ProbeSnapshot {
   const isCompliant = outcome.errorCode === null && outcome.checks.every((result) => result.isPassing);
@@ -58,9 +64,7 @@ function snapshotOf(outcome: KnowledgeProbeOutcome, now: Date): ProbeSnapshot {
     status: isCompliant ? "compliant" : "non_compliant",
     lastSyncStatus: isCompliant ? "ok" : "failed",
     lastErrorCode: isCompliant ? null : outcome.errorCode ?? "contract_failed",
-    corpusVersionHash: outcome.corpus?.corpusVersionHash ?? null,
-    documentCount: outcome.corpus?.documentCount ?? 0,
-    quarantinedCount: outcome.corpus?.quarantinedCount ?? 0,
+    ...corpusOf(outcome),
     toolNames: [...outcome.toolNames],
     checks: outcome.checks.map((result: KnowledgeComplianceResult) => ({ ...result })),
     lastSyncedAt: now,

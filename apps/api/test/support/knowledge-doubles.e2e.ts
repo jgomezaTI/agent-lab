@@ -38,7 +38,9 @@ export function fakeCorpusHash(documents: readonly { sourceId: string; versionHa
   return createHash("sha256").update(documents.map((doc) => `${doc.sourceId}:${doc.versionHash}\n`).sort().join("")).digest("hex");
 }
 
-function reply(res: ServerResponse, status: number, body: unknown, headers: Record<string, string> = {}): void {
+type Answer = [number, unknown, Record<string, string>?];
+
+function reply(res: ServerResponse, [status, body, headers = {}]: Answer): void {
   res.writeHead(status, { "content-type": "application/json", ...headers });
   res.end(typeof body === "string" ? body : JSON.stringify(body));
 }
@@ -72,7 +74,7 @@ function rpc(options: FakeKnowledgeOptions, message: { id: number; method: strin
   return call(options, message.params);
 }
 
-async function answer(options: FakeKnowledgeOptions, req: IncomingMessage): Promise<[number, unknown, Record<string, string>?]> {
+async function answer(options: FakeKnowledgeOptions, req: IncomingMessage): Promise<Answer> {
   if (options.redirectTo !== null) return [302, {}, { location: options.redirectTo }];
   if (req.url === "/healthz") return [options.healthStatus, { status: "ok", service: "knowledge-mcp", clientId: options.clientId }];
   const hasBearer = req.headers.authorization === `Bearer ${options.token}`;
@@ -83,8 +85,7 @@ async function answer(options: FakeKnowledgeOptions, req: IncomingMessage): Prom
 }
 
 async function handle(options: FakeKnowledgeOptions, req: IncomingMessage, res: ServerResponse): Promise<void> {
-  const [status, body, headers] = await answer(options, req);
-  reply(res, status, body, headers);
+  reply(res, await answer(options, req));
 }
 
 export async function startFakeKnowledge(initial: Partial<FakeKnowledgeOptions> & { token: string }): Promise<FakeKnowledge> {

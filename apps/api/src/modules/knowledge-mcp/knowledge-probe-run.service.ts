@@ -10,11 +10,13 @@ const MAX_RESPONSE_BYTES = 262_144;
 const MAX_PAGES = 100;
 const PAGE_LIMIT = 50;
 const OVER_LIMIT = 200;
+/** Core tools plus room for custom ones; a longer list is a malformed answer. */
+const MAX_TOOLS = 100;
 export const PROTOCOL_VERSION = "2025-06-18";
 
 const healthResponse = z.object({ status: z.literal("ok"), clientId: z.string() });
 const rpcResponse = z.object({ result: z.unknown().optional(), error: z.unknown().optional() });
-const toolsResponse = z.object({ tools: z.array(z.object({ name: z.string() })).max(PAGE_LIMIT * 2) });
+const toolsResponse = z.object({ tools: z.array(z.object({ name: z.string() })).max(MAX_TOOLS) });
 const errorResultResponse = z.object({ isError: z.literal(true), content: z.array(z.object({ text: z.string() })).min(1) });
 const envelopeResponse = z.object({ code: z.string() });
 const pageResponse = z.object({
