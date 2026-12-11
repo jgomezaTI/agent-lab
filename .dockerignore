@@ -5,10 +5,14 @@ __pycache__/
 *.py[cod]
 .pytest_cache/
 node_modules/
+**/node_modules/
 .env
 .env.*
+**/.env
+**/.env.*
 deploy/staging.env
 .agentlab/
+**/.agentlab/
 *.db
 *.db-wal
 *.db-shm

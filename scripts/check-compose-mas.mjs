@@ -19,10 +19,16 @@ const FILES = {
 };
 const SERVICES = ["api", "web"];
 const NODE_IMAGE = /^node:26-alpine(?:@sha256:[0-9a-f]{64})?$/;
-const SECRET_NAME = /SECRET|PASSWORD|PASSWD|TOKEN|API_KEY|PRIVATE|DATABASE_URL|MASTER_KEY|CREDENTIAL/i;
+const SECRET_NAME = /SECRET|PASSWORD|PASSWD|TOKEN|API_KEY|ACCESS_KEY|PRIVATE|DATABASE_URL|MASTER_KEY|CREDENTIAL/i;
+/** The SDK reads these before the instance role: never in the compose environment, not even as a passthrough. */
+const STATIC_AWS_CREDENTIALS = ["AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY", "AWS_SESSION_TOKEN", "AWS_PROFILE", "AWS_SHARED_CREDENTIALS_FILE"];
+/** Must reach the api or the boot is unsafe (env.ts fails closed on them too): `${NAME:?...}` only. */
+const REQUIRED_API_ENV = ["DATABASE_URL", "AGENTLAB_ENV", "AWS_REGION", "AWS_KMS_KEY_ID"];
+const MIN_TMP_BYTES = 512 * 1024 * 1024;
+const SIZE_UNITS = { "": 1, k: 1024, m: 1024 ** 2, g: 1024 ** 3 };
 const AWS_BACKENDS = new Set(["aws_ssm", "aws_secrets_manager"]);
 const DATABASE_IMAGE = /postgres|mysql|mariadb|redis|mongo/i;
-const REQUIRED_IGNORES = [".env", ".env.*", "deploy/staging.env", ".agentlab/"];
+const REQUIRED_IGNORES = [".env", ".env.*", "**/.env", "**/.env.*", "deploy/staging.env", ".agentlab/", "**/.agentlab/"];
 
 function scalar(text) {
   const value = text.trim();
@@ -67,6 +73,25 @@ function listOf(value) {
   return Array.isArray(value) ? value : [];
 }
 
+function required(key, value) {
+  return new RegExp(`^\\$\\{${key}:\\?[^}]+\\}$`).test(value);
+}
+
+/** No bare passthrough (unset -> silently missing), secrets only as `${SAME_NAME:?...}`, no static AWS keys. */
+function checkEnvironment(where, environment, errors) {
+  for (const [key, value] of Object.entries(environment ?? {})) {
+    if (STATIC_AWS_CREDENTIALS.includes(key)) errors.push(`${where}: ${key} is forbidden (AWS access comes from the instance role only)`);
+    else if (value === "") errors.push(`${where}: ${key} is an empty passthrough (use \${${key}:?...} when required or \${${key}:-} when optional)`);
+    else if (SECRET_NAME.test(key) && !required(key, value)) errors.push(`${where}: ${key} must be passed through as \${${key}:?...}, never written in the file`);
+  }
+}
+
+function tmpBytes(service) {
+  const entry = listOf(service.tmpfs).find((mount) => mount.startsWith("/tmp:")) ?? "";
+  const match = /(?:^|[:,])size=(\d+)([kmg]?)(?:,|$)/i.exec(entry);
+  return match === null ? 0 : Number(match[1]) * SIZE_UNITS[match[2].toLowerCase()];
+}
+
 function checkService(name, service, errors) {
   const where = `services.${name}`;
   const user = String(service.user ?? "");
@@ -80,9 +105,7 @@ function checkService(name, service, errors) {
   if (DATABASE_IMAGE.test(String(service.image ?? ""))) errors.push(`${where}: databases run on RDS, not in compose`);
   const environment = service.environment;
   if (Array.isArray(environment)) errors.push(`${where}: environment must be a map`);
-  for (const [key, value] of Object.entries(environment ?? {})) {
-    if (SECRET_NAME.test(key) && value !== "") errors.push(`${where}: ${key} must be passed through, never written in the file`);
-  }
+  checkEnvironment(where, environment, errors);
   if (Object.hasOwn(environment ?? {}, "VAULT_MASTER_KEY")) errors.push(`${where}: VAULT_MASTER_KEY belongs to the local backend only`);
   if (environment?.NODE_ENV !== "production") errors.push(`${where}: NODE_ENV must be production`);
 }
@@ -111,6 +134,10 @@ export function checkCompose(text) {
   if (!String(services.web?.healthcheck?.test ?? "").includes("/healthz")) errors.push("services.web: healthcheck must probe /healthz");
   if (!listOf(api.volumes).every((volume) => volume.endsWith(":ro"))) errors.push("services.api: volumes must be read-only");
   if (!listOf(api.networks).every((network) => network === "internal")) errors.push("services.api: joins the internal network only");
+  for (const key of REQUIRED_API_ENV) {
+    if (!required(key, String(api.environment?.[key] ?? ""))) errors.push(`services.api: ${key} must be required as \${${key}:?...}`);
+  }
+  if (tmpBytes(api) < MIN_TMP_BYTES) errors.push("services.api: /tmp tmpfs must be at least 512m (repository clones of the scanner and the factory)");
   return errors;
 }
 
@@ -144,7 +171,13 @@ function readFiles() {
 
 const BROKEN = [
   ["api publishes a port", (f) => ({ ...f, compose: f.compose.replace("    networks:\n      - internal\n    healthcheck:", '    ports:\n      - "3000:3000"\n    networks:\n      - internal\n    healthcheck:') })],
-  ["literal secret", (f) => ({ ...f, compose: f.compose.replace("      JWT_ACCESS_SECRET:\n", "      JWT_ACCESS_SECRET: hunter2-hunter2\n") })],
+  ["literal secret", (f) => ({ ...f, compose: f.compose.replace("      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?set JWT_ACCESS_SECRET}\n", "      JWT_ACCESS_SECRET: hunter2-hunter2\n") })],
+  ["secret from another variable", (f) => ({ ...f, compose: f.compose.replace("JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?", "JWT_ACCESS_SECRET: ${JWT_REFRESH_SECRET:?") })],
+  ["empty passthrough", (f) => ({ ...f, compose: f.compose.replace("      AGENTLAB_ENV: ${AGENTLAB_ENV:?set AGENTLAB_ENV to staging or prod}\n", "      AGENTLAB_ENV:\n") })],
+  ["optional kms key", (f) => ({ ...f, compose: f.compose.replace("AWS_KMS_KEY_ID: ${AWS_KMS_KEY_ID:?set AWS_KMS_KEY_ID}", "AWS_KMS_KEY_ID: ${AWS_KMS_KEY_ID:-}") })],
+  ["static aws key", (f) => ({ ...f, compose: f.compose.replace("      AWS_REGION: ${AWS_REGION:?", "      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:?set it}\n      AWS_REGION: ${AWS_REGION:?") })],
+  ["aws profile", (f) => ({ ...f, compose: f.compose.replace("      AWS_REGION: ${AWS_REGION:?", "      AWS_PROFILE: ${AWS_PROFILE:-}\n      AWS_REGION: ${AWS_REGION:?") })],
+  ["small tmpfs", (f) => ({ ...f, compose: f.compose.replace("/tmp:size=1g,", "/tmp:size=64m,") })],
   ["database service", (f) => ({ ...f, compose: f.compose.replace("\nnetworks:\n", "\n  db:\n    image: postgres:18-alpine\n\nnetworks:\n") })],
   ["writable root fs", (f) => ({ ...f, compose: f.compose.replace("    read_only: true\n", "") })],
   ["root user", (f) => ({ ...f, compose: f.compose.replace('    user: "10001:10001"\n', '    user: "0:0"\n') })],
@@ -156,7 +189,9 @@ const BROKEN = [
   ["root final stage", (f) => ({ ...f, web: f.web.replace("USER 10001:10001", "USER root") })],
   ["secret build arg", (f) => ({ ...f, api: f.api.replace("WORKDIR /repo", "ARG JWT_ACCESS_SECRET\nWORKDIR /repo") })],
   ["env file copied", (f) => ({ ...f, api: f.api.replace("COPY . .", "COPY .env.local .\nCOPY . .") })],
-  ["dockerignore keeps .env.local", (f) => ({ ...f, ignore: f.ignore.replace(".env.*\n", "") })],
+  ["dockerignore keeps .env.local", (f) => ({ ...f, ignore: f.ignore.replace("\n.env.*\n", "\n") })],
+  ["dockerignore keeps nested env files", (f) => ({ ...f, ignore: f.ignore.replace("**/.env.*\n", "") })],
+  ["dockerignore keeps nested .agentlab", (f) => ({ ...f, ignore: f.ignore.replace("**/.agentlab/\n", "") })],
 ];
 
 function selfTest() {

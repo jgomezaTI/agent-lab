@@ -3,7 +3,9 @@
 #
 # Secrets never live in this file or in an env file: Plataformas exports them into
 # the shell environment at deploy time (from SSM, with the instance role) and the
-# bare names below pass them through. Tenant secrets are read at runtime from SSM or
+# ${NAME:?...} references below pass them through. A required name that is unset or
+# empty stops `docker compose` before any container starts; optional ones say so
+# with ${NAME:-}. Bare passthroughs are refused by the gate. Tenant secrets are read at runtime from SSM or
 # Secrets Manager with the same instance role (VAULT_BACKEND). See
 # docs/runbooks/aws-platform-adapters.md. `scripts/check-compose-mas.mjs` gates this file.
 name: agentlab
@@ -22,7 +24,8 @@ services:
     security_opt:
       - no-new-privileges:true
     tmpfs:
-      - /tmp:size=64m,mode=1777
+      # Scanner and factory clones (014/015) live here: the root fs is read-only.
+      - /tmp:size=1g,mode=1777
     environment:
       NODE_ENV: production
       PORT: "3000"
@@ -30,17 +33,18 @@ services:
       TRUST_PROXY: "1"
       VAULT_BACKEND: aws_ssm
       # RDS: postgresql://...?sslmode=verify-full&sslrootcert=/etc/ssl/rds/global-bundle.pem
-      DATABASE_URL:
-      JWT_ACCESS_SECRET:
-      JWT_REFRESH_SECRET:
-      SESSION_SECRET:
-      AGENTLAB_ENV:
-      AWS_REGION:
-      AGENTLAB_WEB_BASE_URL:
-      AGENTLAB_LLM_BASE_URL:
-      AGENTLAB_LLM_MODEL:
-      CORS_ORIGIN:
-      GITHUB_API_BASE_URL:
+      # (the API refuses to boot in production without sslmode=verify-full).
+      DATABASE_URL: ${DATABASE_URL:?set DATABASE_URL}
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?set JWT_ACCESS_SECRET}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:?set JWT_REFRESH_SECRET}
+      AGENTLAB_ENV: ${AGENTLAB_ENV:?set AGENTLAB_ENV to staging or prod}
+      AWS_REGION: ${AWS_REGION:?set AWS_REGION}
+      AWS_KMS_KEY_ID: ${AWS_KMS_KEY_ID:?set AWS_KMS_KEY_ID}
+      AGENTLAB_WEB_BASE_URL: ${AGENTLAB_WEB_BASE_URL:?set AGENTLAB_WEB_BASE_URL}
+      AGENTLAB_LLM_BASE_URL: ${AGENTLAB_LLM_BASE_URL:-}
+      AGENTLAB_LLM_MODEL: ${AGENTLAB_LLM_MODEL:-}
+      CORS_ORIGIN: ${CORS_ORIGIN:-}
+      GITHUB_API_BASE_URL: ${GITHUB_API_BASE_URL:-}
     volumes:
       - /etc/ssl/rds:/etc/ssl/rds:ro
     networks:
