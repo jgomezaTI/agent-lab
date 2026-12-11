@@ -88,4 +88,9 @@ export class KnowledgeMcpRepository {
   update(id: string, snapshot: ProbeSnapshot): Promise<KnowledgeServerRow> {
     return this.prisma.knowledgeMcpServer.update({ where: { id }, data: snapshot, select: SELECT });
   }
+
+  /** Live servers (customer not deleted either) whose bearer is this vault secret. */
+  liveServersUsing(secretRefId: string): Promise<number> {
+    return this.prisma.knowledgeMcpServer.count({ where: { bearerSecretRefId: secretRefId, ...LIVE } });
+  }
 }

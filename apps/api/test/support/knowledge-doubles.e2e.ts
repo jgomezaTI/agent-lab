@@ -13,6 +13,8 @@ export interface FakeKnowledgeOptions {
   clientId: string;
   token: string;
   isBearerRequired: boolean;
+  /** Broken server that checks only that some `Bearer` header is present (review M4). */
+  isAnyTokenAccepted: boolean;
   tools: readonly string[];
   isLimitEnforced: boolean;
   documents: { sourceId: string; versionHash: string }[];
@@ -77,7 +79,8 @@ function rpc(options: FakeKnowledgeOptions, message: { id: number; method: strin
 async function answer(options: FakeKnowledgeOptions, req: IncomingMessage): Promise<Answer> {
   if (options.redirectTo !== null) return [302, {}, { location: options.redirectTo }];
   if (req.url === "/healthz") return [options.healthStatus, { status: "ok", service: "knowledge-mcp", clientId: options.clientId }];
-  const hasBearer = req.headers.authorization === `Bearer ${options.token}`;
+  const authorization = req.headers.authorization ?? "";
+  const hasBearer = options.isAnyTokenAccepted ? authorization.startsWith("Bearer ") : authorization === `Bearer ${options.token}`;
   if (options.isBearerRequired && !hasBearer) return [401, { error: "unauthorized" }];
   const message = await bodyOf(req);
   if (options.isMalformed) return [200, "{not json"];
@@ -89,7 +92,7 @@ async function handle(options: FakeKnowledgeOptions, req: IncomingMessage, res: 
 }
 
 export async function startFakeKnowledge(initial: Partial<FakeKnowledgeOptions> & { token: string }): Promise<FakeKnowledge> {
-  const options: FakeKnowledgeOptions = { clientId: "sgdhabitat", isBearerRequired: true, tools: [...KNOWLEDGE_CORE], isLimitEnforced: true, documents: fakeDocuments(3), reportedHash: null, quarantined: 2, healthStatus: 200, redirectTo: null, isMalformed: false, ...initial };
+  const options: FakeKnowledgeOptions = { clientId: "sgdhabitat", isBearerRequired: true, isAnyTokenAccepted: false, tools: [...KNOWLEDGE_CORE], isLimitEnforced: true, documents: fakeDocuments(3), reportedHash: null, quarantined: 2, healthStatus: 200, redirectTo: null, isMalformed: false, ...initial };
   const hits: FakeKnowledge["hits"] = [];
   const server = createServer((req, res) => {
     hits.push({ path: req.url ?? "", hasBearer: req.headers.authorization === `Bearer ${options.token}`, method: req.method ?? "" });

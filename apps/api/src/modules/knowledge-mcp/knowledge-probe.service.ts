@@ -13,7 +13,7 @@ export class HttpKnowledgeProbe implements KnowledgeProbe {
     let errorCode: string | null = null;
     try {
       await run.health();
-      if ((await run.post("tools/list", {}, false)).status === 401) run.passed.add("bearer_required");
+      await run.bearerRequired();
       await run.result("initialize", { protocolVersion: PROTOCOL_VERSION, capabilities: {}, clientInfo: { name: "agentlab-catalog-probe", version: "1.0.0" } });
       toolNames = await run.tools();
       await run.limit();

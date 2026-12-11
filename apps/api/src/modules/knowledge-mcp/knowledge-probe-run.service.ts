@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { TOOL_NAME_PATTERN } from "@agentlab/contracts/catalog";
 import { KNOWLEDGE_CORE_TOOLS, type KnowledgeComplianceCheck } from "@agentlab/contracts/knowledge-mcp";
 import { z } from "zod";
@@ -59,6 +59,10 @@ async function cappedJson(response: Response): Promise<unknown> {
   return parsed;
 }
 
+const UNAUTHORIZED = 401;
+const TOOLS_LIST = "tools/list";
+const RANDOM_BEARER_BYTES = 32;
+
 /** Same recipe as the server: sha256 over the sorted `sourceId:versionHash` lines. */
 export function corpusHash(items: readonly { sourceId: string; versionHash: string }[]): string {
   const lines = items.map((item) => `${item.sourceId}:${item.versionHash}\n`).sort();
@@ -75,16 +79,28 @@ export class ProbeRun {
 
   async health(): Promise<void> {
     const response = await fetch(`${this.target.baseUrl}/healthz`, { redirect: "error", signal: this.signal });
-    if (response.status !== 200) return;
+    if (response.status !== 200) {
+      await response.body?.cancel();
+      return;
+    }
     const body = healthResponse.parse(await cappedJson(response));
     this.passed.add("healthz_ok");
     if (body.clientId === this.target.clientId) this.passed.add("client_id_match");
   }
 
-  async post(method: string, params: unknown, isAuthenticated = true): Promise<Response> {
+  /** Review M4: both a missing and a random (wrong) bearer must get 401; the bodies are drained, not read. */
+  async bearerRequired(): Promise<void> {
+    const missing = await this.post(TOOLS_LIST, {}, null);
+    await missing.body?.cancel();
+    const wrong = await this.post(TOOLS_LIST, {}, randomBytes(RANDOM_BEARER_BYTES).toString("hex"));
+    await wrong.body?.cancel();
+    if (missing.status === UNAUTHORIZED && wrong.status === UNAUTHORIZED) this.passed.add("bearer_required");
+  }
+
+  async post(method: string, params: unknown, bearer: string | null = this.target.token): Promise<Response> {
     this.id += 1;
     const headers: Record<string, string> = { "content-type": "application/json", accept: "application/json, text/event-stream", "mcp-protocol-version": PROTOCOL_VERSION, "x-actor-id": "agentlab-catalog-probe" };
-    if (isAuthenticated) headers["authorization"] = `Bearer ${this.target.token}`;
+    if (bearer !== null) headers["authorization"] = `Bearer ${bearer}`;
     return fetch(`${this.target.baseUrl}/mcp`, { method: "POST", redirect: "error", signal: this.signal, headers, body: JSON.stringify({ jsonrpc: "2.0", id: this.id, method, params }) });
   }
 
@@ -97,7 +113,7 @@ export class ProbeRun {
   }
 
   async tools(): Promise<string[]> {
-    const names = toolsResponse.parse(await this.result("tools/list", {})).tools.map((tool) => tool.name);
+    const names = toolsResponse.parse(await this.result(TOOLS_LIST, {})).tools.map((tool) => tool.name);
     if (KNOWLEDGE_CORE_TOOLS.every((name) => names.includes(name))) this.passed.add("tools_listed");
     if (names.length > 0 && names.every((name) => TOOL_NAME_PATTERN.test(name))) this.passed.add("tool_names_valid");
     return names;

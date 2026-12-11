@@ -85,6 +85,14 @@ describe("017 knowledge MCP control plane over HTTP", () => {
     expect(rows[0]?.metadata).toMatchObject({ serverId, documentCount: "61", quarantinedCount: "5" });
   });
 
+  it("017 review M3: the bearer secret of a live knowledge server cannot be revoked (409)", async () => {
+    const res = await admin.delete(`/api/v1/secrets/${secretId}`);
+    expect(res.status).toBe(409);
+    expect(await prisma.secretReference.findUnique({ where: { id: secretId }, select: { status: true } })).toEqual({ status: "active" });
+    const spare = await admin.post("/api/v1/secrets", { customerId: tenant.customerId, name: "knowledge-spare", providerType: "client_service_token", value: `${TOKEN}-spare` });
+    expect((await admin.delete(`/api/v1/secrets/${spare.body.id}`)).status).toBe(200);
+  });
+
   it("tenant isolation: a scoped user never sees or syncs another customer's server", async () => {
     const other = await seedTenant(admin, "knowledge-tercero");
     await createUser(prisma, { email: "ops@knowledge.test", permissions: KNOWLEDGE_PERMISSIONS, customerIds: [other.customerId] });

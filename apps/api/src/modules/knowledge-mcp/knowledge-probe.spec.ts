@@ -36,13 +36,14 @@ describe("017 knowledge MCP Slide 10 probe", () => {
     expect(failing(outcome)).toEqual([]);
     expect(outcome.toolNames).toEqual(["knowledge_manual_search", "knowledge_section_get", "knowledge_source_list"]);
     expect(outcome.corpus).toEqual({ corpusVersionHash: corpusHash(documents), documentCount: 120, quarantinedCount: 2 });
-    expect(servers.fake.hits.filter((hit) => hit.path === "/mcp" && !hit.hasBearer)).toHaveLength(1);
+    expect(servers.fake.hits.filter((hit) => hit.path === "/mcp" && !hit.hasBearer)).toHaveLength(2);
     servers.fake.set({ documents: fakeDocuments(3) });
   });
 
   it.each([
     ["client_id_match", { clientId: "otro_cliente" }],
     ["bearer_required", { isBearerRequired: false }],
+    ["bearer_required", { isAnyTokenAccepted: true }],
     ["tools_listed", { tools: ["knowledge_manual_search"] }],
     ["tool_names_valid", { tools: ["knowledge_manual_search", "knowledge_section_get", "knowledge_source_list", "BadTool"] }],
     ["limit_enforced", { isLimitEnforced: false }],
@@ -51,7 +52,7 @@ describe("017 knowledge MCP Slide 10 probe", () => {
     // covers: AC-06
     servers.fake.set(change);
     const outcome = await run();
-    servers.fake.set({ clientId: "sgdhabitat", isBearerRequired: true, tools: ["knowledge_manual_search", "knowledge_section_get", "knowledge_source_list"], isLimitEnforced: true, reportedHash: null });
+    servers.fake.set({ clientId: "sgdhabitat", isBearerRequired: true, isAnyTokenAccepted: false, tools: ["knowledge_manual_search", "knowledge_section_get", "knowledge_source_list"], isLimitEnforced: true, reportedHash: null });
     expect(failing(outcome)).toEqual([check]);
     expect(outcome.errorCode).toBeNull();
   });
