@@ -1,13 +1,12 @@
 import { activityTypeFilter } from "@agentlab/contracts/audit";
 import { useId, type ReactElement } from "react";
 import { useTranslation } from "react-i18next";
-import { can, useCurrentSession } from "../../auth/index";
+import { Can } from "../../auth/index";
 import { useCustomers } from "../../clients/index";
 import { exportHref, type ActivityFilters } from "../api/audit";
 
 export function ActivityFilterBar({ filters, onChange }: { readonly filters: ActivityFilters; readonly onChange: (next: ActivityFilters) => void }): ReactElement {
   const { t } = useTranslation();
-  const session = useCurrentSession();
   const ids = { type: useId(), customer: useId() };
   const customers = useCustomers();
   return (
@@ -30,16 +29,14 @@ export function ActivityFilterBar({ filters, onChange }: { readonly filters: Act
           </option>
         ))}
       </select>
-      {can(session, "auditoria:exportar") ? (
-        <>
+      <Can I="auditoria:exportar" a="all">
           <a className="underline" href={exportHref("csv", filters)} download>
             {t("audit.actions.exportCsv")}
           </a>
           <a className="underline" href={exportHref("jsonl", filters)} download>
             {t("audit.actions.exportJsonl")}
           </a>
-        </>
-      ) : null}
+      </Can>
     </div>
   );
 }

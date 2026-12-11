@@ -43,7 +43,7 @@ describe("AC-05 MCP tool inventory", () => {
       { path: "/api/v1/clients", body: page([]) },
       { path: "/api/v1/mcp-tools", body: page([]) },
     ]);
-    renderWithSession(<McpToolsPage />);
+    renderWithSession(<McpToolsPage />, undefined, "/mcp-tools");
     expect(await screen.findByText(/Este cliente aún no tiene herramientas MCP catalogadas/)).toBeTruthy();
   });
 
@@ -52,11 +52,14 @@ describe("AC-05 MCP tool inventory", () => {
       { path: "/api/v1/clients", body: page([]) },
       { path: "/api/v1/mcp-tools", body: page([tool]) },
     ]);
-    renderWithSession(<McpToolsPage />);
+    renderWithSession(<McpToolsPage />, undefined, "/mcp-tools");
     expect(await screen.findByText("moodle_users_list")).toBeTruthy();
     expect(screen.getByRole("cell", { name: "Cumple" })).toBeTruthy();
     expect(screen.getByRole("cell", { name: "Borrador" })).toBeTruthy();
     fireEvent.change(screen.getByLabelText("Estado"), { target: { value: "testing" } });
+    await waitFor(() => {
+      expect(calls.some((call) => call.path.includes("lifecycleStatus=testing"))).toBe(true);
+    });
     fireEvent.change(screen.getByLabelText("Contrato MAS"), { target: { value: "false" } });
     await waitFor(() => {
       expect(calls.some((call) => call.path.includes("lifecycleStatus=testing") && call.path.includes("compliant=false"))).toBe(true);

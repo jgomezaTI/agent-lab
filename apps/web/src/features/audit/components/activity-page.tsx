@@ -1,56 +1,43 @@
 import { AUDIT_CATALOG, isAuditEventKey, type AuditLogView } from "@agentlab/contracts/audit";
-import { useState, type ReactElement } from "react";
+import { useMemo, type ReactElement } from "react";
 import { useTranslation } from "react-i18next";
 import { formatDateTime } from "../../../format";
 import { Pager } from "../../../shared/components/pager";
-import { useAuditLogs, type ActivityFilters } from "../api/audit";
+import { DataTable, type DataColumn } from "../../../shared/components/data-table";
+import { useAuditLogs } from "../api/audit";
+import { useActivitySearch } from "../hooks/use-activity-search";
 import { ActivityFilterBar } from "./activity-filters";
 import { RESULT_LABELS } from "./labels";
-
-const INITIAL: ActivityFilters = { page: 1, eventKey: "", customerId: "" };
 
 function eventLabelKey(eventKey: string): string {
   return isAuditEventKey(eventKey) ? AUDIT_CATALOG[eventKey].i18nKey : eventKey;
 }
 
-function ActivityTable({ items }: { readonly items: readonly AuditLogView[] }): ReactElement {
+function useActivityColumns(): readonly DataColumn<AuditLogView>[] {
   const { t, i18n } = useTranslation();
-  return (
-    <table>
-      <thead>
-        <tr>
-          <th scope="col">{t("audit.fields.date")}</th>
-          <th scope="col">{t("audit.fields.type")}</th>
-          <th scope="col">{t("audit.fields.actor")}</th>
-          <th scope="col">{t("audit.fields.result")}</th>
-          <th scope="col">{t("audit.fields.correlationId")}</th>
-        </tr>
-      </thead>
-      <tbody>
-        {items.map((log) => (
-          <tr key={log.id}>
-            <td>{formatDateTime(log.createdAt, i18n.language)}</td>
-            <td>{t(eventLabelKey(log.eventKey))}</td>
-            <td>{log.actorId}</td>
-            <td>{t(RESULT_LABELS[log.result].i18nKey)}</td>
-            <td>{log.correlationId ?? t("common.none")}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
+  return useMemo(
+    () => [
+      { id: "date", header: () => t("audit.fields.date"), cell: ({ row }) => formatDateTime(row.original.createdAt, i18n.language) },
+      { id: "type", header: () => t("audit.fields.type"), cell: ({ row }) => t(eventLabelKey(row.original.eventKey)) },
+      { id: "actor", header: () => t("audit.fields.actor"), cell: ({ row }) => row.original.actorId },
+      { id: "result", header: () => t("audit.fields.result"), cell: ({ row }) => t(RESULT_LABELS[row.original.result].i18nKey) },
+      { id: "correlationId", header: () => t("audit.fields.correlationId"), cell: ({ row }) => row.original.correlationId ?? t("common.none") },
+    ],
+    [t, i18n.language],
   );
 }
 
 export function ActivityPage(): ReactElement {
   const { t } = useTranslation();
-  const [filters, setFilters] = useState<ActivityFilters>(INITIAL);
+  const [filters, setFilters] = useActivitySearch();
+  const columns = useActivityColumns();
   const logs = useAuditLogs(filters);
   const items = logs.data?.items ?? [];
   return (
     <main className="flex flex-col gap-4 p-4">
       <h1 className="text-xl font-semibold">{t("nav.audit")}</h1>
       <ActivityFilterBar filters={filters} onChange={setFilters} />
-      <ActivityTable items={items} />
+      <DataTable columns={columns} data={items} rowId={(log) => log.id} />
       {items.length === 0 ? <p>{t("audit.empty")}</p> : null}
       <Pager
         page={filters.page}

@@ -1,4 +1,4 @@
 export { SessionGate } from "./components/session-gate";
 export { useLogout } from "./api/session";
-export { can, useCurrentSession } from "./session-context";
-export { SessionContext } from "./session-context";
+export { abilityFor, usePermission } from "./ability";
+export { AbilityProvider, Can } from "@casl/react";

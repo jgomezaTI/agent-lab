@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { paginationQuery, queryFlag } from "../pagination/index.js";
+import { pageSearch, paginationQuery, queryFlag } from "../pagination/index.js";
 
 const MAX_TOOL_NAME = 80;
 const MAX_PATH = 200;
@@ -77,6 +77,16 @@ export const toolListQuery = paginationQuery(["toolName", "createdAt", "lifecycl
 export type ToolRegister = z.infer<typeof toolRegisterSchema>;
 export type ToolStatusChange = z.infer<typeof toolStatusSchema>;
 export type ToolListQuery = z.infer<typeof toolListQuery>;
+
+/** URL search state of the Herramientas MCP page (TanStack Router validateSearch). Invalid values are dropped. */
+export const toolSearchQuery = z.object({
+  page: pageSearch,
+  customerId: z.uuid().optional().catch(undefined),
+  lifecycleStatus: z.enum(LIFECYCLE_STATUSES).optional().catch(undefined),
+  compliant: z.boolean().optional().catch(undefined),
+});
+
+export type ToolSearch = z.infer<typeof toolSearchQuery>;
 
 export interface McpToolView {
   readonly id: string;

@@ -8,6 +8,7 @@ const secret = {
   name: "enaex-github",
   providerType: "github_pat",
   secretKeyPath: "local/enaex/enaex-github",
+  allowedHost: "github.com",
   version: 2,
   status: "active",
   lastRotatedAt: STAMP,

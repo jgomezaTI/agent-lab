@@ -13,7 +13,7 @@ import { PROVIDER_LABELS } from "./labels";
 export function SecretForm({ customers }: { readonly customers: readonly CustomerView[] }): ReactElement {
   const { t } = useTranslation();
   const create = useCreateSecret();
-  const ids = { customer: useId(), name: useId(), provider: useId(), value: useId() };
+  const ids = { customer: useId(), name: useId(), provider: useId(), host: useId(), value: useId() };
   const defaults: SecretCreate = { customerId: "", name: "", providerType: "github_pat", value: "" };
   const form = useForm<SecretCreate>({ resolver: zodResolver(secretCreateSchema), defaultValues: defaults });
   const onSubmit = form.handleSubmit(async (values) => {
@@ -49,6 +49,12 @@ export function SecretForm({ customers }: { readonly customers: readonly Custome
           </option>
         ))}
       </select>
+      <label htmlFor={ids.host}>{t("vault.fields.allowedHost")}</label>
+      <input
+        id={ids.host}
+        className="rounded border px-2 py-1"
+        {...form.register("allowedHost", { setValueAs: (value: string) => (value === "" ? undefined : value) })}
+      />
       <label htmlFor={ids.value}>{t("vault.fields.value")}</label>
       <input id={ids.value} type="password" autoComplete="off" className="rounded border px-2 py-1" {...form.register("value")} />
       {hasFieldError ? <p role="alert">{t("form.invalid")}</p> : null}

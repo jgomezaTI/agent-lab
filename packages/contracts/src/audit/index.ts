@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { paginationQuery, SORT_ORDERS } from "../pagination/index.js";
+import { pageSearch, paginationQuery, SORT_ORDERS } from "../pagination/index.js";
 
 /**
  * Catalog of append-only activity events. The Actividad type filter reads this list.
@@ -94,6 +94,15 @@ export const auditListQuery = paginationQuery(["at"]).extend({ ...auditFilters, 
 export const auditExportQuery = z.object({ format: z.enum(AUDIT_EXPORT_FORMATS), ...auditFilters }).strict();
 
 export type AuditListQuery = z.infer<typeof auditListQuery>;
+
+/** URL search state of the Actividad page (TanStack Router validateSearch). Invalid values are dropped. */
+export const activitySearchQuery = z.object({
+  page: pageSearch,
+  eventKey: eventKeySchema.optional().catch(undefined),
+  customerId: z.uuid().optional().catch(undefined),
+});
+
+export type ActivitySearch = z.infer<typeof activitySearchQuery>;
 export type AuditExportQuery = z.infer<typeof auditExportQuery>;
 
 export interface AuditLogView {

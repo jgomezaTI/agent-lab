@@ -6,6 +6,9 @@ export const SORT_ORDERS = ["asc", "desc"] as const;
 
 export type SortOrder = (typeof SORT_ORDERS)[number];
 
+/** Page number in web URL search state; an invalid value falls back to the first page. */
+export const pageSearch = z.coerce.number().int().min(1).optional().catch(undefined);
+
 /** Server-side pagination with a whitelisted sort field. The first field is the default sort. */
 export type PaginationShape<T extends readonly [string, ...string[]]> = {
   page: z.ZodDefault<z.ZodCoercedNumber>;

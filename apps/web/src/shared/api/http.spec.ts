@@ -20,6 +20,8 @@ afterEach(() => {
 describe("AC-07 SPA http client", () => {
   it("AC-07 reads the CSRF token from the cookie, not from web storage", () => {
     expect(readCsrfToken("a=1; csrf_token=tok")).toBe("tok");
+    expect(readCsrfToken("a=1; __Host-csrf_token=secure")).toBe("secure");
+    expect(readCsrfToken("csrf_token=plain; __Host-csrf_token=secure")).toBe("secure");
     expect(readCsrfToken("a=1")).toBe("");
   });
 

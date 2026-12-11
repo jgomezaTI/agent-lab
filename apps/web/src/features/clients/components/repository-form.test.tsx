@@ -7,7 +7,7 @@ import { RepositoryForm, splitPaths } from "./repository-form";
 const C1 = "11111111-1111-4111-8111-111111111111";
 const P1 = "22222222-2222-4222-8222-222222222222";
 const customers = [{ id: C1, slug: "enaex", displayName: "Enaex", status: "active" as const, createdAt: "2026-12-10T00:00:00Z", deletedAt: null }];
-const product = { id: P1, customerId: C1, slug: "lms", displayName: "LMS", stackType: "moodle5-portal", createdAt: "2026-12-10T00:00:00Z" };
+const product = { id: P1, customerId: C1, slug: "lms", displayName: "LMS", stackType: "moodle5-portal", createdAt: "2026-12-10T00:00:00Z", deletedAt: null };
 
 afterEach(() => {
   cleanup();
@@ -15,7 +15,7 @@ afterEach(() => {
 });
 
 async function fillValid(): Promise<void> {
-  fireEvent.change(screen.getByLabelText("Cliente"), { target: { value: C1 } });
+  fireEvent.change(await screen.findByLabelText("Cliente"), { target: { value: C1 } });
   await screen.findByRole("option", { name: "LMS" });
   fireEvent.change(screen.getByLabelText("Producto"), { target: { value: P1 } });
   fireEvent.input(screen.getByLabelText("URL Git (https)"), { target: { value: "https://github.com/MAS-Consultores/enaex-mcp.git" } });

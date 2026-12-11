@@ -1,10 +1,11 @@
 import type { CustomerView, RepositoryView } from "@agentlab/contracts/clients";
 import type { ScanSnapshotView } from "@agentlab/contracts/scanner";
 import { Button } from "@agentlab/ui/components/button";
-import { useState, type ReactElement } from "react";
+import { useMemo, useState, type ReactElement } from "react";
 import { useTranslation } from "react-i18next";
+import { DataTable, type DataColumn } from "../../../shared/components/data-table";
 import { Pager } from "../../../shared/components/pager";
-import { can, useCurrentSession } from "../../auth/index";
+import { Can } from "../../auth/index";
 import { useCustomers, useRepositories, useScanRepository } from "../api/clients";
 import { CustomerForm } from "./customer-form";
 import { ProductForm } from "./product-form";
@@ -21,33 +22,40 @@ function ScanSummary({ snapshot }: { readonly snapshot: ScanSnapshotView }): Rea
   );
 }
 
-function RepositoryRow({ repository, canScan }: { readonly repository: RepositoryView; readonly canScan: boolean }): ReactElement {
+function RepositoryActions({ repository }: { readonly repository: RepositoryView }): ReactElement {
   const { t } = useTranslation();
   const scan = useScanRepository();
   return (
-    <tr>
-      <td>{repository.gitUrl}</td>
-      <td>{t(ROLE_LABELS[repository.repoRole].i18nKey)}</td>
-      <td>{repository.productionBranch}</td>
-      <td>{repository.integrationBranch}</td>
-      <td>{repository.lastScannedFileCount ?? t("common.none")}</td>
-      <td>
-        {canScan ? (
-          <Button type="button" disabled={scan.isPending} onClick={() => {
-            scan.mutate(repository.id);
-          }}>
-            {t("repos.actions.scan")}
-          </Button>
-        ) : null}
-        {scan.data ? <ScanSummary snapshot={scan.data} /> : null}
-      </td>
-    </tr>
+    <>
+      <Can I="repositorios:escanear" a="all">
+        <Button type="button" disabled={scan.isPending} onClick={() => {
+          scan.mutate(repository.id);
+        }}>
+          {t("repos.actions.scan")}
+        </Button>
+      </Can>
+      {scan.data ? <ScanSummary snapshot={scan.data} /> : null}
+    </>
+  );
+}
+
+function useRepositoryColumns(): readonly DataColumn<RepositoryView>[] {
+  const { t } = useTranslation();
+  return useMemo(
+    () => [
+      { id: "gitUrl", header: () => t("repos.fields.gitUrl"), cell: ({ row }) => row.original.gitUrl },
+      { id: "role", header: () => t("repos.fields.role"), cell: ({ row }) => t(ROLE_LABELS[row.original.repoRole].i18nKey) },
+      { id: "productionBranch", header: () => t("repos.fields.productionBranch"), cell: ({ row }) => row.original.productionBranch },
+      { id: "integrationBranch", header: () => t("repos.fields.integrationBranch"), cell: ({ row }) => row.original.integrationBranch },
+      { id: "scannedFiles", header: () => t("repos.fields.scannedFiles"), cell: ({ row }) => row.original.lastScannedFileCount ?? t("common.none") },
+      { id: "actions", header: () => t("common.actions"), cell: ({ row }) => <RepositoryActions repository={row.original} /> },
+    ],
+    [t],
   );
 }
 
 function CustomersSection({ customers }: { readonly customers: readonly CustomerView[] }): ReactElement {
   const { t } = useTranslation();
-  const session = useCurrentSession();
   return (
     <section aria-labelledby="clients-heading" className="flex flex-col gap-2">
       <h2 id="clients-heading">{t("clients.title")}</h2>
@@ -58,34 +66,22 @@ function CustomersSection({ customers }: { readonly customers: readonly Customer
           </li>
         ))}
       </ul>
-      {can(session, "clients:crear") ? <CustomerForm /> : null}
-      {can(session, "productos:crear") ? <ProductForm customers={customers} /> : null}
+      <Can I="clients:crear" a="all">
+        <CustomerForm />
+      </Can>
+      <Can I="productos:crear" a="all">
+        <ProductForm customers={customers} />
+      </Can>
     </section>
   );
 }
 
 function RepositoriesTable({ repositories }: { readonly repositories: readonly RepositoryView[] }): ReactElement {
   const { t } = useTranslation();
-  const session = useCurrentSession();
+  const columns = useRepositoryColumns();
   return (
     <>
-      <table>
-        <thead>
-          <tr>
-            <th scope="col">{t("repos.fields.gitUrl")}</th>
-            <th scope="col">{t("repos.fields.role")}</th>
-            <th scope="col">{t("repos.fields.productionBranch")}</th>
-            <th scope="col">{t("repos.fields.integrationBranch")}</th>
-            <th scope="col">{t("repos.fields.scannedFiles")}</th>
-            <th scope="col">{t("common.actions")}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {repositories.map((repository) => (
-            <RepositoryRow key={repository.id} repository={repository} canScan={can(session, "repositorios:escanear")} />
-          ))}
-        </tbody>
-      </table>
+      <DataTable columns={columns} data={repositories} rowId={(repository) => repository.id} />
       {repositories.length === 0 ? <p>{t("repos.empty")}</p> : null}
     </>
   );
@@ -93,7 +89,6 @@ function RepositoriesTable({ repositories }: { readonly repositories: readonly R
 
 export function ClientsPage(): ReactElement {
   const { t } = useTranslation();
-  const session = useCurrentSession();
   const [page, setPage] = useState(1);
   const customers = useCustomers();
   const repositories = useRepositories(page);
@@ -106,7 +101,9 @@ export function ClientsPage(): ReactElement {
         <h2 id="repos-heading">{t("repos.title")}</h2>
         <RepositoriesTable repositories={repositories.data?.items ?? []} />
         <Pager page={page} pageSize={repositories.data?.pageSize ?? 1} total={repositories.data?.total ?? 0} onPage={setPage} />
-        {can(session, "repositorios:crear") ? <RepositoryForm customers={customerItems} /> : null}
+        <Can I="repositorios:crear" a="all">
+          <RepositoryForm customers={customerItems} />
+        </Can>
       </section>
     </main>
   );

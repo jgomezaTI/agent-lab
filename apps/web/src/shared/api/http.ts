@@ -1,7 +1,8 @@
 import { problemResponseSchema, type Problem } from "@agentlab/contracts/problem";
 import type { z } from "zod";
 
-const CSRF_COOKIE = "csrf_token";
+/** `__Host-` name in secure deployments (HTTPS), plain name in local development. */
+const CSRF_COOKIES = ["__Host-csrf_token", "csrf_token"] as const;
 const HTTP_NO_CONTENT = 204;
 
 type HttpMethod = "GET" | "POST" | "PATCH" | "DELETE";
@@ -21,12 +22,13 @@ export class ApiError extends Error {
 
 /** Double-submit CSRF: the token lives in a readable cookie, never in web storage. */
 export function readCsrfToken(cookieHeader: string): string {
-  const prefix = `${CSRF_COOKIE}=`;
-  const entry = cookieHeader
-    .split(";")
-    .map((part) => part.trim())
-    .find((part) => part.startsWith(prefix));
-  return entry === undefined ? "" : decodeURIComponent(entry.slice(prefix.length));
+  const parts = cookieHeader.split(";").map((part) => part.trim());
+  for (const name of CSRF_COOKIES) {
+    const prefix = `${name}=`;
+    const entry = parts.find((part) => part.startsWith(prefix));
+    if (entry !== undefined) return decodeURIComponent(entry.slice(prefix.length));
+  }
+  return "";
 }
 
 export interface ApiRequest<T> {

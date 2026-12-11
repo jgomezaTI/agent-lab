@@ -1,12 +1,13 @@
 // @vitest-environment jsdom
 import { cleanup, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { useCurrentSession } from "../../features/auth/index";
+import { usePermission } from "../../features/auth/index";
 import { page, renderWithSession, stubApi, VIEWER_SESSION } from "./render";
 
-function WhoAmI(): React.ReactElement {
-  const session = useCurrentSession();
-  return <p>{session.sub}</p>;
+function CanSeeClients(): React.ReactElement {
+  const canSee = usePermission("clients:ver");
+  const canCreate = usePermission("clients:crear");
+  return <p>{`${String(canSee)}/${String(canCreate)}`}</p>;
 }
 
 afterEach(() => {
@@ -28,8 +29,16 @@ describe("test harness", () => {
     ]);
   });
 
-  it("provides the given session to the tree", () => {
-    renderWithSession(<WhoAmI />, VIEWER_SESSION);
-    expect(screen.getByText("u2")).toBeTruthy();
+  it("provides the CASL ability of the given session to the tree", async () => {
+    renderWithSession(<CanSeeClients />, VIEWER_SESSION);
+    expect(await screen.findByText("true/false")).toBeTruthy();
+  });
+
+  it("grants every action to a global session and none without a session", async () => {
+    const global = renderWithSession(<CanSeeClients />);
+    expect(await screen.findByText("true/true")).toBeTruthy();
+    global.unmount();
+    renderWithSession(<CanSeeClients />, null);
+    expect(await screen.findByText("false/false")).toBeTruthy();
   });
 });

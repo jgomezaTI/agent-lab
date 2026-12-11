@@ -5,7 +5,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { stockFeatures } from "@tanstack/table-core";
 import { i18n } from "./i18n";
-import { router } from "./routeTree.gen";
+import { router } from "./app-router";
 import "./index.css";
 
 const tableFeatures = { ...stockFeatures };

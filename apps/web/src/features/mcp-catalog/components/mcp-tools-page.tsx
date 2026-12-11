@@ -1,46 +1,36 @@
 import type { McpToolView } from "@agentlab/contracts/catalog";
-import { useState, type ReactElement } from "react";
+import { useMemo, type ReactElement } from "react";
 import { useTranslation } from "react-i18next";
 import { Pager } from "../../../shared/components/pager";
-import { useMcpTools, type ToolFilters } from "../api/mcp-catalog";
+import { DataTable, type DataColumn } from "../../../shared/components/data-table";
+import { useMcpTools } from "../api/mcp-catalog";
+import { useToolSearch } from "../hooks/use-tool-search";
 import { ToolFilterBar } from "./tool-filters";
 import { CATEGORY_LABELS, LIFECYCLE_LABELS, RISK_LABELS } from "./labels";
 
-const INITIAL: ToolFilters = { page: 1, customerId: "", lifecycleStatus: "", compliant: "" };
-
-function ToolTable({ items }: { readonly items: readonly McpToolView[] }): ReactElement {
+function useToolColumns(): readonly DataColumn<McpToolView>[] {
   const { t } = useTranslation();
-  return (
-    <table>
-      <thead>
-        <tr>
-          <th scope="col">{t("mcpCatalog.fields.toolName")}</th>
-          <th scope="col">{t("mcpCatalog.fields.category")}</th>
-          <th scope="col">{t("mcpCatalog.fields.riskTier")}</th>
-          <th scope="col">{t("mcpCatalog.fields.status")}</th>
-          <th scope="col">{t("mcpCatalog.fields.compliance")}</th>
-          <th scope="col">{t("mcpCatalog.fields.source")}</th>
-        </tr>
-      </thead>
-      <tbody>
-        {items.map((tool) => (
-          <tr key={tool.id}>
-            <td>{tool.toolName}</td>
-            <td>{t(CATEGORY_LABELS[tool.category].i18nKey)}</td>
-            <td>{t(RISK_LABELS[tool.riskTier].i18nKey)}</td>
-            <td>{t(LIFECYCLE_LABELS[tool.lifecycleStatus].i18nKey)}</td>
-            <td>{t(tool.contractCompliance.isCompliant ? "mcpCatalog.compliance.yes" : "mcpCatalog.compliance.no")}</td>
-            <td>{tool.sourceFilePath}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
+  return useMemo(
+    () => [
+      { id: "toolName", header: () => t("mcpCatalog.fields.toolName"), cell: ({ row }) => row.original.toolName },
+      { id: "category", header: () => t("mcpCatalog.fields.category"), cell: ({ row }) => t(CATEGORY_LABELS[row.original.category].i18nKey) },
+      { id: "riskTier", header: () => t("mcpCatalog.fields.riskTier"), cell: ({ row }) => t(RISK_LABELS[row.original.riskTier].i18nKey) },
+      { id: "status", header: () => t("mcpCatalog.fields.status"), cell: ({ row }) => t(LIFECYCLE_LABELS[row.original.lifecycleStatus].i18nKey) },
+      {
+        id: "compliance",
+        header: () => t("mcpCatalog.fields.compliance"),
+        cell: ({ row }) => t(row.original.contractCompliance.isCompliant ? "mcpCatalog.compliance.yes" : "mcpCatalog.compliance.no"),
+      },
+      { id: "source", header: () => t("mcpCatalog.fields.source"), cell: ({ row }) => row.original.sourceFilePath },
+    ],
+    [t],
   );
 }
 
 export function McpToolsPage(): ReactElement {
   const { t } = useTranslation();
-  const [filters, setFilters] = useState<ToolFilters>(INITIAL);
+  const [filters, setFilters] = useToolSearch();
+  const columns = useToolColumns();
   const tools = useMcpTools(filters);
   const items = tools.data?.items ?? [];
   return (
@@ -48,7 +38,7 @@ export function McpToolsPage(): ReactElement {
       <h1 className="text-xl font-semibold">{t("nav.mcpCatalog")}</h1>
       <ToolFilterBar filters={filters} onChange={setFilters} />
       {items.length === 0 && !tools.isPending ? <p>{t("mcpCatalog.empty")}</p> : null}
-      {items.length > 0 ? <ToolTable items={items} /> : null}
+      {items.length > 0 ? <DataTable columns={columns} data={items} rowId={(tool) => tool.id} /> : null}
       <Pager
         page={filters.page}
         pageSize={tools.data?.pageSize ?? 1}

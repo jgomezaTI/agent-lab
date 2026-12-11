@@ -128,7 +128,8 @@
       "value": "Valor",
       "newValue": "Nuevo valor",
       "version": "Versión",
-      "status": "Estado"
+      "status": "Estado",
+      "allowedHost": "Host Git permitido (opcional)"
     },
     "providers": {
       "github_pat": "GitHub PAT",

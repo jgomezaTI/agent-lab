@@ -1,4 +1,5 @@
 import tailwindcss from "@tailwindcss/vite";
+import { tanstackRouter } from "@tanstack/router-plugin/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig, loadEnv, type ProxyOptions } from "vite";
 
@@ -13,7 +14,11 @@ const apiProxy: Record<string, ProxyOptions> = {
 };
 
 return {
-  plugins: [react(), tailwindcss()],
+  plugins: [
+    tanstackRouter({ target: "react", routesDirectory: "./src/routes", generatedRouteTree: "./src/routeTree.gen.ts", quoteStyle: "double", semicolons: true }),
+    react(),
+    tailwindcss(),
+  ],
   resolve: {
     alias: {
       "@agentlab/ui": new URL("../../packages/ui/src", import.meta.url).pathname,

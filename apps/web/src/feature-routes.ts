@@ -1,27 +1,8 @@
+/** Navigation entries. The pages themselves are file routes under src/routes (lazy-loaded). */
 export const featureRoutes = [
-  {
-    to: "/",
-    labelKey: "title",
-    load: () => import("./features/home/index"),
-  },
-  {
-    to: "/clients",
-    labelKey: "nav.clientsRepos",
-    load: () => import("./features/clients/index"),
-  },
-  {
-    to: "/mcp-tools",
-    labelKey: "nav.mcpCatalog",
-    load: () => import("./features/mcp-catalog/index"),
-  },
-  {
-    to: "/vault",
-    labelKey: "nav.vault",
-    load: () => import("./features/vault/index"),
-  },
-  {
-    to: "/activity",
-    labelKey: "nav.audit",
-    load: () => import("./features/audit/index"),
-  },
+  { to: "/", labelKey: "title" },
+  { to: "/clients", labelKey: "nav.clientsRepos" },
+  { to: "/mcp-tools", labelKey: "nav.mcpCatalog" },
+  { to: "/vault", labelKey: "nav.vault" },
+  { to: "/activity", labelKey: "nav.audit" },
 ] as const;

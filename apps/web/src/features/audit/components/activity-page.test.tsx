@@ -28,7 +28,7 @@ describe("AC-06 Actividad", () => {
       { path: "/api/v1/clients", body: page([]) },
       { path: "/api/v1/audit-logs", body: page([log]) },
     ]);
-    renderWithSession(<ActivityPage />);
+    renderWithSession(<ActivityPage />, undefined, "/activity");
     expect(await screen.findByRole("cell", { name: "Secreto rotado" })).toBeTruthy();
     expect(screen.getByText(log.correlationId)).toBeTruthy();
     fireEvent.change(screen.getByLabelText("Tipo de evento"), { target: { value: "vault.secret_rotated" } });
@@ -43,7 +43,7 @@ describe("AC-06 Actividad", () => {
       { path: "/api/v1/clients", body: page([]) },
       { path: "/api/v1/audit-logs", body: page([]) },
     ]);
-    renderWithSession(<ActivityPage />, VIEWER_SESSION);
+    renderWithSession(<ActivityPage />, VIEWER_SESSION, "/activity");
     expect(await screen.findByText("No hay actividad para estos filtros.")).toBeTruthy();
     expect(screen.queryByRole("link", { name: "Exportar CSV" })).toBeNull();
   });
