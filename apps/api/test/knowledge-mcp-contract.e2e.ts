@@ -50,7 +50,7 @@ beforeAll(async () => {
   const port = await freePort();
   state.token = randomBytes(TOKEN_BYTES).toString("hex");
   state.baseUrl = `http://127.0.0.1:${String(port)}`;
-  const env = { PATH: process.env["PATH"] ?? "", PORT: String(port), CLIENT_ID: "sgdhabitat", CORPUS_DIR, MCP_BEARER_TOKEN: state.token, LOG_LEVEL: "error" };
+  const env = { PORT: String(port), CLIENT_ID: "sgdhabitat", CORPUS_DIR, MCP_BEARER_TOKEN: state.token, LOG_LEVEL: "error" };
   state.child = spawn(process.execPath, ["dist/main.js"], { cwd: PACKAGE_DIR, env, stdio: "ignore" });
   await waitHealthy(state.baseUrl);
 });
