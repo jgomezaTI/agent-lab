@@ -1,10 +1,11 @@
 import { readFileSync } from "node:fs";
 import type { RiskTier } from "@agentlab/contracts/catalog";
-import type { GateRule } from "@agentlab/contracts/mcp-factory";
+import { GOLDEN_WRAPPER_SHA256, type GateRule } from "@agentlab/contracts/mcp-factory";
 import { describe, expect, it } from "vitest";
 import { contentFindings, hasCredential } from "./content-scan.guard.js";
 import { importSpecifiers } from "./dependency-allowlist.guard.js";
 import { gateAuditEvents, runGates } from "./gate-pipeline.service.js";
+import { upstreamMethods, wrapperDigest } from "./mcp-contract.guard.js";
 import type { GateFile, GateInput } from "./gates.token.js";
 
 const ANCHOR = "const items =";
@@ -39,6 +40,7 @@ function toolInput(content: string, overrides: Partial<GateInput> = {}): GateInp
     repoFiles: new Set(["tools/secure-tool-wrapper.ts"]),
     allowedPaths: [],
     forbiddenPaths: [],
+    wrapperSha256: GOLDEN_WRAPPER_SHA256,
     ...overrides,
   };
 }
@@ -84,7 +86,34 @@ const CONTRACT_CASES: readonly { name: string; content: string; rule: GateRule; 
   { name: "write tool without dryRun branch", content: WRITE.replace("if (input.dryRun) {", "if (input.ticketId === undefined) {"), rule: "MCP-006", riskTier: "write_reversible", toolName: WRITE_TOOL },
   { name: "declared name differs", content: READ.replace(TOOL, "moodle_usuarios_borrar"), rule: "MCP-007" },
   { name: "declared risk tier differs", content: READ, rule: "MCP-008", riskTier: "write_high_risk" },
+  { name: "read_only tool sends POST", content: READ.replace('ctx.upstreamFetch("/api/v1/resources", {', 'ctx.upstreamFetch("/api/v1/resources", {\n      method: "POST",'), rule: "MCP-010" },
+  { name: "read_only tool sends DELETE", content: READ.replace(ANCHOR, 'await ctx.upstreamFetch("/api/v1/resources/1", { method: "delete" });\n    const items ='), rule: "MCP-010" },
+  { name: "read_only tool with a computed method", content: READ.replace(ANCHOR, 'await ctx.upstreamFetch("/api/v1/x", { method: input.resourceFilter });\n    const items ='), rule: "MCP-010" },
+  { name: "read_only tool with a spread init", content: READ.replace(ANCHOR, 'await ctx.upstreamFetch("/api/v1/x", { ...input });\n    const items ='), rule: "MCP-010" },
 ];
+
+describe("015/M2 golden wrapper integrity", () => {
+  // covers: AC-02
+  const TEMPLATE_WRAPPER = readFileSync(new URL("secure-tool-wrapper.ts", TEMPLATES), "utf8");
+
+  it("AC-02 the pinned digest is the digest of the golden template wrapper (CRLF-insensitive)", () => {
+    expect(wrapperDigest(TEMPLATE_WRAPPER)).toBe(GOLDEN_WRAPPER_SHA256);
+    expect(wrapperDigest(TEMPLATE_WRAPPER.replaceAll("\n", "\r\n"))).toBe(GOLDEN_WRAPPER_SHA256);
+  });
+
+  it("AC-02 a tampered or missing wrapper fails MCP-009", () => {
+    const tampered = TEMPLATE_WRAPPER.replace("10_000", "600_000");
+    expect(tampered).not.toBe(TEMPLATE_WRAPPER);
+    expect(rules(READ, { wrapperSha256: wrapperDigest(tampered) })).toEqual(["MCP-009"]);
+    expect(rules(READ, { wrapperSha256: null })).toEqual(["MCP-009"]);
+  });
+
+  it("AC-02 read_only methods: GET and HEAD pass, the write template keeps its PATCH", () => {
+    expect(upstreamMethods(READ)).toEqual(["GET"]);
+    expect(upstreamMethods('ctx.upstreamFetch("/a", { method: "HEAD" }); ctx.upstreamFetch("/b");')).toEqual(["HEAD", "GET"]);
+    expect(upstreamMethods(WRITE)).toEqual(["PATCH"]);
+  });
+});
 
 describe("015/AC-02 contract violations are explicit rule codes", () => {
   // covers: AC-02
@@ -178,6 +207,7 @@ describe("015/AC-05 product patches: added lines are scanned", () => {
     repoFiles: new Set(["src/app.php"]),
     allowedPaths: ["src/"],
     forbiddenPaths: [],
+    wrapperSha256: null,
   });
 
   it("AC-05 shell execution, destructive SQL and credentials are blocked", () => {

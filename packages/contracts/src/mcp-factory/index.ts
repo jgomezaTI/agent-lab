@@ -12,6 +12,11 @@ export const MAX_DIFF_LENGTH = 524_288;
 export const GOLDEN_TEMPLATE_VERSION = "mas-secure-tool@1.0.0";
 /** Path of the golden wrapper inside a client MCP repository. */
 export const GOLDEN_WRAPPER_PATH = "tools/secure-tool-wrapper.ts";
+/**
+ * sha256 (hex, LF line endings) of `templates/mcp-mas-secure-tool/secure-tool-wrapper.ts` for
+ * GOLDEN_TEMPLATE_VERSION. A client wrapper with another digest fails MCP-009.
+ */
+export const GOLDEN_WRAPPER_SHA256 = "e0094765522fc5804827c31b16f6bb4b5f658b176c85664e836e0b9f45c4d03e";
 
 export const PROPOSAL_MODES = ["mcp_custom_tool", "product_repo_change"] as const;
 export const PROPOSAL_STATUSES = [
@@ -45,6 +50,8 @@ export const GATE_RULES = [
   "MCP-006",
   "MCP-007",
   "MCP-008",
+  "MCP-009",
+  "MCP-010",
   "SCA-001",
   "SCA-002",
   "SCA-003",

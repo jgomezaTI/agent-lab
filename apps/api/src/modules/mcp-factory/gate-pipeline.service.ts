@@ -1,13 +1,13 @@
 import { Injectable } from "@nestjs/common";
 import { CONTRACT_CHECK_KEYS, type ContractCheckKey, type RiskTier } from "@agentlab/contracts/catalog";
-import type { GateCategory, GateFinding, GateReport, ProposalMode } from "@agentlab/contracts/mcp-factory";
+import { GOLDEN_WRAPPER_PATH, type GateCategory, type GateFinding, type GateReport, type ProposalMode } from "@agentlab/contracts/mcp-factory";
 import { contractChecks } from "../repo-scanner/index.js";
 import { contentFindings } from "./content-scan.guard.js";
 import { dependencyFindings } from "./dependency-allowlist.guard.js";
 import { diffScopeFindings } from "./diff-scope.guard.js";
 import { finding, toolFilePath, type GateInput, type VerificationStatus } from "./gates.token.js";
 import type { StagedChanges, Workspace } from "./git-workspace.token.js";
-import { contractFindings } from "./mcp-contract.guard.js";
+import { contractFindings, wrapperDigest } from "./mcp-contract.guard.js";
 import { TsVerifier } from "./ts-verifier.service.js";
 
 function compliance(input: GateInput, main: string | null): Record<ContractCheckKey, boolean> {
@@ -91,10 +91,18 @@ export class ProposalGates {
   async evaluate(workspace: Workspace, spec: GateSpec): Promise<Evaluation> {
     const staged = await workspace.stagedChanges();
     const repoFiles = await workspace.trackedFiles();
-    const input: GateInput = { ...spec, files: staged.files, diffLength: staged.diffText.length, repoFiles };
+    const wrapperSha256 = await this.wrapperSha256(workspace, spec.mode);
+    const input: GateInput = { ...spec, files: staged.files, diffLength: staged.diffText.length, repoFiles, wrapperSha256 };
     const main = toolFilePath(spec.toolName ?? "");
     const hasMain = spec.mode === "mcp_custom_tool" && staged.files.some((file) => file.path === main && file.content !== null);
     const verification = hasMain ? this.verifier.verify(workspace.dir, [main]) : null;
     return { staged, report: runGates(input, verification), verification };
+  }
+
+  /** Digest of the wrapper in the tree that would be committed (tools only; absent or unsafe: null). */
+  private async wrapperSha256(workspace: Workspace, mode: ProposalMode): Promise<string | null> {
+    if (mode !== "mcp_custom_tool") return null;
+    const source = await workspace.readFile(GOLDEN_WRAPPER_PATH).catch(() => null);
+    return source === null ? null : wrapperDigest(source);
   }
 }

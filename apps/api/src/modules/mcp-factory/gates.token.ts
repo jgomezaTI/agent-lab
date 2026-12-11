@@ -25,6 +25,8 @@ export interface GateInput {
   readonly repoFiles: ReadonlySet<string>;
   readonly allowedPaths: readonly string[];
   readonly forbiddenPaths: readonly string[];
+  /** Digest of the repository's golden wrapper after the change (`wrapperDigest`), null when absent. */
+  readonly wrapperSha256: string | null;
 }
 
 export function finding(rule: GateRule, category: GateCategory, path: string): GateFinding {

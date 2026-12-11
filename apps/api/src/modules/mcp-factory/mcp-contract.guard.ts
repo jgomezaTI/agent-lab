@@ -1,5 +1,7 @@
+import { createHash } from "node:crypto";
 import { isValidToolName } from "@agentlab/contracts/catalog";
-import type { GateFinding } from "@agentlab/contracts/mcp-factory";
+import { GOLDEN_WRAPPER_SHA256, type GateFinding } from "@agentlab/contracts/mcp-factory";
+import ts from "typescript";
 import { contractChecks, declaredString } from "../repo-scanner/index.js";
 import { finding, type GateInput } from "./gates.token.js";
 
@@ -29,11 +31,53 @@ function logsPii(content: string): boolean {
   return [...content.matchAll(LOGGER_CALL)].some((match) => PII_KEYS.test(match[1] ?? ""));
 }
 
+const UPSTREAM_CALL = "upstreamFetch";
+const SAFE_METHODS: readonly string[] = ["GET", "HEAD"];
+const DYNAMIC_METHOD = "<dynamic>";
+
+/** sha256 of a wrapper source with LF line endings (a checkout with CRLF still matches). */
+export function wrapperDigest(content: string): string {
+  return createHash("sha256").update(content.replaceAll("\r\n", "\n"), "utf8").digest("hex");
+}
+
+function propertyName(node: ts.ObjectLiteralElementLike): string | null {
+  if (!ts.isPropertyAssignment(node)) return null;
+  return ts.isIdentifier(node.name) || ts.isStringLiteral(node.name) ? node.name.text : DYNAMIC_METHOD;
+}
+
+/** HTTP method of one `upstreamFetch(path, init)` call; anything not a literal is dynamic. */
+function callMethod(init: ts.Expression | undefined): string {
+  if (init === undefined) return "GET";
+  if (!ts.isObjectLiteralExpression(init)) return DYNAMIC_METHOD;
+  if (init.properties.some((item) => !ts.isPropertyAssignment(item) && !ts.isShorthandPropertyAssignment(item))) return DYNAMIC_METHOD;
+  const method = init.properties.find((item) => propertyName(item) === "method" || (ts.isShorthandPropertyAssignment(item) && item.name.text === "method"));
+  if (method === undefined) return "GET";
+  if (!ts.isPropertyAssignment(method) || !ts.isStringLiteralLike(method.initializer)) return DYNAMIC_METHOD;
+  return method.initializer.text.toUpperCase();
+}
+
+/** Methods of every `*.upstreamFetch(...)` call of a tool source. */
+export function upstreamMethods(content: string): string[] {
+  const source = ts.createSourceFile("tool.ts", content, ts.ScriptTarget.Latest, false, ts.ScriptKind.TS);
+  const methods: string[] = [];
+  const visit = (node: ts.Node): void => {
+    if (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression) && node.expression.name.text === UPSTREAM_CALL) {
+      methods.push(callMethod(node.arguments[1]));
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(source);
+  return methods;
+}
+
 function writeContractOk(content: string): boolean {
   return /\bBaseWriteFieldsSchema\b/.test(content) && /if\s*\(\s*input\.dryRun\s*\)/.test(content) && /\bidempotencyId\b/.test(content);
 }
 
-/** MAS MCP contract (MCP-001..MCP-008) for the generated tool file, on top of 014 `contractChecks()`. */
+/**
+ * MAS MCP contract (MCP-001..MCP-010) for the generated tool file, on top of 014 `contractChecks()`.
+ * MCP-009: the repository wrapper is not the golden one. MCP-010: a read_only tool sends a non-GET.
+ */
 export function contractFindings(input: GateInput, content: string, path: string): GateFinding[] {
   const checks = contractChecks(content);
   const found: GateFinding[] = [];
@@ -49,5 +93,7 @@ export function contractFindings(input: GateInput, content: string, path: string
   const name = declaredString(content, "name");
   add(name !== input.toolName || name === null || !isValidToolName(name) || !WRAPPER_NAME.test(name), "MCP-007");
   add(declaredString(content, "riskTier") !== input.riskTier, "MCP-008");
+  add(input.wrapperSha256 !== GOLDEN_WRAPPER_SHA256, "MCP-009");
+  add(input.riskTier === "read_only" && upstreamMethods(content).some((method) => !SAFE_METHODS.includes(method)), "MCP-010");
   return found;
 }

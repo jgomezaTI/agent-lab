@@ -2,9 +2,10 @@ import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { ConflictException, NotFoundException } from "@nestjs/common";
 import type { RepositoryView } from "@agentlab/contracts/clients";
+import { GOLDEN_WRAPPER_PATH } from "@agentlab/contracts/mcp-factory";
 import { describe, expect, it } from "vitest";
 import { MemoryProposals, repositoryView, runnerKit, type RunnerKit, FACTORY_IDS } from "../../../test/support/factory-doubles.e2e.js";
-import { appendPatch, filesAnswer, goldenTool, governedRemote, leakedToken } from "../../../test/support/factory-fixtures.e2e.js";
+import { appendPatch, filesAnswer, goldenTool, goldenWrapper, governedRemote, leakedToken } from "../../../test/support/factory-fixtures.e2e.js";
 import { ValidationProblem } from "../../http/problem.js";
 import { TenantAccessService, TenantDeniedException, type TenantContext } from "../authz/index.js";
 import { buildPrompt, parseOutput } from "./generation-prompt.service.js";
@@ -61,6 +62,19 @@ describe("015/AC-08 security gate failures block before any push", () => {
     expect(kit.proposals.rows.get(ID)).toMatchObject({ status: "gate_failed", diffText: null });
     expect(kit.audits.map((entry) => [entry.eventKey, entry.result])).toEqual([["mcp_factory.security_gate_failed", "denied"]]);
     expect(remote.refs()).toBe(refs);
+  });
+});
+
+describe("015/M2 a tampered client wrapper blocks the tool", () => {
+  // covers: AC-02
+  it("AC-02 a wrapper that differs from the golden template ends gate_failed with MCP-009", async () => {
+    const remote = governedRemote({ [GOLDEN_WRAPPER_PATH]: goldenWrapper().replace("10_000", "600_000") });
+    const kit = runnerKit({ remote, scenarios: { good: () => filesAnswer({ [`tools/custom/${TOOL}.ts`]: READ }) } });
+    kit.proposals.seed();
+    await kit.runner.handle({ proposalId: ID });
+    const row = kit.proposals.rows.get(ID);
+    expect(row?.status).toBe("gate_failed");
+    expect(JSON.stringify(row?.contractReportJson)).toContain("MCP-009");
   });
 });
 

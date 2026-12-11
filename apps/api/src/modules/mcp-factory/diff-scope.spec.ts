@@ -19,6 +19,7 @@ function product(files: GateFile[], overrides: Partial<GateInput> = {}): GateInp
     repoFiles: new Set(),
     allowedPaths: ["src/", "Config/"],
     forbiddenPaths: ["Config/", "sql/", "Vendor/"],
+    wrapperSha256: null,
     ...overrides,
   };
 }
