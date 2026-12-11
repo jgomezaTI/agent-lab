@@ -5,13 +5,15 @@
 # exported into the deploy shell from SSM Parameter Store or Secrets Manager (instance role) and passed
 # through as ${MCP_BEARER_TOKEN:?...}; it never lives in this file or in an env file. The corpus is a
 # read-only bind mount. No port is published: the AgentLab api and the Support Agent reach the server
-# on the shared `agentlab_internal` network as http://knowledge-mcp:8080/mcp.
+# on the shared `agentlab_internal` network as http://knowledge-mcp-<client>:8080/mcp (the container
+# name), which is also the entry the api needs in KNOWLEDGE_MCP_ALLOWED_HOSTS.
 # `scripts/check-compose-mas.mjs` gates this file and packages/knowledge-mcp/Dockerfile.
-name: agentlab-knowledge-mcp
+name: agentlab-knowledge-mcp-${KNOWLEDGE_CLIENT_ID:?set KNOWLEDGE_CLIENT_ID}
 
 services:
   knowledge-mcp:
     image: agentlab-knowledge-mcp:${AGENTLAB_IMAGE_TAG:?set AGENTLAB_IMAGE_TAG}
+    container_name: knowledge-mcp-${KNOWLEDGE_CLIENT_ID:?set KNOWLEDGE_CLIENT_ID}
     build:
       context: ..
       dockerfile: packages/knowledge-mcp/Dockerfile

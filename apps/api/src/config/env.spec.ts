@@ -157,4 +157,12 @@ describe("016/AC-04 secret backend fails closed in production", () => {
     const local = readAppEnv({ ...base, AGENTLAB_WEB_BASE_URL: "https://agentlab.mas.test/" });
     expect([local.VAULT_BACKEND, local.AWS_REGION, local.AGENTLAB_WEB_BASE_URL]).toEqual(["local_dev_encrypted", "", "https://agentlab.mas.test"]);
   });
+
+  it("017 KNOWLEDGE_MCP_ALLOWED_HOSTS denies by default and refuses malformed entries", () => {
+    expect(readAppEnv(base).KNOWLEDGE_MCP_ALLOWED_HOSTS).toBe("");
+    expect(readAppEnv({ ...base, KNOWLEDGE_MCP_ALLOWED_HOSTS: " Knowledge-MCP-sgd:8080, knowledge-mcp-sgd:8080,10.0.0.5 " }).KNOWLEDGE_MCP_ALLOWED_HOSTS).toBe("knowledge-mcp-sgd:8080,10.0.0.5");
+    for (const bad of ["http://knowledge:8080", "host/path", "user@host", "-host", "host:port"]) {
+      expect(() => readAppEnv({ ...base, KNOWLEDGE_MCP_ALLOWED_HOSTS: bad })).toThrow(/Invalid KNOWLEDGE_MCP_ALLOWED_HOSTS/);
+    }
+  });
 });

@@ -21,6 +21,7 @@ import {
   routingRuleCreateSchema,
   routingRuleListQuery,
 } from "./integrations/index.js";
+import { knowledgeServerListQuery, knowledgeServerRegisterSchema } from "./knowledge-mcp/index.js";
 import { proposalCreateSchema, proposalListQuery } from "./mcp-factory/index.js";
 import { PROBLEM_CONTENT_TYPE, problemResponseSchema } from "./problem/index.js";
 import { decisionSchema } from "./pr-governance/index.js";
@@ -132,6 +133,9 @@ const ROUTES: readonly RouteSpec[] = [
   { path: "/api/v1/integrations/jira/routing-rules/{id}", method: "delete", summary: "Delete Jira routing rule", permission: INTEGRATIONS_CONFIGURE, status: "200", auditKey: "jira_intake.routing_rule_deleted" },
   { path: "/api/v1/integrations/jira/deliveries", method: "get", summary: "Jira webhook delivery history", permission: INTEGRATIONS_VIEW, status: "200", query: deliveryListQuery },
   { path: "/api/v1/integrations/vault-status", method: "get", summary: "Secret backend status", permission: INTEGRATIONS_VIEW, status: "200" },
+  { path: "/api/v1/knowledge-mcp-servers", method: "get", summary: "List knowledge MCP servers", permission: "servidores_mcp:ver", status: "200", query: knowledgeServerListQuery },
+  { path: "/api/v1/knowledge-mcp-servers", method: "post", summary: "Register a knowledge MCP server (probes Slide 10)", permission: "servidores_mcp:registrar", status: "201", body: knowledgeServerRegisterSchema, auditKey: "knowledge_mcp.server_registered" },
+  { path: "/api/v1/knowledge-mcp-servers/{id}/sync", method: "post", summary: "Re-probe a knowledge MCP server and refresh its corpus summary", permission: "servidores_mcp:sincronizar", status: "200", auditKey: "knowledge_mcp.corpus_reindexed" },
   { path: "/healthz", method: "get", summary: "Liveness without IO", permission: "@Public", status: "200" },
   { path: "/readyz", method: "get", summary: "Readiness (database and secret backend)", permission: "@Public", status: "200" },
   { path: "/api/v1/audit-logs", method: "get", summary: "Query audit logs", permission: "auditoria:ver", status: "200", query: auditListQuery },
@@ -150,7 +154,7 @@ function buildPaths(): Record<string, Record<string, unknown>> {
 }
 
 /** Released API version (OpenAPI `info.version` and the MCP server version). */
-export const API_VERSION = "0.16.0";
+export const API_VERSION = "0.17.0";
 
 export const openApiDocument = {
   openapi: "3.1.0",

@@ -45,6 +45,8 @@ services:
       AGENTLAB_LLM_MODEL: ${AGENTLAB_LLM_MODEL:-}
       CORS_ORIGIN: ${CORS_ORIGIN:-}
       GITHUB_API_BASE_URL: ${GITHUB_API_BASE_URL:-}
+      # Spec 017: internal knowledge-mcp hosts the catalog probe may call (deploy/docker-compose.knowledge-mcp.yml).
+      KNOWLEDGE_MCP_ALLOWED_HOSTS: ${KNOWLEDGE_MCP_ALLOWED_HOSTS:-}
     volumes:
       - /etc/ssl/rds:/etc/ssl/rds:ro
     networks:
