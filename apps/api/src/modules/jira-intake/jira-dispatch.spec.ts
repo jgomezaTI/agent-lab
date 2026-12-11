@@ -179,13 +179,26 @@ describe("016/AC-02 dispatch creates one proposal as system:jira-intake and post
   it("sweeps stale deliveries at boot and on an unref'd interval, skipping live ones, and clears the timer on destroy", async () => {
     vi.useFakeTimers({ now: NOW });
     const run = kit();
-    await run.service.onApplicationBootstrap();
+    run.service.onApplicationBootstrap();
+    await vi.advanceTimersByTimeAsync(0);
     expect(run.sweeps[0]).toEqual([new Date(NOW.getTime() - STALE_DELIVERY_MS), "interrupted", []]);
     await vi.advanceTimersByTimeAsync(DELIVERY_SWEEP_INTERVAL_MS);
     expect(run.sweeps).toHaveLength(2);
     Object.assign(run.service, { repository: { failStale: () => Promise.reject(new Error("db down")) } });
     await vi.advanceTimersByTimeAsync(DELIVERY_SWEEP_INTERVAL_MS);
     run.service.onModuleDestroy();
+    run.service.onModuleDestroy();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("boots even when the first sweep fails (logged, not thrown)", async () => {
+    vi.useFakeTimers({ now: NOW });
+    const run = kit();
+    Object.assign(run.service, { repository: { failStale: () => Promise.reject(new Error("relation does not exist")) } });
+    expect(() => {
+      run.service.onApplicationBootstrap();
+    }).not.toThrow();
+    await vi.advanceTimersByTimeAsync(0);
     run.service.onModuleDestroy();
     expect(vi.getTimerCount()).toBe(0);
   });

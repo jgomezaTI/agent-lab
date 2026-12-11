@@ -56,14 +56,22 @@ export class JiraDispatchService implements OnApplicationBootstrap, OnModuleDest
     private readonly clock: SystemClock,
   ) {}
 
-  async onApplicationBootstrap(): Promise<void> {
-    await this.sweep();
+  /** A failed sweep (database not ready, missing table) is logged and never blocks the boot. */
+  onApplicationBootstrap(): void {
+    void this.guardedSweep();
     this.sweepTimer = setInterval(() => {
-      this.sweep().catch((error: unknown) => {
-        Logger.error({ event: "jira_intake.sweep_failed", error: error instanceof Error ? error.name : "unknown" }, "JiraDispatchService");
-      });
+      void this.guardedSweep();
     }, DELIVERY_SWEEP_INTERVAL_MS);
     this.sweepTimer.unref();
+  }
+
+  private guardedSweep(): Promise<void> {
+    return this.sweep().then(
+      () => undefined,
+      (error: unknown) => {
+        Logger.error({ event: "jira_intake.sweep_failed", error: error instanceof Error ? error.name : "unknown" }, "JiraDispatchService");
+      },
+    );
   }
 
   onModuleDestroy(): void {
