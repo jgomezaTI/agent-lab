@@ -13,25 +13,25 @@ Web-only refresh: oklch tokens with AA contrast, Inter Variable, comfortable den
 
 **Language/Version**: TypeScript 5.x, React 19.3.1
 **Primary Dependencies**: Vite 8.3.8, TanStack Router 1.170.46 / Query 5.107.1, Tailwind 4.3.5, shadcn 4.23.0 (new-york, neutral), Radix (dialog, dropdown-menu, label, select, slot; already installed), lucide-react via `icons/index.ts`, i18next (es-CL), CASL
-**New dependencies**: none (font vendored, D-2 B). `cmdk` and any tooltip package are **not** added.
+**New dependencies**: `@fontsource-variable/inter` exactly `5.3.0` (OFL-1.1, no transitive dependencies, published 2026-07-19; 5.3.1 and 5.3.2 fail the 30-day gate as of 2026-12-13). `cmdk` and any tooltip package are **not** added.
 **Storage**: one client cookie `agentlab_ui` (theme only)
 **Testing**: Vitest (unit/component), Playwright + axe (one spec per user story), opted-in visual baselines
 **Target Platform**: desktop browsers >= 1024 px, functional drawer below
-**Performance Goals**: initial JS <= 500 kB (`.size-limit.json`); dashboard <= 6 requests; font ~50 kB woff2 preloaded
+**Performance Goals**: initial JS <= 500 kB (`.size-limit.json`); dashboard <= 6 requests; one 48 kB Latin woff2 (`font-display: swap`, no preload)
 **Constraints**: CSP without inline scripts; no literal colors outside `index.css`; 300 lines/file, 60/function, <= 3 params; no `t()` at module scope; fetch only in feature `api/` or `hooks/`
 
 ## Constitution Check
 
 | Gate | Status | Note |
 | --- | --- | --- |
-| Spec-first, traceability | Pass | AC-01..AC-11 mapped in tasks.md; `check-spec-traceability --spec 018` added to `verify` |
+| Spec-first, traceability | Pass | AC-01..AC-11 mapped in tasks.md; `check-spec-traceability --spec specs/018-linear-style-design-tokens-and-shell` added to `verify` |
 | Modularity (no cross-feature internals) | Pass | Home uses its own `api/` calling existing endpoints with contract schemas; the shell receives nav by props |
 | `packages/ui` generic, shadcn not re-implemented | Pass | Variants edited in place; no new primitive |
 | No literal colors / design policy | Pass | Colors only in `index.css`; new `check-design-policy.mjs` |
 | Accessibility AA | Pass | Contrast test, axe x 18, keyboard-only and forced-colors checks |
 | No screenshots except opted-in baselines | Pass | Three baselines, owner-reviewed |
-| Dependencies (license, age) | Pass | None added under D-2 B |
-| No gate relaxed | Pass | D-2 A would need an owner-approved gate change; not assumed |
+| Dependencies (license, age) | Pass | One package; 5.3.0 is 147 days old on 2026-12-13; OFL-1.1 allowed after T001 |
+| No gate relaxed | Pass | `OFL-1.1` added to the license allowlist with explicit owner authorization (2026-12-13, D-2, FR-018); age, integrity and lockfile checks unchanged |
 
 ## MAS Stack Validation
 
@@ -166,7 +166,7 @@ Border hairlines are decorative separators (WCAG 1.4.11 exempts them); control b
 | Q18-02 | Separate `destructive` (fill) and `danger` (text/dot) | Dark contrast for both |
 | Q18-03 | Theme default "Sistema", cookie `agentlab_ui` | Conservative; no storage APIs |
 | Q18-04 | `/theme-init.js` in `apps/web/public` | CSP forbids inline scripts |
-| Q18-05 | Font vendored (D-2 B) | No gate change |
+| Q18-05 | Font from the pnpm package `@fontsource-variable/inter@5.3.0` with an own Latin-only `@font-face` (D-2 option A, resuelta 2026-12-13, decidido por Javier) | Owner choice; versioned and reproducible; Latin covers es-CL; avoids the package's all-subsets CSS |
 | Q18-06 | Custom `Sidebar` instead of the shadcn sidebar block | Avoids new Radix packages (tooltip, collapsible) that labels-always-visible no longer needs |
 | Q18-07 | No collapse at >= 1024 px; drawer below | Admins need visible labels; simpler state (no persisted collapse) |
 | Q18-08 | Comfortable density 32/36/40 controls, 40 px rows | Admin readability; still >= 24 px targets |
@@ -187,10 +187,10 @@ Border hairlines are decorative separators (WCAG 1.4.11 exempts them); control b
 
 ```text
 apps/web/
-  index.html                         # title, font preload, /theme-init.js
+  package.json                       # + @fontsource-variable/inter 5.3.0 (exact pin)
+  index.html                         # title, /theme-init.js
   public/theme-init.js               # new
   src/index.css                      # tokens, density, reduced motion, forced colors
-  src/assets/fonts/                  # Inter Variable woff2 + OFL.txt (D-2 B)
   src/feature-routes.ts              # + groupKey, icon, descriptionKey
   src/shell/
     app-shell.tsx                    # sidebar layout
@@ -209,6 +209,8 @@ apps/web/
   e2e/visual/fidelity-map.json       # + 3 screens
 packages/ui/src/components/*.tsx     # variants retokened
 scripts/check-design-policy.mjs (+ fixtures, self-test)
+quality-gates.json                   # + OFL-1.1 in deps.allowedLicenses (T001, authorized 2026-12-13)
+pnpm-lock.yaml
 ```
 
 ## Language Strings
@@ -221,4 +223,4 @@ None. Removing the palette, shortcuts and collapse reduced the surface (no `cmdk
 
 ## Owner confirmations
 
-See spec "Decisiones pendientes del owner". Blocking: D-2 (font delivery) before T003.
+See spec "Decisiones pendientes del owner". Blocking: none. D-2 resuelta 2026-12-13, decidido por Javier: option A (pnpm package 5.3.0 + `OFL-1.1` in the allowlist).

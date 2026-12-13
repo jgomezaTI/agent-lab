@@ -7,7 +7,8 @@ description: "Task list for Linear-Style Design Tokens and Admin Panel Shell"
 **Input**: `specs/018-linear-style-design-tokens-and-shell/{spec.md, plan.md}`
 **Required MAS Inputs**: constitution, language policy, stack `nestjs-react`, `apps/web/AGENTS.md`, `quality-gates.json`
 **Tests**: required (contrast unit test, component tests for components with logic, one Playwright + axe spec per user story, opted-in visual baselines)
-**Traceability**: `pnpm exec node scripts/check-spec-traceability.mjs --spec 018` in `verify`
+**Traceability**: `node scripts/check-spec-traceability.mjs --spec specs/018-linear-style-design-tokens-and-shell` in `verify` (tests cite ids as `018 AC-NN`, see A16)
+**Decisiones resueltas 2026-12-13 (decidido por Javier)**: D-2 option A (pnpm `@fontsource-variable/inter@5.3.0` + `OFL-1.1` in `allowedLicenses`).
 
 > **Cambio de enfoque 2026-12-13: panel admin.** Replaces the task list of commit `977b150`. Removed: `cmdk` install, command palette, shortcut handler and help, collapse state. Added: breadcrumbs, page header with primary actions, Home dashboard.
 
@@ -24,7 +25,7 @@ description: "Task list for Linear-Style Design Tokens and Admin Panel Shell"
 | AC-07 | T030-T033 | `e2e/primitives.spec.ts` |
 | AC-08 | T024, T034, T046 | axe in the three e2e specs; keyboard-only and forced-colors cases |
 | AC-09 | T004, T005 | `scripts/check-design-policy.selftest.mjs` |
-| AC-10 | T047, T052 | diff check, `pnpm i18n:check`, `pnpm casl`, existing suites |
+| AC-10 | T001, T003, T047, T052 | diff check, `pnpm i18n:check`, `pnpm casl`, existing suites |
 | AC-11 | T050, T051 | visual config |
 
 | SC | Covered by |
@@ -38,9 +39,9 @@ description: "Task list for Linear-Style Design Tokens and Admin Panel Shell"
 
 ## Phase 1: Setup
 
-- [ ] T001 Confirm D-2 with the owner; record the answer in plan.md Decisions
-- [ ] T002 Add `check-spec-traceability --spec 018` to `verify` in `package.json`
-- [ ] T003 Vendor Inter Variable woff2 (Latin, weight axis) and `OFL.txt` under `apps/web/src/assets/fonts/`; `@font-face` in `index.css`; preload in `index.html` (option A only if approved)
+- [ ] T001 Add `OFL-1.1` (only that value) to `quality-gates.json` `deps.allowedLicenses`. Justification for the commit body and PR: font license, permissive for bundling and redistribution with the app; authorized by Javier Gómez on 2026-12-13 (D-2, FR-018). Run `node scripts/check-new-deps.mjs --self-test`
+- [ ] T002 Add `node scripts/check-spec-traceability.mjs --spec specs/018-linear-style-design-tokens-and-shell` to `verify` in `package.json`
+- [ ] T003 Re-check on the npm registry that `5.3.0` is still the latest version at least 30 days old, then add `@fontsource-variable/inter@5.3.0` with an exact pin to the web app (`pnpm add -E` in `apps/web`); own `@font-face` (Latin, weight axis, `font-display: swap`) in `index.css` pointing at the package's `files/inter-latin-wght-normal.woff2`; `node scripts/check-new-deps.mjs` green (no vendored copy)
 - [ ] T004 [P] Write `scripts/check-design-policy.mjs` (gradients, blur/backdrop, drop/large shadows, Extended_Pictographic) and wire it into `pnpm lint`
 - [ ] T005 [P] Negative fixtures and `check-design-policy.selftest.mjs`; verify `check-colors.mjs` covers `packages/ui/src`
 
@@ -108,7 +109,8 @@ description: "Task list for Linear-Style Design Tokens and Admin Panel Shell"
 | A7 | Density | 36 px controls and 40 px rows exceed the 24 px target rule | AC-07 asserts sizes; 2.5.8 satisfied |
 | A8 | A11y | Removing roving and shortcuts leaves Tab/Enter/Space/Esc | AC-08 keyboard-only run covers all shell actions |
 | A9 | CSP | Theme init cannot be inline | `/theme-init.js` same-origin (AC-06) |
-| A10 | License | Inter is OFL-1.1, not in `allowedLicenses` | Vendored (D-2 B) unless owner approves A |
+| A10 | License | Inter is OFL-1.1, not in `allowedLicenses` | Resuelta 2026-12-13 (D-2, decidido por Javier): T001 adds `OFL-1.1`, T003 installs 5.3.0 |
+| A16 | Traceability | `check-spec-traceability.mjs` matches bare `AC-NN` ids across the repo, so 018 ids are already "cited" by 014-017 tests and `--spec` passes before any 018 test exists | Every 018 test names its id as `018 AC-NN` in the test title; namespacing the gate by spec is a gap to raise with the owner (not changed by this spec) |
 | A11 | Tests | Existing e2e assert the old nav and per-page `<main>` | T047 updates markup assertions only |
 | A12 | Copy | New keys must be plain language; existing labels unchanged | FR-016, D-6 |
 | A13 | Layout | Long labels with always-visible sidebar | Wrap, never truncate (edge case) |
