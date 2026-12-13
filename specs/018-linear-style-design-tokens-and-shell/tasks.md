@@ -1,112 +1,121 @@
 ---
-description: "Task list for 018 Linear-style design tokens and application shell"
+description: "Task list for Linear-Style Design Tokens and Admin Panel Shell"
 ---
 
-# Tasks: Linear-Style Design Tokens and Application Shell
+# Tasks: Linear-Style Design Tokens and Admin Panel Shell
 
-**Input**: `specs/018-linear-style-design-tokens-and-shell/` (spec.md, plan.md)
+**Input**: `specs/018-linear-style-design-tokens-and-shell/{spec.md, plan.md}`
+**Required MAS Inputs**: constitution, language policy, stack `nestjs-react`, `apps/web/AGENTS.md`, `quality-gates.json`
+**Tests**: required (contrast unit test, component tests for components with logic, one Playwright + axe spec per user story, opted-in visual baselines)
+**Traceability**: `pnpm exec node scripts/check-spec-traceability.mjs --spec 018` in `verify`
 
-**Required MAS Inputs**: `.specify/memory/constitution.md`, `.specify/memory/stack.md`, `.specify/memory/security-guidelines.md` (wins on conflict), `.specify/memory/language-policy.md`.
+> **Cambio de enfoque 2026-12-13: panel admin.** Replaces the task list of commit `977b150`. Removed: `cmdk` install, command palette, shortcut handler and help, collapse state. Added: breadcrumbs, page header with primary actions, Home dashboard.
 
-**Tests**: required. Deterministic only: the API is mocked in Playwright (`apps/web/e2e/api-mock.ts` style), clocks and locale are fixed, no live service. Unit tests use Testing Library with a fake `matchMedia` and a fake cookie jar. Playwright and Vitest take **no** screenshots except the two opted-in baselines in `apps/web/e2e/visual/` (generated with `scripts/generate-visual-baseline.mjs`; no ad hoc screenshots by an agent).
+## AC -> tasks -> tests
 
-**Traceability**: every AC is cited (`// covers: AC-0X`, describe or test title `018/AC-0X`) in at least one test; `pnpm verify` gains `node scripts/check-spec-traceability.mjs --spec specs/018-linear-style-design-tokens-and-shell` (T004).
-
-| AC | Tasks | Test evidence |
+| AC | Tasks | Tests |
 | --- | --- | --- |
-| AC-01 | T010, T011 | `apps/web/src/shared/styles/tokens.contrast.test.ts` |
-| AC-02 | T003, T012 | `apps/web/e2e/fonts.spec.ts` |
-| AC-03 | T020–T028 | `apps/web/e2e/shell.spec.ts`, `apps/web/src/shell/sidebar.test.tsx`, `apps/web/src/shell/page-layout.test.tsx` |
-| AC-04 | T030–T033 | `apps/web/src/shell/command-palette.test.tsx`, `apps/web/e2e/shell.spec.ts` |
-| AC-05 | T032, T033 | `apps/web/src/shell/use-nav-shortcuts.test.tsx`, `apps/web/e2e/shell.spec.ts` |
-| AC-06 | T021 | `apps/web/src/shell/preferences/theme.test.ts`, `apps/web/e2e/shell.spec.ts` |
-| AC-07 | T040, T041 | `apps/web/e2e/primitives-styles.spec.ts` |
-| AC-08 | T028, T042 | `apps/web/e2e/shell.spec.ts` (axe 9 pages x 2 themes), `apps/web/e2e/primitives-styles.spec.ts` |
-| AC-09 | T014 | `scripts/check-design-policy.mjs --self-test`, `pnpm lint` |
-| AC-10 | T043, T052 | `apps/web/src/feature-routes.test.ts` (eight routes and URLs unchanged), diff-scope evidence in `018-verify-r1.txt` |
-| AC-11 | T050 | `apps/web/e2e/visual/shell-light.spec.ts`, `apps/web/e2e/visual/shell-dark.spec.ts` |
+| AC-01 | T010, T011 | `apps/web/src/theme/contrast.spec.ts` |
+| AC-02 | T003, T012 | `e2e/primitives.spec.ts` (font) |
+| AC-03 | T020-T024 | `e2e/shell.spec.ts` |
+| AC-04 | T025-T028 | `e2e/shell.spec.ts`, `breadcrumbs.spec.tsx`, `page-header.spec.tsx` |
+| AC-05 | T040-T045 | `e2e/home-dashboard.spec.ts`, `summary-card.spec.tsx`, `dashboard.spec.ts` |
+| AC-06 | T013-T015 | `ui-preferences.spec.ts`, `e2e/shell.spec.ts` (theme) |
+| AC-07 | T030-T033 | `e2e/primitives.spec.ts` |
+| AC-08 | T024, T034, T046 | axe in the three e2e specs; keyboard-only and forced-colors cases |
+| AC-09 | T004, T005 | `scripts/check-design-policy.selftest.mjs` |
+| AC-10 | T047, T052 | diff check, `pnpm i18n:check`, `pnpm casl`, existing suites |
+| AC-11 | T050, T051 | visual config |
 
-| SC | Evidence |
+| SC | Covered by |
 | --- | --- |
-| SC-001 | `tokens.contrast.test.ts` (48 pairs, minimum ratios printed), `shell.spec.ts` axe 18 combinations |
-| SC-002 | `shell.spec.ts` keyboard-only flow (no pointer events) |
-| SC-003 | `node scripts/check-size-budget.mjs` output in the evidence file |
-| SC-004 | `check-design-policy.mjs`, `check-colors.mjs`, `pnpm skips:check` |
-| SC-005 | full `pnpm test` and `pnpm test:e2e:web` logs |
-| SC-006 | owner review of the two baselines (D-10) |
+| SC-001 | AC-01, AC-08 |
+| SC-002 | AC-08 keyboard-only run |
+| SC-003 | AC-04 (header action in viewport at 1280x800) |
+| SC-004 | AC-05 request assertions, `size-limit` |
+| SC-005 | AC-09, AC-10 |
+| SC-006 | T051 owner review |
 
-## Phase 1: Setup (blocked by owner decisions)
+## Phase 1: Setup
 
-- [ ] T001 Branch `018-linear-style-design-tokens-and-shell` from the local `main` (2dc8593), created with `.specify/scripts/bash/create-new-feature.sh --number 018`; `main` untouched and never pushed.
-- [ ] T002 **Blocked by D-3.** Add `cmdk` 1.1.1 to `packages/ui` through `pnpm --filter @agentlab/ui exec shadcn add command --yes` (non-interactive, `components.json` aliases unchanged); run `node scripts/check-new-deps.mjs --base main` and expect only `cmdk` as new. Without approval, skip T030–T033 palette tasks and keep the shortcuts.
-- [ ] T003 **Blocked by D-2.** Default (B): copy the Latin Inter Variable woff2 and its OFL text from the `@fontsource-variable/inter@5.3.0` tarball (downloaded to `~/.cache/agentlab-018/`, not added to `package.json`) into `apps/web/src/assets/fonts/`; `@font-face` in `index.css` with `font-display: swap`, `font-weight: 100 900`; `vite.config.ts` keeps fonts out of `assetsInlineLimit`. If (A) is approved: add the package, extend `quality-gates.json` `deps.allowedLicenses` with `OFL-1.1` in its own reviewed commit, import the `latin` CSS only.
-- [ ] T004 `package.json` `verify`: add `node scripts/check-spec-traceability.mjs --spec specs/018-linear-style-design-tokens-and-shell` next to the 014–017 lines.
-- [ ] T005 Read-only inventory: confirm `scripts/check-colors.mjs` and `mas/no-literal-color` cover `packages/ui/src`; if either does not, extend it (strengthening only) with a negative fixture.
+- [ ] T001 Confirm D-2 with the owner; record the answer in plan.md Decisions
+- [ ] T002 Add `check-spec-traceability --spec 018` to `verify` in `package.json`
+- [ ] T003 Vendor Inter Variable woff2 (Latin, weight axis) and `OFL.txt` under `apps/web/src/assets/fonts/`; `@font-face` in `index.css`; preload in `index.html` (option A only if approved)
+- [ ] T004 [P] Write `scripts/check-design-policy.mjs` (gradients, blur/backdrop, drop/large shadows, Extended_Pictographic) and wire it into `pnpm lint`
+- [ ] T005 [P] Negative fixtures and `check-design-policy.selftest.mjs`; verify `check-colors.mjs` covers `packages/ui/src`
 
-## Phase 2: Foundation — tokens, typography, base layer (blocks every story)
+## Phase 2: Foundational (tokens and theme)
 
-- [ ] T010 `apps/web/src/index.css`: tokens of the plan table in `:root` and `.dark`, `@theme inline` mapping for the new tokens (`sidebar`, `sidebar-accent`, `selected`, `danger`, `success`, `pending`, `merged`, `shadow-popover`, radii 4/6/8, font families), `color-scheme` per mode. Keep the shadcn names.
-- [ ] T011 `apps/web/src/shared/testing/oklch-contrast.ts` (oklch to linear sRGB to WCAG ratio, no dependency) and `apps/web/src/shared/styles/tokens.contrast.test.ts`: parse `index.css`, assert the 48 pairs P01–P48 of the plan and token presence in both modes; unit tests of the converter against known values. AC-01.
-- [ ] T012 Base layer in `index.css`: body font stack and size, `code, kbd, pre, .font-mono` stack, `tabular-nums` utility for data, `:focus-visible` outline, `@media (prefers-reduced-motion: reduce)` rule, `@media (forced-colors: active)` rules, selection color from tokens. `apps/web/e2e/fonts.spec.ts` (same-origin requests only, font 200, `document.fonts.check`, computed `font-family`). AC-02, AC-08.
-- [ ] T013 `apps/web/index.html`: title "AgentLab" (FR-015), `<script src="/theme-init.js">`, font preload for the Latin file; no inline script.
-- [ ] T014 `scripts/check-design-policy.mjs` + `scripts/design-policy-fixtures/` (one negative fixture per rule: each gradient form, `backdrop-*`, `blur-*`, `drop-shadow`, `shadow-md|lg|xl|2xl`, an emoji) + `--self-test`; wire into `pnpm lint` after `check-colors.mjs`. AC-09.
+- [ ] T010 Tokens for `:root` and `.dark` in `index.css` per plan.md; map through `@theme inline`; density and radius variables
+- [ ] T011 Contrast unit test parsing `index.css` (oklch -> sRGB, WCAG ratios) over the declared pairs
+- [ ] T012 Base typography (Inter stack, scale, `tabular-nums` utility, mono utility restricted by convention), reduced-motion and forced-colors rules
+- [ ] T013 `ui-preferences.ts` (zod cookie read/write, defaults) + unit test
+- [ ] T014 `apps/web/public/theme-init.js` (cookie + `prefers-color-scheme`, sets class and `color-scheme`); include in `index.html`; title "AgentLab"
+- [ ] T015 `theme-menu.tsx` (DropdownMenu Claro/Oscuro/Sistema, follows OS in `system`) + component test
 
-## Phase 3: US1 shell with sidebar (P1)
+## Phase 3: US1 Navigation and page header (P1)
 
-- [ ] T020 `apps/web/src/shell/preferences/ui-preferences.ts`: zod schema, cookie read/write (`agentlab_ui`, flags per FR-010), defaults on any parse failure; `ui-preferences.test.ts` (missing, malformed, unknown values, `Secure` on https). 
-- [ ] T021 `theme.ts`, `use-ui-preferences.tsx` and `apps/web/public/theme-init.js` (<= 1 kB, same parsing rules): resolve `system` with `matchMedia`, set `dark` and `color-scheme`, follow OS changes; `theme.test.ts`, hook test with a fake `matchMedia`. AC-06.
-- [ ] T022 `apps/web/src/feature-routes.ts` gains `groupKey`, `icon`, `shortcutKey` and the specified order (URLs unchanged); `apps/web/src/icons/index.ts` re-exports the needed `lucide-react` icons (16 px, stroke 1.5); `feature-routes.test.ts` pins the eight URLs. AC-10.
-- [ ] T023 `sidebar.tsx`, `sidebar-nav.tsx`, `sidebar-footer.tsx` (each <= 300 lines): expanded 240 px / collapsed 48 px, three groups, `aria-current`, truncation with `title`, footer menu (theme, shortcuts switch, `Salir` via `useLogout`); collapse button and `Ctrl/Cmd+.`; `sidebar.test.tsx`. AC-03.
-- [ ] T024 `page-header.tsx`, `page-layout.tsx`, `skip-link.tsx`: single `main#main-content` and `h1`, description and actions slots, skip link first in tab order; drawer below 768 px on `Dialog` with a header menu button; `page-layout.test.tsx`. AC-03.
-- [ ] T025 `apps/web/src/shell/app-shell.tsx` rebuilt (keeps `SessionGate`, `useApplyLocale`, `LogoutButton` behavior as a footer action); `login` renders without the sidebar but with tokens.
-- [ ] T026 Migrate the eight pages (`home, clients, vault, mcp-catalog, mcp-factory, pr-governance, integrations, audit`) to `PageLayout` for their title row and `<main>` only; no content, hook, permission or copy change; update their component tests if they assert the old `<main>`/`<h1>` markup.
-- [ ] T027 `apps/web/src/locales/es-CL.json`: `shell.*` and `nav.groups.*` keys from the spec table; `pnpm i18n:check`.
-- [ ] T028 `apps/web/e2e/shell.spec.ts` (@critical for the main flow per `check-critical-e2e`): eight routes x light/dark with axe (`color-contrast` on), sidebar order and `aria-current`, widths 240/48 and persistence after reload, 320 px reflow, keyboard-only path. AC-03, AC-08.
+- [ ] T020 Extend `feature-routes.ts` with `groupKey`, `icon`, `descriptionKey` (labels unchanged)
+- [ ] T021 `sidebar.tsx` / `sidebar-nav.tsx`: 240 px, groups, labels always visible, active surface + `aria-current`, footer with theme menu and "Salir"
+- [ ] T022 `mobile-nav.tsx`: "Menú" button + Dialog below 1024 px, focus restore
+- [ ] T023 Rewrite `app-shell.tsx` layout (sidebar + content) keeping `SessionGate` and locale behavior
+- [ ] T024 `e2e/shell.spec.ts`: eight routes x two themes, widths 1280/1023/320, skip link, keyboard-only run, `g` then `c` does nothing, axe
+- [ ] T025 `breadcrumbs.tsx` (nav/ol, ancestors as links, current with `aria-current`, optional detail crumb prop) + component test
+- [ ] T026 `page-header.tsx` (title h1, description, actions slot: one primary + secondaries) + component test
+- [ ] T027 `page-layout.tsx` (single `main#main-content`, header, live region); migrate the eight pages from their own `<main>` to `PageLayout` and add descriptions
+- [ ] T028 Wire FR-007 header actions with `Can` on each page (the button target is defined by 019; until then it focuses/opens the page's existing create form)
 
-## Phase 4: US2 palette and shortcuts (P1; palette part blocked by D-3)
+## Phase 4: US3 Primitives (P2)
 
-- [ ] T030 `packages/ui/src/components/command.tsx` retokened (generated by T002; `CommandDialog` built on the existing `Dialog`).
-- [ ] T031 `apps/web/src/shell/command-palette.tsx` (`React.lazy` from `app-shell.tsx`): groups Navigate / Preferences / Session from `featureRoutes` and the preference actions; accent- and case-insensitive filter (NFD normalize); shortcuts shown; focus restore; `command-palette.test.tsx`. AC-04.
-- [ ] T032 `use-global-hotkeys.ts` (`Ctrl/Cmd+K`, `Ctrl/Cmd+.` via `useWindowEvent`) and `use-nav-shortcuts.ts` (`G` sequence, 1.5 s expiry, guards for editable targets, modifiers, `repeat`, open dialogs, off switch); `use-nav-shortcuts.test.tsx` with fake timers. AC-05.
-- [ ] T033 Playwright cases in `shell.spec.ts`: palette from inside an input, "boveda" match, `Enter`/`Esc`, focus restore; `g c` navigation; off switch persistence. AC-04, AC-05.
+- [ ] T030 [P] Button variants and sizes (32/36/40, icon 36) on tokens
+- [ ] T031 [P] Input, Textarea, NativeSelect, Select at 36 px with `input` border and focus ring
+- [ ] T032 [P] Card, Table (structure), Badge (neutral), Skeleton (motion-safe) flat on tokens
+- [ ] T033 [P] Dialog and DropdownMenu with `shadow-popover` and overlay token
+- [ ] T034 `e2e/primitives.spec.ts`: computed heights, borders, radii, shadows in both themes; font checks (AC-02); axe on login
 
-## Phase 5: US3 primitives and accessibility (P2)
+## Phase 5: US2 Home dashboard (P1)
 
-- [ ] T040 Retoken `packages/ui/src/components/{button,input,label,native-select,select,textarea,badge,card,dialog,dropdown-menu,table,skeleton,form}.tsx` by editing variants only (heights 28/32/36, radii, hairline borders, `shadow-popover` on floating layers, no `shadow-sm` on flat surfaces, `animate-pulse` guarded by `motion-safe`). Existing exports and props are unchanged.
-- [ ] T041 `apps/web/e2e/primitives-styles.spec.ts`: computed heights, borders, radii, shadows in both themes against the token values. AC-07.
-- [ ] T042 Same spec: `reducedMotion: "reduce"` durations <= 10 ms, `forcedColors: "active"` visibility, focus outline >= 2 px on the first tab stop. AC-08.
-- [ ] T043 Run `pnpm test` and `pnpm test:e2e:web`; update (never delete or weaken) the tests that assert the old horizontal nav or page-level `<main>`; list them in the "Implementation notes" section of this file.
+- [ ] T040 Verify the ability names of plan.md against the CASL catalog (no new permission)
+- [ ] T041 `features/home/api/dashboard.ts`: one query per card (`pageSize=1`, filters of plan.md) and recent activity (`pageSize=5`), contract schemas, keys `["home", ...]` + unit test of the built paths
+- [ ] T042 `summary-card.tsx` (label, number, hint for 0, "Ver" link, skeleton, "No disponible" + "Reintentar") + component test
+- [ ] T043 `recent-activity.tsx` (five events: label, actor, date; "Ver toda la actividad") + component test
+- [ ] T044 `frequent-tasks.tsx` (links gated by `Can`) and rewritten `home-page.tsx` in `PageLayout`; remove the sample content
+- [ ] T045 `e2e/home-dashboard.spec.ts`: exact requests, totals, isolated 500 + retry, missing ability hides card and skips request, no `svg` in cards, axe both themes
+- [ ] T046 Keyboard-only path over the dashboard links in T045
 
-## Phase 6: Polish and verification
+## Phase 6: Polish
 
-- [ ] T050 Visual baselines `shell-light` and `shell-dark` (mocked API, fixed clock, `es-CL`, reduced motion): add to `apps/web/e2e/visual/fidelity-map.json`, generate with `node scripts/generate-visual-baseline.mjs`, hand over for the owner's visual review (D-10). AC-11.
-- [ ] T051 `pnpm verify` under `nice -n 19 ionice -c3` with the log in `~/.cache/agentlab-018/verify-r1.log`; `node scripts/check-gate-gaming.mjs --base main`; `node scripts/check-new-deps.mjs --base main`; `pnpm audit` shows no high/critical.
-- [ ] T052 Diff-scope evidence: `git diff --name-only main...HEAD` shows nothing under `apps/api`, `packages/contracts`, `prisma`, `apps/web/src/routeTree.gen.ts`; sanitized `018-verify-r1.txt` (counts, contrast minimums, bundle size); commit; push only if the owner asks (no PR, `main` not pushed).
+- [ ] T047 Update existing tests that assert old markup (nav bar, own `<main>`, "Notas"); list each in the PR body; payloads untouched
+- [ ] T050 Add `shell-light`, `shell-dark`, `home-dashboard-light` to `fidelity-map.json`; generate with `generate-visual-baseline.mjs`
+- [ ] T051 Owner review of the baselines and tokens (D-9)
+- [ ] T052 Run `pnpm verify` under `nice -n 19 ionice -c3` (logs in `~/.cache/agentlab-dev/`); confirm the AC-10 diff scope
 
-## Dependencies & Execution Order
+## Dependencies
 
-Phase 1 (owner decisions D-2, D-3) -> Phase 2 (tokens, font, base layer, gate) -> US1 (T020–T028) -> US2 (T030–T033, needs the shell and T002) -> US3 (T040–T043, can start after Phase 2 in parallel with US1 on different files) -> Phase 6. `019-linear-style-page-patterns` starts only after 018 is merged into `main`.
+- T001 -> T003. Phase 2 -> Phases 3-5. T020 -> T021, T025. T026, T027 -> T028, T044. T040 -> T041 -> T042-T045. Phases 3-5 -> T047-T052.
+- 019 starts after T027 (PageLayout/PageHeader exist) and T030-T033.
 
 ## Analysis (speckit-analyze, before coding)
 
-| Id | Severity | Finding | Resolution |
+| ID | Category | Finding | Resolution |
 | --- | --- | --- | --- |
-| A1 | CRITICAL | The deployed CSP (`deploy/web-server.mjs`: `default-src 'self'`, no script allowance) blocks an inline theme script, so a flash of the wrong theme would be unavoidable | Same-origin `/theme-init.js` (Q18-03), tested in AC-06 |
-| A2 | CRITICAL | `@fontsource-variable/inter` is OFL-1.1; `quality-gates.json` `allowedLicenses` has no OFL entry, and the newest versions (5.3.1, 5.3.2) are under the 30-day age gate | Default: vendored woff2 (no dependency); (A) needs an owner-approved gate change (D-2, T003) |
-| A3 | HIGH | Single-character shortcuts violate WCAG 2.1.4 (Level A) unless they can be turned off or remapped | Off switch persisted in the cookie; modifier shortcuts always on (FR-008, AC-05) |
-| A4 | HIGH | Pages render their own `<main>` (`home-page.tsx`, `approvals-page.tsx`); a shell `main` would nest landmarks and fail axe | `PageLayout` owns the only `main` (Q18-11, T024, T026) |
-| A5 | HIGH | Constitution forbids screenshots outside `e2e/visual` and ad hoc agent screenshots | Two opted-in baselines only; human review (Q18-16, T050) |
-| A6 | HIGH | The "no AI aesthetic" requirement had no machine check | `check-design-policy.mjs` with self-test (Q18-14, T014, AC-09) |
-| A7 | MEDIUM | shadcn `sidebar` and `tooltip` would add Radix packages the owner did not approve | Custom `Sidebar`; native `title` + `aria-label` (Q18-09, D-4) |
-| A8 | MEDIUM | `packages/ui` must stay generic (depcruise `ui-primitives-only`): palette items and nav entries cannot live there | `command` primitive only in ui; commands built in `apps/web/src/shell/` |
-| A9 | MEDIUM | `t()` at module scope and literal copy are lint errors | `labelKey` in `featureRoutes`; all copy in `es-CL.json` (FR-016) |
-| A10 | MEDIUM | `apps/web/index.html` title is "Notas" (skeleton leftover) | FR-015, T013 |
-| A11 | MEDIUM | `verify` lists specs explicitly; 018 would not be traced | T004 |
-| A12 | MEDIUM | 300-line file and 60-line function budgets; a monolithic `index.css` is exempt but TS shell files are not | Shell split into sidebar, nav, footer, header, layout, palette, hooks (plan structure) |
-| A13 | LOW | `\` and `[` need AltGr on es-CL keyboards | Collapse shortcut `Ctrl/Cmd+.` (D-8) |
-| A14 | LOW | The Home page is skeleton sample content (RUT/date helpers) | Out of scope; owner question D-9 |
-| A15 | LOW | No logo asset exists | Text brand only (Q18-17) |
+| A1 | Scope | Palette, shortcuts, `cmdk` and collapse were in FR-007/FR-008, AC-04/AC-05 and T002/T030-T033 of the first draft | Removed; D-7 records the option; AC-08 asserts no shortcut |
+| A2 | Data | "Integraciones activas" requested by the owner has no backing field (connections lack status/enabled) | Card shows "Conexiones Jira" (configured count); D-5 |
+| A3 | Data | All dashboard counts come from `Page.total` with existing filters (clients, secrets, proposals, deliveries status) | Exact requests in plan.md; asserted in AC-05 |
+| A4 | Modularity | Home must not import other features' hooks (only pages are exported for most) | Own `home/api` with contract schemas |
+| A5 | Authorization | Calling endpoints the user cannot read would produce 403s | Cards gated by `Can`; request skipped (D-8) |
+| A6 | Routes | Quick links that open forms directly would need new search params in contracts | Links navigate only (Q18-14) |
+| A7 | Density | 36 px controls and 40 px rows exceed the 24 px target rule | AC-07 asserts sizes; 2.5.8 satisfied |
+| A8 | A11y | Removing roving and shortcuts leaves Tab/Enter/Space/Esc | AC-08 keyboard-only run covers all shell actions |
+| A9 | CSP | Theme init cannot be inline | `/theme-init.js` same-origin (AC-06) |
+| A10 | License | Inter is OFL-1.1, not in `allowedLicenses` | Vendored (D-2 B) unless owner approves A |
+| A11 | Tests | Existing e2e assert the old nav and per-page `<main>` | T047 updates markup assertions only |
+| A12 | Copy | New keys must be plain language; existing labels unchanged | FR-016, D-6 |
+| A13 | Layout | Long labels with always-visible sidebar | Wrap, never truncate (edge case) |
+| A14 | Coupling with 019 | Header action targets (dialog vs inline) are decided in 019 | T028 wires a temporary focus target; 019 replaces it |
+| A15 | Gate coverage | `check-colors.mjs` may not scan `packages/ui/src` | T005 verifies/strengthens |
 
 ## Implementation notes
 
-Filled during implementation: tests updated because of markup changes (T043), the final font option chosen (T003), and any token lightness adjusted by the contrast test (max 0.02).
+- No commit touches `main`; branch merges by PR after owner review.
+- Heavy commands under `nice -n 19 ionice -c3` with logs in `~/.cache/agentlab-dev/`.

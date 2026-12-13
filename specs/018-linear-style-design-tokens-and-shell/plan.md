@@ -1,78 +1,67 @@
-# Implementation Plan: Linear-Style Design Tokens and Application Shell
+# Implementation Plan: Linear-Style Design Tokens and Admin Panel Shell
 
 **Branch**: `018-linear-style-design-tokens-and-shell` | **Date**: 2026-12-13 | **Spec**: [spec.md](./spec.md)
+**Input**: Feature specification from `specs/018-linear-style-design-tokens-and-shell/spec.md`
 
-**Input**: Feature specification from `specs/018-linear-style-design-tokens-and-shell/spec.md`; owner choice of Linear as the visual base (2026-12-13) after the reference review (Supabase, Geist, Primer, Carbon, Pajamas, Atlassian, Grafana, Linear).
+> **Cambio de enfoque 2026-12-13: panel admin.** This plan replaces the developer-console plan of commit `fa34e5e`: no command palette, no shortcuts, no `cmdk`, comfortable density (36 px controls, 40 px rows), always-labeled sidebar, breadcrumbs and page header with a primary action, and a Home dashboard from existing endpoints. Tokens, contrast, theme, CSP approach and gates are kept.
 
 ## Summary
 
-Web-only refresh of the console foundation. Nothing in the API, contracts, database, routes or permissions changes.
-
-1. **Tokens** in `apps/web/src/index.css`: one neutral ramp (hue 265, chroma <= 0.012), one accent (hue 272, chroma 0.15), four status colors used only for dots and thin marks, a single popover shadow, 4/6/8 px radii, light and dark. Values below are the starting proposal; the contrast test (AC-01) is the authority and may move a lightness by at most 0.02 per token.
-2. **Typography**: Inter Variable (weight axis, Latin subset) self-hosted, system monospace for IDs and data, a 12/13/14/16/20 scale, tabular numerals in data.
-3. **Shell**: `AppShell` becomes sidebar + content. Sidebar (240/48 px, three groups, footer menu with theme, shortcuts switch and sign out), `PageHeader` + `PageLayout` (one `main`, one `h1`, skip link), drawer below 768 px on the existing `Dialog`.
-4. **Keyboard**: lazy command palette (`cmdk` via `shadcn add command`, pending D-3), `G`-then-letter navigation with an off switch (WCAG 2.1.4), `Ctrl/Cmd+K` and `Ctrl/Cmd+.` always on.
-5. **Preferences**: one `agentlab_ui` cookie (theme, sidebar, shortcuts) validated with zod; `/theme-init.js` sets the `dark` class before first paint without inline script (CSP).
-6. **Primitives**: variants of the existing shadcn files in `packages/ui` moved to the tokens (heights 28/32/36, hairline borders, flat surfaces, ring), no hand-built primitive.
-7. **Gate**: `scripts/check-design-policy.mjs` rejects gradients, blur/backdrop, glows, large shadows and emoji; it is the machine-checkable form of "no AI aesthetic".
+Web-only refresh: oklch tokens with AA contrast, Inter Variable, comfortable density, a 240 px always-labeled sidebar (drawer below 1024 px), breadcrumbs plus a page header (title, description, primary action), a Home admin dashboard reading `Page.total` from existing list endpoints, retokened primitives, and a design-policy gate. No API, contract, route, CASL or database change.
 
 ## Technical Context
 
-**Selected Stack**: `nestjs-react` — NestJS + React (API + SPA); this feature touches only the SPA and `packages/ui`.
-
-**Language/Version**: TypeScript 6.0.3 strict, React 19.3.1, Vite 8.3.8, Tailwind 4.3.5 (`@tailwindcss/vite`), shadcn 4.23.0 ("new-york", base color neutral), Node 26 LTS, pnpm 12.18.0 (unchanged).
-
-**Primary Dependencies**: no change to the approved set. Candidates, each a pending owner decision (see spec D-2, D-3, D-4): `@fontsource-variable/inter` 5.3.0 (OFL-1.1) **or** vendored woff2; `cmdk` 1.1.1 (MIT; `@radix-ui/react-dialog` 1.3.1, `react-id` 1.1.4, `react-primitive` 2.x and `react-compose-refs` 1.1.x already resolve in `pnpm-lock.yaml`, so `check-new-deps` should report only `cmdk` itself); optional `@radix-ui/react-tooltip` (not proposed). Not added: `next-themes` (the theme is 30 lines and must run before React), `zustand`, `framer-motion`, any icon set, any CSS-in-JS.
-
-**Storage**: none on the server. Browser cookie `agentlab_ui`.
-
-**Testing**: Vitest 5.1.0 + Testing Library (preferences, theme, shortcuts, sidebar, palette, page layout, contrast math); Playwright 1.65.1 + `@axe-core/playwright` 4.14.0 (shell, computed styles, themes, reduced motion, forced colors, fonts/network); opted-in visual baselines in `apps/web/e2e/visual/`. No test calls a live service; the API stays mocked as in the existing specs.
-
-**Target Platform**: evergreen desktop browsers (Chromium, Firefox, WebKit current); desktop-first >= 1024 px, drawer < 768 px.
-
-**Project Type**: pnpm monorepo web slice (`apps/web`, `packages/ui`).
-
-**Performance Goals**: initial JS within the existing 500 kB budget; palette in a lazy chunk; no layout shift from the font beyond the fallback swap; theme applied before first paint.
-
-**Constraints**: 300 lines per file, 60 per function, <= 3 params; no lint suppression; no literal color outside `index.css`; `t()` never at module scope; `fetch` only in feature `api/`; `packages/ui` generic only; no screenshot outside `e2e/visual`; no ad hoc screenshots by agents.
-
-**Scale/Scope**: 9 pages (8 authenticated + login), 12 primitives, 1 shell.
+**Language/Version**: TypeScript 5.x, React 19.3.1
+**Primary Dependencies**: Vite 8.3.8, TanStack Router 1.170.46 / Query 5.107.1, Tailwind 4.3.5, shadcn 4.23.0 (new-york, neutral), Radix (dialog, dropdown-menu, label, select, slot; already installed), lucide-react via `icons/index.ts`, i18next (es-CL), CASL
+**New dependencies**: none (font vendored, D-2 B). `cmdk` and any tooltip package are **not** added.
+**Storage**: one client cookie `agentlab_ui` (theme only)
+**Testing**: Vitest (unit/component), Playwright + axe (one spec per user story), opted-in visual baselines
+**Target Platform**: desktop browsers >= 1024 px, functional drawer below
+**Performance Goals**: initial JS <= 500 kB (`.size-limit.json`); dashboard <= 6 requests; font ~50 kB woff2 preloaded
+**Constraints**: CSP without inline scripts; no literal colors outside `index.css`; 300 lines/file, 60/function, <= 3 params; no `t()` at module scope; fetch only in feature `api/` or `hooks/`
 
 ## Constitution Check
 
-| Gate | Status | Evidence |
+| Gate | Status | Note |
 | --- | --- | --- |
-| I. Security | PASS | No token or identifier in the preferences cookie; no `localStorage`; no inline script (CSP `default-src 'self'` in `deploy/web-server.mjs` is untouched, so the theme bootstrap is a same-origin file); no `dangerouslySetInnerHTML`; fonts same-origin; palette makes no API call. Hiding a nav entry never authorizes: entries are not permission-filtered today and stay unfiltered (the API decides). |
-| II. Traceability | N/A (recorded) | No backend behavior, no audit event; preferences are not personal data. |
-| III. Data models | N/A | No data model. |
-| IV. Performance | PASS | Lazy palette chunk, one font file per used subset, no runtime CSS generation; size gate `check-size-budget` stays. |
-| V. Unit testing | PASS | Unit files listed in tasks (preferences, theme, shortcuts, sidebar, page layout, palette, contrast math, design-policy gate self-test). |
-| VI. Administrative usability | PASS | Clear active state, grouped navigation, keyboard paths, persistent preferences, safe defaults. |
-| VII. Error handling | PASS | Malformed cookie, missing `matchMedia` or blocked cookies fall back to defaults without throwing; font failure falls back to the system stack. |
-| VIII. Stack-constrained | PASS | React + Vite + Tailwind + shadcn kept; no stack change. |
-| IX. Maintainability | PASS | Shell split by responsibility; tokens in one file; one gate for the aesthetic policy. |
-| X. Controlled delivery / rollback | PASS | Pure web change, no migration; rollback is a revert. No feature flag (no flag infrastructure exists; adding one is out of scope). |
-| XI. Conventional Commits | PASS | Every commit checked with `.specify/scripts/bash/check-commit-msg.sh`. |
-| XII/XIII. Hygiene, clean code | PASS | File/function budgets, no suppressions, no dead exports (knip). |
-| Frontend Stack | PASS | shadcn primitives edited (variants), not re-implemented; `command` added with `shadcn add --yes`; Tailwind only for layout/spacing/custom; `@source` unchanged; computed-style Playwright spec present (AC-07). |
-| i18n (Locale resolution) | PASS | All copy through `t()` with keys in `es-CL.json`; `labelKey` in nav constants; `i18n:check` green. |
-| Colors / icons | PASS | `mas/no-literal-color`, `check-colors.mjs`, `mas/icon-library` (`lucide-react` fallback, `ui.icons.json` unchanged), `mas/reduced-motion-animations`. |
-| Prototype fidelity | N/A (recorded) | There is no HTML prototype from product; Linear is a public reference only, so `prototype-tokens.json`, `brand-manifest.json` and a `fidelity-map.json` for `pnpm test:fidelity` are not required. The visual baselines of the opted-in `e2e/visual` job cover the look. |
-| No screenshots | PASS | Only `shell-light` / `shell-dark` in `apps/web/e2e/visual/`, generated by `scripts/generate-visual-baseline.mjs`; `check-visual-policy.mjs` stays green. |
-| B–E MCP / tenant / secure pipeline | N/A | No MCP, tenant or generated-code behavior. |
+| Spec-first, traceability | Pass | AC-01..AC-11 mapped in tasks.md; `check-spec-traceability --spec 018` added to `verify` |
+| Modularity (no cross-feature internals) | Pass | Home uses its own `api/` calling existing endpoints with contract schemas; the shell receives nav by props |
+| `packages/ui` generic, shadcn not re-implemented | Pass | Variants edited in place; no new primitive |
+| No literal colors / design policy | Pass | Colors only in `index.css`; new `check-design-policy.mjs` |
+| Accessibility AA | Pass | Contrast test, axe x 18, keyboard-only and forced-colors checks |
+| No screenshots except opted-in baselines | Pass | Three baselines, owner-reviewed |
+| Dependencies (license, age) | Pass | None added under D-2 B |
+| No gate relaxed | Pass | D-2 A would need an owner-approved gate change; not assumed |
 
 ## MAS Stack Validation
 
-| Topic | Decision |
-| --- | --- |
-| Shell registration | PASS: `feature-routes.ts` stays the single registration point; the shell receives items by props. |
-| Sidebar primitive | shadcn `sidebar` is **not** used: it pulls `sheet`, `tooltip`, `separator` and a mobile hook (new Radix packages) for behavior this console does not need. A purpose-built `Sidebar` in `apps/web/src/shell/` uses `Button` and `Dialog` that already exist (Tailwind for layout only). |
-| Font/icon policy | Self-hosted font; `lucide-react` stays the icon library. |
-| `security-guidelines.md` vs spec | Guidelines win: no inline script, no storage of tokens, cookie flags as above. |
+`nestjs-react` unchanged. Web conventions from `apps/web/AGENTS.md`: feature folders with `api/`, `hooks/`, `components/`, public `index.ts`; file routes untouched; es-CL only.
 
 ## Reutilización
 
-The capability is generic UI infrastructure, so it lives in common modules, not in a business feature: tokens in `index.css`, primitives in `packages/ui`, shell and preferences in `apps/web/src/shell/`, contrast math in `apps/web/src/shared/testing/`. Existing common pieces reused: `useWindowEvent` (`shared/hooks`), `useApplyLocale` and the locale cookie helpers (`i18n/locale.ts`, same cookie style), `SessionGate` and `useLogout` (`features/auth`), `Dialog` and `DropdownMenu` (`packages/ui`), `featureRoutes`. None of the three common-module guides (tabular import, file upload, mail) applies.
+| Need | Reused | New |
+| --- | --- | --- |
+| Mobile sidebar | `packages/ui` `Dialog` | `Sidebar` composition in `shell/` |
+| Theme menu, header secondary menus | `DropdownMenu` | — |
+| Header actions | `Button` + existing `Can` | `PageHeader` slot |
+| Breadcrumbs | `featureRoutes` labels + TanStack `Link` | `Breadcrumbs` (no shadcn breadcrumb file needed; plain `nav/ol`) |
+| Dashboard cards | `Card`, `Skeleton`, `Button` | `SummaryCard` in `features/home/components` |
+| Dashboard data | `apiRequest`, `toQuery`, `pageResponseSchema`, contract response schemas | `features/home/api/dashboard.ts` |
+| Dates in activity | existing `format.ts` helpers | — |
+| Audit event labels | the activity feature's existing es-CL keys (`audit.events.*`), read through `t()` | — |
+
+## Home dashboard requests (only existing endpoints)
+
+| Card | Request | Value | Gate (existing ability) |
+| --- | --- | --- | --- |
+| Clientes activos | `GET /api/v1/clients?status=active&pageSize=1` | `total` | `clients:ver` |
+| Secretos activos | `GET /api/v1/secrets?status=active&pageSize=1` | `total` | `secretos:ver` |
+| Propuestas por aprobar | `GET /api/v1/change-proposals?status=pending_approval&pageSize=1` | `total` | `mcp_factory:ver` |
+| Conexiones Jira | `GET /api/v1/integrations/jira/connections?pageSize=1` | `total` (configured; there is no enabled/health field, see D-5) | `integraciones:ver` |
+| Entregas de Jira con error | `GET /api/v1/integrations/jira/deliveries?status=failed&pageSize=1` | `total` | `integraciones:ver` |
+| Actividad reciente | `GET /api/v1/audit-logs?pageSize=5` (default `order=desc` by `at`) | `items` | `auditoria:ver` |
+
+Ability names are taken from the existing CASL usage and re-verified at T040 against the catalog; if a name differs, the existing one wins (no new permission). Query keys are prefixed `["home", ...]`; `staleTime` 30 s; no polling. The Jira connections count uses `pageSize=1` even though the integrations page lists with `MAX_PAGE_SIZE`; both are valid under `paginationQuery`.
 
 ## Tokens and contrast (starting values)
 
@@ -155,75 +144,81 @@ Border hairlines are decorative separators (WCAG 1.4.11 exempts them); control b
 | P46 | `merged` on `accent` | indicator 3 | 5.14 | 6.19 |
 | P47 | `merged` on `selected` | indicator 3 | 4.91 | 5.41 |
 | P48 | `destructive` on `background` | indicator 3 | 6.34 | 3.74 |
+## Density and typography
 
-## Decisions (ambiguities resolved before coding)
+| Item | Value |
+| --- | --- |
+| Grid | 4 px |
+| Controls | sm 32 px, default 36 px, lg 40 px; icon button 36 x 36 (sm 32) |
+| Table rows / header | 40 px / 36 px (applied in 019) |
+| Sidebar | 240 px, entry 36 px, group label 12 px uppercase-free, 13 px muted |
+| Page header | breadcrumb 13 px, title 24 px/600, description 14 px muted, 24 px gap to content |
+| Radii | 6 px controls and badges, 8 px cards/dialogs/popovers |
+| Text | 12 / 13 / 14 / 16 / 24 px; weights 400/500/600; `tabular-nums` for numbers |
+| Monospace | IDs, SHAs, branch names, error codes, correlation IDs, code/diff only |
+| Content width | fluid, max 1280 px, 24 px padding (16 px below 768 px) |
 
-Each item is an author decision under the "most conservative option" rule and is open to owner confirmation (spec "Decisiones pendientes del owner").
+## Decisions
 
-| ID | Question | Decision |
+| ID | Decision | Rationale |
 | --- | --- | --- |
-| Q18-01 | Dark as default or toggle | Three-way switch, default "Sistema" (D-1). |
-| Q18-02 | Preference storage | Cookie `agentlab_ui` (JSON, zod-validated, `SameSite=Lax`, one year, `Secure` on HTTPS); no `localStorage`. It mirrors the locale cookie module style and holds nothing sensitive. |
-| Q18-03 | Theme before first paint under a CSP without inline script | `apps/web/public/theme-init.js` (same-origin, blocking `<script src>` in `<head>`, no dependency, < 1 kB) sets `dark` and `color-scheme`; the React hook then owns the state. Test AC-06. |
-| Q18-04 | Tokens as JSON or CSS | CSS only (`index.css` is the sole color file per the colors gate). The JSON/generator of "Prototype fidelity" applies to HTML prototypes, which do not exist here. |
-| Q18-05 | Accent | One accent hue 272, chroma 0.15 (D-5). Used for primary buttons, links, focus ring, active indicator and the `selected` tint. Nothing else is colored except the four status marks. |
-| Q18-06 | Font delivery | Default (B): vendor the Inter Variable woff2 (OFL-1.1, license text next to the files) under `apps/web/src/assets/fonts/` because `@fontsource-variable/inter` is OFL-1.1, which is not in `quality-gates.json` `allowedLicenses`, and relaxing a gate needs the owner (D-2). The files come from the 5.3.0 package tarball (not installed as a dependency). If the owner approves (A), the same CSS loads from the package. |
-| Q18-07 | Font subsets and axes | `latin` subset, weight axis only (covers ñ, á, é, í, ó, ú, ü); no `latin-ext`, no `opsz`, no Inter Display. Vite `assetsInlineLimit` is set to 0 for fonts so no `data:` URL appears (CSP `default-src 'self'` forbids it). |
-| Q18-08 | Monospace | System stack, no download. |
-| Q18-09 | Sidebar implementation | Custom `Sidebar` over existing primitives; native `title` + `aria-label` for the collapsed rail (D-4). |
-| Q18-10 | Mobile | Drawer on the existing `Dialog` < 768 px; no dedicated mobile layouts; tables scroll inside their container. |
-| Q18-11 | Landmarks | Pages today render their own `<main>` (e.g. `approvals-page.tsx`, `home-page.tsx`); `PageLayout` owns `<main id="main-content">` so a shell wrapper never nests a second one; pages migrate mechanically. |
-| Q18-12 | Single-key shortcuts | Allowed because they can be turned off (WCAG 2.1.4); ignored in editable targets, with modifiers, on repeat, and while a dialog is open; the `G` sequence expires after 1.5 s (a `setTimeout` in the browser; the `mas/no-timer-scheduling` rule applies to the API only). |
-| Q18-13 | Palette scope | Static commands only (navigation, preferences, sign out). No server search, no data command, no permission logic: authorization stays in the API. |
-| Q18-14 | Aesthetic policy gate | New `check-design-policy.mjs` (regexes over `apps/web/src`, `packages/ui/src`, `index.html`; Extended_Pictographic via `\p{Extended_Pictographic}`), wired into `pnpm lint` after `check-colors.mjs` with self-test fixtures under `scripts/design-policy-fixtures/`. The existing "✓/✗" glyphs in `proposal-detail.tsx` are not Extended_Pictographic but are replaced by 019 anyway. |
-| Q18-15 | Existing tests that assert old markup | Updated, never deleted: any test that looks for the horizontal `nav` links or page-level `<main>` (listed in tasks T043 once found by running the suites). Assertions are kept or strengthened. |
-| Q18-16 | Visual baselines | Two screens (`shell-light`, `shell-dark`) with the mocked API, fixed clock (2026-01-15), `es-CL`, reduced motion; baselines generated by the repo script and approved by the owner. The job stays informative if it cannot finish in two minutes (constitution). |
-| Q18-17 | Brand | Text "AgentLab" only; no logo is invented. |
-| Q18-18 | Document title | `<title>AgentLab</title>` (was "Notas"). |
-| Q18-19 | Order of entries | Spec order: Inicio, Clientes y Repositorios, Bóveda de Secretos; then Herramientas MCP, Fábrica MCP, Aprobaciones y PR; then Integraciones, Actividad (the old bar order differed; URLs unchanged). |
-| Q18-20 | Rollback | Revert the merge; no data or contract to undo. |
+| Q18-01 | Keep shadcn token names, add `sidebar`, `sidebar-accent`, `selected`, `danger`, `success`, `pending`, `merged`, `shadow-popover` | Primitives keep working |
+| Q18-02 | Separate `destructive` (fill) and `danger` (text/dot) | Dark contrast for both |
+| Q18-03 | Theme default "Sistema", cookie `agentlab_ui` | Conservative; no storage APIs |
+| Q18-04 | `/theme-init.js` in `apps/web/public` | CSP forbids inline scripts |
+| Q18-05 | Font vendored (D-2 B) | No gate change |
+| Q18-06 | Custom `Sidebar` instead of the shadcn sidebar block | Avoids new Radix packages (tooltip, collapsible) that labels-always-visible no longer needs |
+| Q18-07 | No collapse at >= 1024 px; drawer below | Admins need visible labels; simpler state (no persisted collapse) |
+| Q18-08 | Comfortable density 32/36/40 controls, 40 px rows | Admin readability; still >= 24 px targets |
+| Q18-09 | Breadcrumbs from `featureRoutes` + optional detail crumb passed by the page | No route change; detail crumbs via search param in 019 |
+| Q18-10 | `PageHeader` actions slot: one primary + secondaries, each wrapped in `Can` | Visible main task; hidden when not allowed |
+| Q18-11 | Dashboard reads `total` with `pageSize=1` from existing endpoints in `features/home/api` | No backend; no cross-feature import |
+| Q18-12 | Dashboard cards hidden without ability; endpoint not called | Avoids 403 noise (D-8) |
+| Q18-13 | Card failure isolated (one `useQuery` per card) | One failing endpoint does not blank the page |
+| Q18-14 | Quick links navigate only | Opening forms by URL would need new search params in contracts |
+| Q18-15 | No command palette, no shortcuts, no `cmdk` | Admin focus; WCAG 2.1.4 risk removed (D-7) |
+| Q18-16 | Icons only beside nav labels and in icon buttons | Anti-AI aesthetic |
+| Q18-17 | `check-design-policy.mjs` with self-test | Enforces the visual rules in CI |
+| Q18-18 | Title "AgentLab" | Current "Notas" is a skeleton leftover |
+| Q18-19 | Three visual baselines | Human sign-off with minimal screenshots |
+| Q18-20 | Home sample helpers (RUT/date demo) removed from the page; helpers stay if used elsewhere | Home becomes the dashboard |
 
 ## Project Structure
 
 ```text
 apps/web/
-├── index.html                     # title, theme-init script, font preload (no CDN)
-├── public/theme-init.js           # sets .dark + color-scheme before first paint
-├── src/index.css                  # tokens (light/dark), @theme mapping, base layer, reduced motion
-├── src/assets/fonts/              # Inter Variable woff2 + OFL.txt (default D-2 B)
-├── src/feature-routes.ts          # + groupKey, icon, shortcutKey
-├── src/icons/index.ts             # + sidebar, palette and toggle icons
-├── src/locales/es-CL.json         # + shell.*, nav.groups.*
-├── src/shell/
-│   ├── app-shell.tsx              # session gate + locale + layout
-│   ├── sidebar.tsx, sidebar-nav.tsx, sidebar-footer.tsx
-│   ├── page-header.tsx, page-layout.tsx, skip-link.tsx
-│   ├── command-palette.tsx        # lazy
-│   ├── use-nav-shortcuts.ts, use-global-hotkeys.ts
-│   └── preferences/{ui-preferences.ts, use-ui-preferences.tsx, theme.ts}
-├── src/shared/testing/oklch-contrast.ts
-├── src/shared/styles/tokens.contrast.test.ts
-├── e2e/shell.spec.ts, e2e/primitives-styles.spec.ts, e2e/fonts.spec.ts
-└── e2e/visual/{shell-light,shell-dark}.spec.ts (+ snapshots, fidelity-map.json entry)
-packages/ui/src/components/        # retoken: button input label native-select select textarea badge card
-                                   # dialog dropdown-menu table skeleton form; new: command (shadcn add)
-scripts/check-design-policy.mjs    # + scripts/design-policy-fixtures/
-package.json                       # verify: + traceability for 018 (and the new gate in lint)
+  index.html                         # title, font preload, /theme-init.js
+  public/theme-init.js               # new
+  src/index.css                      # tokens, density, reduced motion, forced colors
+  src/assets/fonts/                  # Inter Variable woff2 + OFL.txt (D-2 B)
+  src/feature-routes.ts              # + groupKey, icon, descriptionKey
+  src/shell/
+    app-shell.tsx                    # sidebar layout
+    sidebar.tsx, sidebar-nav.tsx     # new
+    mobile-nav.tsx                   # new (Dialog)
+    breadcrumbs.tsx                  # new
+    page-header.tsx                  # new
+    page-layout.tsx                  # new (single main + h1 + live region)
+    ui-preferences.ts, theme-menu.tsx  # new
+  src/features/home/
+    api/dashboard.ts                 # new
+    components/summary-card.tsx, recent-activity.tsx, frequent-tasks.tsx  # new
+    home-page.tsx                    # rewritten
+  src/locales/es-CL.json
+  e2e/shell.spec.ts, e2e/home-dashboard.spec.ts, e2e/primitives.spec.ts  # new
+  e2e/visual/fidelity-map.json       # + 3 screens
+packages/ui/src/components/*.tsx     # variants retokened
+scripts/check-design-policy.mjs (+ fixtures, self-test)
 ```
 
-## Language Strings & User-Facing Copy (es-CL)
+## Language Strings
 
-The strings in the spec "User-Facing Copy" table are used verbatim under the keys shown. `i18n:check` requires every key used in source to exist in `es-CL.json` and the reverse; palette command labels reuse `nav.*` keys (no duplicate copy). Shortcut hints are rendered from `shortcutKey` and are not translated (they are key names).
+All new keys are listed in spec "User-Facing Copy". Plain es-CL; `labelKey`/`descriptionKey` resolved in render.
 
 ## Complexity Tracking
 
-| Deviation | Why needed | Simpler alternative rejected because |
-| --- | --- | --- |
-| Custom `Sidebar` instead of shadcn `sidebar` | Avoids three new Radix packages and a mobile hook; behavior needed is small | Installing the block would add dependencies the owner did not approve |
-| A static `public/theme-init.js` plus a React theme hook | The CSP forbids inline scripts; avoiding a flash of the wrong theme needs code before React | Theming only inside React flashes the wrong theme on every load |
-| New lint gate `check-design-policy.mjs` | Makes "no AI aesthetic" enforceable instead of a review opinion | Relying on reviewers lets gradients and emoji creep back |
-| Vendored font (default) | Keeps the license allow-list gate intact | Adding `OFL-1.1` to `allowedLicenses` is a gate change that needs owner approval |
+None. Removing the palette, shortcuts and collapse reduced the surface (no `cmdk`, no key handler, no persisted collapse state).
 
-## Owner confirmations needed
+## Owner confirmations
 
-The list is the "Decisiones pendientes del owner" table in `spec.md` (D-1 to D-10). Blocking before code: D-2 (font), D-3 (`cmdk`). Everything else has a conservative default recorded above.
+See spec "Decisiones pendientes del owner". Blocking: D-2 (font delivery) before T003.
