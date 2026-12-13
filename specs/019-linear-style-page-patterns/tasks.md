@@ -7,9 +7,10 @@ description: "Task list for Linear-Style Admin Page Patterns"
 **Input**: `specs/019-linear-style-page-patterns/{spec.md, plan.md}`
 **Required MAS Inputs**: constitution, language policy, stack `nestjs-react`, `apps/web/AGENTS.md`, spec 018 (tokens, `PageLayout`, `PageHeader`, primitives)
 **Tests**: required (component test per component with logic; one Playwright + axe spec per user story; three opted-in baselines)
-**Traceability**: `pnpm exec node scripts/check-spec-traceability.mjs --spec 019` in `verify`
+**Traceability**: `node scripts/check-spec-traceability.mjs --spec specs/019-linear-style-page-patterns` in `verify` (tests cite ids as `019 AC-NN`, see A16)
+**Decisiones resueltas 2026-12-13 (decidido por Javier)**: D-5 tones as proposed; D-6 master-detail with side panel (full view below 1024 px); D-7 inline creation section.
 
-> **Cambio de enfoque 2026-12-13: panel admin.** Replaces the task list of commit `94e806f`. Removed: roving row focus, keyboard row actions, text-only empty states, master-detail split. Added: `FilterBar`, count line, `RowActions`, empty-state CTA, form dialogs with sections, full-width approvals detail.
+> **Cambio de enfoque 2026-12-13: panel admin.** Replaces the task list of commit `94e806f`. Removed: roving row focus, keyboard row actions, text-only empty states. Added: `FilterBar`, count line, `RowActions`, empty-state CTA, inline creation sections with form sections, responsive master-detail (updated 2026-12-13 after D-6/D-7).
 
 ## AC -> tasks -> tests
 
@@ -22,9 +23,9 @@ description: "Task list for Linear-Style Admin Page Patterns"
 | AC-05 | T015 | `row-actions.spec.tsx`, `e2e/patterns-tables.spec.ts` |
 | AC-06 | T020-T022 | `status-badge.spec.tsx`, tone map unit tests, `e2e/patterns-status.spec.ts` |
 | AC-07 | T023-T026 | `empty-state.spec.tsx`, `problem-message.spec.tsx`, `e2e/patterns-states.spec.ts` |
-| AC-08 | T040-T044 | `form-section.spec.tsx`, `e2e/patterns-forms.spec.ts` |
+| AC-08 | T040-T044 | `form-section.spec.tsx`, `create-section.spec.tsx`, `e2e/patterns-forms.spec.ts` |
 | AC-09 | T030-T032 | `confirm-dialog.spec.tsx`, `e2e/patterns-forms.spec.ts` |
-| AC-10 | T050-T054 | `timeline.spec.tsx`, `derive-timeline.spec.ts`, `e2e/approvals-detail.spec.ts` |
+| AC-10 | T050-T054 | `master-detail.spec.tsx`, `timeline.spec.tsx`, `derive-timeline.spec.ts`, `e2e/approvals-detail.spec.ts` |
 | AC-11 | T060-T067 | `e2e/pages.spec.ts` (axe, keyboard-only) |
 | AC-12 | T070-T072 | diff check, gates, visual config |
 
@@ -39,8 +40,8 @@ description: "Task list for Linear-Style Admin Page Patterns"
 
 ## Phase 1: Setup
 
-- [ ] T001 `git merge main` after 018 lands (no rebase); confirm D-5, D-6, D-7 with the owner
-- [ ] T002 Add `check-spec-traceability --spec 019` to `verify`
+- [ ] T001 `git merge main` after 018 lands (no rebase); (D-5, D-6, D-7 resueltas 2026-12-13, decidido por Javier)
+- [ ] T002 Add `node scripts/check-spec-traceability.mjs --spec specs/019-linear-style-page-patterns` to `verify`
 - [ ] T003 Update `check-design-policy.mjs` empty-state rule (CTA allowed, no `svg`/`img`) with fixtures and self-test
 - [ ] T004 Re-read every page's hooks and search schemas; correct the plan.md matrix (it may only shrink)
 
@@ -69,19 +70,19 @@ description: "Task list for Linear-Style Admin Page Patterns"
 - [ ] T030 `ConfirmDialog` (Dialog, `role="alertdialog"`, focus "Cancelar", pending) + component test
 - [ ] T031 Wire revoke secret, delete connection, delete rule
 - [ ] T032 Wire reject proposal (keeps reason field)
-- [ ] T040 `FormSection`, `FormActions` + component tests; create-dialog wrapper on Dialog (560/720 px)
-- [ ] T041 Move customer, product, repository forms into dialogs with sections and help text
-- [ ] T042 Move secret, Jira connection, routing rule, knowledge server forms into dialogs
-- [ ] T043 Move the proposal form into the 720 px dialog; header action and empty-state CTA open it
-- [ ] T044 `e2e/patterns-forms.spec.ts`: eight forms open from header, es-CL inline errors, focus first invalid, 409, success refresh; four confirmations
+- [ ] T040 `FormSection`, `FormActions` and `CreateSection` (disclosure with `aria-expanded`/`aria-controls`, `hidden` when collapsed, focus first field on open or re-trigger, "Ocultar" keeps values, "Cancelar" resets, focus back to the opening trigger, success announcement) + component tests
+- [ ] T041 Wrap customer, product, repository forms in creation sections above their lists, with sections and help text; wire header action, section buttons and empty-state CTAs
+- [ ] T042 Wrap secret, Jira connection, routing rule and knowledge server forms in creation sections above their lists
+- [ ] T043 Turn the always-visible proposal form into a collapsed creation section; header action and empty-state CTA open it; success keeps selecting the new proposal in the panel
+- [ ] T044 `e2e/patterns-forms.spec.ts`: eight forms expand/focus/collapse from every trigger, no `role="dialog"`, es-CL inline errors, focus first invalid, 409, success refresh; four confirmations
 
 ## Phase 5: US5 Approvals detail (P1)
 
-- [ ] T050 Full-width detail layout in `pr-governance` when `proposalId` is set; breadcrumb crumb via 018 `Breadcrumbs`; "Volver a la lista"
+- [ ] T050 `MasterDetail` shared layout (list 360/480 px, side panel with own scroll and sticky header, placeholder text, selected row with `aria-current`, "Cerrar detalle") + component test; wire in `pr-governance` with `proposalId` and a sticky "Decisión" bar
 - [ ] T051 Sections "Resumen", "Avance", "Revisión automática", "Cambios propuestos", "Decisión" reusing `ProposalDetail` and the decision panel
 - [ ] T052 `deriveTimeline` (plan.md table + three `failed` branches) + unit test; `Timeline` component + test
-- [ ] T053 Back/browser back restore page, status and focus on the opened row; 404 "Esta propuesta ya no existe"
-- [ ] T054 Same detail view in Fábrica MCP; `e2e/approvals-detail.spec.ts` with axe in both themes
+- [ ] T053 Below 1024 px full view: breadcrumb crumb via 018 `Breadcrumbs`, focus to the detail heading, "Volver a la lista"/browser back restore page, status and focus on the opened row; >= 1024 px focus stays on the row with a polite announcement; 404 "Esta propuesta ya no existe"; keyboard-scrollable diff region
+- [ ] T054 Same master-detail in Fábrica MCP (no "Decisión"); e2e at 1280, 1023 and 320 px; `e2e/approvals-detail.spec.ts` with axe in both themes
 
 ## Phase 6: US6 Pages and login (P2)
 
@@ -97,7 +98,7 @@ description: "Task list for Linear-Style Admin Page Patterns"
 ## Phase 7: Polish
 
 - [ ] T070 Update existing tests asserting old markup (payloads untouched); list them in the PR body
-- [ ] T071 Opt in `table-light`, `approvals-detail-dark`, `form-dialog-light`; generate; owner review (D-12)
+- [ ] T071 Opt in `table-light`, `approvals-master-detail-dark`, `create-section-light`; generate; owner review (D-12)
 - [ ] T072 `pnpm verify` under `nice -n 19 ionice -c3` (logs in `~/.cache/agentlab-dev/`); confirm AC-12 diff scope
 
 ## Dependencies
@@ -112,17 +113,21 @@ description: "Task list for Linear-Style Admin Page Patterns"
 | A2 | Data | Text search exists only on `customerListQuery.q` | Search input only there (D-9) |
 | A3 | Routes | Most filters are not in URL search schemas (contracts) | Component state; trade-off documented (D-8) |
 | A4 | Data | Page-size selector would need schema changes | Fixed page size (D-8) |
-| A5 | UX | Empty CTA and header action must open the same form | One create-dialog per feature, two triggers (AC-07, AC-08) |
+| A5 | UX | Empty CTA and header action must open the same form | One creation section per list with several triggers (header action, section button, empty-state CTA) (AC-07, AC-08) |
 | A6 | Modularity | Customer filter options needed in other features | Use the public `useCustomers` export of `clients` |
-| A7 | Routes | A dedicated approvals detail route is a route change | Full-width view via existing `proposalId` (D-6) |
+| A7 | Routes | A dedicated approvals detail route is a route change | Resuelta (D-6): master-detail via existing `proposalId`, full view below 1024 px |
 | A8 | Data | No per-step timestamps | Derived timeline (D-1) |
 | A9 | Gate | Design-policy rule forbade any CTA in empty states in the first draft | Rule updated: CTA allowed, decorative `svg`/`img` forbidden (T003) |
 | A10 | A11y | "..." buttons need distinct names | "Acciones para <nombre>" (AC-05) |
 | A11 | Copy | API Problem titles are English | `ProblemMessage` maps status (AC-07) |
-| A12 | Coupling | 018 T028 wires temporary header action targets | Replaced by create dialogs in T041-T043 |
-| A13 | Size | Moving forms into dialogs may push files over 300 lines | Split dialog wrapper and sections per feature |
+| A12 | Coupling | 018 T028 wires temporary header action targets | Replaced by creation sections in T041-T043 |
+| A13 | Size | Wrapping forms in creation sections may push files over 300 lines | Split the creation section wrapper and form sections per feature |
 | A14 | Tests | Existing e2e assert inline forms and the split view | T070 updates markup assertions only |
 | A15 | Consistency | Integrations connections fetched with `MAX_PAGE_SIZE` | Count line uses `total`; pager hidden when one page |
+| A16 | Traceability | `check-spec-traceability.mjs` matches bare `AC-NN` ids repo-wide, so 019 ids AC-01..AC-08 are already "cited" by 014-017 tests | Every 019 test names its id as `019 AC-NN`; namespacing the gate is a gap to raise with the owner (not changed here) |
+| A17 | Layout | At 1024 px the content area is about 784 px, so the list column must stay narrow | 360 px list with three columns; Cliente only at >= 1440 px (FR-012) |
+| A18 | A11y | A side panel must not behave like a dialog | Labelled `section`, no focus trap or Esc; focus rules per breakpoint (AC-10) |
+| A19 | Disclosure | Hidden creation content must not be tabbable and values must survive hiding | `hidden` on mounted content; asserted in AC-08 |
 
 ## Implementation notes
 
