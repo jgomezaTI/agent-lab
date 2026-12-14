@@ -3,7 +3,7 @@
  * The license is the one published for the pinned version.
  * A registry cache is accepted only outside the worktree (actions/cache).
  *   node scripts/check-new-deps.mjs --self-test
- *   node scripts/check-new-deps.mjs --base origin/main
+ *   node scripts/check-new-deps.mjs --base origin/master
  */
 import { readFileSync, mkdirSync, writeFileSync, existsSync, realpathSync } from "node:fs";
 import { execFileSync } from "node:child_process";
@@ -324,7 +324,7 @@ async function live() {
     process.exit(1);
   }
   const baseArg = process.argv.indexOf("--base");
-  const base = baseArg === -1 ? `origin/${process.env.GITHUB_BASE_REF ?? "main"}` : process.argv[baseArg + 1];
+  const base = baseArg === -1 ? `origin/${process.env.GITHUB_BASE_REF ?? "master"}` : process.argv[baseArg + 1];
   let previous = "";
   try {
     const merge = execFileSync("git", ["merge-base", "HEAD", base], { encoding: "utf8" }).trim();
