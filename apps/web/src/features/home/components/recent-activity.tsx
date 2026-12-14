@@ -1,5 +1,4 @@
 import { AUDIT_CATALOG, isAuditEventKey } from "@agentlab/contracts/audit";
-import { Button } from "@agentlab/ui/components/button";
 import { Skeleton } from "@agentlab/ui/components/skeleton";
 import { Link } from "@tanstack/react-router";
 import { useId, type ReactElement } from "react";
@@ -7,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import { formatDateTime } from "../../../format";
 import { usePermission } from "../../auth/index";
 import { useRecentActivity } from "../api/dashboard";
+import { UnavailableRetry } from "./unavailable-retry";
 
 function eventLabelKey(eventKey: string): string {
   return isAuditEventKey(eventKey) ? AUDIT_CATALOG[eventKey].i18nKey : eventKey;
@@ -16,16 +16,7 @@ function ActivityList(): ReactElement {
   const { t, i18n } = useTranslation();
   const events = useRecentActivity(true);
   if (events.isPending) return <Skeleton className="h-24 w-full" aria-label={t("dashboard.loading")} />;
-  if (events.isError) {
-    return (
-      <div className="flex flex-wrap items-center gap-2">
-        <p className="text-sm text-muted-foreground">{t("dashboard.unavailable")}</p>
-        <Button type="button" variant="outline" size="sm" onClick={() => void events.refetch()}>
-          {t("dashboard.retry")}
-        </Button>
-      </div>
-    );
-  }
+  if (events.isError) return <UnavailableRetry onRetry={() => void events.refetch()} />;
   if (events.data.length === 0) return <p className="text-sm text-muted-foreground">{t("dashboard.noActivity")}</p>;
   return (
     <ul className="flex flex-col divide-y divide-border">

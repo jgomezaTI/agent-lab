@@ -1,4 +1,3 @@
-import { Button } from "@agentlab/ui/components/button";
 import { Skeleton } from "@agentlab/ui/components/skeleton";
 import { Link } from "@tanstack/react-router";
 import { useId, type ReactElement } from "react";
@@ -6,21 +5,13 @@ import { useTranslation } from "react-i18next";
 import { formatNumber } from "../../../format";
 import { usePermission } from "../../auth/index";
 import { useCount, type CountCard } from "../api/dashboard";
+import { UnavailableRetry } from "./unavailable-retry";
 
 function CardValue({ card }: { readonly card: CountCard }): ReactElement {
   const { t, i18n } = useTranslation();
   const count = useCount(card, true);
   if (count.isPending) return <Skeleton className="h-8 w-16" aria-label={t("dashboard.loading")} />;
-  if (count.isError) {
-    return (
-      <div className="flex flex-wrap items-center gap-2">
-        <p className="text-sm text-muted-foreground">{t("dashboard.unavailable")}</p>
-        <Button type="button" variant="outline" size="sm" onClick={() => void count.refetch()}>
-          {t("dashboard.retry")}
-        </Button>
-      </div>
-    );
-  }
+  if (count.isError) return <UnavailableRetry onRetry={() => void count.refetch()} />;
   return (
     <>
       <p className="text-[28px] font-semibold leading-8 tabular-nums">{formatNumber(count.data, i18n.language)}</p>
