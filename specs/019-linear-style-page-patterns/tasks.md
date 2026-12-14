@@ -98,7 +98,7 @@ description: "Task list for Linear-Style Admin Page Patterns"
 ## Phase 7: Polish
 
 - [x] T070 Update existing tests asserting old markup (payloads untouched); list them in the PR body
-- [ ] T071 Opt in `table-light`, `approvals-master-detail-dark`, `create-section-light`; generate; owner review (D-12) (approved 2026-12-14 09:54; regenerated again after the Revisor fixes, PENDING re-approval)
+- [x] T071 Opt in `table-light`, `approvals-master-detail-dark`, `create-section-light`; generate; owner review (D-12) (approved 2026-12-14 09:54; regenerated after the Revisor fixes and re-approved by Javier 2026-12-14 11:04: "re aprobadas chat")
 - [x] T072 `pnpm verify` under `nice -n 19 ionice -c3` (logs in `~/.cache/agentlab-dev/`); confirm AC-12 diff scope
 
 ## Dependencies
@@ -280,8 +280,8 @@ Baselines regenerated 2026-12-14 after the fixes (superseded by the six below, A
   `empty-state-prop-art` catches an svg/img passed to `<EmptyState>` in any file (fixtures for both).
 - B11: `Pager` shows only the count line when there is one page (navigation stays when the URL points past it).
 - Baselines: B6, B8 and B11 changed five approved baselines (`table-light`, `approvals-master-detail-dark`,
-  `create-section-light`, `shell-light`, `shell-dark`). They were regenerated and are PENDING Javier's re-approval;
-  `home-dashboard-light` came out byte-identical and stays approved (09:54). T071 is reopened until then.
+  `create-section-light`, `shell-light`, `shell-dark`). They were regenerated and Javier re-approved them on 2026-12-14 at 11:04 (UTC-3): "re aprobadas chat";
+  `home-dashboard-light` came out byte-identical and stays approved (09:54). T071 is done again.
 
 ## Approved deviations and improvements (2026-12-14)
 
@@ -304,7 +304,7 @@ improving them. Status and improvement per deviation:
   an `img` with empty `alt` and any `role="presentation"`/`"none"`, with bad and ok fixtures in the self-test.
 - 018 actor shown as "Usuario <8>": APPROVED, unchanged. No existing endpoint returns a name or email (`/auth/me`
   returns only `sub`; the API has no users controller), so the label stays as it is.
-- AC-12 conservative reading: APPROVED. Baselines stay pending until Javier approves them.
+- AC-12 conservative reading: APPROVED. Baselines approved 09:54 and, after the review fixes, re-approved 11:04.
 
 Review fixes in the same pass (table-light): the Bóveda "Nuevo valor" input and "Rotar" button left the row; "Rotar"
 is an item of the row menu and opens an inline section "Rotar <nombre>" above the table with the label above the field

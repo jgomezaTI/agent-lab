@@ -3,7 +3,7 @@ import { CUSTOMERS, list, mockApi, STAMP } from "../api-mock.ts";
 import { COMPLIANCE, PROPOSAL, PROPOSAL_DETAIL, PROPOSAL_ID } from "../proposal-fixtures.ts";
 import { EMPTY_PAGES, setThemeCookie, VAULT_STATUS } from "../shell-fixtures.ts";
 
-// Spec 019 T071: approved by Javier 2026-12-14 09:54 (D-12); regenerated after the review fixes, PENDING re-approval.
+// Spec 019 T071: approved by Javier 2026-12-14 09:54 (D-12); regenerated after the review fixes and re-approved 2026-12-14 11:04 ("re aprobadas chat").
 const PENDING = { ...PROPOSAL, status: "pending_approval" };
 const PENDING_DETAIL = { ...PROPOSAL_DETAIL, status: "pending_approval", report: { isPassed: true, findings: [], compliance: { ...COMPLIANCE, maxRecordsWithinLimit: true } } };
 const SHOT = { animations: "disabled", maxDiffPixelRatio: 0.01 } as const;
