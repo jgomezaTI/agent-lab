@@ -46,7 +46,9 @@
     },
     "actions": {
       "create": "Crear cliente"
-    }
+    },
+    "search": "Buscar cliente",
+    "noMatch": "Ningún cliente coincide con la búsqueda."
   },
   "products": {
     "fields": {

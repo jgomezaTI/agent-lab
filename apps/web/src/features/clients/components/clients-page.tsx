@@ -1,7 +1,7 @@
 import type { CustomerView, RepositoryView } from "@agentlab/contracts/clients";
 import type { ScanSnapshotView } from "@agentlab/contracts/scanner";
 import { Button } from "@agentlab/ui/components/button";
-import { useMemo, type ReactElement, type ReactNode } from "react";
+import { useId, useMemo, useState, type ReactElement, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { DataTable, type DataColumn } from "../../../shared/components/data-table";
 import { Pager } from "../../../shared/components/pager";
@@ -15,6 +15,9 @@ import { ROLE_LABELS, SCAN_LABELS } from "./labels";
 import { PageLayout } from "../../../shared/components/page-layout";
 import { CreateSection, CreateTrigger } from "../../../shared/components/create-section";
 import { useCreateSection, type CreateSectionState } from "../../../shared/hooks/use-create-section";
+import { useDebouncedValue } from "../../../shared/hooks/use-debounced-value";
+import { EmptyState } from "../../../shared/components/empty-state";
+import { Input, Label } from "../../../shared/components/form-fields";
 import { ListState } from "../../../shared/components/list-state";
 
 const NEW_CLIENT = { i18nKey: "actions.newClient" } as const;
@@ -72,20 +75,34 @@ function SectionHeading({ id, title, children }: { readonly id: string; readonly
   );
 }
 
-function CustomersSection({ customers, product }: { readonly customers: readonly CustomerView[]; readonly product: CreateSectionState }): ReactElement {
+const SEARCH_DELAY_MS = 300;
+
+/** Customers list with the server-side `q` search, debounced 300 ms (spec 019 T014). */
+function CustomersSection({ product }: { readonly product: CreateSectionState }): ReactElement {
   const { t } = useTranslation();
+  const searchId = useId();
+  const [search, setSearch] = useState("");
+  const q = useDebouncedValue(search.trim(), SEARCH_DELAY_MS);
+  const listed = useCustomers(1, q);
+  const customers: readonly CustomerView[] = listed.data?.items ?? [];
   return (
     <section aria-labelledby="clients-heading" className="flex flex-col gap-2">
       <SectionHeading id="clients-heading" title={t("clients.title")}>
         <Can I="productos:crear" a="all"><CreateTrigger section={product} label={t(NEW_PRODUCT.i18nKey)} variant="outline" /></Can>
       </SectionHeading>
-      <ul>
-        {customers.map((customer) => (
-          <li key={customer.id}>
-            {customer.displayName} ({customer.slug})
-          </li>
-        ))}
-      </ul>
+      <div className="flex max-w-xs flex-col gap-1">
+        <Label htmlFor={searchId}>{t("clients.search")}</Label>
+        <Input id={searchId} type="search" value={search} onChange={(event) => { setSearch(event.target.value); }} />
+      </div>
+      <ListState query={listed} isEmpty={customers.length === 0 && q !== ""} empty={<EmptyState message={t("clients.noMatch")} />}>
+        <ul>
+          {customers.map((customer) => (
+            <li key={customer.id}>
+              {customer.displayName} ({customer.slug})
+            </li>
+          ))}
+        </ul>
+      </ListState>
     </section>
   );
 }
@@ -118,7 +135,7 @@ export function ClientsPage(): ReactElement {
       <Can I="productos:crear" a="all">
         <CreateSection section={product} title={t(NEW_PRODUCT.i18nKey)}><ProductForm customers={customerItems} /></CreateSection>
       </Can>
-      <CustomersSection customers={customerItems} product={product} />
+      <CustomersSection product={product} />
       <section aria-labelledby="repos-heading" className="flex flex-col gap-2">
         <SectionHeading id="repos-heading" title={t("repos.title")}>
           <Can I="repositorios:crear" a="all"><CreateTrigger section={repository} label={t(NEW_REPOSITORY.i18nKey)} variant="outline" /></Can>

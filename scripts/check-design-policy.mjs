@@ -1,6 +1,6 @@
 /**
  * Anti "AI-made" visual policy (spec 018 FR-014): no gradients, blur/backdrop glass,
- * drop or large shadows, and no emoji/pictographs in the web UI sources.
+ * drop or large shadows, and no emoji/pictographs in the web UI sources; empty states carry no svg/img (019).
  *   node scripts/check-design-policy.mjs
  *   node scripts/check-design-policy.mjs --self-test
  */
@@ -18,6 +18,8 @@ export const RULES = [
   { id: "drop-shadow", pattern: /drop-shadow/ },
   { id: "large-shadow", pattern: /(?<![\w-])shadow-(?:md|lg|xl|2xl)(?![\w-])/ },
   { id: "pictograph", pattern: /\p{Extended_Pictographic}/u },
+  // Spec 019 FR-006: an empty state is one sentence plus an optional action, never an illustration or icon.
+  { id: "empty-state-art", file: /empty-state[^/]*\.tsx$/, pattern: /<(?:svg|img)\b/ },
 ];
 
 function collect(path, acc) {
@@ -37,6 +39,7 @@ export function designViolations(root) {
     const lines = readFileSync(file, "utf8").split("\n");
     lines.forEach((line, index) => {
       for (const rule of RULES) {
+        if (rule.file !== undefined && !rule.file.test(file)) continue;
         if (rule.pattern.test(line)) problems.push(`${relative(root, file)}:${String(index + 1)} ${rule.id}`);
       }
     });

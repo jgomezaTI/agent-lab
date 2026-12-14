@@ -10,11 +10,11 @@ const CUSTOMERS = "customers";
 const PRODUCTS = "products";
 const REPOSITORIES = "repositories";
 
-export function useCustomers(page = 1): UseQueryResult<Page<CustomerView>> {
+export function useCustomers(page = 1, q = ""): UseQueryResult<Page<CustomerView>> {
   return useQuery({
-    queryKey: [CUSTOMERS, page],
+    queryKey: [CUSTOMERS, page, q],
     queryFn: () =>
-      apiRequest({ path: `/api/v1/clients${toQuery({ page, pageSize: MAX_OPTIONS, sort: "displayName" })}`, schema: pageResponseSchema(customerResponseSchema) }),
+      apiRequest({ path: `/api/v1/clients${toQuery({ page, pageSize: MAX_OPTIONS, sort: "displayName", q })}`, schema: pageResponseSchema(customerResponseSchema) }),
   });
 }
 
