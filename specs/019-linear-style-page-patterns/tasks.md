@@ -41,7 +41,7 @@ description: "Task list for Linear-Style Admin Page Patterns"
 ## Phase 1: Setup
 
 - [x] T001 Merge 018 into 019 with `git merge --no-ff 018-linear-style-design-tokens-and-shell` (2026-12-13, no rebase), because 018 is not on main yet; after 018 lands, a plain `git merge main` is enough. (D-5, D-6, D-7 resueltas 2026-12-13, decidido por Javier)
-- [ ] T002 Add `node scripts/check-spec-traceability.mjs --spec specs/019-linear-style-page-patterns` to `verify`
+- [x] T002 Add `node scripts/check-spec-traceability.mjs --spec specs/019-linear-style-page-patterns` to `verify`
 - [ ] T003 Update `check-design-policy.mjs` empty-state rule (CTA allowed, no `svg`/`img`) with fixtures and self-test
 - [ ] T004 Re-read every page's hooks and search schemas; correct the plan.md matrix (it may only shrink)
 
@@ -135,11 +135,21 @@ description: "Task list for Linear-Style Admin Page Patterns"
 
 ## Progress 2026-12-13 (partial implementation)
 
-Done: T001 (merge of 018), T013 (Pager count and page lines; the reset to page 1 arrives with FilterBar), T020 (`StatusBadge`), T030 (`ConfirmAction`, alertdialog, focus on Cancelar), T052 (`deriveTimeline` + `ProposalTimeline`).
+Done: T001 (merge of 018), T002 (019 traceability line in `verify`; every AC-01..AC-12 is cited), T010-T012
+(sortable `DataTable` with `aria-sort`, `FilterBar`, `RowActions`), T013, T020, T030, T052.
 
-Partial: T021 (tones for secrets and proposals only), T023 (`EmptyState` wired in the vault), T024 (`ProblemMessage` without "Copiar"; not wired yet), T031 (revoke secret only), T040 (`CreateSection` with "Ocultar"; no FormActions, "Cancelar" reset or success announcement yet), T042 (vault only), T062 (vault only).
+Partial: T021 (tones for secrets and proposals only), T023 (`EmptyState` in the vault), T024 (`ProblemMessage`
+without "Copiar"; not wired yet), T031 (revoke secret only), T040 (`CreateSection` with "Ocultar"; no FormActions
+or success announcement yet), T042 (vault only), T062 (vault only), T067 (`e2e/pages.spec.ts`: axe on every page
+with data plus the login in both themes, vault sort and filter, keyboard-only row menu and confirm; the
+data/empty/error/403 matrix per page is still pending).
 
-Pending: T002 (adding the 019 traceability line to verify would turn it red until every 019 AC has a test, so it waits for the remaining tasks), T003, T004, T010-T012, T014-T016, T022, T025-T026, T032, T041, T043-T044, T050-T051, T053-T054, T060-T067, T070-T072.
+Pending: T003, T004, T014-T016, T022, T025-T026, T032 (delete connection, delete rule, reject proposal with reason),
+T041, T043-T044 (creation sections on the other pages), T050-T051, T053-T054 (master-detail with `proposalId`),
+T060-T061, T063-T066, T070, T071 (three baselines, need owner review), T072.
+
+AC-12 is asserted by `apps/web/src/dependency-scope.spec.ts`: the web and ui dependency sets equal the ones
+merged with 018 (conservative reading: no new runtime dependency).
 
 Improvements done on this branch: per-spec traceability gate (c4313cc), visual job build step (a9ed912, completed in 018), T051 of 018 recorded.
 
