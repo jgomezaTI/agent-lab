@@ -307,6 +307,12 @@
       "notFound": "Esta propuesta ya no existe.",
       "crumb": "Propuesta {{id}}"
     },
+    "sections": {
+      "summary": "Resumen",
+      "progress": "Avance",
+      "review": "Revisión automática",
+      "changes": "Cambios propuestos"
+    },
     "status": {
       "queued": "En cola",
       "generating": "Generando",

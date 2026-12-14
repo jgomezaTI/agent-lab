@@ -4,7 +4,7 @@ import { CONTRACT_CHECK_KEYS } from "@agentlab/contracts/catalog";
 import type { GateReport, ProposalDetailView } from "@agentlab/contracts/mcp-factory";
 import { Badge } from "@agentlab/ui/components/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@agentlab/ui/components/card";
-import type { ReactElement, ReactNode } from "react";
+import { useId, type ReactElement, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useProposal } from "../api/mcp-factory";
 import { ApiError } from "../../../shared/api/http";
@@ -79,7 +79,33 @@ function Summary({ proposal }: { readonly proposal: ProposalDetailView }): React
   );
 }
 
-/** Read-only view of one proposal: summary, MAS contract checklist, gate findings and the stored diff. */
+/** One titled block of the detail panel (019 T051): a labelled region so screen readers can jump between them. */
+function DetailSection({ title, children }: { readonly title: string; readonly children: ReactNode }): ReactElement {
+  const headingId = useId();
+  return (
+    <section aria-labelledby={headingId} className="flex flex-col gap-2">
+      <h3 id={headingId} className="font-semibold">
+        {title}
+      </h3>
+      {children}
+    </section>
+  );
+}
+
+function Review({ report }: { readonly report: GateReport | null }): ReactElement {
+  const { t } = useTranslation();
+  if (report === null) return <p>{t(contractKey(null))}</p>;
+  return (
+    <>
+      <h4 className="text-sm font-medium">{t("factory.detail.checklist")}</h4>
+      <Checklist report={report} />
+      <h4 className="text-sm font-medium">{t("factory.detail.findings")}</h4>
+      <Findings report={report} />
+    </>
+  );
+}
+
+/** Read-only view of one proposal in the 019 sections: Resumen, Avance, Revisión automática, Cambios propuestos (+ Decisión). */
 export function ProposalDetail({ id, actions }: { readonly id: string; readonly actions?: (proposal: ProposalDetailView) => ReactNode }): ReactElement | null {
   const { t } = useTranslation();
   const query = useProposal(id);
@@ -98,16 +124,19 @@ export function ProposalDetail({ id, actions }: { readonly id: string; readonly 
         </div>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
-        <Summary proposal={proposal} />
-        <h3 className="font-semibold">{t("factory.timeline.title")}</h3>
-        <ProposalTimeline proposal={proposal} />
-        {proposal.prUrl === null ? null : <a href={proposal.prUrl} target="_blank" rel="noreferrer noopener">{t("prGovernance.viewPr")}</a>}
-        <h3 className="font-semibold">{t("factory.detail.checklist")}</h3>
-        {proposal.report === null ? null : <Checklist report={proposal.report} />}
-        <h3 className="font-semibold">{t("factory.detail.findings")}</h3>
-        {proposal.report === null ? null : <Findings report={proposal.report} />}
-        <h3 className="font-semibold">{t("factory.detail.diff")}</h3>
-        {proposal.diffText === null ? <p>{t("factory.detail.noDiff")}</p> : <pre className="whitespace-pre-wrap break-all text-xs">{proposal.diffText}</pre>}
+        <DetailSection title={t("factory.sections.summary")}>
+          <Summary proposal={proposal} />
+          {proposal.prUrl === null ? null : <a href={proposal.prUrl} target="_blank" rel="noreferrer noopener">{t("prGovernance.viewPr")}</a>}
+        </DetailSection>
+        <DetailSection title={t("factory.sections.progress")}>
+          <ProposalTimeline proposal={proposal} />
+        </DetailSection>
+        <DetailSection title={t("factory.sections.review")}>
+          <Review report={proposal.report} />
+        </DetailSection>
+        <DetailSection title={t("factory.sections.changes")}>
+          {proposal.diffText === null ? <p>{t("factory.detail.noDiff")}</p> : <pre className="whitespace-pre-wrap break-all text-xs">{proposal.diffText}</pre>}
+        </DetailSection>
         {actions?.(proposal)}
       </CardContent>
     </Card>

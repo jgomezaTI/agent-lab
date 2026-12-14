@@ -1,28 +1,10 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import { CUSTOMER_ID, CUSTOMERS, list, mockApi, STAMP } from "./api-mock.ts";
+import { CONNECTION, RULE } from "./pattern-fixtures.ts";
 
-const CONNECTION_ID = "c0000000-0000-4000-8000-000000000001";
-const connection = {
-  id: CONNECTION_ID,
-  customerId: CUSTOMER_ID,
-  siteUrl: "https://enaex.atlassian.net",
-  apiCredentialRefId: "55555555-5555-4555-8555-555555555555",
-  webhookSecretRefId: "66666666-6666-4666-8666-666666666666",
-  webhookPath: `/api/v1/integrations/jira/webhook/${CONNECTION_ID}`,
-  createdAt: STAMP,
-};
-const rule = {
-  id: "r0000000-0000-4000-8000-000000000001",
-  customerId: CUSTOMER_ID,
-  jiraProjectKey: "LMS",
-  triggerLabel: "agentlab",
-  productId: "22222222-2222-4222-8222-222222222222",
-  repositoryId: "33333333-3333-4333-8333-333333333333",
-  defaultMode: "mcp_custom_tool",
-  shouldAutoOpenDraftPr: false,
-  createdAt: STAMP,
-};
+const connection = CONNECTION;
+const rule = RULE;
 const delivery = {
   id: "d0000000-0000-4000-8000-000000000001",
   customerId: CUSTOMER_ID,

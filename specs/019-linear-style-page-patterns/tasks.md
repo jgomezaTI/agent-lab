@@ -53,17 +53,17 @@ description: "Task list for Linear-Style Admin Page Patterns"
 - [x] T013 `Pager`: "Mostrando X-Y de Z", "Página N de M", disabled ends, reset to page 1 on filter change + component test
 - [x] T014 Debounced (300 ms) customers `q` search in the clients feature hook
 - [x] T015 `RowActions` ("..." button, DropdownMenu, `Can`, destructive last after separator, hidden when empty) + component test
-- [ ] T016 `e2e/patterns-tables.spec.ts` (Bóveda + Clientes): rows, sort, filters, counts, pager, row menu by mouse and keyboard, axe
+- [x] T016 `e2e/patterns-tables.spec.ts` (Bóveda + Clientes): rows, sort, filters, counts, pager, row menu by mouse and keyboard, axe
 
 ## Phase 3: US2 Status and US3 States (P1)
 
 - [x] T020 `StatusBadge` (shapes, label, forced-colors) + component test
 - [x] T021 Exhaustive tone maps per feature (plan.md) + unit tests; reuse existing labels (D-11)
-- [ ] T022 `e2e/patterns-status.spec.ts`
+- [x] T022 `e2e/patterns-status.spec.ts`
 - [x] T023 `EmptyState` (sentence + optional ability-gated CTA) and filtered-empty variant + component test
 - [x] T024 `ProblemMessage`/`ErrorState` (status -> es-CL, correlation code + "Copiar", "Reintentar", 403 copy) + component test
 - [x] T025 Skeleton rows/fields with `aria-busy`
-- [ ] T026 `e2e/patterns-states.spec.ts`: empty with/without ability, filtered empty, 500, 403, English title never shown
+- [x] T026 `e2e/patterns-states.spec.ts`: empty with/without ability, filtered empty, 500, 403, English title never shown
 
 ## Phase 4: US4 Forms and confirmations (P1)
 
@@ -74,12 +74,12 @@ description: "Task list for Linear-Style Admin Page Patterns"
 - [x] T041 Wrap customer, product, repository forms in creation sections above their lists, with sections and help text; wire header action, section buttons and empty-state CTAs
 - [x] T042 Wrap secret, Jira connection, routing rule and knowledge server forms in creation sections above their lists
 - [x] T043 Turn the always-visible proposal form into a collapsed creation section; header action and empty-state CTA open it; success keeps selecting the new proposal in the panel
-- [ ] T044 `e2e/patterns-forms.spec.ts`: eight forms expand/focus/collapse from every trigger, no `role="dialog"`, es-CL inline errors, focus first invalid, 409, success refresh; four confirmations
+- [x] T044 `e2e/patterns-forms.spec.ts`: eight forms expand/focus/collapse from every trigger, no `role="dialog"`, es-CL inline errors, focus first invalid, 409, success refresh; four confirmations
 
 ## Phase 5: US5 Approvals detail (P1)
 
 - [x] T050 `MasterDetail` shared layout (list 360/480 px, side panel with own scroll and sticky header, placeholder text, selected row with `aria-current`, "Cerrar detalle") + component test; wire in `pr-governance` with `proposalId` and a sticky "Decisión" bar
-- [ ] T051 Sections "Resumen", "Avance", "Revisión automática", "Cambios propuestos", "Decisión" reusing `ProposalDetail` and the decision panel
+- [x] T051 Sections "Resumen", "Avance", "Revisión automática", "Cambios propuestos", "Decisión" reusing `ProposalDetail` and the decision panel
 - [x] T052 `deriveTimeline` (plan.md table + three `failed` branches) + unit test; `Timeline` component + test
 - [x] T053 Below 1024 px full view: breadcrumb crumb via 018 `Breadcrumbs`, focus to the detail heading, "Volver a la lista"/browser back restore page, status and focus on the opened row; >= 1024 px focus stays on the row with a polite announcement; 404 "Esta propuesta ya no existe"; keyboard-scrollable diff region
 - [x] T054 Same master-detail in Fábrica MCP (no "Decisión"); e2e at 1280, 1023 and 320 px; `e2e/approvals-detail.spec.ts` with axe in both themes
@@ -230,6 +230,29 @@ without an API change.
 Baselines regenerated 2026-12-14 after the fixes, all PENDING owner review: `table-light`,
 `approvals-master-detail-dark`, `create-section-light`, plus the 018 `shell-light` and `shell-dark` (`/vault` changed in
 019). Box copies: `/workspace/agentlab-review/019-baselines/*.png`.
+
+## Progress 2026-12-14, last open tasks
+
+- T016 `e2e/patterns-tables.spec.ts`: the vault sort/filter and keyboard row-menu tests moved here from
+  `pages.spec.ts`, plus the mouse row menu (Rotar section, label above the field, one POST, value never shown) and
+  Clientes (repository rows, "Mostrando 1-20 de 45", "Página 1 de 3", "Siguiente" asks page=2, the debounced
+  "Buscar cliente" sends one `q=ena` request), all with axe.
+- T022 `e2e/patterns-status.spec.ts`: Bóveda and Fábrica badges in light and dark; every badge has text and an
+  aria-hidden shape, each tone has one shape and different tones have different shapes; axe clean.
+- T026 `e2e/patterns-states.spec.ts`: the empty/500/403 matrix and the filtered-empty vault moved here from
+  `pages.spec.ts`, plus empty with the ability (CTA inside the empty state) and without it (no create button).
+- T044 `e2e/patterns-forms.spec.ts`: the eight creation sections open from every trigger (header, section and
+  empty-state buttons), focus the first field, never open a dialog and collapse with "Ocultar" returning focus;
+  the secret form shows "Revisa los campos marcados." and focuses "Cliente", a 409 shows the es-CL save error
+  (no English title), a save is announced and refetches the list; delete connection, delete rule and reject
+  proposal ask once (cancel or Esc sends nothing, the reason is kept) and send one request. Revoke secret is the
+  fourth confirmation, in T016.
+- T051: `ProposalDetail` is grouped in labelled sections "Resumen" (summary and PR link), "Avance" (timeline),
+  "Revisión automática" (checklist and findings, or "pendiente") and "Cambios propuestos" (diff); "Decisión" stays
+  the sticky bar of Aprobaciones. The panel heading is still "Detalle de la propuesta" (the crumb already says
+  "Propuesta <id>"); renaming it is left for review to keep the focus target of T053 stable.
+- Shared e2e rows live in `e2e/pattern-fixtures.ts` (secret, Jira connection and rule, repository, viewer session,
+  problem body, request recorder); `integrations.spec.ts` and `clients.spec.ts` import them instead of copies.
 
 ## Approved deviations and improvements (2026-12-14)
 

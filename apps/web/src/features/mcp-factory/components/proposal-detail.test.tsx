@@ -38,4 +38,14 @@ describe("015/AC-01 proposal detail", () => {
     expect((await screen.findByRole("link", { name: "Ver PR en GitHub" })).getAttribute("href")).toBe("https://github.com/acme/mcp/pull/7");
     expect(screen.getByTestId("actions").textContent).toBe("pr_open");
   });
+
+  it("019 AC-10 groups the detail in Resumen, Avance, Revisión automática and Cambios propuestos", async () => {
+    stubApi([{ path: DETAIL, body: proposalDetail }]);
+    renderWithSession(<ProposalDetail id={PROPOSAL_ID} />);
+    expect(await screen.findByRole("region", { name: "Resumen" })).toBeTruthy();
+    const names = screen.getAllByRole("region").map((region) => region.getAttribute("aria-labelledby") === null ? "" : document.getElementById(region.getAttribute("aria-labelledby") ?? "")?.textContent);
+    expect(names).toEqual(["Resumen", "Avance", "Revisión automática", "Cambios propuestos"]);
+    expect(screen.getByRole("region", { name: "Cambios propuestos" }).textContent).toMatch(/export default tool/u);
+  });
 });
+
