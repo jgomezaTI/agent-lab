@@ -299,7 +299,6 @@
     },
     "detail": {
       "title": "Detalle de la propuesta",
-      "diff": "Diff propuesto",
       "findings": "Hallazgos de los controles",
       "noFindings": "Sin hallazgos.",
       "checklist": "Checklist contrato MCP MAS",
