@@ -214,3 +214,13 @@ None. No backend and no audit event is added; the dashboard only reads existing 
 | D-9 | Human sign-off of the three baselines and the token values | Pending review | No / T050 |
 
 Blocking decisions remaining: **none** (D-2 resolved 2026-12-13, decidido por Javier).
+
+## Implementation deviations (pendiente de confirmación de Javier)
+
+Recorded 2026-12-13 after implementation and the Revisor Specs review. Each item is the conservative choice; details in tasks.md.
+
+- **T015 (theme switch)**: a labelled native select (Claro/Oscuro/Sistema) in the sidebar footer, not a DropdownMenu. Same options, simpler keyboard use.
+- **T020 / FR-011 (icons)**: no icons in the navigation. `lucide-react` is not installed and this spec adds no dependency; FR-011 only allows icons.
+- **T028 / FR-007 (header actions)**: header actions focus the existing creation forms until spec 019 replaces them with inline creation sections. Actividad now has its existing export links (CSV, JSONL) as secondary header actions, so FR-007 holds there without backend changes.
+- **FR-014 (anti "AI-made" policy)**: the gate covers gradients including from-/via-/to- stops, blur and backdrop, drop and large shadows, and pictographs. Decorative images are not scanned in 018 (019 T003 adds the empty-state rule).
+- **Recent activity actor**: the audit API returns only `actorId`. The home shows it as is, or "Usuario <8 caracteres>" for a raw UUID; a display name needs an API change.

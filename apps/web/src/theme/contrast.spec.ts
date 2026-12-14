@@ -69,8 +69,8 @@ const plan = readFileSync(new URL("../../../../specs/018-linear-style-design-tok
 const pairs = readPairs(plan);
 
 describe("018 AC-01 token contrast", () => {
-  it("018 AC-01 reads the 48 pairs declared in plan.md", () => {
-    expect(pairs).toHaveLength(48);
+  it("018 AC-01 reads the 50 pairs declared in plan.md", () => {
+    expect(pairs).toHaveLength(50);
   });
 
   for (const selector of [":root", ".dark"] as const) {

@@ -6,7 +6,7 @@ import { Pager } from "../../../shared/components/pager";
 import { DataTable, type DataColumn } from "../../../shared/components/data-table";
 import { useAuditLogs } from "../api/audit";
 import { useActivitySearch } from "../hooks/use-activity-search";
-import { ActivityFilterBar } from "./activity-filters";
+import { ActivityExportLinks, ActivityFilterBar } from "./activity-filters";
 import { RESULT_LABELS } from "./labels";
 import { PageLayout } from "../../../shared/components/page-layout";
 
@@ -35,7 +35,7 @@ export function ActivityPage(): ReactElement {
   const logs = useAuditLogs(filters);
   const items = logs.data?.items ?? [];
   return (
-    <PageLayout title={t("nav.audit")} description={t("pages.activity.description")}>
+    <PageLayout title={t("nav.audit")} description={t("pages.activity.description")} actions={<ActivityExportLinks filters={filters} />}>
       <ActivityFilterBar filters={filters} onChange={setFilters} />
       <DataTable columns={columns} data={items} rowId={(log) => log.id} />
       {items.length === 0 ? <p>{t("audit.empty")}</p> : null}

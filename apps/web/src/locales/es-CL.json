@@ -541,6 +541,7 @@
     "unavailable": "No disponible",
     "retry": "Reintentar",
     "loading": "Cargando",
-    "noActivity": "Todavía no hay actividad registrada."
+    "noActivity": "Todavía no hay actividad registrada.",
+    "actor": "Usuario {{id}}"
   }
 }

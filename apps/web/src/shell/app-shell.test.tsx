@@ -1,0 +1,47 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { renderWithSession } from "../shared/testing/render";
+import { AppShell } from "./app-shell";
+
+const THEME = "Tema";
+const CONTENT = "contenido";
+function stubDarkOs(): (() => void)[] {
+  const listeners: (() => void)[] = [];
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    matches: true,
+    media: query,
+    addEventListener: (_type: string, listener: () => void) => {
+      listeners.push(listener);
+    },
+    removeEventListener: (_type: string, listener: () => void) => {
+      listeners.splice(listeners.indexOf(listener), 1);
+    },
+  }));
+  return listeners;
+}
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+  document.cookie = "agentlab_ui=; Max-Age=0; Path=/";
+  document.documentElement.classList.remove("dark");
+});
+
+describe("018 AC-06 one theme state for both shell footers", () => {
+  it("018 AC-06 choosing Claro in one footer updates the other and the OS no longer applies dark", async () => {
+    const listeners = stubDarkOs();
+    renderWithSession(<AppShell items={[]}><p>{CONTENT}</p></AppShell>);
+    fireEvent.click(await screen.findByRole("button", { name: "Menú" }));
+    const selects = await screen.findAllByLabelText<HTMLSelectElement>(THEME);
+    expect(selects).toHaveLength(2);
+    expect(document.documentElement.classList.contains("dark")).toBe(true);
+    const [first, second] = selects;
+    if (first === undefined || second === undefined) throw new Error("missing selects");
+    fireEvent.change(first, { target: { value: "light" } });
+    expect(second.value).toBe("light");
+    for (const listener of [...listeners]) listener();
+    expect(document.documentElement.classList.contains("dark")).toBe(false);
+    expect(listeners).toHaveLength(0);
+  });
+});

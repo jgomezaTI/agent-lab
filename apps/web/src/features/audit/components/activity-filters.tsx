@@ -5,6 +5,7 @@ import { Can } from "../../auth/index";
 import { useCustomers } from "../../clients/index";
 import { exportHref, type ActivityFilters } from "../api/audit";
 import { Label, NativeSelect } from "../../../shared/components/form-fields";
+import { Button } from "@agentlab/ui/components/button";
 
 export function ActivityFilterBar({ filters, onChange }: { readonly filters: ActivityFilters; readonly onChange: (next: ActivityFilters) => void }): ReactElement {
   const { t } = useTranslation();
@@ -30,14 +31,25 @@ export function ActivityFilterBar({ filters, onChange }: { readonly filters: Act
           </option>
         ))}
       </NativeSelect>
-      <Can I="auditoria:exportar" a="all">
-          <a className="underline" href={exportHref("csv", filters)} download>
-            {t("audit.actions.exportCsv")}
-          </a>
-          <a className="underline" href={exportHref("jsonl", filters)} download>
-            {t("audit.actions.exportJsonl")}
-          </a>
-      </Can>
     </div>
+  );
+}
+
+/** Secondary header actions of Actividad (spec 018 FR-007): the existing export links, same filters. */
+export function ActivityExportLinks({ filters }: { readonly filters: ActivityFilters }): ReactElement {
+  const { t } = useTranslation();
+  return (
+    <Can I="auditoria:exportar" a="all">
+      <Button asChild variant="outline">
+        <a href={exportHref("csv", filters)} download>
+          {t("audit.actions.exportCsv")}
+        </a>
+      </Button>
+      <Button asChild variant="outline">
+        <a href={exportHref("jsonl", filters)} download>
+          {t("audit.actions.exportJsonl")}
+        </a>
+      </Button>
+    </Can>
   );
 }

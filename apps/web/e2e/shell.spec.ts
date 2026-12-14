@@ -63,6 +63,38 @@ test("018 AC-04 the header action appears only with the create ability and is vi
   await expect(page.getByRole("button", { name: NEW_SECRET })).toHaveCount(0);
 });
 
+const HEADER_ACTIONS = [
+  { path: "/clients", label: "Nuevo cliente", target: "#create-customer" },
+  { path: "/vault", label: "Nuevo secreto", target: "#create-secret" },
+  { path: "/integrations", label: "Nueva conexión Jira", target: "#create-jira-connection" },
+  { path: "/mcp-tools", label: "Registrar servidor de conocimiento", target: "#create-knowledge-server" },
+  { path: "/mcp-factory", label: "Nueva propuesta", target: "#create-proposal" },
+] as const;
+const READ_ONLY = { sub: "u3", isGlobal: false, customerIds: [], permissions: ["clients:ver", "secretos:ver", "integraciones:ver", "mcp_factory:ver", "auditoria:ver", "mcp_tools:ver", "servidores_mcp:ver"] };
+const MAX_DESCRIPTION = 140;
+
+for (const action of HEADER_ACTIONS) {
+  test(`018 AC-04 ${action.path} header: one primary action above the fold, short description, hidden without the ability`, async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await mockApi(page, [...EMPTY_PAGES, VAULT_STATUS]);
+    await page.goto(action.path);
+    const header = page.locator("main header").first();
+    const button = header.getByRole("button", { name: action.label });
+    await expect(button).toBeInViewport();
+    expect(await header.locator("button.bg-primary").count()).toBeLessThanOrEqual(1);
+    const description = (await header.locator("h1 + p").textContent()) ?? "";
+    expect(description.length).toBeGreaterThan(0);
+    expect(description.length).toBeLessThanOrEqual(MAX_DESCRIPTION);
+    await button.click();
+    await expect(page.locator(action.target).locator("input, select, textarea").first()).toBeFocused();
+    await page.unrouteAll();
+    await mockApi(page, [{ path: "/api/v1/auth/me", body: READ_ONLY }, ...EMPTY_PAGES, VAULT_STATUS]);
+    await page.goto(action.path);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(page.getByRole("button", { name: action.label })).toHaveCount(0);
+  });
+}
+
 test("018 AC-08 keyboard only reaches skip link, sidebar, theme and Salir; no custom shortcuts; visible focus", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await mockApi(page, [...EMPTY_PAGES, VAULT_STATUS]);
@@ -73,9 +105,13 @@ test("018 AC-08 keyboard only reaches skip link, sidebar, theme and Salir; no cu
   const reached: string[] = [];
   for (let step = 0; step < 14; step += 1) {
     await page.keyboard.press("Tab");
-    reached.push(await page.evaluate(() => (document.activeElement?.getAttribute("aria-label") ?? document.activeElement?.textContent ?? "").trim()));
+    reached.push(await page.evaluate(() => {
+      const active = document.activeElement;
+      if (active instanceof HTMLSelectElement) return "select:" + (active.labels[0]?.textContent ?? "").trim();
+      return (active?.getAttribute("aria-label") ?? active?.textContent ?? "").trim();
+    }));
   }
-  expect(reached).toEqual(expect.arrayContaining([...LABELS, "Salir", NEW_SECRET]));
+  expect(reached).toEqual(expect.arrayContaining([...LABELS, "select:Tema", "Salir", NEW_SECRET]));
   const outline = await page.evaluate(() => Number.parseFloat(getComputedStyle(document.activeElement ?? document.body).outlineWidth));
   expect(outline).toBeGreaterThanOrEqual(2);
   await page.locator("body").click({ position: { x: 900, y: 700 } });

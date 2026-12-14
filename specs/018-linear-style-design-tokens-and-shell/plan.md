@@ -80,7 +80,7 @@ Format `oklch(L C H)` in `:root` (light) and `.dark`. Shadcn names are kept; new
 | `selected` *new* | `0.94 0.02 272` | `0.27 0.04 272` |
 | `muted-foreground` | `0.45 0.012 265` | `0.72 0.01 265` |
 | `border` (decorative) | `0.9 0.004 265` | `0.28 0.007 265` |
-| `input` (control border) | `0.6 0.008 265` | `0.5 0.01 265` |
+| `input` (control border) | `0.6 0.008 265` | `0.56 0.01 265` |
 | `ring` | `0.5 0.15 272` | `0.7 0.14 272` |
 | `primary` (the one accent) | `0.5 0.15 272` | `0.64 0.15 272` |
 | `primary-foreground` | `0.99 0 0` | `0.14 0.01 265` |
@@ -118,8 +118,8 @@ Border hairlines are decorative separators (WCAG 1.4.11 exempts them); control b
 | P20 | `danger` on `background` | text 4.5 | 5.12 | 6.14 |
 | P21 | `primary` on `card` | text 4.5 | 6.23 | 5.23 |
 | P22 | `danger` on `card` | text 4.5 | 5.34 | 5.82 |
-| P23 | `input` on `background` | indicator 3 | 3.78 | 3.19 |
-| P24 | `input` on `card` | indicator 3 | 3.95 | 3.02 |
+| P23 | `input` on `background` | indicator 3 | 3.78 | 4.11 |
+| P24 | `input` on `card` | indicator 3 | 3.95 | 3.89 |
 | P25 | `ring` on `background` | indicator 3 | 5.96 | 7.00 |
 | P26 | `ring` on `card` | indicator 3 | 6.23 | 6.63 |
 | P27 | `ring` on `sidebar` | indicator 3 | 5.58 | 7.24 |
@@ -144,6 +144,8 @@ Border hairlines are decorative separators (WCAG 1.4.11 exempts them); control b
 | P46 | `merged` on `accent` | indicator 3 | 5.14 | 6.19 |
 | P47 | `merged` on `selected` | indicator 3 | 4.91 | 5.41 |
 | P48 | `destructive` on `background` | indicator 3 | 6.34 | 3.74 |
+| P49 | `input` on `popover` | indicator 3 | 3.95 | 3.63 |
+| P50 | `input` on `sidebar-accent` | indicator 3 | 3.21 | 3.72 |
 ## Density and typography
 
 | Item | Value |
