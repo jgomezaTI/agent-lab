@@ -1,3 +1,4 @@
+import type { SortOrder } from "@agentlab/contracts/pagination";
 import { Button } from "@agentlab/ui/components/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@agentlab/ui/components/table";
 import { FlexRender, stockFeatures, useTable, type ColumnDef, type RowData, type StockFeatures } from "@tanstack/react-table";
@@ -5,8 +6,6 @@ import type { ReactElement } from "react";
 import { useTranslation } from "react-i18next";
 
 export type DataColumn<T extends RowData> = ColumnDef<StockFeatures, T>;
-
-export type SortOrder = "asc" | "desc";
 
 export interface SortValue {
   readonly sort: string;
