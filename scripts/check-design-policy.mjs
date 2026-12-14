@@ -23,7 +23,7 @@ export const RULES = [
   { id: "decorative-image", pattern: /<img\b[^>]*\balt=(?:""|''|\{""\}|\{''\})|\brole=(?:"|'|\{")(?:presentation|none)\b/ },
   { id: "empty-state-art", file: /(?:empty-state|list-state|problem-message)[^/]*\.tsx$/, pattern: /<(?:svg|img)\b/ },
   // An illustration handed to EmptyState through a prop is caught wherever the call lives.
-  { id: "empty-state-prop-art", pattern: /<EmptyState\b[^>]*<(?:svg|img)\b/ },
+  { id: "empty-state-prop-art", pattern: /<EmptyState\b(?:(?!<\/EmptyState>).)*?<(?:svg|img)\b/ },
 ];
 
 function collect(path, acc) {

@@ -9,7 +9,7 @@ const EVENT = { id: "e1", eventKey: "auth.login_succeeded", entityType: "user", 
 // radio group, /vault changes); approved by Javier 2026-12-14 09:54. shell-light/dark regenerated after the
 // review fixes (pager): PENDING re-approval; home-dashboard-light unchanged and approved.
 for (const theme of ["light", "dark"] as const) {
-  test(`018 AC-11 shell-${theme} matches the owner-approved baseline`, async ({ page }) => {
+  test(`018 AC-11 shell-${theme} matches its regenerated baseline (pending Javier re-approval; home-dashboard stays approved)`, async ({ page }) => {
     await setThemeCookie(page, theme);
     await mockApi(page, [...EMPTY_PAGES, VAULT_STATUS]);
     await page.goto("/vault");

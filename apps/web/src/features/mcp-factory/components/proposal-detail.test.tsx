@@ -58,7 +58,7 @@ describe("015/AC-01 proposal detail", () => {
     const failure = (status: number): Record<string, unknown> => ({ type: "about:blank", title: "Server Error", status, instance: "/", correlationId: "corr-1" });
     stubApi([{ path: DETAIL, status: 500, body: failure(500) }]);
     renderWithSession(<ProposalDetail id={PROPOSAL_ID} />);
-    expect(await screen.findByText("Ocurrió un problema en el servidor. Intenta de nuevo.", {}, { timeout: 12_000 })).toBeTruthy();
+    expect(await screen.findByText("Ocurrió un problema en el servidor. Intenta de nuevo.")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Reintentar" })).toBeTruthy();
     expect(screen.queryByText("Cargando…")).toBeNull();
     cleanup();
@@ -66,6 +66,6 @@ describe("015/AC-01 proposal detail", () => {
     renderWithSession(<ProposalDetail id={PROPOSAL_ID} />);
     expect(await screen.findByText("No tienes acceso a esta sección.")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Reintentar" })).toBeNull();
-  }, 15_000);
+  });
 });
 
