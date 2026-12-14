@@ -10,6 +10,7 @@ import { Input, Label, NativeSelect } from "../../../shared/components/form-fiel
 import { useCreateConnection, useCustomerSecrets } from "../api/integrations";
 import { createSubmit } from "../hooks/create-submit";
 import { Choices, CustomerField, FormAlerts } from "./form-parts";
+import { useAnnounceCreated } from "../../../shared/hooks/use-create-section";
 
 const FIELD = "w-auto";
 const DEFAULTS: ConnectionCreate = { customerId: "", siteUrl: "", apiCredentialRefId: "", webhookSecretRefId: "" };
@@ -29,7 +30,7 @@ export function ConnectionForm({ customers }: { readonly customers: readonly Cus
   const ids = { site: useId(), api: useId(), hook: useId() };
   const form = useForm<ConnectionCreate>({ resolver: zodResolver(connectionCreateSchema), defaultValues: DEFAULTS });
   const secrets = useCustomerSecrets(form.watch("customerId")).data?.items ?? [];
-  const onSubmit = createSubmit(form, (values) => create.mutateAsync(values), DEFAULTS);
+  const onSubmit = createSubmit(form, (values) => create.mutateAsync(values), { defaults: DEFAULTS, announce: useAnnounceCreated() });
   return (
     <form aria-label={t("integrations.connections.create")} className="grid max-w-xl grid-cols-2 gap-2" onSubmit={(event) => void onSubmit(event)} noValidate>
       <CustomerField customers={customers} field={form.register("customerId")} />

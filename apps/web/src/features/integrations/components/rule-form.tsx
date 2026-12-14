@@ -12,6 +12,7 @@ import { useCreateRule, useProductRepositories } from "../api/integrations";
 import { createSubmit } from "../hooks/create-submit";
 import { Choices, CustomerField, FormAlerts } from "./form-parts";
 import { MODE_LABELS } from "./labels";
+import { useAnnounceCreated } from "../../../shared/hooks/use-create-section";
 
 const FIELD = "w-auto";
 const DEFAULTS: RoutingRuleCreateInput = {
@@ -33,7 +34,7 @@ export function RuleForm({ customers }: { readonly customers: readonly CustomerV
   const customerId = form.watch("customerId");
   const products = useProducts(customerId).data?.items ?? [];
   const repositories = useProductRepositories(customerId, form.watch("productId")).data?.items ?? [];
-  const onSubmit = createSubmit(form, (values) => create.mutateAsync(values), DEFAULTS);
+  const onSubmit = createSubmit(form, (values) => create.mutateAsync(values), { defaults: DEFAULTS, announce: useAnnounceCreated() });
   return (
     <form aria-label={t("integrations.jira.addRule")} className="grid max-w-xl grid-cols-2 gap-2" onSubmit={(event) => void onSubmit(event)} noValidate>
       <CustomerField customers={customers} field={form.register("customerId")} />

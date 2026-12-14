@@ -596,7 +596,9 @@
     "cancel": "Cancelar"
   },
   "createSection": {
-    "hide": "Ocultar"
+    "hide": "Ocultar",
+    "cancel": "Cancelar",
+    "saved": "Guardado. El nuevo registro ya aparece en la lista."
   },
   "table": {
     "ascending": "ascendente",

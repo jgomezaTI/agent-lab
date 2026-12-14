@@ -9,6 +9,7 @@ import { ApiError } from "../../../shared/api/http";
 import { Input, Label, NativeSelect } from "../../../shared/components/form-fields";
 import { FORM_MESSAGES } from "../../../shared/i18n/form-messages";
 import { useRegisterKnowledgeServer, useServiceTokens } from "../api/knowledge-servers";
+import { useAnnounceCreated } from "../../../shared/hooks/use-create-section";
 
 const FIELD = "w-auto";
 const DEFAULTS: KnowledgeServerRegister = { customerId: "", clientId: "", baseUrl: "", bearerSecretRefId: "" };
@@ -32,9 +33,13 @@ export function KnowledgeServerForm({ customers }: { readonly customers: readonl
   const ids = { customer: useId(), client: useId(), url: useId(), token: useId() };
   const form = useForm<KnowledgeServerRegister>({ resolver: zodResolver(knowledgeServerRegisterSchema), defaultValues: DEFAULTS });
   const tokens = useServiceTokens(form.watch("customerId")).data ?? [];
+  const announce = useAnnounceCreated();
   const onSubmit = form.handleSubmit((values) =>
     register.mutateAsync(values).then(
-      () => { form.reset(DEFAULTS); },
+      () => {
+        form.reset(DEFAULTS);
+        announce();
+      },
       (error: unknown) => { form.setError("root", { message: failureKey(error) }); },
     ),
   );

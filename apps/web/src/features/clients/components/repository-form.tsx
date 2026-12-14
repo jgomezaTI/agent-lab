@@ -11,6 +11,7 @@ import { FieldError } from "./field-error";
 import { FORM_MESSAGES } from "../../../shared/i18n/form-messages";
 import { ROLE_LABELS } from "./labels";
 import { Input, Label, NativeSelect } from "../../../shared/components/form-fields";
+import { useAnnounceCreated } from "../../../shared/hooks/use-create-section";
 
 /** "secrets, vendor/private" -> ["secrets", "vendor/private"]. */
 export function splitPaths(value: unknown): string[] {
@@ -39,11 +40,13 @@ export function RepositoryForm({ customers }: { readonly customers: readonly Cus
   const register = useRegisterRepository();
   const ids = { role: useId(), url: useId(), prod: useId(), integ: useId(), forbidden: useId() };
   const form = useForm<RepositoryCreateInput, unknown, RepositoryCreate>({ resolver: zodResolver(repositoryCreateSchema), defaultValues: DEFAULTS });
+  const announce = useAnnounceCreated();
   const onSubmit = form.handleSubmit(async (values) => {
     await register
       .mutateAsync(values)
       .then(() => {
         form.reset(DEFAULTS);
+        announce();
       })
       .catch(() => {
         form.setError("root", { message: FORM_MESSAGES.saveFailed.i18nKey });

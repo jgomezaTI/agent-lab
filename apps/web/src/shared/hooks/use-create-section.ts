@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 
 const FIELD = "input, select, textarea";
@@ -34,4 +34,11 @@ export function useCreateSection(id: string): CreateSectionState {
     triggerRef.current?.focus();
   }, []);
   return useMemo(() => ({ id, isOpen, open, close }), [id, isOpen, open, close]);
+}
+
+/** Set by `CreateSection`: a form inside calls it after a successful save to announce it politely. */
+export const CreatedAnnouncer = createContext<() => void>(() => undefined);
+
+export function useAnnounceCreated(): () => void {
+  return useContext(CreatedAnnouncer);
 }

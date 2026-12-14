@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, screen } from "@testing-library/react";
 import type { ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { useCreateSection } from "../hooks/use-create-section";
+import { useAnnounceCreated, useCreateSection } from "../hooks/use-create-section";
 import { renderWithSession } from "../testing/render";
 import { CreateSection, CreateTrigger } from "./create-section";
 
@@ -11,6 +11,12 @@ const OTHER = "Crear desde la lista";
 const HIDE = "Ocultar";
 const FIELD = "Nombre";
 const SECTION_ID = "create-test";
+const SAVE = "Guardar";
+
+function SaveButton(): ReactElement {
+  const announce = useAnnounceCreated();
+  return <button type="button" onClick={announce}>{SAVE}</button>;
+}
 
 function Harness(): ReactElement {
   const section = useCreateSection(SECTION_ID);
@@ -21,6 +27,7 @@ function Harness(): ReactElement {
       <CreateSection section={section} title={OPEN}>
         <label htmlFor="name">{FIELD}</label>
         <input id="name" />
+        <SaveButton />
       </CreateSection>
     </>
   );
@@ -59,5 +66,19 @@ describe("019 AC-08 creation section", () => {
     expect(document.getElementById(SECTION_ID)?.hidden).toBe(true);
     expect(document.activeElement).toBe(other);
     expect(input.value).toBe("enaex");
+  });
+
+  it("019 AC-08 Cancelar clears the values, closes and returns focus; a save is announced", async () => {
+    renderWithSession(<Harness />);
+    const trigger = await screen.findByRole("button", { name: OPEN });
+    fireEvent.click(trigger);
+    fireEvent.click(screen.getByRole("button", { name: SAVE }));
+    expect(screen.getByRole("status").textContent).toBe("Guardado. El nuevo registro ya aparece en la lista.");
+    fireEvent.change(screen.getByLabelText(FIELD), { target: { value: "enaex" } });
+    fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
+    expect(document.getElementById(SECTION_ID)?.hidden).toBe(true);
+    expect(document.activeElement).toBe(trigger);
+    expect(screen.getByLabelText<HTMLInputElement>(FIELD).value).toBe("");
+    expect(document.querySelector("[role='status']")?.textContent).toBe("");
   });
 });

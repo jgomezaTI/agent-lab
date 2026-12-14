@@ -1,7 +1,7 @@
 import { Button } from "@agentlab/ui/components/button";
-import { useId, type ReactElement, type ReactNode } from "react";
+import { useCallback, useId, useState, type ReactElement, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import type { CreateSectionState } from "../hooks/use-create-section";
+import { CreatedAnnouncer, type CreateSectionState } from "../hooks/use-create-section";
 
 export function CreateTrigger({ section, label, variant = "default" }: { readonly section: CreateSectionState; readonly label: string; readonly variant?: "default" | "outline" }): ReactElement {
   return (
@@ -19,10 +19,22 @@ export function CreateTrigger({ section, label, variant = "default" }: { readonl
   );
 }
 
-/** Inline creation section above its list (spec 019 D-7). Collapsed content stays mounted with `hidden`. */
+/**
+ * Inline creation section above its list (spec 019 D-7, FR-008). Collapsed content stays mounted with
+ * `hidden`; "Ocultar" keeps the values, "Cancelar" remounts the form (clean values) and closes, and a
+ * successful save is announced in a polite status line.
+ */
 export function CreateSection({ section, title, children }: { readonly section: CreateSectionState; readonly title: string; readonly children: ReactNode }): ReactElement {
   const { t } = useTranslation();
   const headingId = useId();
+  const [revision, setRevision] = useState(0);
+  const [isSaved, setIsSaved] = useState(false);
+  const announce = useCallback(() => { setIsSaved(true); }, []);
+  const cancel = (): void => {
+    setRevision((value) => value + 1);
+    setIsSaved(false);
+    section.close();
+  };
   return (
     <section id={section.id} aria-labelledby={headingId} hidden={!section.isOpen} className="flex max-w-[640px] flex-col gap-4 rounded-lg border border-border bg-card p-4">
       <div className="flex items-center justify-between gap-2">
@@ -33,7 +45,17 @@ export function CreateSection({ section, title, children }: { readonly section: 
           {t("createSection.hide")}
         </Button>
       </div>
-      {children}
+      <CreatedAnnouncer.Provider value={announce}>
+        <div key={revision} className="contents">{children}</div>
+      </CreatedAnnouncer.Provider>
+      <div className="flex justify-end">
+        <Button type="button" variant="outline" size="sm" onClick={cancel}>
+          {t("createSection.cancel")}
+        </Button>
+      </div>
+      <p role="status" className="text-sm text-muted-foreground">
+        {isSaved ? t("createSection.saved") : ""}
+      </p>
     </section>
   );
 }

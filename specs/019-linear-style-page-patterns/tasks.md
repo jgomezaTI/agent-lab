@@ -47,12 +47,12 @@ description: "Task list for Linear-Style Admin Page Patterns"
 
 ## Phase 2: US1 Tables (P1)
 
-- [ ] T010 `DataTable`: 40/36 px rows, cell padding, caption, numeric/mono column flags, ellipsis with full value
-- [ ] T011 Sort header buttons from a whitelist prop, `aria-sort`, request wiring + component test
-- [ ] T012 `FilterBar` (labeled selects, optional search, "Limpiar filtros", count slot) + component test
+- [x] T010 `DataTable`: 40/36 px rows, cell padding, caption, numeric/mono column flags, ellipsis with full value
+- [x] T011 Sort header buttons from a whitelist prop, `aria-sort`, request wiring + component test
+- [x] T012 `FilterBar` (labeled selects, optional search, "Limpiar filtros", count slot) + component test
 - [x] T013 `Pager`: "Mostrando X-Y de Z", "Página N de M", disabled ends, reset to page 1 on filter change + component test
 - [ ] T014 Debounced (300 ms) customers `q` search in the clients feature hook
-- [ ] T015 `RowActions` ("..." button, DropdownMenu, `Can`, destructive last after separator, hidden when empty) + component test
+- [x] T015 `RowActions` ("..." button, DropdownMenu, `Can`, destructive last after separator, hidden when empty) + component test
 - [ ] T016 `e2e/patterns-tables.spec.ts` (Bóveda + Clientes): rows, sort, filters, counts, pager, row menu by mouse and keyboard, axe
 
 ## Phase 3: US2 Status and US3 States (P1)
@@ -70,7 +70,7 @@ description: "Task list for Linear-Style Admin Page Patterns"
 - [x] T030 `ConfirmDialog` (Dialog, `role="alertdialog"`, focus "Cancelar", pending) + component test
 - [x] T031 Wire revoke secret, delete connection, delete rule
 - [x] T032 Wire reject proposal (keeps reason field)
-- [ ] T040 `FormSection`, `FormActions` and `CreateSection` (disclosure with `aria-expanded`/`aria-controls`, `hidden` when collapsed, focus first field on open or re-trigger, "Ocultar" keeps values, "Cancelar" resets, focus back to the opening trigger, success announcement) + component tests
+- [x] T040 `FormSection`, `FormActions` and `CreateSection` (disclosure with `aria-expanded`/`aria-controls`, `hidden` when collapsed, focus first field on open or re-trigger, "Ocultar" keeps values, "Cancelar" resets, focus back to the opening trigger, success announcement) + component tests
 - [x] T041 Wrap customer, product, repository forms in creation sections above their lists, with sections and help text; wire header action, section buttons and empty-state CTAs
 - [x] T042 Wrap secret, Jira connection, routing rule and knowledge server forms in creation sections above their lists
 - [x] T043 Turn the always-visible proposal form into a collapsed creation section; header action and empty-state CTA open it; success keeps selecting the new proposal in the panel
@@ -174,6 +174,12 @@ Done: T060 (login in a centered 400 px card with the text brand; es-CL errors un
 
 Deviation: the 018 mobile top bar was a `div` outside any landmark, so axe "region" failed below 1024 px. It is now
 a `header` (banner) in `apps/web/src/shell/sidebar.tsx`. Changed on 019 because 019 AC-10 tests 320 px.
+
+## Progress 2026-12-14
+
+T010-T012 and T015 marked (done on 2026-12-13). T040 done: `CreateSection` adds "Cancelar" (remounts the form so
+values reset, closes, focus back to the trigger) and a polite "Guardado..." status that each create form triggers
+through `useAnnounceCreated` after a successful save. FormActions is this footer, not a separate component.
 
 ## Known limitations
 

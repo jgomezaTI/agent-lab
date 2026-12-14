@@ -9,6 +9,7 @@ import { useCreateSecret } from "../api/vault";
 import { FORM_MESSAGES } from "../../../shared/i18n/form-messages";
 import { PROVIDER_LABELS } from "./labels";
 import { Input, Label, NativeSelect } from "../../../shared/components/form-fields";
+import { useAnnounceCreated } from "../../../shared/hooks/use-create-section";
 
 /** The value is write-only: the input is a password field, never echoed, and the form resets after saving. */
 export function SecretForm({ customers }: { readonly customers: readonly CustomerView[] }): ReactElement {
@@ -17,11 +18,13 @@ export function SecretForm({ customers }: { readonly customers: readonly Custome
   const ids = { customer: useId(), name: useId(), provider: useId(), host: useId(), value: useId() };
   const defaults: SecretCreate = { customerId: "", name: "", providerType: "github_pat", value: "" };
   const form = useForm<SecretCreate>({ resolver: zodResolver(secretCreateSchema), defaultValues: defaults });
+  const announce = useAnnounceCreated();
   const onSubmit = form.handleSubmit(async (values) => {
     await create
       .mutateAsync(values)
       .then(() => {
         form.reset(defaults);
+        announce();
       })
       .catch(() => {
         form.setError("root", { message: FORM_MESSAGES.saveFailed.i18nKey });
