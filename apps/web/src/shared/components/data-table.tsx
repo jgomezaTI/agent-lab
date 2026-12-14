@@ -1,34 +1,80 @@
+import { Button } from "@agentlab/ui/components/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@agentlab/ui/components/table";
 import { FlexRender, stockFeatures, useTable, type ColumnDef, type RowData, type StockFeatures } from "@tanstack/react-table";
 import type { ReactElement } from "react";
+import { useTranslation } from "react-i18next";
 
 export type DataColumn<T extends RowData> = ColumnDef<StockFeatures, T>;
+
+export type SortOrder = "asc" | "desc";
+
+export interface SortValue {
+  readonly sort: string;
+  readonly order: SortOrder;
+}
+
+/** Server-side sort: only the whitelisted column ids get a header button (spec 019 AC-02). */
+export interface DataTableSort {
+  readonly fields: readonly string[];
+  readonly value: SortValue;
+  readonly onChange: (next: SortValue) => void;
+}
 
 export interface DataTableProps<T extends RowData> {
   readonly columns: readonly DataColumn<T>[];
   readonly data: readonly T[];
   readonly rowId: (row: T) => string;
+  readonly sort?: DataTableSort;
 }
 
-/** Server-paginated list rendered with TanStack Table v9 (`useTable` + `stockFeatures`) over shadcn table primitives. */
-export function DataTable<T extends RowData>({ columns, data, rowId }: DataTableProps<T>): ReactElement {
+type AriaSort = "ascending" | "descending" | "none";
+
+const SORT_LABELS = {
+  ascending: { i18nKey: "table.ascending" },
+  descending: { i18nKey: "table.descending" },
+} as const;
+
+export function nextSort(current: SortValue, field: string): SortValue {
+  if (current.sort !== field) return { sort: field, order: "asc" };
+  return { sort: field, order: current.order === "asc" ? "desc" : "asc" };
+}
+
+function ariaSort(sort: DataTableSort | undefined, field: string): AriaSort | undefined {
+  if (sort === undefined || !sort.fields.includes(field)) return undefined;
+  if (sort.value.sort !== field) return "none";
+  return sort.value.order === "asc" ? "ascending" : "descending";
+}
+
+/** Server-paginated list (TanStack Table v9) with 36 px header rows and 40 px body rows (spec 019 AC-01). */
+export function DataTable<T extends RowData>({ columns, data, rowId, sort }: DataTableProps<T>): ReactElement {
+  const { t } = useTranslation();
   const table = useTable({ features: stockFeatures, columns: [...columns], data, getRowId: rowId });
   return (
     <Table>
       <TableHeader>
         {table.getHeaderGroups().map((group) => (
-          <TableRow key={group.id}>
-            {group.headers.map((header) => (
-              <TableHead key={header.id} scope="col">
-                <FlexRender header={header} />
-              </TableHead>
-            ))}
+          <TableRow key={group.id} className="h-9">
+            {group.headers.map((header) => {
+              const state = ariaSort(sort, header.column.id);
+              return (
+                <TableHead key={header.id} scope="col" aria-sort={state}>
+                  {sort === undefined || state === undefined ? (
+                    <FlexRender header={header} />
+                  ) : (
+                    <Button type="button" variant="ghost" size="sm" className="-ml-3" onClick={() => { sort.onChange(nextSort(sort.value, header.column.id)); }}>
+                      <FlexRender header={header} />
+                      {state === "none" ? null : <span className="text-[12px] text-muted-foreground">{t(SORT_LABELS[state].i18nKey)}</span>}
+                    </Button>
+                  )}
+                </TableHead>
+              );
+            })}
           </TableRow>
         ))}
       </TableHeader>
       <TableBody>
         {table.getRowModel().rows.map((row) => (
-          <TableRow key={row.id}>
+          <TableRow key={row.id} className="h-10">
             {row.getAllCells().map((cell) => (
               <TableCell key={cell.id}>
                 <FlexRender cell={cell} />

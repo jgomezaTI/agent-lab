@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { page, renderWithSession, stubApi, VIEWER_SESSION, type StubRoute } from "../../../shared/testing/render";
 import { VaultPage } from "./vault-page";
@@ -28,6 +28,12 @@ const routes: readonly StubRoute[] = [
   { method: "POST", path: SECRETS_PATH, status: 201, body: secret },
 ];
 
+function createForm(): HTMLElement {
+  const section = document.getElementById("create-secret");
+  if (section === null) throw new Error("missing creation section");
+  return section;
+}
+
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
@@ -41,7 +47,7 @@ describe("AC-04 secret vault page", () => {
     Element.prototype.scrollIntoView = (): void => undefined;
     fireEvent.click(screen.getByRole("button", { name: "Nuevo secreto" }));
     await screen.findAllByRole("option", { name: "Enaex" });
-    fireEvent.change(screen.getByLabelText("Cliente"), { target: { value: C1 } });
+    fireEvent.change(within(createForm()).getByLabelText("Cliente"), { target: { value: C1 } });
     fireEvent.input(screen.getByLabelText("Nombre"), { target: { value: SECRET_NAME } });
     fireEvent.input(screen.getByLabelText("Valor"), { target: { value: RAW } });
     fireEvent.click(screen.getByRole("button", { name: "Guardar secreto" }));
@@ -71,7 +77,8 @@ describe("AC-04 secret vault page", () => {
   it("AC-04 tests a connection and hides actions without permissions", async () => {
     stubApi(routes);
     renderWithSession(<VaultPage />, undefined, VAULT_ROUTE);
-    fireEvent.click(await screen.findByRole("button", { name: "Probar conexión" }));
+    fireEvent.pointerDown(await screen.findByRole("button", { name: "Acciones para " + SECRET_NAME }), { button: 0, ctrlKey: false, pointerType: "mouse" });
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Probar conexión" }));
     expect(await screen.findByText("Conexión correcta")).toBeTruthy();
     cleanup();
     stubApi(routes);

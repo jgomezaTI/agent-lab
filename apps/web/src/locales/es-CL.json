@@ -137,7 +137,8 @@
       "newValue": "Nuevo valor",
       "version": "Versión",
       "status": "Estado",
-      "allowedHost": "Host Git permitido (opcional)"
+      "allowedHost": "Host Git permitido (opcional)",
+      "customer": "Cliente"
     },
     "providers": {
       "github_pat": "GitHub PAT",
@@ -577,5 +578,16 @@
   },
   "createSection": {
     "hide": "Ocultar"
+  },
+  "table": {
+    "ascending": "ascendente",
+    "descending": "descendente"
+  },
+  "filters": {
+    "clear": "Limpiar filtros"
+  },
+  "rowActions": {
+    "label": "Acciones para {{name}}",
+    "more": "..."
   }
 }
