@@ -97,9 +97,9 @@ description: "Task list for Linear-Style Admin Page Patterns"
 
 ## Phase 7: Polish
 
-- [ ] T070 Update existing tests asserting old markup (payloads untouched); list them in the PR body
+- [x] T070 Update existing tests asserting old markup (payloads untouched); list them in the PR body
 - [ ] T071 Opt in `table-light`, `approvals-master-detail-dark`, `create-section-light`; generate; owner review (D-12) (generated 2026-12-14, PENDING owner review)
-- [ ] T072 `pnpm verify` under `nice -n 19 ionice -c3` (logs in `~/.cache/agentlab-dev/`); confirm AC-12 diff scope
+- [x] T072 `pnpm verify` under `nice -n 19 ionice -c3` (logs in `~/.cache/agentlab-dev/`); confirm AC-12 diff scope
 
 ## Dependencies
 
@@ -204,6 +204,12 @@ T071 generated, NOT approved: `e2e/visual/patterns.spec.ts` and its three snapsh
 `fidelity-map.json`. Copies for review on the box at `/workspace/agentlab-review/019-baselines/`. The 018 baselines
 `shell-light` and `shell-dark` (screen `/vault`) no longer match because 019 changed that page (filter bar, sort,
 row menu); they were not regenerated, as they are owner-approved. Fixtures moved to `e2e/proposal-fixtures.ts`.
+
+T070 done: tests updated for the new markup, payloads untouched: `e2e/primitives.spec.ts`, `e2e/shell.spec.ts`,
+`e2e/vault-activity.spec.ts`, `e2e/mcp-factory.spec.ts`, `e2e/integrations.spec.ts`, `e2e/mcp-tools.spec.ts`,
+`vault-page.test.tsx`, `integrations-page.test.tsx`, `decision-panel.test.tsx`, `knowledge-servers.test.tsx`.
+T072 done: `pnpm verify` green on 5796d07 under `nice -n 19 ionice -c3` (logs in `~/.cache/agentlab-019/`);
+AC-12 scope is asserted by `dependency-scope.spec.ts`.
 
 ## Known limitations
 
