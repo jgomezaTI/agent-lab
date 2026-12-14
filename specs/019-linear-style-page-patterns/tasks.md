@@ -282,6 +282,11 @@ is an item of the row menu and opens an inline section "Rotar <nombre>" above th
 (Rotar / Cancelar, closes on success). The sort state is a 12 px inline SVG arrow (rotated for descending) plus
 `aria-sort` and a screen-reader-only "ascendente"/"descendente"; no visible word.
 
+Baselines regenerated again 2026-12-14 after the approved-deviation improvements (sort arrow, rotate in the row
+menu, sidebar icons, theme radio group, detail sections): `table-light`, `approvals-master-detail-dark`,
+`create-section-light`, `shell-light`, `shell-dark` and `home-dashboard-light` (its sidebar changed). All six are
+PENDING Javier's review; none is approved. Box copies: `/workspace/agentlab-review/019-baselines/*.png`.
+
 ## Known limitations
 
 - The visual workflow cannot be dispatched by hand yet: GitHub answers 404 because `.github/workflows/visual.yml` is not on origin/main. It becomes available once main with 018 is pushed (not done from this branch).

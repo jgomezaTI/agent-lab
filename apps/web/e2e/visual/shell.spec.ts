@@ -5,7 +5,8 @@ import { EMPTY_PAGES, setThemeCookie, VAULT_STATUS } from "../shell-fixtures.ts"
 const total = (count: number): unknown => ({ items: [], page: 1, pageSize: 1, total: count });
 const EVENT = { id: "e1", eventKey: "auth.login_succeeded", entityType: "user", recordId: "u1", actorId: "ana", customerId: null, result: "success", correlationId: null, metadata: {}, createdAt: STAMP };
 
-// shell-light and shell-dark regenerated 2026-12-14 on branch 019 (the /vault page changed): PENDING owner review.
+// shell-light, shell-dark and home-dashboard-light regenerated 2026-12-14 on branch 019 (sidebar icons, theme
+// radio group, /vault changes): PENDING owner review.
 for (const theme of ["light", "dark"] as const) {
   test(`018 AC-11 shell-${theme} matches the owner-approved baseline`, async ({ page }) => {
     await setThemeCookie(page, theme);
