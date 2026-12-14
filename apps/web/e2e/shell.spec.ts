@@ -70,7 +70,7 @@ const HEADER_ACTIONS = [
   { path: "/mcp-tools", label: "Registrar servidor de conocimiento", target: "#create-knowledge-server" },
   { path: "/mcp-factory", label: "Nueva propuesta", target: "#create-proposal" },
 ] as const;
-const READ_ONLY = { sub: "u3", isGlobal: false, customerIds: [], permissions: ["clients:ver", "secretos:ver", "integraciones:ver", "mcp_factory:ver", "auditoria:ver", "mcp_tools:ver", "servidores_mcp:ver"] };
+const READ_ONLY = { sub: "u3", isGlobal: false, customerIds: [], permissions: ["clients:ver", "secretos:ver", "integraciones:ver", "mcp_factory:ver", "auditoria:ver", "herramientas_mcp:ver", "servidores_mcp:ver"] };
 const MAX_DESCRIPTION = 140;
 
 for (const action of HEADER_ACTIONS) {

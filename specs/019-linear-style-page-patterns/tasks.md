@@ -142,3 +142,7 @@ Partial: T021 (tones for secrets and proposals only), T023 (`EmptyState` wired i
 Pending: T002 (adding the 019 traceability line to verify would turn it red until every 019 AC has a test, so it waits for the remaining tasks), T003, T004, T010-T012, T014-T016, T022, T025-T026, T032, T041, T043-T044, T050-T051, T053-T054, T060-T067, T070-T072.
 
 Improvements done on this branch: per-spec traceability gate (c4313cc), visual job build step (a9ed912, completed in 018), T051 of 018 recorded.
+
+## Known limitations
+
+- The visual workflow cannot be dispatched by hand yet: GitHub answers 404 because `.github/workflows/visual.yml` is not on origin/main. It becomes available once main with 018 is pushed (not done from this branch).

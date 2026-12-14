@@ -131,14 +131,14 @@ Conservative choices made during implementation; each one keeps the gates unchan
 - T020: no `icon` field. `lucide-react` is not installed and no new dependency is allowed (FR-011 only allows icons). The `groupKey` field became `group: { labelKey }` so check-i18n detects the keys.
 - T022: `MobileNav` lives in `shell/sidebar.tsx`.
 - T025-T027: `Breadcrumbs`, `PageHeader`, `PageLayout` and `HeaderAction` live in `shared/components`, and `use-theme` lives in `shared/hooks`, as the lint rules (`mas/no-use-effect`, boundaries) require.
-- T028: header actions focus the existing creation forms (`#create-*`). Activity keeps its current export links and has no header action. Spec 019 replaces this.
+- T028: header actions focus the existing creation forms (`#create-*`). Activity has its export links (CSV, JSONL) as secondary header actions (FR-007). Spec 019 replaces the focus targets with creation sections.
 - T014: `public/theme-init.js` matches the same URL-encoded cookie shape as `ui-preferences.ts`, using a regex with no JSON.parse. It is linted and type-checked: `apps/web/tsconfig.json` includes it with `allowJs` + `checkJs`.
 - T011: the contrast math lives inside `theme/contrast.spec.ts`, because it is test-only code.
 - T044: the old home sample content is removed. The format helpers stay, covered by `format.spec.ts`.
-- T050: `playwright.visual.config.ts` now builds and previews the SPA on port 4319 with a mocked API. The `home-card` setContent spec is unchanged. The baselines `shell-light`, `shell-dark` and `home-dashboard-light` were generated with `generate-visual-baseline.mjs` and **need Javier's approval (T051)**. Risk: the nightly visual job has `timeout-minutes: 2`, and the job now includes a vite build.
+- T050: `playwright.visual.config.ts` builds and previews the SPA on port 4319 with a mocked API (CI builds once in its own step and sets VISUAL_PREBUILT=1). The `home-card` setContent spec is unchanged. The baselines `shell-light`, `shell-dark` and `home-dashboard-light` were generated with `generate-visual-baseline.mjs` and approved by Javier (T051). The visual job limit is 11 min (sum of step budgets; compare step keeps 2 min).
 
-- T052 (2026-12-13): pnpm verify green (exit 0). T051 stays open: Javier has to approve the three new visual baselines.
-- T051 (2026-12-13 22:39): Javier approved the visual baselines shell-light, shell-dark and home-dashboard-light. Recorded on branch 019 because 018 is frozen under review.
+- T052 (2026-12-13): pnpm verify green (exit 0). T051 approved afterwards (see next line).
+- T051 (2026-12-13 22:39): Javier approved the visual baselines shell-light, shell-dark and home-dashboard-light. Recorded on the 018 branch after the review.
 
 ## Review fixes (Revisor Specs, 2026-12-13)
 
