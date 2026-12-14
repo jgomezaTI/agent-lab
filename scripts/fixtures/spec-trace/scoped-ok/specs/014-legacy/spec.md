@@ -1,0 +1,1 @@
+- **AC-02**: el usuario sale

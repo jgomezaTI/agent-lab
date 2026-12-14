@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { page, renderWithSession, stubApi, VIEWER_SESSION, type StubRoute } from "../../../shared/testing/render";
 import { IntegrationsPage } from "./integrations-page";
@@ -29,6 +29,12 @@ afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
 });
+
+const DELETE_RULE = "Eliminar regla";
+
+function openMenu(name: string): void {
+  fireEvent.pointerDown(screen.getByRole("button", { name }), { button: 0, ctrlKey: false, pointerType: "mouse" });
+}
 
 describe("AC-02 AC-03 integraciones page", () => {
   it("AC-02 lists the connection with its webhook path, the rule and the delivery history", async () => {
@@ -60,13 +66,16 @@ describe("AC-02 AC-03 integraciones page", () => {
     expect(await screen.findByText(badge)).toBeTruthy();
   });
 
-  it("AC-02 uses the es-CL copy of the spec: titles, add-rule button, comment texts and delivery columns", async () => {
+  it("AC-02 019 AC-08 uses the es-CL copy of the spec: titles, add-rule button behind its creation section, comment texts and delivery columns", async () => {
     stubApi(routes());
     renderWithSession(<IntegrationsPage />, undefined, ROUTE);
     expect(await screen.findByRole("heading", { level: 1, name: "Integraciones" })).toBeTruthy();
     expect(screen.getByRole("heading", { level: 2, name: "Webhook de Jira Automation" })).toBeTruthy();
     for (const title of ["Conexiones Jira", "Reglas de enrutamiento", "Historial de entregas"]) expect(screen.getByRole("heading", { level: 3, name: title })).toBeTruthy();
+    Element.prototype.scrollIntoView = (): void => undefined;
+    fireEvent.click(screen.getByRole("button", { name: "Nueva regla de enrutamiento" }));
     expect(screen.getByRole("button", { name: "Agregar regla de enrutamiento Jira" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Nueva conexión Jira" }));
     expect(screen.getByRole("button", { name: "Agregar conexión" })).toBeTruthy();
     expect(screen.getByText("Propuesta generada por AgentLab (rama feature desde master → PR a testing)")).toBeTruthy();
     expect(screen.getByText(/^Hola\. AgentLab no encontró una regla de enrutamiento para este ticket/)).toBeTruthy();
@@ -85,7 +94,7 @@ describe("AC-02 AC-03 integraciones page", () => {
     });
   });
 
-  it("AC-02 deletes a rule, explains a blocked connection delete and hides configuration from viewers", async () => {
+  it("AC-02 019 AC-09 deletes a rule after confirming, explains a blocked connection delete and hides configuration from viewers", async () => {
     const calls = stubApi(
       routes([
         { method: "DELETE", path: `${JIRA}/routing-rules/${rule.id}`, body: rule },
@@ -95,17 +104,22 @@ describe("AC-02 AC-03 integraciones page", () => {
     renderWithSession(<IntegrationsPage />, undefined, ROUTE);
     // Customer names arrive last and re-render the rows; click once they are in place.
     await screen.findAllByRole("cell", { name: "Enaex" });
-    fireEvent.click(screen.getByRole("button", { name: "Eliminar regla" }));
+    openMenu("Acciones para LMS · agentlab");
+    fireEvent.click(await screen.findByRole("menuitem", { name: DELETE_RULE }));
+    fireEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: DELETE_RULE }));
     await waitFor(() => {
       expect(calls.some((call) => call.method === "DELETE" && call.path.endsWith(rule.id))).toBe(true);
     });
-    fireEvent.click(screen.getByRole("button", { name: "Eliminar conexión" }));
+    await waitFor(() => { expect(screen.queryByRole("alertdialog")).toBeNull(); });
+    openMenu("Acciones para https://enaex.atlassian.net");
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Eliminar conexión" }));
+    fireEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Eliminar conexión" }));
     expect(await screen.findByText("No se puede eliminar: la conexión tiene reglas activas.")).toBeTruthy();
     cleanup();
     stubApi(routes());
     renderWithSession(<IntegrationsPage />, VIEWER_SESSION, ROUTE);
     expect(await screen.findByText("LMS-42")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Eliminar regla" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Acciones para/u })).toBeNull();
     expect(screen.queryByRole("button", { name: "Agregar conexión" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Agregar regla de enrutamiento Jira" })).toBeNull();
   });

@@ -34,7 +34,7 @@ test("AC-04 AC-06 vault never echoes values and Actividad lists the rotation", {
     { path: "/api/v1/audit-logs", body: list([event]) },
   ]);
   await page.goto("/vault");
-  await expect(page.getByRole("cell", { name: "enaex-github" })).toBeVisible();
+  await expect(page.getByRole("cell", { name: "enaex-github", exact: true })).toBeVisible();
   await expect(page.getByText("Los valores se guardan cifrados y nunca se vuelven a mostrar.")).toBeVisible();
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   await page.goto("/activity");

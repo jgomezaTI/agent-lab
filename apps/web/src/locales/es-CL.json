@@ -46,7 +46,9 @@
     },
     "actions": {
       "create": "Crear cliente"
-    }
+    },
+    "search": "Buscar cliente",
+    "noMatch": "Ningún cliente coincide con la búsqueda."
   },
   "products": {
     "fields": {
@@ -137,7 +139,8 @@
       "newValue": "Nuevo valor",
       "version": "Versión",
       "status": "Estado",
-      "allowedHost": "Host Git permitido (opcional)"
+      "allowedHost": "Host Git permitido (opcional)",
+      "customer": "Cliente"
     },
     "providers": {
       "github_pat": "GitHub PAT",
@@ -160,7 +163,14 @@
     "test": {
       "ok": "Conexión correcta",
       "failed": "La prueba falló"
-    }
+    },
+    "confirmRevoke": {
+      "title": "¿Revocar el secreto {{name}}?",
+      "description": "Las integraciones que lo usan dejarán de funcionar. Esta acción no se puede deshacer."
+    },
+    "emptyFiltered": "Ningún secreto coincide con estos filtros.",
+    "rotateTitle": "Rotar {{name}}",
+    "rotateFailed": "No se pudo rotar el secreto. Intenta de nuevo."
   },
   "audit": {
     "empty": "No hay actividad para estos filtros.",
@@ -289,11 +299,18 @@
     },
     "detail": {
       "title": "Detalle de la propuesta",
-      "diff": "Diff propuesto",
       "findings": "Hallazgos de los controles",
       "noFindings": "Sin hallazgos.",
       "checklist": "Checklist contrato MCP MAS",
-      "noDiff": "Todavía no hay diff."
+      "noDiff": "Todavía no hay diff.",
+      "notFound": "Esta propuesta ya no existe.",
+      "crumb": "Propuesta {{id}}"
+    },
+    "sections": {
+      "summary": "Resumen",
+      "progress": "Avance",
+      "review": "Revisión automática",
+      "changes": "Cambios propuestos"
     },
     "status": {
       "queued": "En cola",
@@ -326,6 +343,19 @@
       "toolNameRequired": "Indica el nombre de la herramienta.",
       "repositoryRole": "El repositorio no corresponde al modo elegido.",
       "promptCredential": "La descripción contiene una credencial. Quítala antes de enviar."
+    },
+    "timeline": {
+      "requested": "Solicitud creada",
+      "generation": "Preparando cambios",
+      "verification": "Revisión automática",
+      "approval": "Aprobación",
+      "publication": "Publicación",
+      "pullRequest": "Solicitud de cambio (PR) abierta",
+      "title": "Avance",
+      "done": "Completado",
+      "current": "En curso",
+      "upcoming": "Pendiente",
+      "failed": "Falló"
     }
   },
   "prGovernance": {
@@ -348,7 +378,13 @@
     "fourEyes": "Creaste esta propuesta: otra persona con permiso de aprobación debe decidir.",
     "dialog": {
       "approveTitle": "Aprobar propuesta"
-    }
+    },
+    "confirmReject": {
+      "title": "¿Rechazar esta propuesta?",
+      "description": "La propuesta queda rechazada con el motivo indicado y no se abrirá un PR.",
+      "confirm": "Rechazar propuesta"
+    },
+    "decisionTitle": "Decisión"
   },
   "integrations": {
     "title": "Integraciones",
@@ -388,7 +424,11 @@
       "empty": "Aún no hay conexiones.",
       "delete": "Eliminar conexión",
       "deleteBlocked": "No se puede eliminar: la conexión tiene reglas activas.",
-      "webhookHint": "Configura esta URL en Jira Automation con el encabezado X-AgentLab-Webhook-Secret."
+      "webhookHint": "Configura esta URL en Jira Automation con el encabezado X-AgentLab-Webhook-Secret.",
+      "confirmDelete": {
+        "title": "¿Eliminar esta conexión?",
+        "description": "La conexión con Jira deja de recibir eventos. Esta acción no se puede deshacer."
+      }
     },
     "rules": {
       "title": "Reglas de enrutamiento",
@@ -397,7 +437,11 @@
       "mode": "Modo",
       "repository": "Repositorio",
       "empty": "Aún no hay reglas.",
-      "delete": "Eliminar regla"
+      "delete": "Eliminar regla",
+      "confirmDelete": {
+        "title": "¿Eliminar esta regla?",
+        "description": "Los eventos que coincidían con esta regla dejan de enrutarse. Esta acción no se puede deshacer."
+      }
     },
     "deliveries": {
       "title": "Historial de entregas",
@@ -518,7 +562,10 @@
     "newSecret": "Nuevo secreto",
     "newJiraConnection": "Nueva conexión Jira",
     "registerKnowledgeServer": "Registrar servidor de conocimiento",
-    "newProposal": "Nueva propuesta"
+    "newProposal": "Nueva propuesta",
+    "newProduct": "Nuevo producto",
+    "newRepository": "Nuevo repositorio",
+    "newRoutingRule": "Nueva regla de enrutamiento"
   },
   "dashboard": {
     "activeClients": "Clientes activos",
@@ -543,5 +590,49 @@
     "loading": "Cargando",
     "noActivity": "Todavía no hay actividad registrada.",
     "actor": "Usuario {{id}}"
+  },
+  "pager": {
+    "showing": "Mostrando {{first}}-{{last}} de {{total}}",
+    "page": "Página {{page}} de {{pages}}"
+  },
+  "problem": {
+    "invalid": "Revisa los datos ingresados.",
+    "sessionExpired": "Tu sesión expiró. Vuelve a ingresar.",
+    "forbidden": "No tienes acceso a esta sección.",
+    "notFound": "No encontramos lo que buscas.",
+    "conflict": "Ya existe un registro con esos datos.",
+    "rateLimited": "Demasiadas solicitudes. Espera un momento.",
+    "server": "Ocurrió un problema en el servidor. Intenta de nuevo.",
+    "network": "No hay conexión con el servidor.",
+    "unavailable": "No pudimos cargar la información. Intenta de nuevo.",
+    "code": "Código de seguimiento:",
+    "copy": "Copiar",
+    "copied": "Código copiado.",
+    "copyFailed": "No se pudo copiar el código. Selecciónalo y cópialo a mano."
+  },
+  "confirm": {
+    "cancel": "Cancelar",
+    "pending": "Procesando..."
+  },
+  "createSection": {
+    "hide": "Ocultar",
+    "cancel": "Cancelar",
+    "saved": "Guardado. El nuevo registro ya aparece en la lista."
+  },
+  "table": {
+    "ascending": "ascendente",
+    "descending": "descendente"
+  },
+  "filters": {
+    "clear": "Limpiar filtros"
+  },
+  "rowActions": {
+    "label": "Acciones para {{name}}",
+    "more": "..."
+  },
+  "masterDetail": {
+    "close": "Cerrar detalle",
+    "back": "Volver a la lista",
+    "opened": "Detalle abierto junto a la lista."
   }
 }

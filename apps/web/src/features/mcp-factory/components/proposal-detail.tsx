@@ -1,19 +1,34 @@
+import { ProposalTimeline } from "./proposal-timeline";
+import { StatusBadge } from "../../../shared/components/status-badge";
 import { CONTRACT_CHECK_KEYS } from "@agentlab/contracts/catalog";
 import type { GateReport, ProposalDetailView } from "@agentlab/contracts/mcp-factory";
 import { Badge } from "@agentlab/ui/components/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@agentlab/ui/components/card";
-import type { ReactElement, ReactNode } from "react";
+import { useId, type ReactElement, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useProposal } from "../api/mcp-factory";
-import { CHECK_LABELS, MODE_LABELS, RISK_LABELS, STATUS_LABELS } from "./labels";
+import { ApiError } from "../../../shared/api/http";
+import { ProblemMessage } from "../../../shared/components/problem-message";
+import { CHECK_LABELS, MODE_LABELS, RISK_LABELS, STATUS_LABELS, STATUS_TONES } from "./labels";
 
 const NONE = "common.none";
+const SHORT_ID = 8;
+
+/** "Propuesta <id corto>" for the panel heading and the breadcrumb (spec 019 US5, AC-10). */
+export function shortProposalId(id: string): string {
+  return id.slice(0, SHORT_ID);
+}
+const NOT_FOUND = 404;
 
 const CONTRACT_LABELS = {
   pending: { i18nKey: "factory.contract.pending" },
   passed: { i18nKey: "factory.contract.passed" },
   failed: { i18nKey: "factory.contract.failed" },
 } as const;
+
+function isGone(error: unknown): boolean {
+  return error instanceof ApiError && error.status === NOT_FOUND;
+}
 
 function contractKey(report: GateReport | null): string {
   if (report === null) return CONTRACT_LABELS.pending.i18nKey;
@@ -71,29 +86,65 @@ function Summary({ proposal }: { readonly proposal: ProposalDetailView }): React
   );
 }
 
-/** Read-only view of one proposal: summary, MAS contract checklist, gate findings and the stored diff. */
+/** One titled block of the detail panel (019 T051): a labelled region so screen readers can jump between them. */
+function DetailSection({ title, children }: { readonly title: string; readonly children: ReactNode }): ReactElement {
+  const headingId = useId();
+  return (
+    <section aria-labelledby={headingId} className="flex flex-col gap-2">
+      <h3 id={headingId} className="font-semibold">
+        {title}
+      </h3>
+      {children}
+    </section>
+  );
+}
+
+function Review({ report }: { readonly report: GateReport | null }): ReactElement {
+  const { t } = useTranslation();
+  if (report === null) return <p>{t(contractKey(null))}</p>;
+  return (
+    <>
+      <h4 className="text-sm font-medium">{t("factory.detail.checklist")}</h4>
+      <Checklist report={report} />
+      <h4 className="text-sm font-medium">{t("factory.detail.findings")}</h4>
+      <Findings report={report} />
+    </>
+  );
+}
+
+/** Read-only view of one proposal in the 019 sections: Resumen, Avance, Revisión automática, Cambios propuestos (+ Decisión). */
 export function ProposalDetail({ id, actions }: { readonly id: string; readonly actions?: (proposal: ProposalDetailView) => ReactNode }): ReactElement | null {
   const { t } = useTranslation();
-  const proposal = useProposal(id).data;
+  const query = useProposal(id);
+  const proposal = query.data;
+  if (isGone(query.error)) return <p role="status">{t("factory.detail.notFound")}</p>;
+  if (query.isError) return <ProblemMessage error={query.error} onRetry={() => { void query.refetch(); }} />;
   if (proposal === undefined) return <p>{t("common.loading")}</p>;
   return (
-    <Card aria-label={t("factory.detail.title")}>
+    <Card aria-label={t("factory.detail.crumb", { id: shortProposalId(id) })}>
       <CardHeader>
-        <CardTitle>{t("factory.detail.title")}</CardTitle>
+        <CardTitle>
+          <h2>{t("factory.detail.crumb", { id: shortProposalId(id) })}</h2>
+        </CardTitle>
         <div className="flex gap-2">
-          <Badge variant="outline">{t(STATUS_LABELS[proposal.status].i18nKey)}</Badge>
+          <StatusBadge tone={STATUS_TONES[proposal.status]} label={t(STATUS_LABELS[proposal.status].i18nKey)} />
           <Badge variant={proposal.report?.isPassed === false ? "destructive" : "secondary"}>{t(contractKey(proposal.report))}</Badge>
         </div>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
-        <Summary proposal={proposal} />
-        {proposal.prUrl === null ? null : <a href={proposal.prUrl} target="_blank" rel="noreferrer noopener">{t("prGovernance.viewPr")}</a>}
-        <h3 className="font-semibold">{t("factory.detail.checklist")}</h3>
-        {proposal.report === null ? null : <Checklist report={proposal.report} />}
-        <h3 className="font-semibold">{t("factory.detail.findings")}</h3>
-        {proposal.report === null ? null : <Findings report={proposal.report} />}
-        <h3 className="font-semibold">{t("factory.detail.diff")}</h3>
-        {proposal.diffText === null ? <p>{t("factory.detail.noDiff")}</p> : <pre className="whitespace-pre-wrap break-all text-xs">{proposal.diffText}</pre>}
+        <DetailSection title={t("factory.sections.summary")}>
+          <Summary proposal={proposal} />
+          {proposal.prUrl === null ? null : <a href={proposal.prUrl} target="_blank" rel="noreferrer noopener">{t("prGovernance.viewPr")}</a>}
+        </DetailSection>
+        <DetailSection title={t("factory.sections.progress")}>
+          <ProposalTimeline proposal={proposal} />
+        </DetailSection>
+        <DetailSection title={t("factory.sections.review")}>
+          <Review report={proposal.report} />
+        </DetailSection>
+        <DetailSection title={t("factory.sections.changes")}>
+          {proposal.diffText === null ? <p>{t("factory.detail.noDiff")}</p> : <pre className="whitespace-pre-wrap break-all text-xs">{proposal.diffText}</pre>}
+        </DetailSection>
         {actions?.(proposal)}
       </CardContent>
     </Card>

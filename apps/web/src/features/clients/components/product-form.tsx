@@ -21,16 +21,16 @@ export function ProductForm({ customers }: { readonly customers: readonly Custom
   const onSubmit = useCreateSubmit(form, create.mutateAsync);
   const { errors } = form.formState;
   return (
-    <form aria-label={t("products.actions.create")} className="flex flex-wrap items-end gap-2" onSubmit={(event) => void onSubmit(event)} noValidate>
+    <form aria-label={t("products.actions.create")} className="flex max-w-xl flex-col gap-2" onSubmit={(event) => void onSubmit(event)} noValidate>
       <CustomerSelect id={ids.customer} customers={customers} registration={form.register("customerId")} />
       <FieldError message={errors.customerId?.message} />
       <Label htmlFor={ids.slug}>{t("clients.fields.slug")}</Label>
-      <Input id={ids.slug} className="w-auto" {...form.register("slug")} />
+      <Input id={ids.slug} {...form.register("slug")} />
       <FieldError message={errors.slug?.message} />
       <Label htmlFor={ids.name}>{t("clients.fields.displayName")}</Label>
-      <Input id={ids.name} className="w-auto" {...form.register("displayName")} />
+      <Input id={ids.name} {...form.register("displayName")} />
       <Label htmlFor={ids.stack}>{t("products.fields.stackType")}</Label>
-      <NativeSelect id={ids.stack} className="w-auto" {...form.register("stackType")}>
+      <NativeSelect id={ids.stack} {...form.register("stackType")}>
         {STACK_TYPES.map((stack) => (
           <option key={stack} value={stack}>
             {stack}
@@ -38,7 +38,7 @@ export function ProductForm({ customers }: { readonly customers: readonly Custom
         ))}
       </NativeSelect>
       <FieldError message={errors.root?.message} />
-      <Button type="submit">{t("products.actions.create")}</Button>
+      <Button type="submit" className="self-start">{t("products.actions.create")}</Button>
     </form>
   );
 }

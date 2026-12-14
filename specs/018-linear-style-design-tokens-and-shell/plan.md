@@ -146,6 +146,7 @@ Border hairlines are decorative separators (WCAG 1.4.11 exempts them); control b
 | P48 | `destructive` on `background` | indicator 3 | 6.34 | 3.74 |
 | P49 | `input` on `popover` | indicator 3 | 3.95 | 3.63 |
 | P50 | `input` on `sidebar-accent` | indicator 3 | 3.21 | 3.72 |
+| P51 | `input` on `sidebar` | indicator 3 | 3.54 | 4.25 |
 ## Density and typography
 
 | Item | Value |

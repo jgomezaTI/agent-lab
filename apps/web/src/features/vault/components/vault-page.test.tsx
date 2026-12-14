@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { page, renderWithSession, stubApi, VIEWER_SESSION, type StubRoute } from "../../../shared/testing/render";
 import { VaultPage } from "./vault-page";
@@ -25,8 +25,15 @@ const routes: readonly StubRoute[] = [
   { path: "/api/v1/clients", body: page([{ id: C1, slug: "enaex", displayName: "Enaex", status: "active", createdAt: "x", deletedAt: null }]) },
   { path: SECRETS_PATH, body: page([secret]) },
   { method: "POST", path: SECRETS_PATH + "/" + secret.id + "/test", body: { isOk: true, latencyMs: 3 } },
+  { method: "POST", path: SECRETS_PATH + "/" + secret.id + "/rotate", body: { ...secret, version: 2 } },
   { method: "POST", path: SECRETS_PATH, status: 201, body: secret },
 ];
+
+function createForm(): HTMLElement {
+  const section = document.getElementById("create-secret");
+  if (section === null) throw new Error("missing creation section");
+  return section;
+}
 
 afterEach(() => {
   cleanup();
@@ -38,8 +45,10 @@ describe("AC-04 secret vault page", () => {
     const calls = stubApi(routes);
     const view = renderWithSession(<VaultPage />, undefined, VAULT_ROUTE);
     expect(await screen.findByText(SECRET_NAME)).toBeTruthy();
+    Element.prototype.scrollIntoView = (): void => undefined;
+    fireEvent.click(screen.getByRole("button", { name: "Nuevo secreto" }));
     await screen.findAllByRole("option", { name: "Enaex" });
-    fireEvent.change(screen.getByLabelText("Cliente"), { target: { value: C1 } });
+    fireEvent.change(within(createForm()).getByLabelText("Cliente"), { target: { value: C1 } });
     fireEvent.input(screen.getByLabelText("Nombre"), { target: { value: SECRET_NAME } });
     fireEvent.input(screen.getByLabelText("Valor"), { target: { value: RAW } });
     fireEvent.click(screen.getByRole("button", { name: "Guardar secreto" }));
@@ -69,7 +78,8 @@ describe("AC-04 secret vault page", () => {
   it("AC-04 tests a connection and hides actions without permissions", async () => {
     stubApi(routes);
     renderWithSession(<VaultPage />, undefined, VAULT_ROUTE);
-    fireEvent.click(await screen.findByRole("button", { name: "Probar conexión" }));
+    fireEvent.pointerDown(await screen.findByRole("button", { name: "Acciones para " + SECRET_NAME }), { button: 0, ctrlKey: false, pointerType: "mouse" });
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Probar conexión" }));
     expect(await screen.findByText("Conexión correcta")).toBeTruthy();
     cleanup();
     stubApi(routes);
@@ -77,5 +87,24 @@ describe("AC-04 secret vault page", () => {
     expect(await screen.findByText(SECRET_NAME)).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Revocar" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Guardar secreto" })).toBeNull();
+  });
+
+  it("019 review rotation lives in the row menu and opens a section with the label above the field", async () => {
+    const calls = stubApi(routes);
+    const view = renderWithSession(<VaultPage />, undefined, VAULT_ROUTE);
+    expect(await screen.findByText(SECRET_NAME)).toBeTruthy();
+    expect(screen.queryByLabelText("Nuevo valor")).toBeNull();
+    fireEvent.pointerDown(screen.getByRole("button", { name: "Acciones para " + SECRET_NAME }), { button: 0, ctrlKey: false, pointerType: "mouse" });
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Rotar" }));
+    const region = await screen.findByRole("region", { name: "Rotar " + SECRET_NAME });
+    fireEvent.input(within(region).getByLabelText("Nuevo valor"), { target: { value: RAW } });
+    fireEvent.click(within(region).getByRole("button", { name: "Rotar" }));
+    await waitFor(() => {
+      expect(calls.some((call) => call.method === "POST" && call.path.endsWith("/rotate"))).toBe(true);
+    });
+    await waitFor(() => {
+      expect(screen.queryByRole("region", { name: "Rotar " + SECRET_NAME })).toBeNull();
+    });
+    expect(view.container.innerHTML).not.toContain(RAW);
   });
 });

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { PROPOSAL_ID, proposalDetail } from "../../../shared/testing/proposals";
 import { renderWithSession, stubApi, VIEWER_SESSION } from "../../../shared/testing/render";
@@ -14,6 +14,8 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+const REJECT = "Rechazar propuesta";
+
 describe("015/AC-06 four-eyes decision and publish", () => {
   it("AC-06 requires a reason, then approves with it", async () => {
     const calls = stubApi([{ method: "POST", path: `${BASE}/approve`, body: { ...proposalDetail, status: "approved", reason: "ok" } }]);
@@ -27,11 +29,24 @@ describe("015/AC-06 four-eyes decision and publish", () => {
     });
   });
 
-  it("AC-06 a refused decision (four eyes) shows an error", async () => {
+  it("019 AC-09 rejecting asks for confirmation and cancel sends nothing", async () => {
+    const calls = stubApi([]);
+    renderWithSession(<DecisionPanel proposal={pending} />);
+    fireEvent.change(await screen.findByLabelText("Motivo"), { target: { value: "No corresponde" } });
+    fireEvent.click(screen.getByRole("button", { name: REJECT }));
+    const dialog = await screen.findByRole("alertdialog");
+    expect(within(dialog).getByText("¿Rechazar esta propuesta?")).toBeTruthy();
+    fireEvent.click(within(dialog).getAllByRole("button", { name: "Cancelar" })[0] as HTMLElement);
+    await waitFor(() => { expect(screen.queryByRole("alertdialog")).toBeNull(); });
+    expect(calls.some((call) => call.path.endsWith("/reject"))).toBe(false);
+  });
+
+  it("AC-06 019 AC-09 a refused decision (four eyes) shows an error", async () => {
     stubApi([{ method: "POST", path: `${BASE}/reject`, status: 403, body: { type: "about:blank", title: "Forbidden", status: 403, instance: BASE, correlationId: "c" } }]);
     renderWithSession(<DecisionPanel proposal={pending} />);
     fireEvent.change(await screen.findByLabelText("Motivo"), { target: { value: "No corresponde" } });
-    fireEvent.click(screen.getByRole("button", { name: "Rechazar propuesta" }));
+    fireEvent.click(screen.getByRole("button", { name: REJECT }));
+    fireEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: REJECT }));
     expect(await screen.findByText("No se pudo guardar. Revisa los datos o tus permisos.")).toBeTruthy();
   });
 

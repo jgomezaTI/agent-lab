@@ -1,112 +1,180 @@
 import type { SecretView } from "@agentlab/contracts/vault";
+import type { CustomerView } from "@agentlab/contracts/clients";
 import { Button } from "@agentlab/ui/components/button";
-import { useId, useMemo, type ReactElement } from "react";
+import { useId, useMemo, useState, type ReactElement } from "react";
 import { useTranslation } from "react-i18next";
 import { DataTable, type DataColumn } from "../../../shared/components/data-table";
 import { Pager } from "../../../shared/components/pager";
 import { Can, usePermission } from "../../auth/index";
 import { useCustomers } from "../../clients/index";
-import { useRevokeSecret, useRotateSecret, useSecrets, useTestSecret } from "../api/vault";
+import { DEFAULT_SECRET_LIST, useRevokeSecret, useRotateSecret, useSecrets, useTestSecret, type SecretListOptions } from "../api/vault";
+import { FilterBar } from "../../../shared/components/filter-bar";
+import { RowActions, type RowAction } from "../../../shared/components/row-actions";
+import { SECRET_STATUSES, type SecretStatus } from "@agentlab/contracts/vault";
 import { SecretForm } from "./secret-form";
-import { PROVIDER_LABELS, SECRET_STATUS_LABELS } from "./labels";
+import { PROVIDER_LABELS, SECRET_STATUS_LABELS, SECRET_STATUS_TONES } from "./labels";
+import { StatusBadge } from "../../../shared/components/status-badge";
+import { ConfirmDialog } from "../../../shared/components/confirm-action";
+import { EmptyState } from "../../../shared/components/empty-state";
+import { CreateSection, CreateTrigger } from "../../../shared/components/create-section";
+import { useCreateSection, type CreateSectionState } from "../../../shared/hooks/use-create-section";
 import { useVaultPage } from "../hooks/use-vault-page";
 import { Input, Label } from "../../../shared/components/form-fields";
 import { PageLayout } from "../../../shared/components/page-layout";
-import { HeaderAction } from "../../../shared/components/header-action";
+import { ListState } from "../../../shared/components/list-state";
 
-function RotateForm({ secret }: { readonly secret: SecretView }): ReactElement {
+const NEW_SECRET = { i18nKey: "actions.newSecret" } as const;
+
+/** Rotation opens from the row menu as an inline section with the label above the field (019 review fix). */
+function RotateSection({ secret, onClose }: { readonly secret: SecretView; readonly onClose: () => void }): ReactElement {
   const { t } = useTranslation();
   const rotate = useRotateSecret();
   const inputId = useId();
+  const headingId = useId();
   return (
-    <form
-      className="flex gap-2"
-      onSubmit={(event) => {
-        event.preventDefault();
-        const input = event.currentTarget.elements.namedItem("value");
-        if (!(input instanceof HTMLInputElement) || input.value === "") return;
-        rotate.mutate({ id: secret.id, value: input.value });
-        input.value = "";
-      }}
-    >
-      <Label htmlFor={inputId}>{t("vault.fields.newValue")}</Label>
-      <Input id={inputId} name="value" type="password" autoComplete="off" className="w-auto" />
-      <Button type="submit">{t("vault.actions.rotate")}</Button>
-    </form>
+    <section aria-labelledby={headingId} className="flex max-w-[640px] flex-col gap-4 rounded-lg border border-border bg-card p-4">
+      <h2 id={headingId} className="text-base font-semibold">
+        {t("vault.rotateTitle", { name: secret.name })}
+      </h2>
+      <form
+        className="flex max-w-xl flex-col gap-2"
+        onSubmit={(event) => {
+          event.preventDefault();
+          const input = event.currentTarget.elements.namedItem("value");
+          if (!(input instanceof HTMLInputElement) || input.value === "") return;
+          rotate.mutate({ id: secret.id, value: input.value }, { onSuccess: onClose });
+          input.value = "";
+        }}
+      >
+        <Label htmlFor={inputId}>{t("vault.fields.newValue")}</Label>
+        <Input id={inputId} name="value" type="password" autoComplete="off" required />
+        <div className="flex gap-2">
+          <Button type="submit" disabled={rotate.isPending}>{t("vault.actions.rotate")}</Button>
+          <Button type="button" variant="outline" onClick={onClose}>{t("createSection.cancel")}</Button>
+        </div>
+      </form>
+      {rotate.isError ? <p role="alert" className="text-sm text-danger">{t("vault.rotateFailed")}</p> : null}
+    </section>
   );
 }
 
-function SecretActions({ secret }: { readonly secret: SecretView }): ReactElement {
+function SecretActions({ secret, onRotate }: { readonly secret: SecretView; readonly onRotate: (secret: SecretView) => void }): ReactElement {
   const { t } = useTranslation();
   const canRotate = usePermission("secretos:rotar");
   const canTest = usePermission("secretos:probar");
   const canRevoke = usePermission("secretos:revocar");
   const test = useTestSecret();
   const revoke = useRevokeSecret();
+  const [isConfirming, setIsConfirming] = useState(false);
   const isActive = secret.status === "active";
+  const actions: RowAction[] = [];
+  if (isActive && canRotate) actions.push({ id: "rotate", label: t("vault.actions.rotate"), onSelect: () => { onRotate(secret); } });
+  if (isActive && canTest) actions.push({ id: "test", label: t("vault.actions.test"), onSelect: () => { test.mutate(secret.id); } });
+  if (isActive && canRevoke) actions.push({ id: "revoke", label: t("vault.actions.revoke"), isDestructive: true, onSelect: () => { setIsConfirming(true); } });
   return (
-    <div className="flex flex-wrap gap-2">
-      {isActive && canRotate ? <RotateForm secret={secret} /> : null}
-      {isActive && canTest ? (
-        <Button type="button" onClick={() => {
-          test.mutate(secret.id);
-        }}>
-          {t("vault.actions.test")}
-        </Button>
-      ) : null}
-      {isActive && canRevoke ? (
-        <Button type="button" onClick={() => {
-          revoke.mutate(secret.id);
-        }}>
-          {t("vault.actions.revoke")}
-        </Button>
-      ) : null}
+    <div className="flex flex-wrap items-center gap-2">
+      <RowActions name={secret.name} actions={actions} />
+      <ConfirmDialog
+        isOpen={isConfirming}
+        onOpenChange={setIsConfirming}
+        title={t("vault.confirmRevoke.title", { name: secret.name })}
+        description={t("vault.confirmRevoke.description")}
+        confirmLabel={t("vault.actions.revoke")}
+        isPending={revoke.isPending}
+        onConfirm={() => revoke.mutateAsync(secret.id).catch(() => undefined)}
+      />
       {test.data ? <span role="status">{test.data.isOk ? t("vault.test.ok") : t("vault.test.failed")}</span> : null}
       {revoke.isError ? <span role="alert">{t("vault.revokeBlocked")}</span> : null}
     </div>
   );
 }
 
-function useSecretColumns(): readonly DataColumn<SecretView>[] {
+function useSecretColumns(onRotate: (secret: SecretView) => void): readonly DataColumn<SecretView>[] {
   const { t } = useTranslation();
   return useMemo(
     () => [
       { id: "name", header: () => t("vault.fields.name"), cell: ({ row }) => row.original.name },
       { id: "provider", header: () => t("vault.fields.provider"), cell: ({ row }) => t(PROVIDER_LABELS[row.original.providerType].i18nKey) },
       { id: "version", header: () => t("vault.fields.version"), cell: ({ row }) => row.original.version },
-      { id: "status", header: () => t("vault.fields.status"), cell: ({ row }) => t(SECRET_STATUS_LABELS[row.original.status].i18nKey) },
-      { id: "actions", header: () => t("common.actions"), cell: ({ row }) => <SecretActions secret={row.original} /> },
+      { id: "status", header: () => t("vault.fields.status"), cell: ({ row }) => <StatusBadge tone={SECRET_STATUS_TONES[row.original.status]} label={t(SECRET_STATUS_LABELS[row.original.status].i18nKey)} /> },
+      { id: "actions", header: () => t("common.actions"), cell: ({ row }) => <SecretActions secret={row.original} onRotate={onRotate} /> },
     ],
-    [t],
+    [t, onRotate],
   );
 }
 
-function SecretsTable({ secrets }: { readonly secrets: readonly SecretView[] }): ReactElement {
+function SecretsTable({ secrets, section, options, onOptions }: { readonly secrets: readonly SecretView[]; readonly section: CreateSectionState; readonly options: SecretListOptions; readonly onOptions: (next: SecretListOptions) => void }): ReactElement {
   const { t } = useTranslation();
-  const columns = useSecretColumns();
+  const [rotating, setRotating] = useState<SecretView | null>(null);
+  const columns = useSecretColumns(setRotating);
+  const isFiltered = options.status !== "" || options.customerId !== "";
+  if (secrets.length === 0 && isFiltered) {
+    return <EmptyState message={t("vault.emptyFiltered")} action={<Button type="button" variant="outline" size="sm" onClick={() => { onOptions({ ...options, status: "", customerId: "" }); }}>{t("filters.clear")}</Button>} />;
+  }
+  if (secrets.length === 0) {
+    return <EmptyState message={t("vault.empty")} action={<Can I="secretos:crear" a="all"><CreateTrigger section={section} label={t(NEW_SECRET.i18nKey)} variant="outline" /></Can>} />;
+  }
   return (
     <>
-      <DataTable columns={columns} data={secrets} rowId={(secret) => secret.id} />
-      {secrets.length === 0 ? <p>{t("vault.empty")}</p> : null}
+      {rotating === null ? null : <RotateSection key={rotating.id} secret={rotating} onClose={() => { setRotating(null); }} />}
+      <DataTable
+        columns={columns}
+        data={secrets}
+        rowId={(secret) => secret.id}
+        sort={{ fields: ["name"], value: { sort: "name", order: options.order }, onChange: (next) => { onOptions({ ...options, order: next.order }); } }}
+      />
     </>
   );
+}
+
+function VaultFilters({ options, customers, onOptions }: { readonly options: SecretListOptions; readonly customers: readonly CustomerView[]; readonly onOptions: (next: SecretListOptions) => void }): ReactElement {
+  const { t } = useTranslation();
+  const changeOptions = onOptions;
+  return (
+    <FilterBar
+      fields={[
+        { id: "status", label: t("vault.fields.status"), value: options.status, options: SECRET_STATUSES.map((status) => ({ value: status, label: t(SECRET_STATUS_LABELS[status].i18nKey) })) },
+        { id: "customerId", label: t("vault.fields.customer"), value: options.customerId, options: customers.map((customer) => ({ value: customer.id, label: customer.displayName })) },
+      ]}
+      onChange={(id, value) => {
+        changeOptions(id === "status" ? { ...options, status: toStatus(value) } : { ...options, customerId: value });
+      }}
+      onClear={() => { changeOptions({ ...options, status: "", customerId: "" }); }}
+      count={null}
+    />
+  );
+}
+
+function toStatus(value: string): SecretStatus | "" {
+  return SECRET_STATUSES.find((status) => status === value) ?? "";
 }
 
 export function VaultPage(): ReactElement {
   const { t } = useTranslation();
   const [page, setPage] = useVaultPage();
-  const secrets = useSecrets(page);
   const customers = useCustomers();
+  const section = useCreateSection("create-secret");
+  const [options, setOptions] = useState<SecretListOptions>(DEFAULT_SECRET_LIST);
+  const changeOptions = (next: SecretListOptions): void => {
+    setOptions(next);
+    setPage(1);
+  };
+  const secretsQuery = useSecrets(page, options);
+  const secrets = secretsQuery.data;
+  const customerList = customers.data?.items ?? [];
   return (
-    <PageLayout title={t("nav.vault")} description={t("pages.vault.description")} actions={<Can I="secretos:crear" a="all"><HeaderAction label={t("actions.newSecret")} targetId="create-secret" /></Can>}>
+    <PageLayout title={t("nav.vault")} description={t("pages.vault.description")} actions={<Can I="secretos:crear" a="all"><CreateTrigger section={section} label={t(NEW_SECRET.i18nKey)} /></Can>}>
       <p>{t("vault.writeOnly")}</p>
-      <SecretsTable secrets={secrets.data?.items ?? []} />
-      <Pager page={page} pageSize={secrets.data?.pageSize ?? 1} total={secrets.data?.total ?? 0} onPage={setPage} />
       <Can I="secretos:crear" a="all">
-        <div id="create-secret">
-          <SecretForm customers={customers.data?.items ?? []} />
-        </div>
+        <CreateSection section={section} title={t(NEW_SECRET.i18nKey)}>
+          <SecretForm customers={customerList} />
+        </CreateSection>
       </Can>
+      <VaultFilters options={options} customers={customerList} onOptions={changeOptions} />
+      <ListState query={secretsQuery}>
+        <SecretsTable secrets={secrets?.items ?? []} section={section} options={options} onOptions={changeOptions} />
+      </ListState>
+      <Pager page={page} pageSize={secrets?.pageSize ?? 1} total={secrets?.total ?? 0} onPage={setPage} />
     </PageLayout>
   );
 }

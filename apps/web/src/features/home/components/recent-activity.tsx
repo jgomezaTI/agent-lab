@@ -1,4 +1,5 @@
-import { AUDIT_CATALOG, isAuditEventKey } from "@agentlab/contracts/audit";
+import { AUDIT_CATALOG, isAuditEventKey, type AuditResult } from "@agentlab/contracts/audit";
+import { StatusBadge, type Tone } from "../../../shared/components/status-badge";
 import { Skeleton } from "@agentlab/ui/components/skeleton";
 import { Link } from "@tanstack/react-router";
 import { useId, type ReactElement } from "react";
@@ -8,6 +9,13 @@ import { usePermission } from "../../auth/index";
 import { useRecentActivity } from "../api/dashboard";
 import { UnavailableRetry } from "./unavailable-retry";
 
+/** Same tones and labels as Actividad (plan.md D-5); kept local so Inicio does not load the audit chunk. */
+const RESULT_TONES: Readonly<Record<AuditResult, Tone>> = { success: "success", failure: "danger", denied: "danger" };
+const RESULT_KEYS: Readonly<Record<AuditResult, { readonly i18nKey: string }>> = {
+  success: { i18nKey: "audit.results.success" },
+  failure: { i18nKey: "audit.results.failure" },
+  denied: { i18nKey: "audit.results.denied" },
+};
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu;
 const SHORT_ID = 8;
 
@@ -30,7 +38,10 @@ function ActivityList(): ReactElement {
     <ul className="flex flex-col divide-y divide-border">
       {events.data.map((event) => (
         <li key={event.id} className="flex flex-wrap items-baseline justify-between gap-2 py-2">
-          <span className="text-sm">{t(eventLabelKey(event.eventKey))}</span>
+          <span className="flex items-center gap-2 text-sm">
+            {t(eventLabelKey(event.eventKey))}
+            <StatusBadge tone={RESULT_TONES[event.result]} label={t(RESULT_KEYS[event.result].i18nKey)} />
+          </span>
           <span className="text-[13px] text-muted-foreground tabular-nums">
             {actorLabel(event.actorId, t)} · {formatDateTime(event.createdAt, i18n.language)}
           </span>

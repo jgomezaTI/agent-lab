@@ -211,7 +211,7 @@ None. No backend and no audit event is added; the dashboard only reads existing 
 | D-6 | Rename existing page labels to plainer language (for example "Bóveda de Secretos" -> "Credenciales", "Aprobaciones y PR" -> "Aprobaciones", "Fábrica MCP" -> "Solicitudes de herramientas")? | Keep current labels; only new copy is plain | No / T027 |
 | D-7 | Power-user keyboard (command palette `Ctrl/Cmd+K` with `cmdk`, `G`-then-letter shortcuts) as a separate optional spec later? | Out of scope; nothing installed | No / — |
 | D-8 | Dashboard cards for sections the user cannot read: hide (default) or show "Sin acceso" | Hide | No / T040 |
-| D-9 | Human sign-off of the three baselines and the token values | Pending review | No / T050 |
+| D-9 | Human sign-off of the three baselines and the token values | Resuelta 2026-12-13 22:39 (decidido por Javier): baselines of the admin shell and dashboard approved | No / T050, T051 |
 
 Blocking decisions remaining: **none** (D-2 resolved 2026-12-13, decidido por Javier).
 

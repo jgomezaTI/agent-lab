@@ -21,20 +21,23 @@ export function LoginPage(): ReactElement {
   });
   const { errors } = form.formState;
   return (
-    <main className="mx-auto max-w-sm p-6">
-      <h1 className="text-xl font-semibold">{t("auth.title")}</h1>
-      <form className="mt-4 flex flex-col gap-3" onSubmit={(event) => void onSubmit(event)} noValidate>
-        <Label htmlFor={emailId}>{t("auth.email")}</Label>
-        <Input id={emailId} type="email" autoComplete="username" className="w-auto" {...form.register("email")} />
-        {errors.email ? <p role="alert">{t("auth.emailInvalid")}</p> : null}
-        <Label htmlFor={passwordId}>{t("auth.password")}</Label>
-        <Input id={passwordId} type="password" autoComplete="current-password" className="w-auto" {...form.register("password")} />
-        {errors.password ? <p role="alert">{t("auth.passwordInvalid")}</p> : null}
-        {errors.root?.message !== undefined ? <p role="alert">{t(errors.root.message)}</p> : null}
-        <Button type="submit" disabled={form.formState.isSubmitting}>
-          {t("auth.submit")}
-        </Button>
-      </form>
+    <main className="flex min-h-screen items-center justify-center bg-background p-4">
+      <div className="flex w-full max-w-100 flex-col gap-4 rounded-lg border border-border bg-card p-6">
+        <p className="text-base font-semibold">{t("shell.brand")}</p>
+        <h1 className="text-xl font-semibold">{t("auth.title")}</h1>
+        <form className="flex flex-col gap-3" onSubmit={(event) => void onSubmit(event)} noValidate>
+          <Label htmlFor={emailId}>{t("auth.email")}</Label>
+          <Input id={emailId} type="email" autoComplete="username" {...form.register("email")} />
+          {errors.email ? <p role="alert">{t("auth.emailInvalid")}</p> : null}
+          <Label htmlFor={passwordId}>{t("auth.password")}</Label>
+          <Input id={passwordId} type="password" autoComplete="current-password" {...form.register("password")} />
+          {errors.password ? <p role="alert">{t("auth.passwordInvalid")}</p> : null}
+          {errors.root?.message !== undefined ? <p role="alert">{t(errors.root.message)}</p> : null}
+          <Button type="submit" disabled={form.formState.isSubmitting}>
+            {t("auth.submit")}
+          </Button>
+        </form>
+      </div>
     </main>
   );
 }

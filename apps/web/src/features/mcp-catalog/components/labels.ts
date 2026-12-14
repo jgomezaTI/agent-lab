@@ -1,5 +1,6 @@
 import type { LifecycleStatus, RiskTier, ToolCategory } from "@agentlab/contracts/catalog";
 import type { KnowledgeComplianceCheck, KnowledgeServerStatus, KnowledgeSyncStatus } from "@agentlab/contracts/knowledge-mcp";
+import type { Tone } from "../../../shared/components/status-badge";
 
 interface Label {
   readonly i18nKey: string;
@@ -44,3 +45,6 @@ export const KNOWLEDGE_CHECK_LABELS: Readonly<Record<KnowledgeComplianceCheck, L
   limit_enforced: { i18nKey: "knowledgeMcp.checks.limit_enforced" },
   corpus_listed: { i18nKey: "knowledgeMcp.checks.corpus_listed" },
 };
+
+/** Tones approved in spec 019 D-5. */
+export const LIFECYCLE_TONES: Readonly<Record<LifecycleStatus, Tone>> = { draft: "neutral", pr_open: "pending", testing: "pending", approved: "success", production: "merged", deprecated: "neutral" };

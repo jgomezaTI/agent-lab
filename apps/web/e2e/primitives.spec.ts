@@ -29,14 +29,16 @@ for (const theme of ["light", "dark"] as const) {
     await page.setViewportSize({ width: 1280, height: 800 });
     await mockApi(page, [...EMPTY_PAGES, VAULT_STATUS]);
     await page.goto("/vault");
-    const action = page.getByRole("button", { name: "Nuevo secreto" });
+    const action = page.locator("main header").getByRole("button", { name: "Nuevo secreto" });
     const box = await action.evaluate((element) => {
       const style = getComputedStyle(element);
       return { height: element.getBoundingClientRect().height, radius: style.borderTopLeftRadius, shadow: style.boxShadow };
     });
     expect(box).toEqual({ height: 36, radius: "6px", shadow: "none" });
+    await action.click();
     const input = page.locator("#create-secret input").first();
     expect(await input.evaluate((element) => [element.getBoundingClientRect().height, getComputedStyle(element).borderTopWidth])).toEqual([36, "1px"]);
+    await page.goto("/clients");
     expect(await page.locator("table").first().evaluate((element) => getComputedStyle(element).boxShadow)).toBe("none");
     await page.goto("/mcp-tools");
     const card = page.locator(".rounded-lg.border.bg-card").first();

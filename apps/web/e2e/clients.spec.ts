@@ -1,24 +1,9 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import { CUSTOMER_ID, CUSTOMERS, list, mockApi, STAMP } from "./api-mock.ts";
+import { REPO_ID, REPOSITORY } from "./pattern-fixtures.ts";
 
-const REPO_ID = "33333333-3333-4333-8333-333333333333";
-const repository = {
-  id: REPO_ID,
-  customerId: CUSTOMER_ID,
-  productId: "22222222-2222-4222-8222-222222222222",
-  repoRole: "mcp_server",
-  gitUrl: "https://github.com/MAS-Consultores/enaex-mcp.git",
-  productionBranch: "master",
-  integrationBranch: "testing",
-  allowedPaths: [],
-  forbiddenPaths: ["secrets"],
-  secretRefId: null,
-  lastScannedCommitSha: null,
-  lastScannedFileCount: null,
-  createdAt: STAMP,
-  deletedAt: null,
-};
+const repository = REPOSITORY;
 const snapshot = {
   id: "s1",
   customerId: CUSTOMER_ID,

@@ -1,7 +1,7 @@
 import type { CustomerView, RepositoryView } from "@agentlab/contracts/clients";
 import type { ScanSnapshotView } from "@agentlab/contracts/scanner";
 import { Button } from "@agentlab/ui/components/button";
-import { useMemo, type ReactElement } from "react";
+import { useId, useMemo, useState, type ReactElement, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { DataTable, type DataColumn } from "../../../shared/components/data-table";
 import { Pager } from "../../../shared/components/pager";
@@ -13,7 +13,16 @@ import { ProductForm } from "./product-form";
 import { RepositoryForm } from "./repository-form";
 import { ROLE_LABELS, SCAN_LABELS } from "./labels";
 import { PageLayout } from "../../../shared/components/page-layout";
-import { HeaderAction } from "../../../shared/components/header-action";
+import { CreateSection, CreateTrigger } from "../../../shared/components/create-section";
+import { useCreateSection, type CreateSectionState } from "../../../shared/hooks/use-create-section";
+import { useDebouncedValue } from "../../../shared/hooks/use-debounced-value";
+import { EmptyState } from "../../../shared/components/empty-state";
+import { Input, Label } from "../../../shared/components/form-fields";
+import { ListState } from "../../../shared/components/list-state";
+
+const NEW_CLIENT = { i18nKey: "actions.newClient" } as const;
+const NEW_PRODUCT = { i18nKey: "actions.newProduct" } as const;
+const NEW_REPOSITORY = { i18nKey: "actions.newRepository" } as const;
 
 function ScanSummary({ snapshot }: { readonly snapshot: ScanSnapshotView }): ReactElement {
   const { t } = useTranslation();
@@ -57,26 +66,43 @@ function useRepositoryColumns(): readonly DataColumn<RepositoryView>[] {
   );
 }
 
-function CustomersSection({ customers }: { readonly customers: readonly CustomerView[] }): ReactElement {
+function SectionHeading({ id, title, children }: { readonly id: string; readonly title: string; readonly children: ReactNode }): ReactElement {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <h2 id={id} className="text-lg font-semibold">{title}</h2>
+      {children}
+    </div>
+  );
+}
+
+const SEARCH_DELAY_MS = 300;
+
+/** Customers list with the server-side `q` search, debounced 300 ms (spec 019 T014). */
+function CustomersSection({ product }: { readonly product: CreateSectionState }): ReactElement {
   const { t } = useTranslation();
+  const searchId = useId();
+  const [search, setSearch] = useState("");
+  const q = useDebouncedValue(search.trim(), SEARCH_DELAY_MS);
+  const listed = useCustomers(1, q);
+  const customers: readonly CustomerView[] = listed.data?.items ?? [];
   return (
     <section aria-labelledby="clients-heading" className="flex flex-col gap-2">
-      <h2 id="clients-heading">{t("clients.title")}</h2>
-      <ul>
-        {customers.map((customer) => (
-          <li key={customer.id}>
-            {customer.displayName} ({customer.slug})
-          </li>
-        ))}
-      </ul>
-      <Can I="clients:crear" a="all">
-        <div id="create-customer">
-          <CustomerForm />
-        </div>
-      </Can>
-      <Can I="productos:crear" a="all">
-        <ProductForm customers={customers} />
-      </Can>
+      <SectionHeading id="clients-heading" title={t("clients.title")}>
+        <Can I="productos:crear" a="all"><CreateTrigger section={product} label={t(NEW_PRODUCT.i18nKey)} variant="outline" /></Can>
+      </SectionHeading>
+      <div className="flex max-w-xs flex-col gap-1">
+        <Label htmlFor={searchId}>{t("clients.search")}</Label>
+        <Input id={searchId} type="search" value={search} onChange={(event) => { setSearch(event.target.value); }} />
+      </div>
+      <ListState query={listed} isEmpty={customers.length === 0 && q !== ""} empty={<EmptyState message={t("clients.noMatch")} />}>
+        <ul>
+          {customers.map((customer) => (
+            <li key={customer.id}>
+              {customer.displayName} ({customer.slug})
+            </li>
+          ))}
+        </ul>
+      </ListState>
     </section>
   );
 }
@@ -98,16 +124,27 @@ export function ClientsPage(): ReactElement {
   const customers = useCustomers();
   const repositories = useRepositories(page);
   const customerItems = customers.data?.items ?? [];
+  const customer = useCreateSection("create-customer");
+  const product = useCreateSection("create-product");
+  const repository = useCreateSection("create-repository");
   return (
-    <PageLayout title={t("nav.clientsRepos")} description={t("pages.clients.description")} actions={<Can I="clients:crear" a="all"><HeaderAction label={t("actions.newClient")} targetId="create-customer" /></Can>}>
-      <CustomersSection customers={customerItems} />
+    <PageLayout title={t("nav.clientsRepos")} description={t("pages.clients.description")} actions={<Can I="clients:crear" a="all"><CreateTrigger section={customer} label={t(NEW_CLIENT.i18nKey)} /></Can>}>
+      <Can I="clients:crear" a="all">
+        <CreateSection section={customer} title={t(NEW_CLIENT.i18nKey)}><CustomerForm /></CreateSection>
+      </Can>
+      <Can I="productos:crear" a="all">
+        <CreateSection section={product} title={t(NEW_PRODUCT.i18nKey)}><ProductForm customers={customerItems} /></CreateSection>
+      </Can>
+      <CustomersSection product={product} />
       <section aria-labelledby="repos-heading" className="flex flex-col gap-2">
-        <h2 id="repos-heading">{t("repos.title")}</h2>
-        <RepositoriesTable repositories={repositories.data?.items ?? []} />
-        <Pager page={page} pageSize={repositories.data?.pageSize ?? 1} total={repositories.data?.total ?? 0} onPage={setPage} />
+        <SectionHeading id="repos-heading" title={t("repos.title")}>
+          <Can I="repositorios:crear" a="all"><CreateTrigger section={repository} label={t(NEW_REPOSITORY.i18nKey)} variant="outline" /></Can>
+        </SectionHeading>
         <Can I="repositorios:crear" a="all">
-          <RepositoryForm customers={customerItems} />
+          <CreateSection section={repository} title={t(NEW_REPOSITORY.i18nKey)}><RepositoryForm customers={customerItems} /></CreateSection>
         </Can>
+        <ListState query={repositories}><RepositoriesTable repositories={repositories.data?.items ?? []} /></ListState>
+        <Pager page={page} pageSize={repositories.data?.pageSize ?? 1} total={repositories.data?.total ?? 0} onPage={setPage} />
       </section>
     </PageLayout>
   );

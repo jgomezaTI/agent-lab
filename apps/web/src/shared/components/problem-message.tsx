@@ -1,0 +1,100 @@
+import { Button } from "@agentlab/ui/components/button";
+import { useState, type ReactElement } from "react";
+import { useTranslation } from "react-i18next";
+import { ApiError } from "../api/http";
+
+const HTTP_BAD_REQUEST = 400;
+const HTTP_UNAUTHORIZED = 401;
+const HTTP_FORBIDDEN = 403;
+const HTTP_NOT_FOUND = 404;
+const HTTP_CONFLICT = 409;
+const HTTP_UNPROCESSABLE = 422;
+const HTTP_TOO_MANY = 429;
+const HTTP_SERVER = 500;
+const PROBLEM = {
+  invalid: { i18nKey: "problem.invalid" },
+  sessionExpired: { i18nKey: "problem.sessionExpired" },
+  forbidden: { i18nKey: "problem.forbidden" },
+  notFound: { i18nKey: "problem.notFound" },
+  conflict: { i18nKey: "problem.conflict" },
+  rateLimited: { i18nKey: "problem.rateLimited" },
+  server: { i18nKey: "problem.server" },
+  network: { i18nKey: "problem.network" },
+  unavailable: { i18nKey: "problem.unavailable" },
+} as const;
+const BY_STATUS: Readonly<Record<number, { readonly i18nKey: string }>> = {
+  [HTTP_BAD_REQUEST]: PROBLEM.invalid,
+  [HTTP_UNAUTHORIZED]: PROBLEM.sessionExpired,
+  [HTTP_FORBIDDEN]: PROBLEM.forbidden,
+  [HTTP_NOT_FOUND]: PROBLEM.notFound,
+  [HTTP_CONFLICT]: PROBLEM.conflict,
+  [HTTP_UNPROCESSABLE]: PROBLEM.invalid,
+  [HTTP_TOO_MANY]: PROBLEM.rateLimited,
+};
+
+/** fetch() rejects with a TypeError when the server cannot be reached. */
+function isNetworkError(error: unknown): boolean {
+  return error instanceof TypeError;
+}
+
+/** es-CL message key for a failed request (spec 019 FR-009); the English API title is never shown. */
+export function problemKey(error: unknown): string {
+  if (isNetworkError(error)) return PROBLEM.network.i18nKey;
+  if (!(error instanceof ApiError)) return PROBLEM.unavailable.i18nKey;
+  if (error.status >= HTTP_SERVER) return PROBLEM.server.i18nKey;
+  return (BY_STATUS[error.status] ?? PROBLEM.unavailable).i18nKey;
+}
+
+/** "Reintentar" only where trying again can help: 429, 5xx, network and unknown failures. */
+export function isRetryable(error: unknown): boolean {
+  if (!(error instanceof ApiError)) return true;
+  return error.status === HTTP_TOO_MANY || error.status >= HTTP_SERVER;
+}
+
+function correlationOf(error: unknown): string | null {
+  return error instanceof ApiError ? (error.problem?.correlationId ?? null) : null;
+}
+
+type CopyState = "idle" | "copied" | "failed";
+
+const COPY_STATUS = { copied: { i18nKey: "problem.copied" }, failed: { i18nKey: "problem.copyFailed" } } as const;
+
+function CopyCode({ code }: { readonly code: string }): ReactElement {
+  const { t } = useTranslation();
+  const [state, setState] = useState<CopyState>("idle");
+  return (
+    <>
+      <Button type="button" variant="ghost" size="sm" onClick={() => {
+        const clipboard = typeof navigator === "undefined" ? undefined : (navigator.clipboard as Clipboard | undefined);
+        if (clipboard === undefined) {
+          setState("failed");
+          return;
+        }
+        clipboard.writeText(code).then(() => { setState("copied"); }, () => { setState("failed"); });
+      }}>
+        {t("problem.copy")}
+      </Button>
+      <span role="status" className={state === "failed" ? "text-[13px]" : "sr-only"}>{state === "idle" ? "" : t(COPY_STATUS[state].i18nKey)}</span>
+    </>
+  );
+}
+
+export function ProblemMessage({ error, onRetry = null }: { readonly error: unknown; readonly onRetry?: (() => void) | null }): ReactElement {
+  const { t } = useTranslation();
+  const code = correlationOf(error);
+  return (
+    <div role="alert" className="flex flex-col items-start gap-2 rounded-lg border border-border p-4">
+      <p className="text-sm">{t(problemKey(error))}</p>
+      {code === null ? null : (
+        <p className="text-[13px] text-muted-foreground">
+          {t("problem.code")} <code className="font-mono">{code}</code> <CopyCode code={code} />
+        </p>
+      )}
+      {onRetry === null || !isRetryable(error) ? null : (
+        <Button type="button" variant="outline" size="sm" onClick={onRetry}>
+          {t("dashboard.retry")}
+        </Button>
+      )}
+    </div>
+  );
+}

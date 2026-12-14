@@ -30,11 +30,13 @@ describe("AC-01 login page", () => {
     expect(calls).toHaveLength(0);
   });
 
-  it("AC-01 posts credentials and shows es-CL copy on 401", async () => {
+  it("AC-01 019 AC-11 posts credentials and shows es-CL copy on 401 inside the branded card", async () => {
     const calls = stubApi([{ method: "POST", path: "/api/v1/auth/login", status: 401, body: { type: "about:blank", title: "Unauthorized", status: 401, instance: "/x", correlationId: "c" } }]);
     renderWithSession(<LoginPage />, null);
     await fill("admin@agentlab.local", "correct-horse-battery");
     expect(await screen.findByText("Correo o contraseña incorrectos.")).toBeTruthy();
+    expect(screen.getByText("AgentLab")).toBeTruthy();
+    expect(screen.queryByText("Unauthorized")).toBeNull();
     expect(calls[0]).toMatchObject({ method: "POST", path: "/api/v1/auth/login" });
     expect(JSON.parse(calls[0]?.body ?? "{}")).toEqual({ email: "admin@agentlab.local", password: "correct-horse-battery" });
   });

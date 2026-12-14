@@ -1,6 +1,6 @@
 /**
  * Anti "AI-made" visual policy (spec 018 FR-014): no gradients, blur/backdrop glass,
- * drop or large shadows, and no emoji/pictographs in the web UI sources.
+ * drop or large shadows, no emoji/pictographs and no decorative images in the web UI sources; empty states carry no svg/img (019).
  *   node scripts/check-design-policy.mjs
  *   node scripts/check-design-policy.mjs --self-test
  */
@@ -18,6 +18,12 @@ export const RULES = [
   { id: "drop-shadow", pattern: /drop-shadow/ },
   { id: "large-shadow", pattern: /(?<![\w-])shadow-(?:md|lg|xl|2xl)(?![\w-])/ },
   { id: "pictograph", pattern: /\p{Extended_Pictographic}/u },
+  // Spec 019 FR-006: an empty state is one sentence plus an optional action, never an illustration or icon.
+  // Spec 018 FR-014 (019 improvement): no decorative imagery, i.e. an img with empty alt or anything marked presentation/none.
+  { id: "decorative-image", pattern: /<img\b[^>]*\balt=(?:""|''|\{""\}|\{''\})|\brole=(?:"|'|\{")(?:presentation|none)\b/ },
+  { id: "empty-state-art", file: /(?:empty-state|list-state|problem-message)[^/]*\.tsx$/, pattern: /<(?:svg|img)\b/ },
+  // An illustration handed to EmptyState through a prop is caught wherever the call lives.
+  { id: "empty-state-prop-art", pattern: /<EmptyState\b(?:(?!<\/EmptyState>).)*?<(?:svg|img)\b/ },
 ];
 
 function collect(path, acc) {
@@ -37,6 +43,7 @@ export function designViolations(root) {
     const lines = readFileSync(file, "utf8").split("\n");
     lines.forEach((line, index) => {
       for (const rule of RULES) {
+        if (rule.file !== undefined && !rule.file.test(file)) continue;
         if (rule.pattern.test(line)) problems.push(`${relative(root, file)}:${String(index + 1)} ${rule.id}`);
       }
     });

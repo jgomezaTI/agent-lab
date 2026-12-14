@@ -1,3 +1,11 @@
 {
-  "screens": ["home-card", "shell-light", "shell-dark", "home-dashboard-light"]
+  "screens": [
+    "home-card",
+    "shell-light",
+    "shell-dark",
+    "home-dashboard-light",
+    "table-light",
+    "approvals-master-detail-dark",
+    "create-section-light"
+  ]
 }

@@ -3,28 +3,36 @@ import type { ReactElement } from "react";
 import { useTranslation } from "react-i18next";
 import { Can } from "../../auth/index";
 import { useProposalSearch } from "../hooks/use-proposal-search";
-import { ProposalDetail } from "./proposal-detail";
+import { ProposalDetail, shortProposalId } from "./proposal-detail";
 import { ProposalForm } from "./proposal-form";
 import { ProposalList } from "./proposal-list";
 import { PageLayout } from "../../../shared/components/page-layout";
-import { HeaderAction } from "../../../shared/components/header-action";
+import { MasterDetail } from "../../../shared/components/master-detail";
+import { CreateSection, CreateTrigger } from "../../../shared/components/create-section";
+import { useCreateSection } from "../../../shared/hooks/use-create-section";
 
+const NEW_PROPOSAL = { i18nKey: "actions.newProposal" } as const;
 const STATUS_OPTIONS: readonly (ProposalStatus | "")[] = ["", ...PROPOSAL_STATUSES];
 
 /** Fábrica MCP: request a generated tool or product change and follow it through the gates. */
 export function McpFactoryPage(): ReactElement {
   const { t } = useTranslation();
   const [filters, setFilters] = useProposalSearch("/mcp-factory");
+  const section = useCreateSection("create-proposal");
   return (
-    <PageLayout title={t("factory.title")} description={t("pages.mcpFactory.description")} actions={<Can I="mcp_factory:crear" a="all"><HeaderAction label={t("actions.newProposal")} targetId="create-proposal" /></Can>}>
+    <PageLayout title={t("factory.title")} crumb={filters.proposalId === "" ? "" : t("factory.detail.crumb", { id: shortProposalId(filters.proposalId) })} description={t("pages.mcpFactory.description")} actions={<Can I="mcp_factory:crear" a="all"><CreateTrigger section={section} label={t(NEW_PROPOSAL.i18nKey)} /></Can>}>
       <p>{t("factory.branchPolicy")}</p>
       <Can I="mcp_factory:crear" a="all">
-        <div id="create-proposal">
+        <CreateSection section={section} title={t(NEW_PROPOSAL.i18nKey)}>
           <ProposalForm onCreated={(proposalId) => { setFilters({ ...filters, proposalId }); }} />
-        </div>
+        </CreateSection>
       </Can>
-      <ProposalList filters={filters} onChange={setFilters} statuses={STATUS_OPTIONS} />
-      {filters.proposalId === "" ? null : <ProposalDetail id={filters.proposalId} />}
+      <MasterDetail
+        label={t("factory.detail.title")}
+        list={<ProposalList filters={filters} onChange={setFilters} statuses={STATUS_OPTIONS} />}
+        detail={filters.proposalId === "" ? null : <ProposalDetail id={filters.proposalId} />}
+        onClose={() => { setFilters({ ...filters, proposalId: "" }); }}
+      />
     </PageLayout>
   );
 }

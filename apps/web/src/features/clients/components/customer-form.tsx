@@ -18,15 +18,15 @@ export function CustomerForm(): ReactElement {
   const onSubmit = useCreateSubmit(form, create.mutateAsync);
   const { errors } = form.formState;
   return (
-    <form aria-label={t("clients.actions.create")} className="flex flex-wrap items-end gap-2" onSubmit={(event) => void onSubmit(event)} noValidate>
+    <form aria-label={t("clients.actions.create")} className="flex max-w-xl flex-col gap-2" onSubmit={(event) => void onSubmit(event)} noValidate>
       <Label htmlFor={slugId}>{t("clients.fields.slug")}</Label>
-      <Input id={slugId} className="w-auto" {...form.register("slug")} />
+      <Input id={slugId} {...form.register("slug")} />
       <FieldError message={errors.slug?.message} />
       <Label htmlFor={nameId}>{t("clients.fields.displayName")}</Label>
-      <Input id={nameId} className="w-auto" {...form.register("displayName")} />
+      <Input id={nameId} {...form.register("displayName")} />
       <FieldError message={errors.displayName?.message} />
       <FieldError message={errors.root?.message} />
-      <Button type="submit">{t("clients.actions.create")}</Button>
+      <Button type="submit" className="self-start">{t("clients.actions.create")}</Button>
     </form>
   );
 }

@@ -155,4 +155,18 @@ body {
   :focus-visible {
     outline-color: Highlight;
   }
+  /* Spec 019 AC-06: status shapes keep their form when the browser drops backgrounds. */
+  [data-tone-shape] {
+    forced-color-adjust: none;
+    border: 1px solid CanvasText;
+    background-color: Canvas;
+  }
+  [data-tone="success"] > [data-tone-shape],
+  [data-tone="danger"] > [data-tone-shape],
+  [data-tone="merged"] > [data-tone-shape] {
+    background-color: CanvasText;
+  }
+  [data-tone="pending"] > [data-tone-shape] {
+    border-width: 2px;
+  }
 }

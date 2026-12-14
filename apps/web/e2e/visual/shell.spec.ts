@@ -5,6 +5,9 @@ import { EMPTY_PAGES, setThemeCookie, VAULT_STATUS } from "../shell-fixtures.ts"
 const total = (count: number): unknown => ({ items: [], page: 1, pageSize: 1, total: count });
 const EVENT = { id: "e1", eventKey: "auth.login_succeeded", entityType: "user", recordId: "u1", actorId: "ana", customerId: null, result: "success", correlationId: null, metadata: {}, createdAt: STAMP };
 
+// shell-light, shell-dark and home-dashboard-light regenerated 2026-12-14 on branch 019 (sidebar icons, theme
+// radio group, /vault changes); approved by Javier 2026-12-14 09:54. shell-light/dark regenerated after the
+// review fixes (pager) and re-approved by Javier 2026-12-14 11:04 ("re aprobadas chat"); home-dashboard-light unchanged.
 for (const theme of ["light", "dark"] as const) {
   test(`018 AC-11 shell-${theme} matches the owner-approved baseline`, async ({ page }) => {
     await setThemeCookie(page, theme);
