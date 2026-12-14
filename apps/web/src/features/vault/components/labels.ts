@@ -1,4 +1,5 @@
 import type { ProviderType, SecretStatus } from "@agentlab/contracts/vault";
+import type { Tone } from "../../../shared/components/status-badge";
 
 interface Label {
   readonly i18nKey: string;
@@ -16,4 +17,10 @@ export const PROVIDER_LABELS: Readonly<Record<ProviderType, Label>> = {
 export const SECRET_STATUS_LABELS: Readonly<Record<SecretStatus, Label>> = {
   active: { i18nKey: "vault.status.active" },
   revoked: { i18nKey: "vault.status.revoked" },
+};
+
+/** Tones approved in spec 019 D-5. */
+export const SECRET_STATUS_TONES: Readonly<Record<SecretStatus, Tone>> = {
+  active: "success",
+  revoked: "neutral",
 };

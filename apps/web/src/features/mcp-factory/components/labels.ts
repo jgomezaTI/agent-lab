@@ -1,5 +1,6 @@
 import type { ContractCheckKey, RiskTier } from "@agentlab/contracts/catalog";
 import type { ProposalMode, ProposalStatus } from "@agentlab/contracts/mcp-factory";
+import type { Tone } from "../../../shared/components/status-badge";
 
 interface Label {
   readonly i18nKey: string;
@@ -15,6 +16,19 @@ export const STATUS_LABELS: Readonly<Record<ProposalStatus, Label>> = {
   publishing: { i18nKey: "factory.status.publishing" },
   pr_open: { i18nKey: "factory.status.pr_open" },
   failed: { i18nKey: "factory.status.failed" },
+};
+
+/** Tones approved in spec 019 D-5. No proposal status is "merged". */
+export const STATUS_TONES: Readonly<Record<ProposalStatus, Tone>> = {
+  queued: "pending",
+  generating: "pending",
+  gate_failed: "danger",
+  pending_approval: "pending",
+  approved: "success",
+  rejected: "danger",
+  publishing: "pending",
+  pr_open: "success",
+  failed: "danger",
 };
 
 export const MODE_LABELS: Readonly<Record<ProposalMode, Label>> = {

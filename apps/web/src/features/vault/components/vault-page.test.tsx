@@ -38,6 +38,8 @@ describe("AC-04 secret vault page", () => {
     const calls = stubApi(routes);
     const view = renderWithSession(<VaultPage />, undefined, VAULT_ROUTE);
     expect(await screen.findByText(SECRET_NAME)).toBeTruthy();
+    Element.prototype.scrollIntoView = (): void => undefined;
+    fireEvent.click(screen.getByRole("button", { name: "Nuevo secreto" }));
     await screen.findAllByRole("option", { name: "Enaex" });
     fireEvent.change(screen.getByLabelText("Cliente"), { target: { value: C1 } });
     fireEvent.input(screen.getByLabelText("Nombre"), { target: { value: SECRET_NAME } });

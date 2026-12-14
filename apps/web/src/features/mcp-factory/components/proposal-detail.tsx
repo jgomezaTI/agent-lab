@@ -1,3 +1,5 @@
+import { ProposalTimeline } from "./proposal-timeline";
+import { StatusBadge } from "../../../shared/components/status-badge";
 import { CONTRACT_CHECK_KEYS } from "@agentlab/contracts/catalog";
 import type { GateReport, ProposalDetailView } from "@agentlab/contracts/mcp-factory";
 import { Badge } from "@agentlab/ui/components/badge";
@@ -5,7 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@agentlab/ui/component
 import type { ReactElement, ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useProposal } from "../api/mcp-factory";
-import { CHECK_LABELS, MODE_LABELS, RISK_LABELS, STATUS_LABELS } from "./labels";
+import { CHECK_LABELS, MODE_LABELS, RISK_LABELS, STATUS_LABELS, STATUS_TONES } from "./labels";
 
 const NONE = "common.none";
 
@@ -81,12 +83,14 @@ export function ProposalDetail({ id, actions }: { readonly id: string; readonly 
       <CardHeader>
         <CardTitle>{t("factory.detail.title")}</CardTitle>
         <div className="flex gap-2">
-          <Badge variant="outline">{t(STATUS_LABELS[proposal.status].i18nKey)}</Badge>
+          <StatusBadge tone={STATUS_TONES[proposal.status]} label={t(STATUS_LABELS[proposal.status].i18nKey)} />
           <Badge variant={proposal.report?.isPassed === false ? "destructive" : "secondary"}>{t(contractKey(proposal.report))}</Badge>
         </div>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
         <Summary proposal={proposal} />
+        <h3 className="font-semibold">{t("factory.timeline.title")}</h3>
+        <ProposalTimeline proposal={proposal} />
         {proposal.prUrl === null ? null : <a href={proposal.prUrl} target="_blank" rel="noreferrer noopener">{t("prGovernance.viewPr")}</a>}
         <h3 className="font-semibold">{t("factory.detail.checklist")}</h3>
         {proposal.report === null ? null : <Checklist report={proposal.report} />}
