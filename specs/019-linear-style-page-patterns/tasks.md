@@ -50,14 +50,14 @@ description: "Task list for Linear-Style Admin Page Patterns"
 - [ ] T010 `DataTable`: 40/36 px rows, cell padding, caption, numeric/mono column flags, ellipsis with full value
 - [ ] T011 Sort header buttons from a whitelist prop, `aria-sort`, request wiring + component test
 - [ ] T012 `FilterBar` (labeled selects, optional search, "Limpiar filtros", count slot) + component test
-- [ ] T013 `Pager`: "Mostrando X-Y de Z", "Página N de M", disabled ends, reset to page 1 on filter change + component test
+- [x] T013 `Pager`: "Mostrando X-Y de Z", "Página N de M", disabled ends, reset to page 1 on filter change + component test
 - [ ] T014 Debounced (300 ms) customers `q` search in the clients feature hook
 - [ ] T015 `RowActions` ("..." button, DropdownMenu, `Can`, destructive last after separator, hidden when empty) + component test
 - [ ] T016 `e2e/patterns-tables.spec.ts` (Bóveda + Clientes): rows, sort, filters, counts, pager, row menu by mouse and keyboard, axe
 
 ## Phase 3: US2 Status and US3 States (P1)
 
-- [ ] T020 `StatusBadge` (shapes, label, forced-colors) + component test
+- [x] T020 `StatusBadge` (shapes, label, forced-colors) + component test
 - [ ] T021 Exhaustive tone maps per feature (plan.md) + unit tests; reuse existing labels (D-11)
 - [ ] T022 `e2e/patterns-status.spec.ts`
 - [ ] T023 `EmptyState` (sentence + optional ability-gated CTA) and filtered-empty variant + component test
@@ -67,7 +67,7 @@ description: "Task list for Linear-Style Admin Page Patterns"
 
 ## Phase 4: US4 Forms and confirmations (P1)
 
-- [ ] T030 `ConfirmDialog` (Dialog, `role="alertdialog"`, focus "Cancelar", pending) + component test
+- [x] T030 `ConfirmDialog` (Dialog, `role="alertdialog"`, focus "Cancelar", pending) + component test
 - [ ] T031 Wire revoke secret, delete connection, delete rule
 - [ ] T032 Wire reject proposal (keeps reason field)
 - [ ] T040 `FormSection`, `FormActions` and `CreateSection` (disclosure with `aria-expanded`/`aria-controls`, `hidden` when collapsed, focus first field on open or re-trigger, "Ocultar" keeps values, "Cancelar" resets, focus back to the opening trigger, success announcement) + component tests
@@ -80,7 +80,7 @@ description: "Task list for Linear-Style Admin Page Patterns"
 
 - [ ] T050 `MasterDetail` shared layout (list 360/480 px, side panel with own scroll and sticky header, placeholder text, selected row with `aria-current`, "Cerrar detalle") + component test; wire in `pr-governance` with `proposalId` and a sticky "Decisión" bar
 - [ ] T051 Sections "Resumen", "Avance", "Revisión automática", "Cambios propuestos", "Decisión" reusing `ProposalDetail` and the decision panel
-- [ ] T052 `deriveTimeline` (plan.md table + three `failed` branches) + unit test; `Timeline` component + test
+- [x] T052 `deriveTimeline` (plan.md table + three `failed` branches) + unit test; `Timeline` component + test
 - [ ] T053 Below 1024 px full view: breadcrumb crumb via 018 `Breadcrumbs`, focus to the detail heading, "Volver a la lista"/browser back restore page, status and focus on the opened row; >= 1024 px focus stays on the row with a polite announcement; 404 "Esta propuesta ya no existe"; keyboard-scrollable diff region
 - [ ] T054 Same master-detail in Fábrica MCP (no "Decisión"); e2e at 1280, 1023 and 320 px; `e2e/approvals-detail.spec.ts` with axe in both themes
 
@@ -132,3 +132,13 @@ description: "Task list for Linear-Style Admin Page Patterns"
 ## Implementation notes
 
 - No commit touches `main`; merge by PR after owner review; `git merge main` only, never rebase.
+
+## Progress 2026-12-13 (partial implementation)
+
+Done: T001 (merge of 018), T013 (Pager count and page lines; the reset to page 1 arrives with FilterBar), T020 (`StatusBadge`), T030 (`ConfirmAction`, alertdialog, focus on Cancelar), T052 (`deriveTimeline` + `ProposalTimeline`).
+
+Partial: T021 (tones for secrets and proposals only), T023 (`EmptyState` wired in the vault), T024 (`ProblemMessage` without "Copiar"; not wired yet), T031 (revoke secret only), T040 (`CreateSection` with "Ocultar"; no FormActions, "Cancelar" reset or success announcement yet), T042 (vault only), T062 (vault only).
+
+Pending: T002 (adding the 019 traceability line to verify would turn it red until every 019 AC has a test, so it waits for the remaining tasks), T003, T004, T010-T012, T014-T016, T022, T025-T026, T032, T041, T043-T044, T050-T051, T053-T054, T060-T067, T070-T072.
+
+Improvements done on this branch: per-spec traceability gate (c4313cc), visual job build step (a9ed912, completed in 018), T051 of 018 recorded.
