@@ -4,6 +4,7 @@ import { COMPLIANCE, PROPOSAL, PROPOSAL_DETAIL, PROPOSAL_ID } from "../proposal-
 import { EMPTY_PAGES, setThemeCookie, VAULT_STATUS } from "../shell-fixtures.ts";
 
 // Spec 019 T071: approved by Javier 2026-12-14 09:54 (D-12); regenerated after the review fixes and re-approved 2026-12-14 11:04 ("re aprobadas chat").
+// Spec 020: table-light, create-section-light and approvals-master-detail-dark regenerated 2026-12-14; the new images are PENDING Javier approval.
 const PENDING = { ...PROPOSAL, status: "pending_approval" };
 const PENDING_DETAIL = { ...PROPOSAL_DETAIL, status: "pending_approval", report: { isPassed: true, findings: [], compliance: { ...COMPLIANCE, maxRecordsWithinLimit: true } } };
 const SHOT = { animations: "disabled", maxDiffPixelRatio: 0.01 } as const;
