@@ -6,7 +6,8 @@ const total = (count: number): unknown => ({ items: [], page: 1, pageSize: 1, to
 const EVENT = { id: "e1", eventKey: "auth.login_succeeded", entityType: "user", recordId: "u1", actorId: "ana", customerId: null, result: "success", correlationId: null, metadata: {}, createdAt: STAMP };
 
 // shell-light, shell-dark and home-dashboard-light regenerated 2026-12-14 on branch 019 (sidebar icons, theme
-// radio group, /vault changes); APPROVED by Javier on 2026-12-14 09:54.
+// radio group, /vault changes); approved by Javier 2026-12-14 09:54. shell-light/dark regenerated after the
+// review fixes (pager): PENDING re-approval; home-dashboard-light unchanged and approved.
 for (const theme of ["light", "dark"] as const) {
   test(`018 AC-11 shell-${theme} matches the owner-approved baseline`, async ({ page }) => {
     await setThemeCookie(page, theme);

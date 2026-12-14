@@ -98,7 +98,7 @@ description: "Task list for Linear-Style Admin Page Patterns"
 ## Phase 7: Polish
 
 - [x] T070 Update existing tests asserting old markup (payloads untouched); list them in the PR body
-- [x] T071 Opt in `table-light`, `approvals-master-detail-dark`, `create-section-light`; generate; owner review (D-12) (regenerated 2026-12-14 after the review fixes; APPROVED by Javier 2026-12-14 09:54)
+- [ ] T071 Opt in `table-light`, `approvals-master-detail-dark`, `create-section-light`; generate; owner review (D-12) (approved 2026-12-14 09:54; regenerated again after the Revisor fixes, PENDING re-approval)
 - [x] T072 `pnpm verify` under `nice -n 19 ionice -c3` (logs in `~/.cache/agentlab-dev/`); confirm AC-12 diff scope
 
 ## Dependencies
@@ -279,6 +279,9 @@ Baselines regenerated 2026-12-14 after the fixes (superseded by the six below, A
 - B10: `empty-state-art` covers `empty-state`, `list-state` and `problem-message` files, and the new
   `empty-state-prop-art` catches an svg/img passed to `<EmptyState>` in any file (fixtures for both).
 - B11: `Pager` shows only the count line when there is one page (navigation stays when the URL points past it).
+- Baselines: B6, B8 and B11 changed five approved baselines (`table-light`, `approvals-master-detail-dark`,
+  `create-section-light`, `shell-light`, `shell-dark`). They were regenerated and are PENDING Javier's re-approval;
+  `home-dashboard-light` came out byte-identical and stays approved (09:54). T071 is reopened until then.
 
 ## Approved deviations and improvements (2026-12-14)
 
