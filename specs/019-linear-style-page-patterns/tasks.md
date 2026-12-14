@@ -40,7 +40,7 @@ description: "Task list for Linear-Style Admin Page Patterns"
 
 ## Phase 1: Setup
 
-- [ ] T001 `git merge main` after 018 lands (no rebase); (D-5, D-6, D-7 resueltas 2026-12-13, decidido por Javier)
+- [x] T001 Merge 018 into 019 with `git merge --no-ff 018-linear-style-design-tokens-and-shell` (2026-12-13, no rebase), because 018 is not on main yet; after 018 lands, a plain `git merge main` is enough. (D-5, D-6, D-7 resueltas 2026-12-13, decidido por Javier)
 - [ ] T002 Add `node scripts/check-spec-traceability.mjs --spec specs/019-linear-style-page-patterns` to `verify`
 - [ ] T003 Update `check-design-policy.mjs` empty-state rule (CTA allowed, no `svg`/`img`) with fixtures and self-test
 - [ ] T004 Re-read every page's hooks and search schemas; correct the plan.md matrix (it may only shrink)
