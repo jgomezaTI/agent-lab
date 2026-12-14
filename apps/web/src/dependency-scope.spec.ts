@@ -10,15 +10,34 @@ describe("018 AC-10 dependency and gate scope", () => {
   });
 
   it("018 AC-10 the font is pinned exactly to 5.3.0 and no command palette package is installed", () => {
-    const web = read("../package.json") as { dependencies: Readonly<Record<string, string>> };
+    const web = read(WEB_PACKAGE) as { dependencies: Readonly<Record<string, string>> };
     expect(web.dependencies["@fontsource-variable/inter"]).toBe("5.3.0");
     expect(Object.keys(web.dependencies).filter((name) => name === "cmdk" || name.includes("tooltip"))).toEqual([]);
   });
 });
 
+const WEB_PACKAGE = "../package.json";
+
+describe("020 AC-18 layout polish adds no dependency and changes no baseline-free surface", () => {
+  it("020 AC-18 the web and ui packages keep the dependency sets of spec 019", () => {
+    const web = read(WEB_PACKAGE) as { dependencies: Readonly<Record<string, string>> };
+    const ui = read("../../../packages/ui/package.json") as { dependencies: Readonly<Record<string, string>> };
+    expect(Object.keys(web.dependencies)).toHaveLength(18);
+    expect(Object.keys(ui.dependencies)).toHaveLength(10);
+  });
+
+  it("020 AC-18 the ten visual references are listed: the seven that change and the three new ones", () => {
+    const map = read("../e2e/visual/fidelity-map.json") as { screens: readonly string[] };
+    expect([...map.screens].sort()).toEqual([
+      "activity-mobile-dark", "approvals-master-detail-dark", "create-section-light", "home-card", "home-dashboard-light",
+      "login-light", "mcp-tools-empty-light", "shell-dark", "shell-light", "table-light",
+    ]);
+  });
+});
+
 describe("019 AC-12 page patterns add no runtime dependency", () => {
   it("019 AC-12 the web app keeps the dependency set it had when spec 018 merged", () => {
-    const web = read("../package.json") as { dependencies: Readonly<Record<string, string>> };
+    const web = read(WEB_PACKAGE) as { dependencies: Readonly<Record<string, string>> };
     expect(Object.keys(web.dependencies).sort()).toEqual([
       "@agentlab/contracts", "@agentlab/ui", "@casl/ability", "@casl/react", "@fontsource-variable/inter",
       "@hookform/resolvers", "@tanstack/query-core", "@tanstack/react-query", "@tanstack/react-router",
