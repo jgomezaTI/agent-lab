@@ -1,7 +1,7 @@
 import type { DeliveryView, JiraConnectionView, RoutingRuleView } from "@agentlab/contracts/integrations";
-import { Button } from "@agentlab/ui/components/button";
 import { useMemo, type ReactElement } from "react";
 import { useTranslation } from "react-i18next";
+import { ConfirmAction } from "../../../shared/components/confirm-action";
 import { DataTable, type DataColumn } from "../../../shared/components/data-table";
 import { formatDateTime } from "../../../format";
 import { usePermission } from "../../auth/index";
@@ -23,9 +23,14 @@ function DeleteConnection({ id }: { readonly id: string }): ReactElement {
   const remove = useDeleteConnection();
   return (
     <div className="flex flex-wrap gap-2">
-      <Button type="button" onClick={() => { remove.mutate(id); }}>
-        {t("integrations.connections.delete")}
-      </Button>
+      <ConfirmAction
+        triggerLabel={t("integrations.connections.delete")}
+        title={t("integrations.connections.confirmDelete.title")}
+        description={t("integrations.connections.confirmDelete.description")}
+        confirmLabel={t("integrations.connections.delete")}
+        isPending={remove.isPending}
+        onConfirm={() => { remove.mutate(id); }}
+      />
       {remove.isError ? <span role="alert">{t("integrations.connections.deleteBlocked")}</span> : null}
     </div>
   );
@@ -35,9 +40,14 @@ function DeleteRule({ id }: { readonly id: string }): ReactElement {
   const { t } = useTranslation();
   const remove = useDeleteRule();
   return (
-    <Button type="button" onClick={() => { remove.mutate(id); }}>
-      {t("integrations.rules.delete")}
-    </Button>
+    <ConfirmAction
+      triggerLabel={t("integrations.rules.delete")}
+      title={t("integrations.rules.confirmDelete.title")}
+      description={t("integrations.rules.confirmDelete.description")}
+      confirmLabel={t("integrations.rules.delete")}
+      isPending={remove.isPending}
+      onConfirm={() => { remove.mutate(id); }}
+    />
   );
 }
 
