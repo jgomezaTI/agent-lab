@@ -12,6 +12,7 @@ const ROOTS = ["apps/web/src", "apps/web/public", "apps/web/index.html", "packag
 const EXTENSIONS = /\.(tsx?|css|html|js|mjs)$/;
 export const RULES = [
   { id: "gradient", pattern: /(?:linear|radial|conic)-gradient\(|(?<![\w-])bg-(?:gradient-to|linear|radial|conic)(?![\w])|(?<![\w-])bg-(?:linear|radial|conic)-/ },
+  { id: "gradient-stop", pattern: /(?<![\w-])(?:from|via|to)-(?:\[[^\]]+\]|transparent|current|black|white|inherit|[a-z]+-\d{2,3}|primary|secondary|accent|muted|foreground|background|card|popover|destructive|success|danger|pending|merged|sidebar|selected)(?:\/\d+)?(?![\w-])/ },
   { id: "backdrop", pattern: /(?<![\w-])backdrop-(?:blur|filter)|backdrop-filter\s*:/ },
   { id: "blur", pattern: /(?<![\w-])blur-(?:none|xs|sm|md|lg|xl|2xl|3xl|\[)|(?<![\w-])blur(?=["'\s`])|filter\s*:\s*blur\(/ },
   { id: "drop-shadow", pattern: /drop-shadow/ },
