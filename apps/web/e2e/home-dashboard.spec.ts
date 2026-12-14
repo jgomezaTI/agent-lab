@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { list, mockApi, STAMP, type MockRoute } from "./api-mock.ts";
-import { useTheme } from "./shell-fixtures.ts";
+import { setThemeCookie } from "./shell-fixtures.ts";
 
 const SECRETS = "/api/v1/secrets";
 const CARD = "[data-card]";
@@ -46,7 +46,7 @@ function apiCalls(page: Page): string[] {
 
 for (const theme of ["light", "dark"] as const) {
   test(`018 AC-05 the dashboard shows totals from existing endpoints in ${theme}`, async ({ page }) => {
-    await useTheme(page, theme);
+    await setThemeCookie(page, theme);
     const calls = apiCalls(page);
     await mockApi(page, COUNTS);
     await page.goto("/");

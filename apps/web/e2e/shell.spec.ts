@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import { mockApi } from "./api-mock.ts";
-import { EMPTY_PAGES, ROUTES, useTheme, VAULT_STATUS } from "./shell-fixtures.ts";
+import { EMPTY_PAGES, ROUTES, setThemeCookie, VAULT_STATUS } from "./shell-fixtures.ts";
 
 const LABELS = ["Inicio", "Clientes y Repositorios", "Bóveda de Secretos", "Integraciones", "Herramientas MCP", "Fábrica MCP", "Aprobaciones y PR", "Actividad"] as const;
 const CURRENT = "[aria-current=page]";
@@ -11,7 +11,7 @@ for (const theme of ["light", "dark"] as const) {
   test(`018 AC-03 018 AC-04 018 AC-08 every page in ${theme}: labelled sidebar, breadcrumbs, one main and h1, no axe violations`, async ({ page }) => {
     test.setTimeout(120_000);
     await page.setViewportSize({ width: 1280, height: 800 });
-    await useTheme(page, theme);
+    await setThemeCookie(page, theme);
     await mockApi(page, [...EMPTY_PAGES, VAULT_STATUS]);
     for (const route of ROUTES) {
       await page.goto(route.path);
@@ -101,19 +101,19 @@ test("018 AC-08 reduced motion and forced colors keep the shell usable", async (
 
 test("018 AC-06 the saved theme applies before React runs and system follows the OS", async ({ page }) => {
   await mockApi(page, [...EMPTY_PAGES, VAULT_STATUS]);
-  await useTheme(page, "dark");
+  await setThemeCookie(page, "dark");
   await page.route("**/assets/*.js", (route) => route.abort());
   await page.goto("/");
   expect(await page.evaluate(() => [document.documentElement.classList.contains("dark"), document.documentElement.style.colorScheme])).toEqual([true, "dark"]);
   await page.unroute("**/assets/*.js");
-  await useTheme(page, "system");
+  await setThemeCookie(page, "system");
   await page.emulateMedia({ colorScheme: "light" });
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.classList.contains("dark"))).toBe(false);
   await page.emulateMedia({ colorScheme: "dark" });
   await expect.poll(() => page.evaluate(() => document.documentElement.classList.contains("dark"))).toBe(true);
-  await useTheme(page, "broken");
+  await setThemeCookie(page, "broken");
   await page.emulateMedia({ colorScheme: "light" });
   await page.goto("/");
   expect(await page.evaluate(() => document.documentElement.classList.contains("dark"))).toBe(false);

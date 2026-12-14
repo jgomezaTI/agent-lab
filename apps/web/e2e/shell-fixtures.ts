@@ -29,7 +29,7 @@ export const ROUTES = [
   { path: "/activity", title: "Actividad" },
 ] as const;
 
-export async function useTheme(page: Page, theme: "light" | "dark" | "system" | "broken"): Promise<void> {
+export async function setThemeCookie(page: Page, theme: "light" | "dark" | "system" | "broken"): Promise<void> {
   const value = theme === "broken" ? "%7Bbroken" : encodeURIComponent(JSON.stringify({ theme }));
   await page.context().addCookies([{ name: "agentlab_ui", value, domain: "127.0.0.1", path: "/" }]);
 }

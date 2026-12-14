@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import { mockApi } from "./api-mock.ts";
-import { EMPTY_PAGES, useTheme, VAULT_STATUS } from "./shell-fixtures.ts";
+import { EMPTY_PAGES, setThemeCookie, VAULT_STATUS } from "./shell-fixtures.ts";
 
 test("018 AC-02 Inter Variable comes from the bundle, same-origin, never as a data URL", async ({ page, baseURL }) => {
   const origins = new Set<string>();
@@ -25,7 +25,7 @@ test("018 AC-02 Inter Variable comes from the bundle, same-origin, never as a da
 
 for (const theme of ["light", "dark"] as const) {
   test(`018 AC-07 primitives use the comfortable density, flat surfaces and radii in ${theme}`, async ({ page }) => {
-    await useTheme(page, theme);
+    await setThemeCookie(page, theme);
     await page.setViewportSize({ width: 1280, height: 800 });
     await mockApi(page, [...EMPTY_PAGES, VAULT_STATUS]);
     await page.goto("/vault");
@@ -49,7 +49,7 @@ for (const theme of ["light", "dark"] as const) {
 
 test("018 AC-08 the login page has no axe violations in light and dark", async ({ page }) => {
   for (const theme of ["light", "dark"] as const) {
-    await useTheme(page, theme);
+    await setThemeCookie(page, theme);
     await mockApi(page, [{ path: "/api/v1/auth/me", status: 401, body: { type: "about:blank", title: "Unauthorized", status: 401, instance: "/", correlationId: "e2e" } }]);
     await page.goto("/");
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
