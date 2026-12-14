@@ -160,6 +160,10 @@
     "test": {
       "ok": "Conexión correcta",
       "failed": "La prueba falló"
+    },
+    "confirmRevoke": {
+      "title": "¿Revocar el secreto {{name}}?",
+      "description": "Las integraciones que lo usan dejarán de funcionar. Esta acción no se puede deshacer."
     }
   },
   "audit": {
@@ -326,6 +330,19 @@
       "toolNameRequired": "Indica el nombre de la herramienta.",
       "repositoryRole": "El repositorio no corresponde al modo elegido.",
       "promptCredential": "La descripción contiene una credencial. Quítala antes de enviar."
+    },
+    "timeline": {
+      "requested": "Solicitud creada",
+      "generation": "Preparando cambios",
+      "verification": "Revisión automática",
+      "approval": "Aprobación",
+      "publication": "Publicación",
+      "pullRequest": "Solicitud de cambio (PR) abierta",
+      "title": "Avance",
+      "done": "Completado",
+      "current": "En curso",
+      "upcoming": "Pendiente",
+      "failed": "Falló"
     }
   },
   "prGovernance": {
@@ -543,5 +560,22 @@
     "loading": "Cargando",
     "noActivity": "Todavía no hay actividad registrada.",
     "actor": "Usuario {{id}}"
+  },
+  "pager": {
+    "showing": "Mostrando {{first}}-{{last}} de {{total}}",
+    "page": "Página {{page}} de {{pages}}"
+  },
+  "problem": {
+    "forbidden": "No tienes permiso para ver esta información.",
+    "notFound": "No encontramos lo que buscas.",
+    "conflict": "Ya existe un registro con esos datos.",
+    "unavailable": "No pudimos cargar la información. Intenta de nuevo.",
+    "code": "Código de referencia:"
+  },
+  "confirm": {
+    "cancel": "Cancelar"
+  },
+  "createSection": {
+    "hide": "Ocultar"
   }
 }
