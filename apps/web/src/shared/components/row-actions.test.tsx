@@ -22,6 +22,7 @@ describe("019 AC-05 row actions", () => {
     const items = await screen.findAllByRole("menuitem");
     expect(items.map((item) => item.textContent)).toEqual(["Probar", "Revocar"]);
     expect(screen.getByRole("separator")).toBeTruthy();
+    expect(screen.getByRole("button", { name: TRIGGER, hidden: true }).className).toContain("h-9 w-9");
   });
 
   it("019 AC-05 choosing an item runs it", async () => {

@@ -81,9 +81,7 @@ function SecretActions({ secret, onRotate }: { readonly secret: SecretView; read
         description={t("vault.confirmRevoke.description")}
         confirmLabel={t("vault.actions.revoke")}
         isPending={revoke.isPending}
-        onConfirm={() => {
-          revoke.mutate(secret.id);
-        }}
+        onConfirm={() => revoke.mutateAsync(secret.id).catch(() => undefined)}
       />
       {test.data ? <span role="status">{test.data.isOk ? t("vault.test.ok") : t("vault.test.failed")}</span> : null}
       {revoke.isError ? <span role="alert">{t("vault.revokeBlocked")}</span> : null}

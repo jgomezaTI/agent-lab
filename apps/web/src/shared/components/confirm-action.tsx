@@ -9,7 +9,8 @@ export interface ConfirmDialogProps {
   readonly title: string;
   readonly description: string;
   readonly confirmLabel: string;
-  readonly onConfirm: () => void;
+  /** Resolves when the request settles; the dialog stays open and disabled until then (FR-011). */
+  readonly onConfirm: () => Promise<unknown>;
   readonly isPending?: boolean;
 }
 
@@ -19,10 +20,12 @@ export interface ConfirmDialogProps {
  */
 export function ConfirmDialog({ isOpen, onOpenChange, title, description, confirmLabel, onConfirm, isPending = false }: ConfirmDialogProps): ReactElement {
   const { t } = useTranslation();
+  const [isSending, setIsSending] = useState(false);
+  const isBusy = isPending || isSending;
   const cancelRef = useRef<HTMLButtonElement>(null);
   const openerRef = useRef<HTMLElement | null>(null);
   return (
-    <Dialog open={isOpen} onOpenChange={onOpenChange}>
+    <Dialog open={isOpen} onOpenChange={(isNextOpen) => { if (!isBusy) onOpenChange(isNextOpen); }}>
       <DialogContent
         role="alertdialog"
         closeLabel={t("confirm.cancel")}
@@ -40,45 +43,27 @@ export function ConfirmDialog({ isOpen, onOpenChange, title, description, confir
         <DialogDescription>{description}</DialogDescription>
         <div className="flex justify-end gap-2">
           <DialogClose asChild>
-            <Button ref={cancelRef} type="button" variant="outline">
+            <Button ref={cancelRef} type="button" variant="outline" disabled={isBusy}>
               {t("confirm.cancel")}
             </Button>
           </DialogClose>
           <Button
             type="button"
             variant="destructive"
-            disabled={isPending}
+            disabled={isBusy}
+            aria-busy={isBusy}
             onClick={() => {
-              onConfirm();
-              onOpenChange(false);
+              setIsSending(true);
+              void onConfirm().finally(() => {
+                setIsSending(false);
+                onOpenChange(false);
+              });
             }}
           >
-            {confirmLabel}
+            {isBusy ? t("confirm.pending") : confirmLabel}
           </Button>
         </div>
       </DialogContent>
     </Dialog>
-  );
-}
-
-export interface ConfirmActionProps {
-  readonly triggerLabel: string;
-  readonly title: string;
-  readonly description: string;
-  readonly confirmLabel: string;
-  readonly onConfirm: () => void;
-  readonly isPending?: boolean;
-}
-
-/** A button that opens a ConfirmDialog for one destructive action. */
-export function ConfirmAction({ triggerLabel, ...dialog }: ConfirmActionProps): ReactElement {
-  const [isOpen, setIsOpen] = useState(false);
-  return (
-    <>
-      <Button type="button" variant="outline" size="sm" onClick={() => { setIsOpen(true); }}>
-        {triggerLabel}
-      </Button>
-      <ConfirmDialog isOpen={isOpen} onOpenChange={setIsOpen} {...dialog} />
-    </>
   );
 }

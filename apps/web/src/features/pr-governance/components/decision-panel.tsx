@@ -42,11 +42,7 @@ function DecisionForm({ proposalId }: { readonly proposalId: string }): ReactEle
         description={t("prGovernance.confirmReject.description")}
         confirmLabel={t("prGovernance.confirmReject.confirm")}
         isPending={decide.isPending}
-        onConfirm={() => {
-          if (rejection === null) return;
-          void send("reject", rejection);
-          setRejection(null);
-        }}
+        onConfirm={() => (rejection === null ? Promise.resolve() : send("reject", rejection))}
       />
     </form>
   );

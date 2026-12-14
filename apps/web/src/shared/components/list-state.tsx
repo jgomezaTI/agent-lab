@@ -15,7 +15,7 @@ const SKELETON_ROWS = ["a", "b", "c"] as const;
 
 /**
  * Loading, error and empty states of a server list (spec 019 FR-006, FR-007): skeleton rows with
- * aria-busy, the es-CL ProblemMessage with "Reintentar" (none on 403), the empty state, then the data.
+ * aria-busy, the es-CL ProblemMessage with "Reintentar" only for retryable errors (429, 5xx, network), the empty state, then the data.
  */
 export function ListState({ query, isEmpty = false, empty = null, children }: { readonly query: ListQuery; readonly isEmpty?: boolean; readonly empty?: ReactNode; readonly children: ReactNode }): ReactElement {
   const { t } = useTranslation();

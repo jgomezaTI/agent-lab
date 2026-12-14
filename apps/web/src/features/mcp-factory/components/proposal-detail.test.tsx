@@ -47,5 +47,25 @@ describe("015/AC-01 proposal detail", () => {
     expect(names).toEqual(["Resumen", "Avance", "Revisión automática", "Cambios propuestos"]);
     expect(screen.getByRole("region", { name: "Cambios propuestos" }).textContent).toMatch(/export default tool/u);
   });
+
+  it("019 AC-10 the panel heading is Propuesta <id corto>", async () => {
+    stubApi([{ path: DETAIL, body: proposalDetail }]);
+    renderWithSession(<ProposalDetail id={PROPOSAL_ID} />);
+    expect(await screen.findByRole("heading", { level: 2, name: "Propuesta " + PROPOSAL_ID.slice(0, 8) })).toBeTruthy();
+  });
+
+  it("019 AC-07 AC-10 a 500 shows the es-CL problem with Reintentar; a 403 without it", async () => {
+    const failure = (status: number): Record<string, unknown> => ({ type: "about:blank", title: "Server Error", status, instance: "/", correlationId: "corr-1" });
+    stubApi([{ path: DETAIL, status: 500, body: failure(500) }]);
+    renderWithSession(<ProposalDetail id={PROPOSAL_ID} />);
+    expect(await screen.findByText("Ocurrió un problema en el servidor. Intenta de nuevo.", {}, { timeout: 12_000 })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Reintentar" })).toBeTruthy();
+    expect(screen.queryByText("Cargando…")).toBeNull();
+    cleanup();
+    stubApi([{ path: DETAIL, status: 403, body: failure(403) }]);
+    renderWithSession(<ProposalDetail id={PROPOSAL_ID} />);
+    expect(await screen.findByText("No tienes acceso a esta sección.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Reintentar" })).toBeNull();
+  }, 15_000);
 });
 

@@ -18,8 +18,8 @@ const MATRIX = [
   { path: "/approvals", api: "/api/v1/change-proposals", empty: "No hay propuestas por revisar." },
   { path: "/activity", api: "/api/v1/audit-logs", empty: "No hay actividad para estos filtros." },
 ] as const;
-const UNAVAILABLE = "No pudimos cargar la información. Intenta de nuevo.";
-const FORBIDDEN = "No tienes permiso para ver esta información.";
+const UNAVAILABLE = "Ocurrió un problema en el servidor. Intenta de nuevo.";
+const FORBIDDEN = "No tienes acceso a esta sección.";
 const SERVER_WAIT = 20_000;
 
 for (const theme of ["light", "dark"] as const) {

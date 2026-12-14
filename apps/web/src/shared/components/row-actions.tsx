@@ -10,7 +10,7 @@ export interface RowAction {
   readonly isDestructive?: boolean;
 }
 
-/** "..." menu per row (spec 019 AC-05): only allowed actions, destructive ones last after a separator. */
+/** "..." menu per row (spec 019 AC-05): 36 px trigger, only allowed actions, destructive ones last after a separator. */
 export function RowActions({ name, actions }: { readonly name: string; readonly actions: readonly RowAction[] }): ReactElement | null {
   const { t } = useTranslation();
   if (actions.length === 0) return null;
@@ -19,7 +19,7 @@ export function RowActions({ name, actions }: { readonly name: string; readonly 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button type="button" variant="ghost" size="sm" aria-label={t("rowActions.label", { name })}>
+        <Button type="button" variant="ghost" size="icon" aria-label={t("rowActions.label", { name })}>
           {t("rowActions.more")}
         </Button>
       </DropdownMenuTrigger>

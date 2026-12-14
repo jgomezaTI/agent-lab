@@ -3,7 +3,7 @@ import { CUSTOMERS, list, mockApi, STAMP } from "../api-mock.ts";
 import { COMPLIANCE, PROPOSAL, PROPOSAL_DETAIL, PROPOSAL_ID } from "../proposal-fixtures.ts";
 import { EMPTY_PAGES, setThemeCookie, VAULT_STATUS } from "../shell-fixtures.ts";
 
-// Spec 019 T071: baselines generated 2026-12-14, PENDING owner review (D-12). Not approved yet.
+// Spec 019 T071: baselines APPROVED by Javier 2026-12-14 09:54 (D-12).
 const PENDING = { ...PROPOSAL, status: "pending_approval" };
 const PENDING_DETAIL = { ...PROPOSAL_DETAIL, status: "pending_approval", report: { isPassed: true, findings: [], compliance: { ...COMPLIANCE, maxRecordsWithinLimit: true } } };
 const SHOT = { animations: "disabled", maxDiffPixelRatio: 0.01 } as const;
@@ -13,7 +13,7 @@ const secret = (index: number, name: string, status: string): Record<string, unk
 });
 const SECRETS = [secret(1, "enaex-github", "active"), secret(2, "habitat-jira", "active"), secret(3, "bi-moodle", "revoked")] as const;
 
-test("019 AC-01 table-light baseline (pending owner review)", async ({ page }) => {
+test("019 AC-01 table-light baseline", async ({ page }) => {
   await setThemeCookie(page, "light");
   await mockApi(page, [{ path: "/api/v1/secrets", body: list(SECRETS) }, CUSTOMERS, ...EMPTY_PAGES, VAULT_STATUS]);
   await page.goto("/vault");
@@ -22,7 +22,7 @@ test("019 AC-01 table-light baseline (pending owner review)", async ({ page }) =
   await expect(page).toHaveScreenshot("table-light.png", SHOT);
 });
 
-test("019 AC-10 approvals-master-detail-dark baseline (pending owner review)", async ({ page }) => {
+test("019 AC-10 approvals-master-detail-dark baseline", async ({ page }) => {
   await setThemeCookie(page, "dark");
   await mockApi(page, [{ path: "/api/v1/change-proposals/" + PROPOSAL_ID, body: PENDING_DETAIL }, { path: "/api/v1/change-proposals", body: list([PENDING]) }, CUSTOMERS, ...EMPTY_PAGES, VAULT_STATUS]);
   await page.goto("/approvals?proposalId=" + PROPOSAL_ID);
@@ -31,7 +31,7 @@ test("019 AC-10 approvals-master-detail-dark baseline (pending owner review)", a
   await expect(page).toHaveScreenshot("approvals-master-detail-dark.png", SHOT);
 });
 
-test("019 AC-08 create-section-light baseline (pending owner review)", async ({ page }) => {
+test("019 AC-08 create-section-light baseline", async ({ page }) => {
   await setThemeCookie(page, "light");
   await mockApi(page, [CUSTOMERS, ...EMPTY_PAGES, VAULT_STATUS]);
   await page.goto("/clients");

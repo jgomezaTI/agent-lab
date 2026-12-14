@@ -36,4 +36,13 @@ describe("019 AC-04 pager", () => {
     expect(isDisabled(NEXT)).toBe(true);
     expect(isDisabled(PREVIOUS)).toBe(false);
   });
+
+  it("019 AC-04 a single page shows only the count line", async () => {
+    renderWithSession(<Pager page={1} pageSize={20} total={3} onPage={vi.fn()} />);
+    expect(await screen.findByText("Mostrando 1-3 de 3")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: PREVIOUS })).toBeNull();
+    expect(screen.queryByRole("button", { name: NEXT })).toBeNull();
+    expect(screen.queryByText("Página 1 de 1")).toBeNull();
+  });
 });
+

@@ -1,7 +1,8 @@
 import type { DeliveryView, JiraConnectionView, RoutingRuleView } from "@agentlab/contracts/integrations";
-import { useMemo, type ReactElement } from "react";
+import { useMemo, useState, type ReactElement } from "react";
 import { useTranslation } from "react-i18next";
-import { ConfirmAction } from "../../../shared/components/confirm-action";
+import { ConfirmDialog } from "../../../shared/components/confirm-action";
+import { RowActions } from "../../../shared/components/row-actions";
 import { DataTable, type DataColumn } from "../../../shared/components/data-table";
 import { formatDateTime } from "../../../format";
 import { usePermission } from "../../auth/index";
@@ -19,35 +20,61 @@ function nameOf(names: CustomerNames, customerId: string): string {
   return names.get(customerId) ?? customerId;
 }
 
-function DeleteConnection({ id }: { readonly id: string }): ReactElement {
-  const { t } = useTranslation();
-  const remove = useDeleteConnection();
+interface DeleteRowProps {
+  readonly name: string;
+  readonly title: string;
+  readonly description: string;
+  readonly label: string;
+  readonly remove: { readonly isPending: boolean; readonly isError: boolean; readonly mutateAsync: () => Promise<unknown> };
+  readonly blocked: string | null;
+}
+
+/** Row "..." menu with the delete action behind a ConfirmDialog (spec 019 FR-005, AC-09). */
+function DeleteRow({ name, title, description, label, remove, blocked }: DeleteRowProps): ReactElement {
+  const [isConfirming, setIsConfirming] = useState(false);
   return (
-    <div className="flex flex-wrap gap-2">
-      <ConfirmAction
-        triggerLabel={t("integrations.connections.delete")}
-        title={t("integrations.connections.confirmDelete.title")}
-        description={t("integrations.connections.confirmDelete.description")}
-        confirmLabel={t("integrations.connections.delete")}
+    <div className="flex flex-wrap items-center gap-2">
+      <RowActions name={name} actions={[{ id: "delete", label, isDestructive: true, onSelect: () => { setIsConfirming(true); } }]} />
+      <ConfirmDialog
+        isOpen={isConfirming}
+        onOpenChange={setIsConfirming}
+        title={title}
+        description={description}
+        confirmLabel={label}
         isPending={remove.isPending}
-        onConfirm={() => { remove.mutate(id); }}
+        onConfirm={() => remove.mutateAsync().catch(() => undefined)}
       />
-      {remove.isError ? <span role="alert">{t("integrations.connections.deleteBlocked")}</span> : null}
+      {remove.isError && blocked !== null ? <span role="alert">{blocked}</span> : null}
     </div>
   );
 }
 
-function DeleteRule({ id }: { readonly id: string }): ReactElement {
+function DeleteConnection({ connection }: { readonly connection: JiraConnectionView }): ReactElement {
+  const { t } = useTranslation();
+  const remove = useDeleteConnection();
+  return (
+    <DeleteRow
+      name={connection.siteUrl}
+      title={t("integrations.connections.confirmDelete.title")}
+      description={t("integrations.connections.confirmDelete.description")}
+      label={t("integrations.connections.delete")}
+      remove={{ isPending: remove.isPending, isError: remove.isError, mutateAsync: () => remove.mutateAsync(connection.id) }}
+      blocked={t("integrations.connections.deleteBlocked")}
+    />
+  );
+}
+
+function DeleteRule({ rule }: { readonly rule: RoutingRuleView }): ReactElement {
   const { t } = useTranslation();
   const remove = useDeleteRule();
   return (
-    <ConfirmAction
-      triggerLabel={t("integrations.rules.delete")}
+    <DeleteRow
+      name={rule.jiraProjectKey + " · " + rule.triggerLabel}
       title={t("integrations.rules.confirmDelete.title")}
       description={t("integrations.rules.confirmDelete.description")}
-      confirmLabel={t("integrations.rules.delete")}
-      isPending={remove.isPending}
-      onConfirm={() => { remove.mutate(id); }}
+      label={t("integrations.rules.delete")}
+      remove={{ isPending: remove.isPending, isError: remove.isError, mutateAsync: () => remove.mutateAsync(rule.id) }}
+      blocked={null}
     />
   );
 }
@@ -60,7 +87,7 @@ export function ConnectionsTable({ connections, names }: { readonly connections:
       { id: "customer", header: () => t(CUSTOMER_HEADER), cell: ({ row }) => nameOf(names, row.original.customerId) },
       { id: "site", header: () => t("integrations.connections.siteUrl"), cell: ({ row }) => row.original.siteUrl },
       { id: "webhook", header: () => t("integrations.connections.webhookUrl"), cell: ({ row }) => <code>{row.original.webhookPath}</code> },
-      ...(canConfigure ? [{ id: "actions", header: () => t("common.actions"), cell: ({ row }) => <DeleteConnection id={row.original.id} /> } satisfies DataColumn<JiraConnectionView>] : []),
+      ...(canConfigure ? [{ id: "actions", header: () => t("common.actions"), cell: ({ row }) => <DeleteConnection connection={row.original} /> } satisfies DataColumn<JiraConnectionView>] : []),
     ],
     [t, names, canConfigure],
   );
@@ -81,7 +108,7 @@ export function RulesTable({ rules, names }: { readonly rules: readonly RoutingR
       { id: "project", header: () => t("integrations.rules.project"), cell: ({ row }) => row.original.jiraProjectKey },
       { id: "label", header: () => t("integrations.rules.label"), cell: ({ row }) => row.original.triggerLabel },
       { id: "mode", header: () => t("integrations.rules.mode"), cell: ({ row }) => t(MODE_LABELS[row.original.defaultMode].i18nKey) },
-      ...(canConfigure ? [{ id: "actions", header: () => t("common.actions"), cell: ({ row }) => <DeleteRule id={row.original.id} /> } satisfies DataColumn<RoutingRuleView>] : []),
+      ...(canConfigure ? [{ id: "actions", header: () => t("common.actions"), cell: ({ row }) => <DeleteRule rule={row.original} /> } satisfies DataColumn<RoutingRuleView>] : []),
     ],
     [t, names, canConfigure],
   );

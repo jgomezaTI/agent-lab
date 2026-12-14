@@ -8,9 +8,16 @@ import { useId, type ReactElement, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useProposal } from "../api/mcp-factory";
 import { ApiError } from "../../../shared/api/http";
+import { ProblemMessage } from "../../../shared/components/problem-message";
 import { CHECK_LABELS, MODE_LABELS, RISK_LABELS, STATUS_LABELS, STATUS_TONES } from "./labels";
 
 const NONE = "common.none";
+const SHORT_ID = 8;
+
+/** "Propuesta <id corto>" for the panel heading and the breadcrumb (spec 019 US5, AC-10). */
+export function shortProposalId(id: string): string {
+  return id.slice(0, SHORT_ID);
+}
 const NOT_FOUND = 404;
 
 const CONTRACT_LABELS = {
@@ -111,12 +118,13 @@ export function ProposalDetail({ id, actions }: { readonly id: string; readonly 
   const query = useProposal(id);
   const proposal = query.data;
   if (isGone(query.error)) return <p role="status">{t("factory.detail.notFound")}</p>;
+  if (query.isError) return <ProblemMessage error={query.error} onRetry={() => { void query.refetch(); }} />;
   if (proposal === undefined) return <p>{t("common.loading")}</p>;
   return (
-    <Card aria-label={t("factory.detail.title")}>
+    <Card aria-label={t("factory.detail.crumb", { id: shortProposalId(id) })}>
       <CardHeader>
         <CardTitle>
-          <h2>{t("factory.detail.title")}</h2>
+          <h2>{t("factory.detail.crumb", { id: shortProposalId(id) })}</h2>
         </CardTitle>
         <div className="flex gap-2">
           <StatusBadge tone={STATUS_TONES[proposal.status]} label={t(STATUS_LABELS[proposal.status].i18nKey)} />

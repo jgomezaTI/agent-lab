@@ -2,7 +2,7 @@
 
 **Feature Branch**: `019-linear-style-page-patterns`
 **Created**: 2026-12-13
-**Status**: Draft
+**Status**: Implemented; deviations approved by Javier 2026-12-14 08:56 (UTC-3), baselines approved 2026-12-14 09:54 (UTC-3); review fixes 2026-12-14
 **Stack**: `nestjs-react` (web only: `apps/web` + `packages/ui`; no API, contract, database, route or permission change)
 **Depends On**: `018-linear-style-design-tokens-and-shell` (tokens, density, `PageLayout`, `Breadcrumbs`, `PageHeader`, primitives), `014`-`017` (pages, endpoints, permissions)
 **Input**: Apply the Linear visual style chosen by the owner to every page of the **admin panel**: tables with a visible filter bar, counts and clear pagination, row actions in a "..." menu, status badges, loading/empty/error states with a guiding sentence and an action, forms in sections with help text and es-CL inline validation, confirmation for destructive actions, and a clear proposal detail for approvals. Audience: administrators, not necessarily technical. No "AI-made" look.
@@ -231,6 +231,6 @@ None added. Existing mutations keep emitting the events they already emit.
 | D-9 | Text search beyond customers (secrets, tools, proposals, activity) needs backend `q` support | Only customers `q` | No / — |
 | D-10 | Login layout: centered card with text brand | As in US6 | No / T060 |
 | D-11 | Plainer status labels (for example "pending_approval" -> "Por aprobar", "gate_failed" -> "No pasó la revisión") replacing existing keys | Reuse existing labels; new copy plain | No / T021 |
-| D-12 | Human sign-off of the three baselines | Pending review | No / T071 |
+| D-12 | Human sign-off of the three baselines | **Resuelta 2026-12-14 09:54 (decidido por Javier)**: "se ve bien la verdad, pasala al revisor nomas" (six baselines, incl. 018 shell-light/dark and home-dashboard-light) | No / T071 |
 
 Blocking decisions remaining: **none** (D-5, D-6, D-7 resolved 2026-12-13, decidido por Javier).

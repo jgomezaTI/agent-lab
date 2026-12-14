@@ -29,7 +29,7 @@ describe("019 AC-07 list states", () => {
     expect(refetch).toHaveBeenCalledTimes(1);
     expect(screen.queryByText(ROWS)).toBeNull();
     view.rerender(<ListState query={query({ isError: true, error: failure(403) })}>{ROWS}</ListState>);
-    expect(screen.getByText("No tienes permiso para ver esta información.")).toBeTruthy();
+    expect(screen.getByText("No tienes acceso a esta sección.")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Reintentar" })).toBeNull();
     expect(screen.queryByText("Forbidden")).toBeNull();
   });

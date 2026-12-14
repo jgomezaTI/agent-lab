@@ -21,7 +21,9 @@ export const RULES = [
   // Spec 019 FR-006: an empty state is one sentence plus an optional action, never an illustration or icon.
   // Spec 018 FR-014 (019 improvement): no decorative imagery, i.e. an img with empty alt or anything marked presentation/none.
   { id: "decorative-image", pattern: /<img\b[^>]*\balt=(?:""|''|\{""\}|\{''\})|\brole=(?:"|'|\{")(?:presentation|none)\b/ },
-  { id: "empty-state-art", file: /empty-state[^/]*\.tsx$/, pattern: /<(?:svg|img)\b/ },
+  { id: "empty-state-art", file: /(?:empty-state|list-state|problem-message)[^/]*\.tsx$/, pattern: /<(?:svg|img)\b/ },
+  // An illustration handed to EmptyState through a prop is caught wherever the call lives.
+  { id: "empty-state-prop-art", pattern: /<EmptyState\b[^>]*<(?:svg|img)\b/ },
 ];
 
 function collect(path, acc) {

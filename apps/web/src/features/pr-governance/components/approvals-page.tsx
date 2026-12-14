@@ -1,7 +1,7 @@
 import type { ProposalDetailView, ProposalStatus } from "@agentlab/contracts/mcp-factory";
 import type { ReactElement } from "react";
 import { useTranslation } from "react-i18next";
-import { ProposalDetail, ProposalList, useProposalSearch } from "../../mcp-factory/index";
+import { ProposalDetail, ProposalList, shortProposalId, useProposalSearch } from "../../mcp-factory/index";
 import { DecisionPanel } from "./decision-panel";
 import { MasterDetail } from "../../../shared/components/master-detail";
 import { PageLayout } from "../../../shared/components/page-layout";
@@ -25,7 +25,7 @@ export function ApprovalsPage(): ReactElement {
   const { t } = useTranslation();
   const [filters, setFilters] = useProposalSearch("/approvals", "pending_approval");
   return (
-    <PageLayout title={t("prGovernance.title")} crumb={filters.proposalId === "" ? "" : t("factory.detail.crumb", { id: filters.proposalId })} description={t("pages.approvals.description")}>
+    <PageLayout title={t("prGovernance.title")} crumb={filters.proposalId === "" ? "" : t("factory.detail.crumb", { id: shortProposalId(filters.proposalId) })} description={t("pages.approvals.description")}>
       <p>{t("factory.branchPolicy")}</p>
       <MasterDetail
         label={t("factory.detail.title")}

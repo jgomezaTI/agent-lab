@@ -32,6 +32,10 @@ afterEach(() => {
 
 const DELETE_RULE = "Eliminar regla";
 
+function openMenu(name: string): void {
+  fireEvent.pointerDown(screen.getByRole("button", { name }), { button: 0, ctrlKey: false, pointerType: "mouse" });
+}
+
 describe("AC-02 AC-03 integraciones page", () => {
   it("AC-02 lists the connection with its webhook path, the rule and the delivery history", async () => {
     stubApi(routes());
@@ -100,19 +104,22 @@ describe("AC-02 AC-03 integraciones page", () => {
     renderWithSession(<IntegrationsPage />, undefined, ROUTE);
     // Customer names arrive last and re-render the rows; click once they are in place.
     await screen.findAllByRole("cell", { name: "Enaex" });
-    fireEvent.click(screen.getByRole("button", { name: DELETE_RULE }));
+    openMenu("Acciones para LMS · agentlab");
+    fireEvent.click(await screen.findByRole("menuitem", { name: DELETE_RULE }));
     fireEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: DELETE_RULE }));
     await waitFor(() => {
       expect(calls.some((call) => call.method === "DELETE" && call.path.endsWith(rule.id))).toBe(true);
     });
-    fireEvent.click(screen.getByRole("button", { name: "Eliminar conexión" }));
+    await waitFor(() => { expect(screen.queryByRole("alertdialog")).toBeNull(); });
+    openMenu("Acciones para https://enaex.atlassian.net");
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Eliminar conexión" }));
     fireEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Eliminar conexión" }));
     expect(await screen.findByText("No se puede eliminar: la conexión tiene reglas activas.")).toBeTruthy();
     cleanup();
     stubApi(routes());
     renderWithSession(<IntegrationsPage />, VIEWER_SESSION, ROUTE);
     expect(await screen.findByText("LMS-42")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: DELETE_RULE })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Acciones para/u })).toBeNull();
     expect(screen.queryByRole("button", { name: "Agregar conexión" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Agregar regla de enrutamiento Jira" })).toBeNull();
   });

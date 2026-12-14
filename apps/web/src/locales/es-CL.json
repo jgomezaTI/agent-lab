@@ -596,16 +596,23 @@
     "page": "Página {{page}} de {{pages}}"
   },
   "problem": {
-    "forbidden": "No tienes permiso para ver esta información.",
+    "invalid": "Revisa los datos ingresados.",
+    "sessionExpired": "Tu sesión expiró. Vuelve a ingresar.",
+    "forbidden": "No tienes acceso a esta sección.",
     "notFound": "No encontramos lo que buscas.",
     "conflict": "Ya existe un registro con esos datos.",
+    "rateLimited": "Demasiadas solicitudes. Espera un momento.",
+    "server": "Ocurrió un problema en el servidor. Intenta de nuevo.",
+    "network": "No hay conexión con el servidor.",
     "unavailable": "No pudimos cargar la información. Intenta de nuevo.",
-    "code": "Código de referencia:",
+    "code": "Código de seguimiento:",
     "copy": "Copiar",
-    "copied": "Código copiado."
+    "copied": "Código copiado.",
+    "copyFailed": "No se pudo copiar el código. Selecciónalo y cópialo a mano."
   },
   "confirm": {
-    "cancel": "Cancelar"
+    "cancel": "Cancelar",
+    "pending": "Procesando..."
   },
   "createSection": {
     "hide": "Ocultar",

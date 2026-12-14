@@ -4,8 +4,8 @@ import { pageResponseSchema, type Page } from "@agentlab/contracts/pagination";
 import { useMutation, useQuery, useQueryClient, type UseMutationResult, type UseQueryResult } from "@tanstack/react-query";
 import { ApiError, apiRequest, toQuery } from "../../../shared/api/http";
 
-const NOT_FOUND = 404;
 const MAX_RETRIES = 3;
+const FIRST_SERVER_ERROR = 500;
 
 const PROPOSALS_KEY = "change-proposals";
 const PROPOSALS_PATH = "/api/v1/change-proposals";
@@ -39,7 +39,7 @@ export function useProposal(id: string): UseQueryResult<ProposalDetailView> {
     queryKey: [PROPOSALS_KEY, "detail", id],
     enabled: id !== "",
     queryFn: () => apiRequest({ path: `${PROPOSALS_PATH}/${id}`, schema: proposalDetailResponseSchema }),
-    retry: (failures, error) => !(error instanceof ApiError && error.status === NOT_FOUND) && failures < MAX_RETRIES,
+    retry: (failures, error) => !(error instanceof ApiError && error.status < FIRST_SERVER_ERROR) && failures < MAX_RETRIES,
     refetchInterval: (query) => (isInFlight(query.state.data?.status) ? POLL_MS : false),
   });
 }

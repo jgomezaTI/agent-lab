@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import { CUSTOMERS, list, mockApi } from "./api-mock.ts";
+import { setThemeCookie } from "./shell-fixtures.ts";
 import { COMPLIANCE as compliance, PROPOSAL as proposal, PROPOSAL_DETAIL as detail, PROPOSAL_ID as ID } from "./proposal-fixtures.ts";
 
 const FORM_NAME = "Generar propuesta";
@@ -43,11 +44,19 @@ test("AC-03 AC-06 Aprobaciones y PR approves with a reason, then opens the PR to
   expect((await approve).postDataJSON()).toEqual({ reason: "Revisado por segundo par" });
 });
 
-for (const width of [1280, 1023, 320] as const) {
-  test(`019 AC-10 Fábrica MCP master-detail at ${String(width)} px keeps the place and returns focus to the row`, async ({ page }) => {
+const MASTER_DETAIL = [
+  { path: "/mcp-factory", name: "Fábrica MCP" },
+  { path: "/approvals", name: "Aprobaciones y PR" },
+] as const;
+
+const CASES = MASTER_DETAIL.flatMap((target) => (["light", "dark"] as const).flatMap((theme) => ([1280, 1023, 320] as const).map((width) => ({ target, theme, width }))));
+
+for (const { target, theme, width } of CASES) {
+  test("019 AC-10 AC-11 " + target.name + " master-detail at " + String(width) + " px in " + theme + " keeps the place and returns focus to the row", async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
     await mockApi(page, [...BASE_ROUTES, { path: `/api/v1/change-proposals/${ID}`, body: detail }, PROPOSAL_LIST]);
-    await page.goto("/mcp-factory");
+    await setThemeCookie(page, theme);
+    await page.goto(target.path);
     const open = page.getByRole("button", { name: "Ver detalle" });
     await open.click();
     const panel = page.getByRole("region", { name: "Detalle de la propuesta" });
@@ -57,7 +66,7 @@ for (const width of [1280, 1023, 320] as const) {
     if (isWide) await expect(page.locator("tbody tr[aria-current='true']")).toHaveCount(1);
     if (!isWide) await expect(panel).toBeFocused();
     if (isWide) await expect(page.getByRole("columnheader")).toHaveText(["Nombre de la herramienta", "Estado", "Creada"]);
-    await expect(page.locator("main header nav").getByText("Propuesta " + ID)).toBeVisible();
+    await expect(page.locator("main header nav").getByText("Propuesta " + ID.slice(0, 8))).toBeVisible();
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
     await panel.getByRole("button", { name: isWide ? "Cerrar detalle" : "Volver a la lista" }).click();
     await expect(page).not.toHaveURL(/proposalId=/u);

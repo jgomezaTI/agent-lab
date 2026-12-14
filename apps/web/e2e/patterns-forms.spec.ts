@@ -89,8 +89,8 @@ test("019 AC-08 a saved secret is announced and the list refreshes", async ({ pa
 });
 
 const CONFIRMATIONS = [
-  { name: "delete connection", path: INTEGRATIONS, trigger: "Eliminar conexión", confirm: "Eliminar conexión", method: "DELETE", url: "/api/v1/integrations/jira/connections/" + CONNECTION.id, body: CONNECTION },
-  { name: "delete rule", path: INTEGRATIONS, trigger: "Eliminar regla", confirm: "Eliminar regla", method: "DELETE", url: "/api/v1/integrations/jira/routing-rules/" + RULE.id, body: RULE },
+  { name: "delete connection", path: INTEGRATIONS, menu: "Acciones para " + CONNECTION.siteUrl, trigger: "Eliminar conexión", confirm: "Eliminar conexión", method: "DELETE", url: "/api/v1/integrations/jira/connections/" + CONNECTION.id, body: CONNECTION },
+  { name: "delete rule", path: INTEGRATIONS, menu: "Acciones para LMS · agentlab", trigger: "Eliminar regla", confirm: "Eliminar regla", method: "DELETE", url: "/api/v1/integrations/jira/routing-rules/" + RULE.id, body: RULE },
 ] as const;
 
 for (const item of CONFIRMATIONS) {
@@ -103,13 +103,15 @@ for (const item of CONFIRMATIONS) {
       ...BASE,
     ]);
     await page.goto(item.path);
-    await page.getByRole("button", { name: item.trigger }).click();
+    await page.getByRole("button", { name: item.menu }).click();
+    await page.getByRole("menuitem", { name: item.trigger }).click();
     const dialog = page.getByRole("alertdialog");
     await expect(dialog).toBeVisible();
     await dialog.getByRole("button", { name: "Cancelar" }).first().click();
     await expect(dialog).toHaveCount(0);
     expect(calls).toEqual([]);
-    await page.getByRole("button", { name: item.trigger }).click();
+    await page.getByRole("button", { name: item.menu }).click();
+    await page.getByRole("menuitem", { name: item.trigger }).click();
     await page.getByRole("alertdialog").getByRole("button", { name: item.confirm }).click();
     await expect.poll(() => calls.filter((call) => call.startsWith(item.method)).length).toBe(1);
   });

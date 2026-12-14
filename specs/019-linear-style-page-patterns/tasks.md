@@ -16,18 +16,18 @@ description: "Task list for Linear-Style Admin Page Patterns"
 
 | AC | Tasks | Tests |
 | --- | --- | --- |
-| AC-01 | T010, T011 | `e2e/patterns-tables.spec.ts`, `data-table.spec.tsx` |
-| AC-02 | T011 | `data-table.spec.tsx`, `e2e/patterns-tables.spec.ts` |
-| AC-03 | T012, T014, T061-T066 | `filter-bar.spec.tsx`, `e2e/patterns-tables.spec.ts` |
-| AC-04 | T013 | `pager.spec.tsx` |
-| AC-05 | T015 | `row-actions.spec.tsx`, `e2e/patterns-tables.spec.ts` |
-| AC-06 | T020-T022 | `status-badge.spec.tsx`, tone map unit tests, `e2e/patterns-status.spec.ts` |
-| AC-07 | T023-T026 | `empty-state.spec.tsx`, `problem-message.spec.tsx`, `e2e/patterns-states.spec.ts` |
-| AC-08 | T040-T044 | `form-section.spec.tsx`, `create-section.spec.tsx`, `e2e/patterns-forms.spec.ts` |
-| AC-09 | T030-T032 | `confirm-dialog.spec.tsx`, `e2e/patterns-forms.spec.ts` |
-| AC-10 | T050-T054 | `master-detail.spec.tsx`, `timeline.spec.tsx`, `derive-timeline.spec.ts`, `e2e/approvals-detail.spec.ts` |
-| AC-11 | T060-T067 | `e2e/pages.spec.ts` (axe, keyboard-only) |
-| AC-12 | T070-T072 | diff check, gates, visual config |
+| AC-01 | T010, T011 | `data-table.test.tsx`, `e2e/patterns-tables.spec.ts`, `e2e/visual/patterns.spec.ts` (table-light) |
+| AC-02 | T011 | `data-table.test.tsx`, `e2e/patterns-tables.spec.ts` |
+| AC-03 | T012, T014, T061-T066 | `filter-bar.test.tsx`, `use-debounced-value.test.tsx`, `e2e/patterns-tables.spec.ts` |
+| AC-04 | T013 | `pager.test.tsx`, `e2e/patterns-tables.spec.ts` |
+| AC-05 | T015 | `row-actions.test.tsx`, `integrations-page.test.tsx`, `e2e/patterns-tables.spec.ts`, `e2e/patterns-forms.spec.ts` |
+| AC-06 | T020-T022 | `status-badge.test.tsx`, `tone-maps.spec.ts`, `e2e/patterns-status.spec.ts` (incl. forced-colors) |
+| AC-07 | T023-T026 | `problem-message.test.tsx`, `list-state.test.tsx`, `proposal-detail.test.tsx`, `e2e/patterns-states.spec.ts` |
+| AC-08 | T040-T044 | `create-section.test.tsx`, `e2e/patterns-forms.spec.ts`, `e2e/visual/patterns.spec.ts` (create-section-light) |
+| AC-09 | T030-T032 | `confirm-action.test.tsx`, `decision-panel.test.tsx`, `e2e/patterns-forms.spec.ts`, `e2e/patterns-tables.spec.ts` |
+| AC-10 | T050-T054 | `master-detail.test.tsx`, `proposal-detail.test.tsx`, `timeline.spec.ts`, `e2e/mcp-factory.spec.ts` (Fábrica MCP and Aprobaciones), `e2e/visual/patterns.spec.ts` |
+| AC-11 | T060-T067 | `e2e/pages.spec.ts` (axe), `e2e/patterns-*.spec.ts`, `e2e/mcp-factory.spec.ts` |
+| AC-12 | T070-T072 | `dependency-scope.spec.ts`, diff check, gates, visual config |
 
 | SC | Covered by |
 | --- | --- |
@@ -82,7 +82,7 @@ description: "Task list for Linear-Style Admin Page Patterns"
 - [x] T051 Sections "Resumen", "Avance", "Revisión automática", "Cambios propuestos", "Decisión" reusing `ProposalDetail` and the decision panel
 - [x] T052 `deriveTimeline` (plan.md table + three `failed` branches) + unit test; `Timeline` component + test
 - [x] T053 Below 1024 px full view: breadcrumb crumb via 018 `Breadcrumbs`, focus to the detail heading, "Volver a la lista"/browser back restore page, status and focus on the opened row; >= 1024 px focus stays on the row with a polite announcement; 404 "Esta propuesta ya no existe"; keyboard-scrollable diff region
-- [x] T054 Same master-detail in Fábrica MCP (no "Decisión"); e2e at 1280, 1023 and 320 px; `e2e/approvals-detail.spec.ts` with axe in both themes
+- [x] T054 Same master-detail in Fábrica MCP (no "Decisión"); e2e at 1280, 1023 and 320 px for Fábrica MCP and Aprobaciones with axe in both themes (`e2e/mcp-factory.spec.ts`)
 
 ## Phase 6: US6 Pages and login (P2)
 
@@ -124,7 +124,7 @@ description: "Task list for Linear-Style Admin Page Patterns"
 | A13 | Size | Wrapping forms in creation sections may push files over 300 lines | Split the creation section wrapper and form sections per feature |
 | A14 | Tests | Existing e2e assert inline forms and the split view | T070 updates markup assertions only |
 | A15 | Consistency | Integrations connections fetched with `MAX_PAGE_SIZE` | Count line uses `total`; pager hidden when one page |
-| A16 | Traceability | `check-spec-traceability.mjs` matches bare `AC-NN` ids repo-wide, so 019 ids AC-01..AC-08 are already "cited" by 014-017 tests | Every 019 test names its id as `019 AC-NN`; namespacing the gate is a gap to raise with the owner (not changed here) |
+| A16 | Traceability | `check-spec-traceability.mjs` matches bare `AC-NN` ids repo-wide, so 019 ids AC-01..AC-08 are already "cited" by 014-017 tests | Every 019 test names its id as `019 AC-NN`. Superseded: the gate was namespaced in 018 (specs 018+ must cite `NNN AC-NN`), so a bare id of another spec no longer counts |
 | A17 | Layout | At 1024 px the content area is about 784 px, so the list column must stay narrow | 360 px list with three columns; Cliente only at >= 1440 px (FR-012) |
 | A18 | A11y | A side panel must not behave like a dialog | Labelled `section`, no focus trap or Esc; focus rules per breakpoint (AC-10) |
 | A19 | Disclosure | Hidden creation content must not be tabbable and values must survive hiding | `hidden` on mounted content; asserted in AC-08 |
@@ -253,6 +253,32 @@ Baselines regenerated 2026-12-14 after the fixes (superseded by the six below, A
   "Propuesta <id>"); renaming it is left for review to keep the focus target of T053 stable.
 - Shared e2e rows live in `e2e/pattern-fixtures.ts` (secret, Jira connection and rule, repository, viewer session,
   problem body, request recorder); `integrations.spec.ts` and `clients.spec.ts` import them instead of copies.
+
+## Review fixes 2026-12-14 (Revisor, 20a7ac0: 0 blocking, 0 high, 3 medium, 11 low)
+
+- M1: `ProblemMessage` maps 400/422 "Revisa los datos ingresados.", 401 "Tu sesión expiró. Vuelve a ingresar.",
+  403 "No tienes acceso a esta sección.", 404, 409, 429 "Demasiadas solicitudes. Espera un momento.", 5xx "Ocurrió un
+  problema en el servidor. Intenta de nuevo." and network (fetch `TypeError`) "No hay conexión con el servidor.", with
+  "Código de seguimiento:" (spec.md copy table). "Reintentar" only for 429, 5xx, network and unknown errors.
+- M2: in `forced-colors: active` every `[data-tone-shape]` keeps `forced-color-adjust: none` with a `CanvasText` border;
+  success, danger and merged are filled with `CanvasText`, pending keeps a 2 px ring. New forced-colors e2e.
+- M3: the proposal detail shows `ProblemMessage` (with "Reintentar" when retryable) for any error but 404; the detail
+  query no longer retries 4xx, like the app default.
+- B1: `visual/patterns.spec.ts` says APPROVED; test titles keep their `019 AC-NN` ids, snapshot names unchanged.
+- B2: spec.md status and D-12 updated (deviations 08:56, baselines 09:54).
+- B3: AC -> tests table uses the real file names; T054 and A16 corrected.
+- B4: the master-detail e2e runs for Fábrica MCP and Aprobaciones at 1280/1023/320 px in light and dark with axe.
+- B5: `ConfirmDialog` takes a promise: it stays open, both buttons disabled and the confirm label "Procesando..."
+  until the request settles, then closes. Used by revoke secret, delete connection/rule and reject proposal.
+- B6: the "..." trigger is the 36 px icon button (`h-9 w-9`).
+- B7: Integraciones delete connection and delete rule live in the row "..." menu (RowActions + ConfirmDialog);
+  `ConfirmAction` was removed.
+- B8: panel heading and breadcrumb read "Propuesta <8 first characters>"; the side panel region keeps its label, so
+  the T053 focus target is unchanged.
+- B9: "Copiar" handles a missing or refused clipboard and announces "No se pudo copiar el código...".
+- B10: `empty-state-art` covers `empty-state`, `list-state` and `problem-message` files, and the new
+  `empty-state-prop-art` catches an svg/img passed to `<EmptyState>` in any file (fixtures for both).
+- B11: `Pager` shows only the count line when there is one page (navigation stays when the URL points past it).
 
 ## Approved deviations and improvements (2026-12-14)
 
