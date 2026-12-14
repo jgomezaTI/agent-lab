@@ -42,8 +42,8 @@ description: "Task list for Linear-Style Admin Page Patterns"
 
 - [x] T001 Merge 018 into 019 with `git merge --no-ff 018-linear-style-design-tokens-and-shell` (2026-12-13, no rebase), because 018 is not on main yet; after 018 lands, a plain `git merge main` is enough. (D-5, D-6, D-7 resueltas 2026-12-13, decidido por Javier)
 - [x] T002 Add `node scripts/check-spec-traceability.mjs --spec specs/019-linear-style-page-patterns` to `verify`
-- [ ] T003 Update `check-design-policy.mjs` empty-state rule (CTA allowed, no `svg`/`img`) with fixtures and self-test
-- [ ] T004 Re-read every page's hooks and search schemas; correct the plan.md matrix (it may only shrink)
+- [x] T003 Update `check-design-policy.mjs` empty-state rule (CTA allowed, no `svg`/`img`) with fixtures and self-test
+- [x] T004 Re-read every page's hooks and search schemas; correct the plan.md matrix (it may only shrink)
 
 ## Phase 2: US1 Tables (P1)
 
@@ -51,7 +51,7 @@ description: "Task list for Linear-Style Admin Page Patterns"
 - [x] T011 Sort header buttons from a whitelist prop, `aria-sort`, request wiring + component test
 - [x] T012 `FilterBar` (labeled selects, optional search, "Limpiar filtros", count slot) + component test
 - [x] T013 `Pager`: "Mostrando X-Y de Z", "Página N de M", disabled ends, reset to page 1 on filter change + component test
-- [ ] T014 Debounced (300 ms) customers `q` search in the clients feature hook
+- [x] T014 Debounced (300 ms) customers `q` search in the clients feature hook
 - [x] T015 `RowActions` ("..." button, DropdownMenu, `Can`, destructive last after separator, hidden when empty) + component test
 - [ ] T016 `e2e/patterns-tables.spec.ts` (Bóveda + Clientes): rows, sort, filters, counts, pager, row menu by mouse and keyboard, axe
 
@@ -98,7 +98,7 @@ description: "Task list for Linear-Style Admin Page Patterns"
 ## Phase 7: Polish
 
 - [x] T070 Update existing tests asserting old markup (payloads untouched); list them in the PR body
-- [ ] T071 Opt in `table-light`, `approvals-master-detail-dark`, `create-section-light`; generate; owner review (D-12) (generated 2026-12-14, PENDING owner review)
+- [ ] T071 Opt in `table-light`, `approvals-master-detail-dark`, `create-section-light`; generate; owner review (D-12) (regenerated 2026-12-14 after the review fixes, PENDING owner review)
 - [x] T072 `pnpm verify` under `nice -n 19 ionice -c3` (logs in `~/.cache/agentlab-dev/`); confirm AC-12 diff scope
 
 ## Dependencies
@@ -218,6 +218,18 @@ AC-12 scope is asserted by `dependency-scope.spec.ts`.
   1440": at 1280 px three columns do not fit in 360 px).
 - Every create form (cliente, producto, repositorio, secreto, conexión Jira, regla, servidor de conocimiento,
   propuesta) is one column: label above its field, submit aligned left.
+
+T003 done: `check-design-policy.mjs` rule `empty-state-art` (no `svg`/`img` in `empty-state*.tsx`; a CTA is fine) with bad
+and ok fixtures in the self-test. T014 done: Clientes has "Buscar cliente", sent as the existing `q` of
+`GET /api/v1/clients` after 300 ms (`useDebouncedValue`, unit test), with "Ningún cliente coincide con la búsqueda.".
+T004 done (matrix only shrinks): the delivered matrix is the subset in use today. Not delivered, kept out on purpose:
+customer Estado, product and repository filters, tools Categoría, factory Repositorio/Modo, Integraciones filters,
+and every sort except Bóveda "Nombre". Each still maps to a parameter the endpoint accepts, so it can be added later
+without an API change.
+
+Baselines regenerated 2026-12-14 after the fixes, all PENDING owner review: `table-light`,
+`approvals-master-detail-dark`, `create-section-light`, plus the 018 `shell-light` and `shell-dark` (`/vault` changed in
+019). Box copies: `/workspace/agentlab-review/019-baselines/*.png`.
 
 ## Known limitations
 
