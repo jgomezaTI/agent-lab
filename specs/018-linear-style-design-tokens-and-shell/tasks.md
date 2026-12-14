@@ -89,7 +89,7 @@ description: "Task list for Linear-Style Design Tokens and Admin Panel Shell"
 - [x] T047 Update existing tests that assert old markup (nav bar, own `<main>`, "Notas"); list each in the PR body; payloads untouched
 - [x] T050 Add `shell-light`, `shell-dark`, `home-dashboard-light` to `fidelity-map.json`; generate with `generate-visual-baseline.mjs`
 - [ ] T051 Owner review of the baselines and tokens (D-9)
-- [ ] T052 Run `pnpm verify` under `nice -n 19 ionice -c3` (logs in `~/.cache/agentlab-dev/`); confirm the AC-10 diff scope
+- [x] T052 Run `pnpm verify` under `nice -n 19 ionice -c3` (logs in `~/.cache/agentlab-dev/`); confirm the AC-10 diff scope
 
 ## Dependencies
 
@@ -136,3 +136,5 @@ Conservative choices made during implementation; each one keeps the gates unchan
 - T011: the contrast math lives inside `theme/contrast.spec.ts`, because it is test-only code.
 - T044: the old home sample content is removed. The format helpers stay, covered by `format.spec.ts`.
 - T050: `playwright.visual.config.ts` now builds and previews the SPA on port 4319 with a mocked API. The `home-card` setContent spec is unchanged. The baselines `shell-light`, `shell-dark` and `home-dashboard-light` were generated with `generate-visual-baseline.mjs` and **need Javier's approval (T051)**. Risk: the nightly visual job has `timeout-minutes: 2`, and the job now includes a vite build.
+
+- T052 (2026-12-13): pnpm verify green (exit 0). T051 stays open: Javier has to approve the three new visual baselines.
