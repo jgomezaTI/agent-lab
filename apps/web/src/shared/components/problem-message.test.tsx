@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, screen } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "../api/http";
 import { renderWithSession } from "../testing/render";
@@ -35,5 +35,14 @@ describe("019 AC-07 problem message and empty state", () => {
     const { container } = renderWithSession(<EmptyState message="Aún no hay secretos." />);
     expect(await screen.findByText("Aún no hay secretos.")).toBeTruthy();
     expect(container.querySelector("svg, img")).toBeNull();
+  });
+
+  it("019 AC-07 Copiar puts the reference code on the clipboard and announces it", async () => {
+    const writeText = vi.fn(() => Promise.resolve());
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+    renderWithSession(<ProblemMessage error={problem(500)} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Copiar" }));
+    expect(writeText).toHaveBeenCalledWith("corr-123");
+    await waitFor(() => { expect(screen.getByRole("status").textContent).toBe("Código copiado."); });
   });
 });

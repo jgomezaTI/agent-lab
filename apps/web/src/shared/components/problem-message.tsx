@@ -1,5 +1,5 @@
 import { Button } from "@agentlab/ui/components/button";
-import type { ReactElement } from "react";
+import { useState, type ReactElement } from "react";
 import { useTranslation } from "react-i18next";
 import { ApiError } from "../api/http";
 
@@ -26,6 +26,21 @@ function correlationOf(error: unknown): string | null {
   return error instanceof ApiError ? (error.problem?.correlationId ?? null) : null;
 }
 
+function CopyCode({ code }: { readonly code: string }): ReactElement {
+  const { t } = useTranslation();
+  const [isCopied, setIsCopied] = useState(false);
+  return (
+    <>
+      <Button type="button" variant="ghost" size="sm" onClick={() => {
+        void navigator.clipboard.writeText(code).then(() => { setIsCopied(true); });
+      }}>
+        {t("problem.copy")}
+      </Button>
+      <span role="status" className="sr-only">{isCopied ? t("problem.copied") : ""}</span>
+    </>
+  );
+}
+
 export function ProblemMessage({ error, onRetry = null }: { readonly error: unknown; readonly onRetry?: (() => void) | null }): ReactElement {
   const { t } = useTranslation();
   const code = correlationOf(error);
@@ -35,7 +50,7 @@ export function ProblemMessage({ error, onRetry = null }: { readonly error: unkn
       <p className="text-sm">{t(problemKey(error))}</p>
       {code === null ? null : (
         <p className="text-[13px] text-muted-foreground">
-          {t("problem.code")} <code className="font-mono">{code}</code>
+          {t("problem.code")} <code className="font-mono">{code}</code> <CopyCode code={code} />
         </p>
       )}
       {onRetry === null || isForbidden ? null : (

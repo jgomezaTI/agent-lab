@@ -588,7 +588,9 @@
     "notFound": "No encontramos lo que buscas.",
     "conflict": "Ya existe un registro con esos datos.",
     "unavailable": "No pudimos cargar la información. Intenta de nuevo.",
-    "code": "Código de referencia:"
+    "code": "Código de referencia:",
+    "copy": "Copiar",
+    "copied": "Código copiado."
   },
   "confirm": {
     "cancel": "Cancelar"

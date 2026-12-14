@@ -86,7 +86,7 @@ description: "Task list for Linear-Style Admin Page Patterns"
 
 ## Phase 6: US6 Pages and login (P2)
 
-- [ ] T060 Login: centered 400 px card, text brand, es-CL errors
+- [x] T060 Login: centered 400 px card, text brand, es-CL errors
 - [ ] T061 Clientes y Repositorios per matrix
 - [ ] T062 Bóveda de Secretos per matrix
 - [ ] T063 Herramientas MCP per matrix
@@ -168,6 +168,9 @@ Done: T041 and T042 (customer, product, repository, Jira connection, routing rul
 live in collapsed `CreateSection`s above their lists; header action, section buttons and the vault empty-state CTA
 open them; the ids `create-customer`, `create-jira-connection` and `create-knowledge-server` are kept, so the 018
 header e2e still applies). Help text per section was not added: the existing forms already carry their hints.
+
+Done: T060 (login in a centered 400 px card with the text brand; es-CL errors unchanged). Partial: T024 now has
+"Copiar" with a polite "Código copiado." announcement; `ProblemMessage` is still not wired into the pages.
 
 Deviation: the 018 mobile top bar was a `div` outside any landmark, so axe "region" failed below 1024 px. It is now
 a `header` (banner) in `apps/web/src/shell/sidebar.tsx`. Changed on 019 because 019 AC-10 tests 320 px.
