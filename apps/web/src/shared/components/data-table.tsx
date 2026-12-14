@@ -13,7 +13,7 @@ export interface SortValue {
 }
 
 /** Server-side sort: only the whitelisted column ids get a header button (spec 019 AC-02). */
-export interface DataTableSort {
+interface DataTableSort {
   readonly fields: readonly string[];
   readonly value: SortValue;
   readonly onChange: (next: SortValue) => void;
