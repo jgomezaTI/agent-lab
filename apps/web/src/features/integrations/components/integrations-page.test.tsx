@@ -68,6 +68,7 @@ describe("AC-02 AC-03 integraciones page", () => {
     expect(await screen.findByRole("heading", { level: 1, name: "Integraciones" })).toBeTruthy();
     expect(screen.getByRole("heading", { level: 2, name: "Webhook de Jira Automation" })).toBeTruthy();
     for (const title of ["Conexiones Jira", "Reglas de enrutamiento", "Historial de entregas"]) expect(screen.getByRole("heading", { level: 3, name: title })).toBeTruthy();
+    Element.prototype.scrollIntoView = (): void => undefined;
     fireEvent.click(screen.getByRole("button", { name: "Nueva regla de enrutamiento" }));
     expect(screen.getByRole("button", { name: "Agregar regla de enrutamiento Jira" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Nueva conexión Jira" }));
