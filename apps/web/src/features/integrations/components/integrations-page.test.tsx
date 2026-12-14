@@ -62,13 +62,15 @@ describe("AC-02 AC-03 integraciones page", () => {
     expect(await screen.findByText(badge)).toBeTruthy();
   });
 
-  it("AC-02 uses the es-CL copy of the spec: titles, add-rule button, comment texts and delivery columns", async () => {
+  it("AC-02 019 AC-08 uses the es-CL copy of the spec: titles, add-rule button behind its creation section, comment texts and delivery columns", async () => {
     stubApi(routes());
     renderWithSession(<IntegrationsPage />, undefined, ROUTE);
     expect(await screen.findByRole("heading", { level: 1, name: "Integraciones" })).toBeTruthy();
     expect(screen.getByRole("heading", { level: 2, name: "Webhook de Jira Automation" })).toBeTruthy();
     for (const title of ["Conexiones Jira", "Reglas de enrutamiento", "Historial de entregas"]) expect(screen.getByRole("heading", { level: 3, name: title })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Nueva regla de enrutamiento" }));
     expect(screen.getByRole("button", { name: "Agregar regla de enrutamiento Jira" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Nueva conexión Jira" }));
     expect(screen.getByRole("button", { name: "Agregar conexión" })).toBeTruthy();
     expect(screen.getByText("Propuesta generada por AgentLab (rama feature desde master → PR a testing)")).toBeTruthy();
     expect(screen.getByText(/^Hola\. AgentLab no encontró una regla de enrutamiento para este ticket/)).toBeTruthy();

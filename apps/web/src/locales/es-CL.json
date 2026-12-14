@@ -550,7 +550,10 @@
     "newSecret": "Nuevo secreto",
     "newJiraConnection": "Nueva conexión Jira",
     "registerKnowledgeServer": "Registrar servidor de conocimiento",
-    "newProposal": "Nueva propuesta"
+    "newProposal": "Nueva propuesta",
+    "newProduct": "Nuevo producto",
+    "newRepository": "Nuevo repositorio",
+    "newRoutingRule": "Nueva regla de enrutamiento"
   },
   "dashboard": {
     "activeClients": "Clientes activos",

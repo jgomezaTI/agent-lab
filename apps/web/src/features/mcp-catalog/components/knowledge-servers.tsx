@@ -11,6 +11,8 @@ import { useCustomers } from "../../clients/index";
 import { useKnowledgeServers, useSyncKnowledgeServer } from "../api/knowledge-servers";
 import { KnowledgeServerForm } from "./knowledge-server-form";
 import { KNOWLEDGE_CHECK_LABELS, KNOWLEDGE_STATUS_LABELS, KNOWLEDGE_SYNC_LABELS } from "./labels";
+import { CreateSection } from "../../../shared/components/create-section";
+import type { CreateSectionState } from "../../../shared/hooks/use-create-section";
 
 function SyncButton({ id }: { readonly id: string }): ReactElement {
   const { t } = useTranslation();
@@ -56,7 +58,7 @@ function useServerColumns(names: ReadonlyMap<string, string>): readonly DataColu
 }
 
 /** Spec 017: per-client knowledge MCP servers (manuals and PRDs) next to the tool inventory, with the Slide 10 probe result. */
-export function KnowledgeServersPanel(): ReactElement {
+export function KnowledgeServersPanel({ section }: { readonly section: CreateSectionState }): ReactElement {
   const { t } = useTranslation();
   const servers = useKnowledgeServers();
   const loaded = useCustomers().data?.items;
@@ -78,9 +80,9 @@ export function KnowledgeServersPanel(): ReactElement {
         {items.length === 0 && !servers.isPending ? <p>{t("knowledgeMcp.empty")}</p> : null}
         {items.length > 0 ? <DataTable columns={columns} data={items} rowId={(server) => server.id} /> : null}
         <Can I="servidores_mcp:registrar" a="all">
-          <div id="create-knowledge-server">
+          <CreateSection section={section} title={t("actions.registerKnowledgeServer")}>
             <KnowledgeServerForm customers={customers} />
-          </div>
+          </CreateSection>
         </Can>
       </CardContent>
     </Card>

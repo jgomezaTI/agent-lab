@@ -10,7 +10,8 @@ import { ToolFilterBar } from "./tool-filters";
 import { CATEGORY_LABELS, LIFECYCLE_LABELS, RISK_LABELS } from "./labels";
 import { Can } from "../../auth/index";
 import { PageLayout } from "../../../shared/components/page-layout";
-import { HeaderAction } from "../../../shared/components/header-action";
+import { CreateTrigger } from "../../../shared/components/create-section";
+import { useCreateSection } from "../../../shared/hooks/use-create-section";
 
 function useToolColumns(): readonly DataColumn<McpToolView>[] {
   const { t } = useTranslation();
@@ -34,11 +35,12 @@ function useToolColumns(): readonly DataColumn<McpToolView>[] {
 export function McpToolsPage(): ReactElement {
   const { t } = useTranslation();
   const [filters, setFilters] = useToolSearch();
+  const section = useCreateSection("create-knowledge-server");
   const columns = useToolColumns();
   const tools = useMcpTools(filters);
   const items = tools.data?.items ?? [];
   return (
-    <PageLayout title={t("nav.mcpCatalog")} description={t("pages.mcpTools.description")} actions={<Can I="servidores_mcp:registrar" a="all"><HeaderAction label={t("actions.registerKnowledgeServer")} targetId="create-knowledge-server" /></Can>}>
+    <PageLayout title={t("nav.mcpCatalog")} description={t("pages.mcpTools.description")} actions={<Can I="servidores_mcp:registrar" a="all"><CreateTrigger section={section} label={t("actions.registerKnowledgeServer")} /></Can>}>
       <ToolFilterBar filters={filters} onChange={setFilters} />
       {items.length === 0 && !tools.isPending ? <p>{t("mcpCatalog.empty")}</p> : null}
       {items.length > 0 ? <DataTable columns={columns} data={items} rowId={(tool) => tool.id} /> : null}
@@ -48,7 +50,7 @@ export function McpToolsPage(): ReactElement {
         total={tools.data?.total ?? 0}
         onPage={(page) => { setFilters({ ...filters, page }); }}
       />
-      <KnowledgeServersPanel />
+      <KnowledgeServersPanel section={section} />
     </PageLayout>
   );
 }

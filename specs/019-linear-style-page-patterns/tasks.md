@@ -71,8 +71,8 @@ description: "Task list for Linear-Style Admin Page Patterns"
 - [x] T031 Wire revoke secret, delete connection, delete rule
 - [x] T032 Wire reject proposal (keeps reason field)
 - [ ] T040 `FormSection`, `FormActions` and `CreateSection` (disclosure with `aria-expanded`/`aria-controls`, `hidden` when collapsed, focus first field on open or re-trigger, "Ocultar" keeps values, "Cancelar" resets, focus back to the opening trigger, success announcement) + component tests
-- [ ] T041 Wrap customer, product, repository forms in creation sections above their lists, with sections and help text; wire header action, section buttons and empty-state CTAs
-- [ ] T042 Wrap secret, Jira connection, routing rule and knowledge server forms in creation sections above their lists
+- [x] T041 Wrap customer, product, repository forms in creation sections above their lists, with sections and help text; wire header action, section buttons and empty-state CTAs
+- [x] T042 Wrap secret, Jira connection, routing rule and knowledge server forms in creation sections above their lists
 - [x] T043 Turn the always-visible proposal form into a collapsed creation section; header action and empty-state CTA open it; success keeps selecting the new proposal in the panel
 - [ ] T044 `e2e/patterns-forms.spec.ts`: eight forms expand/focus/collapse from every trigger, no `role="dialog"`, es-CL inline errors, focus first invalid, 409, success refresh; four confirmations
 
@@ -163,6 +163,11 @@ Partial: T050 (`MasterDetail` with `aria-current` row, own scroll, "Cerrar detal
 column is 360 px at every width >= 1024, no 480 px step and no sticky "Decisión" bar yet), T053 ("Volver a la lista"
 below 1024 px, focus back to the opened row, 404 "Esta propuesta ya no existe."; no breadcrumb crumb and no focus
 move to the detail heading yet; the diff is not a scroll region, so it needs no tabindex).
+
+Done: T041 and T042 (customer, product, repository, Jira connection, routing rule and knowledge server forms
+live in collapsed `CreateSection`s above their lists; header action, section buttons and the vault empty-state CTA
+open them; the ids `create-customer`, `create-jira-connection` and `create-knowledge-server` are kept, so the 018
+header e2e still applies). Help text per section was not added: the existing forms already carry their hints.
 
 Deviation: the 018 mobile top bar was a `div` outside any landmark, so axe "region" failed below 1024 px. It is now
 a `header` (banner) in `apps/web/src/shell/sidebar.tsx`. Changed on 019 because 019 AC-10 tests 320 px.

@@ -14,7 +14,8 @@ import { RuleForm } from "./rule-form";
 import { ConnectionsTable, DeliveriesTable, RulesTable, type CustomerNames } from "./integration-tables";
 import { BACKEND_LABELS, backendBadge } from "./labels";
 import { PageLayout } from "../../../shared/components/page-layout";
-import { HeaderAction } from "../../../shared/components/header-action";
+import { CreateSection, CreateTrigger } from "../../../shared/components/create-section";
+import { useCreateSection, type CreateSectionState } from "../../../shared/hooks/use-create-section";
 
 function VaultCard({ status }: { readonly status: VaultStatusView | undefined }): ReactElement {
   const { t } = useTranslation();
@@ -46,20 +47,21 @@ function VaultCard({ status }: { readonly status: VaultStatusView | undefined })
   );
 }
 
+const NEW_CONNECTION = { i18nKey: "actions.newJiraConnection" } as const;
+const NEW_RULE = { i18nKey: "actions.newRoutingRule" } as const;
+
 type Pages = ReturnType<typeof useIntegrationsSearch>;
 
-function ConnectionsSection({ customers, names }: { readonly customers: readonly CustomerView[]; readonly names: CustomerNames }): ReactElement {
+function ConnectionsSection({ customers, names, section }: { readonly customers: readonly CustomerView[]; readonly names: CustomerNames; readonly section: CreateSectionState }): ReactElement {
   const { t } = useTranslation();
   const connections = useConnections();
   return (
     <section className="flex flex-col gap-2" aria-labelledby="jira-connections">
       <h3 id="jira-connections" className="text-lg font-semibold">{t("integrations.connections.title")}</h3>
-      <ConnectionsTable connections={connections.data?.items ?? []} names={names} />
       <Can I="integraciones:configurar" a="all">
-        <div id="create-jira-connection">
-          <ConnectionForm customers={customers} />
-        </div>
+        <CreateSection section={section} title={t(NEW_CONNECTION.i18nKey)}><ConnectionForm customers={customers} /></CreateSection>
       </Can>
+      <ConnectionsTable connections={connections.data?.items ?? []} names={names} />
     </section>
   );
 }
@@ -68,14 +70,18 @@ function RulesSection({ customers, names, search }: { readonly customers: readon
   const { t } = useTranslation();
   const [pages, setPages] = search;
   const rules = useRules(pages.rulesPage);
+  const section = useCreateSection("create-routing-rule");
   return (
     <section className="flex flex-col gap-2" aria-labelledby="jira-rules">
-      <h3 id="jira-rules" className="text-lg font-semibold">{t("integrations.rules.title")}</h3>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 id="jira-rules" className="text-lg font-semibold">{t("integrations.rules.title")}</h3>
+        <Can I="integraciones:configurar" a="all"><CreateTrigger section={section} label={t(NEW_RULE.i18nKey)} variant="outline" /></Can>
+      </div>
+      <Can I="integraciones:configurar" a="all">
+        <CreateSection section={section} title={t(NEW_RULE.i18nKey)}><RuleForm customers={customers} /></CreateSection>
+      </Can>
       <RulesTable rules={rules.data?.items ?? []} names={names} />
       <Pager page={pages.rulesPage} pageSize={rules.data?.pageSize ?? 1} total={rules.data?.total ?? 0} onPage={(page) => { setPages({ ...pages, rulesPage: page }); }} />
-      <Can I="integraciones:configurar" a="all">
-        <RuleForm customers={customers} />
-      </Can>
     </section>
   );
 }
@@ -118,16 +124,17 @@ export function IntegrationsPage(): ReactElement {
   const search = useIntegrationsSearch();
   const customers = useCustomers();
   const vault = useVaultStatus();
+  const connection = useCreateSection("create-jira-connection");
   const customerItems = useMemo(() => customers.data?.items ?? [], [customers.data]);
   const names = useMemo(() => new Map(customerItems.map((customer) => [customer.id, customer.displayName])), [customerItems]);
   return (
-    <PageLayout title={t("integrations.title")} description={t("pages.integrations.description")} actions={<Can I="integraciones:configurar" a="all"><HeaderAction label={t("actions.newJiraConnection")} targetId="create-jira-connection" /></Can>}>
+    <PageLayout title={t("integrations.title")} description={t("pages.integrations.description")} actions={<Can I="integraciones:configurar" a="all"><CreateTrigger section={connection} label={t(NEW_CONNECTION.i18nKey)} /></Can>}>
       <p>{t("integrations.intro")}</p>
       <VaultCard status={vault.data} />
       <section className="flex flex-col gap-4" aria-labelledby="jira-automation">
         <h2 id="jira-automation" className="text-lg font-semibold">{t("integrations.jira.title")}</h2>
         <JiraGuide />
-        <ConnectionsSection customers={customerItems} names={names} />
+        <ConnectionsSection customers={customerItems} names={names} section={connection} />
         <RulesSection customers={customerItems} names={names} search={search} />
         <DeliveriesSection names={names} search={search} />
       </section>

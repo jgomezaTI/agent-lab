@@ -36,7 +36,7 @@ const delivery = {
   createdAt: STAMP,
 };
 
-test("AC-02 AC-03 Integraciones lists the Jira connection, rules, deliveries and the secret backend", { tag: "@critical" }, async ({ page }) => {
+test("AC-02 AC-03 019 AC-08 Integraciones lists the Jira connection, rules, deliveries and the secret backend", { tag: "@critical" }, async ({ page }) => {
   await mockApi(page, [
     CUSTOMERS,
     { path: "/api/v1/integrations/jira/connections", body: list([connection]) },
@@ -53,6 +53,8 @@ test("AC-02 AC-03 Integraciones lists the Jira connection, rules, deliveries and
   await expect(page.getByRole("heading", { name: "Webhook de Jira Automation", level: 2 })).toBeVisible();
   await expect(page.getByText("Almacén de Secretos (AWS SSM / Secrets Manager)")).toBeVisible();
   await expect(page.getByText("AWS SSM activo (producción)")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Agregar regla de enrutamiento Jira" })).toBeHidden();
+  await page.getByRole("button", { name: "Nueva regla de enrutamiento" }).click();
   await expect(page.getByRole("button", { name: "Agregar regla de enrutamiento Jira" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Integraciones" })).toBeVisible();
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);

@@ -1,8 +1,14 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+import type { ReactElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { page, renderWithSession, stubApi, VIEWER_SESSION } from "../../../shared/testing/render";
+import { useCreateSection } from "../../../shared/hooks/use-create-section";
 import { KnowledgeServersPanel } from "./knowledge-servers";
+
+function Panel(): ReactElement {
+  return <KnowledgeServersPanel section={useCreateSection("create-knowledge-server")} />;
+}
 
 const C1 = "11111111-1111-4111-8111-111111111111";
 const TOKEN_REF = "55555555-5555-4555-8555-555555555555";
@@ -49,7 +55,7 @@ describe("017/AC-06 knowledge MCP servers in the catalog", () => {
       { method: "POST", path: `${SERVERS}/${SERVER_ID}/sync`, body: server() },
       { path: SERVERS, body: page([server()]) },
     ]);
-    renderWithSession(<KnowledgeServersPanel />);
+    renderWithSession(<Panel />);
     expect(await screen.findByText("sgdhabitat")).toBeTruthy();
     expect(screen.getByText("MCP de Conocimiento (Manuales y PRDs)")).toBeTruthy();
     expect(screen.getAllByText("Cumple contrato MCP MAS (Node 26)")).toHaveLength(2);
@@ -69,7 +75,7 @@ describe("017/AC-06 knowledge MCP servers in the catalog", () => {
       { path: CLIENTS, body: page(customers) },
       { path: SERVERS, body: page([broken]) },
     ]);
-    renderWithSession(<KnowledgeServersPanel />);
+    renderWithSession(<Panel />);
     expect(await screen.findByText("No cumple contrato MCP MAS")).toBeTruthy();
     expect(screen.getByText("Controles fallidos: Respeta el límite de registros")).toBeTruthy();
   });
@@ -79,7 +85,7 @@ describe("017/AC-06 knowledge MCP servers in the catalog", () => {
       { path: CLIENTS, body: page(customers) },
       { path: SERVERS, body: page([server()]) },
     ]);
-    renderWithSession(<KnowledgeServersPanel />, VIEWER_SESSION);
+    renderWithSession(<Panel />, VIEWER_SESSION);
     expect(await screen.findByText("sgdhabitat")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Sincronizar corpus" })).toBeNull();
     expect(screen.queryByRole("form", { name: REGISTER })).toBeNull();
