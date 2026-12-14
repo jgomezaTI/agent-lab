@@ -1,0 +1,71 @@
+/**
+ * Anti "AI-made" visual policy (spec 018 FR-014): no gradients, blur/backdrop glass,
+ * drop or large shadows, and no emoji/pictographs in the web UI sources.
+ *   node scripts/check-design-policy.mjs
+ *   node scripts/check-design-policy.mjs --self-test
+ */
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { join, relative } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const ROOTS = ["apps/web/src", "apps/web/public", "apps/web/index.html", "packages/ui/src"];
+const EXTENSIONS = /\.(tsx?|css|html|js|mjs)$/;
+export const RULES = [
+  { id: "gradient", pattern: /(?:linear|radial|conic)-gradient\(|(?<![\w-])bg-(?:gradient-to|linear|radial|conic)(?![\w])|(?<![\w-])bg-(?:linear|radial|conic)-/ },
+  { id: "gradient-stop", pattern: /(?<![\w-])(?:from|via|to)-(?:\[[^\]]+\]|transparent|current|black|white|inherit|[a-z]+-\d{2,3}|primary|secondary|accent|muted|foreground|background|card|popover|destructive|success|danger|pending|merged|sidebar|selected)(?:\/\d+)?(?![\w-])/ },
+  { id: "backdrop", pattern: /(?<![\w-])backdrop-(?:blur|filter)|backdrop-filter\s*:/ },
+  { id: "blur", pattern: /(?<![\w-])blur-(?:none|xs|sm|md|lg|xl|2xl|3xl|\[)|(?<![\w-])blur(?=["'\s`])|filter\s*:\s*blur\(/ },
+  { id: "drop-shadow", pattern: /drop-shadow/ },
+  { id: "large-shadow", pattern: /(?<![\w-])shadow-(?:md|lg|xl|2xl)(?![\w-])/ },
+  { id: "pictograph", pattern: /\p{Extended_Pictographic}/u },
+];
+
+function collect(path, acc) {
+  if (!existsSync(path)) return acc;
+  if (statSync(path).isDirectory()) {
+    for (const name of readdirSync(path)) {
+      if (name === "node_modules" || name === "dist") continue;
+      collect(join(path, name), acc);
+    }
+  } else if (EXTENSIONS.test(path)) acc.push(path);
+  return acc;
+}
+
+export function designViolations(root) {
+  const problems = [];
+  for (const file of ROOTS.flatMap((item) => collect(join(root, item), []))) {
+    const lines = readFileSync(file, "utf8").split("\n");
+    lines.forEach((line, index) => {
+      for (const rule of RULES) {
+        if (rule.pattern.test(line)) problems.push(`${relative(root, file)}:${String(index + 1)} ${rule.id}`);
+      }
+    });
+  }
+  return problems;
+}
+
+function selfTest() {
+  const base = fileURLToPath(new URL("fixtures/design-policy/", import.meta.url));
+  const bad = designViolations(join(base, "bad"));
+  const missing = RULES.map((rule) => rule.id).filter((id) => !bad.some((line) => line.endsWith(` ${id}`)));
+  if (missing.length > 0) {
+    console.error(`design-policy: el fixture malo no gatilla ${missing.join(", ")}`);
+    process.exit(1);
+  }
+  const good = designViolations(join(base, "ok"));
+  if (good.length > 0) {
+    console.error(`design-policy: falso positivo en el fixture bueno: ${good.join("; ")}`);
+    process.exit(1);
+  }
+  console.log("check-design-policy self-test ok");
+}
+
+if (process.argv.includes("--self-test")) selfTest();
+else {
+  const live = designViolations(fileURLToPath(new URL("..", import.meta.url)));
+  if (live.length > 0) {
+    for (const line of live) console.error(`design-policy: ${line}`);
+    process.exit(1);
+  }
+  console.log("check-design-policy ok");
+}

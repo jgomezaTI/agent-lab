@@ -15,7 +15,9 @@ on:
 jobs:
   visual:
     runs-on: ubuntu-latest
-    timeout-minutes: 2
+    # Budget per step: install 4, build contracts + web 3, compare 2 (the original compare
+    # budget), plus about 2 for checkout, pnpm, node and chromium. Measured locally: see tasks.md.
+    timeout-minutes: 11
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -38,6 +40,7 @@ jobs:
           cache: pnpm
 
       - name: Install
+        timeout-minutes: 4
         run: pnpm install --frozen-lockfile
 
       - name: Visual policy
@@ -46,7 +49,15 @@ jobs:
       - name: Install Chromium
         run: pnpm --filter @agentlab/web exec playwright install chromium
 
+      - name: Build contracts and web once
+        timeout-minutes: 3
+        run: |
+          pnpm --filter @agentlab/contracts build
+          pnpm --filter @agentlab/web exec vite build
+
       - name: Compare opted-in screens
+        timeout-minutes: 2
         run: pnpm --filter @agentlab/web exec playwright test --config playwright.visual.config.ts
         env:
           CI: "true"
+          VISUAL_PREBUILT: "1"

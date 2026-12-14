@@ -1,9 +1,5 @@
 {
   "title": "Inicio",
-  "create": "Continuar",
-  "rutLabel": "RUT",
-  "dateLabel": "Fecha",
-  "numberLabel": "Número",
   "logout": "Salir",
   "nav": {
     "main": "Navegación principal",
@@ -13,7 +9,12 @@
     "audit": "Actividad",
     "mcpFactory": "Fábrica MCP",
     "prGovernance": "Aprobaciones y PR",
-    "integrations": "Integraciones"
+    "integrations": "Integraciones",
+    "groups": {
+      "admin": "Administración",
+      "automation": "Automatización",
+      "audit": "Auditoría"
+    }
   },
   "common": {
     "loading": "Cargando…",
@@ -471,5 +472,76 @@
       "serverExists": "Ese cliente ya tiene un servidor de conocimiento registrado.",
       "secretMismatch": "El token debe ser un secreto activo de tipo token de servicio del mismo cliente."
     }
+  },
+  "shell": {
+    "skipToContent": "Saltar al contenido",
+    "brand": "AgentLab",
+    "menu": "Menú",
+    "menuDescription": "Secciones del panel de administración",
+    "breadcrumbs": "Ruta de navegación",
+    "theme": {
+      "label": "Tema",
+      "light": "Claro",
+      "dark": "Oscuro",
+      "system": "Sistema"
+    },
+    "closeMenu": "Cerrar menú"
+  },
+  "pages": {
+    "home": {
+      "description": "Resumen de la plataforma y accesos a las tareas más comunes."
+    },
+    "clients": {
+      "description": "Administra los clientes, sus productos y los repositorios asociados."
+    },
+    "vault": {
+      "description": "Guarda y controla las credenciales que usan las integraciones."
+    },
+    "integrations": {
+      "description": "Conecta proyectos de Jira para recibir solicitudes automáticamente."
+    },
+    "mcpTools": {
+      "description": "Revisa las herramientas disponibles para los agentes y su estado."
+    },
+    "mcpFactory": {
+      "description": "Pide nuevas herramientas o cambios y sigue su avance."
+    },
+    "approvals": {
+      "description": "Revisa y aprueba los cambios antes de publicarlos."
+    },
+    "activity": {
+      "description": "Consulta quién hizo qué y cuándo."
+    }
+  },
+  "actions": {
+    "newClient": "Nuevo cliente",
+    "newSecret": "Nuevo secreto",
+    "newJiraConnection": "Nueva conexión Jira",
+    "registerKnowledgeServer": "Registrar servidor de conocimiento",
+    "newProposal": "Nueva propuesta"
+  },
+  "dashboard": {
+    "activeClients": "Clientes activos",
+    "activeSecrets": "Secretos activos",
+    "pendingApprovals": "Propuestas por aprobar",
+    "jiraConnections": "Conexiones Jira",
+    "failedDeliveries": "Entregas de Jira con error",
+    "hint": {
+      "noPending": "No hay propuestas por aprobar.",
+      "noFailures": "Todas las entregas se procesaron bien.",
+      "noClients": "Aún no registras clientes.",
+      "noSecrets": "Aún no guardas secretos.",
+      "noConnections": "Aún no conectas proyectos de Jira."
+    },
+    "view": "Ver",
+    "recentActivity": "Actividad reciente",
+    "allActivity": "Ver toda la actividad",
+    "frequentTasks": "Tareas frecuentes",
+    "reviewApprovals": "Revisar aprobaciones",
+    "unavailable": "No disponible",
+    "retry": "Reintentar",
+    "loading": "Cargando",
+    "noActivity": "Todavía no hay actividad registrada.",
+    "actor": "Usuario {{id}}"
   }
 }
