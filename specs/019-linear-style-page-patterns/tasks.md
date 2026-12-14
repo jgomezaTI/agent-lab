@@ -98,7 +98,7 @@ description: "Task list for Linear-Style Admin Page Patterns"
 ## Phase 7: Polish
 
 - [ ] T070 Update existing tests asserting old markup (payloads untouched); list them in the PR body
-- [ ] T071 Opt in `table-light`, `approvals-master-detail-dark`, `create-section-light`; generate; owner review (D-12)
+- [ ] T071 Opt in `table-light`, `approvals-master-detail-dark`, `create-section-light`; generate; owner review (D-12) (generated 2026-12-14, PENDING owner review)
 - [ ] T072 `pnpm verify` under `nice -n 19 ionice -c3` (logs in `~/.cache/agentlab-dev/`); confirm AC-12 diff scope
 
 ## Dependencies
@@ -199,6 +199,11 @@ reciente) render `StatusBadge`; the vault shows a filtered-empty state with "Lim
 copy of the audit tones so it does not load the Actividad chunk. Customer, scan and knowledge server tones are not
 rendered as badges (those statuses are not shown as a column today). The 018 baseline `home-dashboard-light` now shows
 a "Éxito" badge in actividad reciente, so it must be regenerated and re-approved with the T071 baselines.
+
+T071 generated, NOT approved: `e2e/visual/patterns.spec.ts` and its three snapshots, opted in through
+`fidelity-map.json`. Copies for review on the box at `/workspace/agentlab-review/019-baselines/`. The 018 baselines
+`shell-light` and `shell-dark` (screen `/vault`) no longer match because 019 changed that page (filter bar, sort,
+row menu); they were not regenerated, as they are owner-approved. Fixtures moved to `e2e/proposal-fixtures.ts`.
 
 ## Known limitations
 

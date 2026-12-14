@@ -1,46 +1,8 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
-import { CUSTOMER_ID, CUSTOMERS, list, mockApi, STAMP } from "./api-mock.ts";
+import { CUSTOMERS, list, mockApi } from "./api-mock.ts";
+import { COMPLIANCE as compliance, PROPOSAL as proposal, PROPOSAL_DETAIL as detail, PROPOSAL_ID as ID } from "./proposal-fixtures.ts";
 
-const ID = "44444444-4444-4444-8444-444444444444";
-const compliance = {
-  usesGoldenWrapper: true,
-  zodSchema: true,
-  timeoutWithinLimit: true,
-  maxRecordsWithinLimit: false,
-  piiMaskedAudit: true,
-  dryRunForWrites: true,
-  dependencyAllowlist: true,
-  sastClean: true,
-  secretScanClean: true,
-};
-const proposal = {
-  id: ID,
-  customerId: CUSTOMER_ID,
-  productId: "p1",
-  repositoryId: "r1",
-  mode: "mcp_custom_tool",
-  toolName: "moodle_usuarios_listar",
-  riskTier: "read_only",
-  status: "gate_failed",
-  baseBranch: "master",
-  targetBranch: "testing",
-  baseCommitSha: "a".repeat(40),
-  featureBranch: null,
-  errorCode: null,
-  prNumber: null,
-  prUrl: null,
-  requestedById: "u-author",
-  approvedById: null,
-  createdAt: STAMP,
-};
-const detail = {
-  ...proposal,
-  prompt: "Listar usuarios del LMS paginados",
-  diffText: "+++ b/tools/custom/moodle_usuarios_listar.ts\n+export default tool;\n",
-  report: { isPassed: false, findings: [{ rule: "MCP-004", category: "contract", path: "tools/custom/moodle_usuarios_listar.ts" }], compliance },
-  artifacts: [],
-};
 const FORM_NAME = "Generar propuesta";
 const PROPOSAL_LIST = { path: "/api/v1/change-proposals", body: list([proposal]) } as const;
 const BASE_ROUTES = [CUSTOMERS, { path: "/api/v1/products", body: list([]) }, { path: "/api/v1/repositories", body: list([]) }] as const;
