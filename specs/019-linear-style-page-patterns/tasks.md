@@ -98,7 +98,7 @@ description: "Task list for Linear-Style Admin Page Patterns"
 ## Phase 7: Polish
 
 - [x] T070 Update existing tests asserting old markup (payloads untouched); list them in the PR body
-- [ ] T071 Opt in `table-light`, `approvals-master-detail-dark`, `create-section-light`; generate; owner review (D-12) (regenerated 2026-12-14 after the review fixes, PENDING owner review)
+- [x] T071 Opt in `table-light`, `approvals-master-detail-dark`, `create-section-light`; generate; owner review (D-12) (regenerated 2026-12-14 after the review fixes; APPROVED by Javier 2026-12-14 09:54)
 - [x] T072 `pnpm verify` under `nice -n 19 ionice -c3` (logs in `~/.cache/agentlab-dev/`); confirm AC-12 diff scope
 
 ## Dependencies
@@ -227,7 +227,7 @@ customer Estado, product and repository filters, tools Categoría, factory Repos
 and every sort except Bóveda "Nombre". Each still maps to a parameter the endpoint accepts, so it can be added later
 without an API change.
 
-Baselines regenerated 2026-12-14 after the fixes, all PENDING owner review: `table-light`,
+Baselines regenerated 2026-12-14 after the fixes (superseded by the six below, APPROVED): `table-light`,
 `approvals-master-detail-dark`, `create-section-light`, plus the 018 `shell-light` and `shell-dark` (`/vault` changed in
 019). Box copies: `/workspace/agentlab-review/019-baselines/*.png`.
 
@@ -285,7 +285,8 @@ is an item of the row menu and opens an inline section "Rotar <nombre>" above th
 Baselines regenerated again 2026-12-14 after the approved-deviation improvements (sort arrow, rotate in the row
 menu, sidebar icons, theme radio group, detail sections): `table-light`, `approvals-master-detail-dark`,
 `create-section-light`, `shell-light`, `shell-dark` and `home-dashboard-light` (its sidebar changed). All six are
-PENDING Javier's review; none is approved. Box copies: `/workspace/agentlab-review/019-baselines/*.png`.
+APPROVED by Javier on 2026-12-14 at 09:54 (UTC-3): "se ve bien la verdad, pasala al revisor nomas".
+Box copies: `/workspace/agentlab-review/019-baselines/*.png`.
 
 ## Known limitations
 
