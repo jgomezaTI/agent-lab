@@ -211,6 +211,14 @@ T070 done: tests updated for the new markup, payloads untouched: `e2e/primitives
 T072 done: `pnpm verify` green on 5796d07 under `nice -n 19 ionice -c3` (logs in `~/.cache/agentlab-019/`);
 AC-12 scope is asserted by `dependency-scope.spec.ts`.
 
+## Fixes 2026-12-14 (review of the T071 baselines)
+
+- With a proposal open, the list narrows to Herramienta, Estado and Creada (date only); the tool name is the button
+  that opens a row. The list column is 360 px at 1024-1279 px and 480 px from 1280 px (deviation from "480 from
+  1440": at 1280 px three columns do not fit in 360 px).
+- Every create form (cliente, producto, repositorio, secreto, conexión Jira, regla, servidor de conocimiento,
+  propuesta) is one column: label above its field, submit aligned left.
+
 ## Known limitations
 
 - The visual workflow cannot be dispatched by hand yet: GitHub answers 404 because `.github/workflows/visual.yml` is not on origin/main. It becomes available once main with 018 is pushed (not done from this branch).

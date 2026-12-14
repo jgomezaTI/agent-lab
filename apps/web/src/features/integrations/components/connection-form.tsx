@@ -32,7 +32,7 @@ export function ConnectionForm({ customers }: { readonly customers: readonly Cus
   const secrets = useCustomerSecrets(form.watch("customerId")).data?.items ?? [];
   const onSubmit = createSubmit(form, (values) => create.mutateAsync(values), { defaults: DEFAULTS, announce: useAnnounceCreated() });
   return (
-    <form aria-label={t("integrations.connections.create")} className="grid max-w-xl grid-cols-2 gap-2" onSubmit={(event) => void onSubmit(event)} noValidate>
+    <form aria-label={t("integrations.connections.create")} className="flex max-w-xl flex-col gap-2" onSubmit={(event) => void onSubmit(event)} noValidate>
       <CustomerField customers={customers} field={form.register("customerId")} />
       <Label htmlFor={ids.site}>{t("integrations.connections.siteUrl")}</Label>
       <Input id={ids.site} className={FIELD} {...form.register("siteUrl")} />
@@ -45,7 +45,7 @@ export function ConnectionForm({ customers }: { readonly customers: readonly Cus
         <Choices choices={secretChoices(secrets, "jira_webhook_secret")} />
       </NativeSelect>
       <FormAlerts errors={form.formState.errors} />
-      <Button type="submit" className="col-span-2">
+      <Button type="submit" className="self-start">
         {t("integrations.connections.create")}
       </Button>
     </form>

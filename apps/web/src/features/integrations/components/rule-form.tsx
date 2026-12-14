@@ -36,7 +36,7 @@ export function RuleForm({ customers }: { readonly customers: readonly CustomerV
   const repositories = useProductRepositories(customerId, form.watch("productId")).data?.items ?? [];
   const onSubmit = createSubmit(form, (values) => create.mutateAsync(values), { defaults: DEFAULTS, announce: useAnnounceCreated() });
   return (
-    <form aria-label={t("integrations.jira.addRule")} className="grid max-w-xl grid-cols-2 gap-2" onSubmit={(event) => void onSubmit(event)} noValidate>
+    <form aria-label={t("integrations.jira.addRule")} className="flex max-w-xl flex-col gap-2" onSubmit={(event) => void onSubmit(event)} noValidate>
       <CustomerField customers={customers} field={form.register("customerId")} />
       <Label htmlFor={ids.project}>{t("integrations.rules.project")}</Label>
       <Input id={ids.project} className={FIELD} {...form.register("jiraProjectKey")} />
@@ -59,7 +59,7 @@ export function RuleForm({ customers }: { readonly customers: readonly CustomerV
         ))}
       </NativeSelect>
       <FormAlerts errors={form.formState.errors} />
-      <Button type="submit" className="col-span-2">
+      <Button type="submit" className="self-start">
         {t("integrations.jira.addRule")}
       </Button>
     </form>

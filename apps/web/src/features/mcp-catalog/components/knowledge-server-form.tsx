@@ -46,7 +46,7 @@ export function KnowledgeServerForm({ customers }: { readonly customers: readonl
   const hasFieldError = Object.keys(form.formState.errors).some((key) => key !== "root");
   const rootMessage = form.formState.errors.root?.message;
   return (
-    <form aria-label={t("knowledgeMcp.register")} className="grid max-w-xl grid-cols-2 gap-2" onSubmit={(event) => void onSubmit(event)} noValidate>
+    <form aria-label={t("knowledgeMcp.register")} className="flex max-w-xl flex-col gap-2" onSubmit={(event) => void onSubmit(event)} noValidate>
       <Label htmlFor={ids.customer}>{t("knowledgeMcp.fields.customer")}</Label>
       <NativeSelect id={ids.customer} className={FIELD} {...form.register("customerId")}>
         {optionList(t("common.select"), customers.map((customer) => ({ id: customer.id, label: customer.displayName })))}
@@ -59,9 +59,9 @@ export function KnowledgeServerForm({ customers }: { readonly customers: readonl
       <NativeSelect id={ids.token} className={FIELD} {...form.register("bearerSecretRefId")}>
         {optionList(t("common.select"), tokens.map((secret) => ({ id: secret.id, label: secret.name })))}
       </NativeSelect>
-      {hasFieldError ? <p role="alert" className="col-span-2">{t("form.invalid")}</p> : null}
-      {rootMessage === undefined ? null : <p role="alert" className="col-span-2">{t(rootMessage)}</p>}
-      <Button type="submit" className="col-span-2" disabled={register.isPending}>
+      {hasFieldError ? <p role="alert" className="self-start">{t("form.invalid")}</p> : null}
+      {rootMessage === undefined ? null : <p role="alert" className="self-start">{t(rootMessage)}</p>}
+      <Button type="submit" className="self-start" disabled={register.isPending}>
         {register.isPending ? t("knowledgeMcp.probing") : t("knowledgeMcp.register")}
       </Button>
     </form>

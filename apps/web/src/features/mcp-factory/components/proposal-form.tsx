@@ -38,21 +38,21 @@ function TargetFields({ form }: { readonly form: Form }): ReactElement {
   return (
     <>
       <Label htmlFor={ids.customer}>{t("repos.fields.customer")}</Label>
-      <NativeSelect id={ids.customer} className="w-auto" {...form.register("customerId")}>
+      <NativeSelect id={ids.customer} {...form.register("customerId")}>
         <option value="">{t(SELECT)}</option>
         {(customers.data?.items ?? []).map((customer) => <option key={customer.id} value={customer.id}>{customer.displayName}</option>)}
       </NativeSelect>
       <Label htmlFor={ids.product}>{t("repos.fields.product")}</Label>
-      <NativeSelect id={ids.product} className="w-auto" {...form.register("productId")}>
+      <NativeSelect id={ids.product} {...form.register("productId")}>
         <option value="">{t(SELECT)}</option>
         {(products.data?.items ?? []).map((product) => <option key={product.id} value={product.id}>{product.displayName}</option>)}
       </NativeSelect>
       <Label htmlFor={ids.mode}>{t("factory.mode.label")}</Label>
-      <NativeSelect id={ids.mode} className="w-auto" {...form.register("mode")}>
+      <NativeSelect id={ids.mode} {...form.register("mode")}>
         {PROPOSAL_MODES.map((item) => <option key={item} value={item}>{t(MODE_LABELS[item].i18nKey)}</option>)}
       </NativeSelect>
       <Label htmlFor={ids.repository}>{t("factory.fields.repository")}</Label>
-      <NativeSelect id={ids.repository} className="w-auto" {...form.register("repositoryId")}>
+      <NativeSelect id={ids.repository} {...form.register("repositoryId")}>
         <option value="">{t(SELECT)}</option>
         {repositories.map((repo) => <option key={repo.id} value={repo.id}>{repo.gitUrl}</option>)}
       </NativeSelect>
@@ -68,10 +68,10 @@ function ChangeFields({ form }: { readonly form: Form }): ReactElement {
     <>
       {isTool ? <Label htmlFor={ids.tool}>{t("factory.fields.toolName")}</Label> : null}
       {isTool ? (
-        <Input id={ids.tool} className="w-auto" {...form.register("toolName", { setValueAs: (value: string) => (value === "" ? undefined : value) })} />
+        <Input id={ids.tool} {...form.register("toolName", { setValueAs: (value: string) => (value === "" ? undefined : value) })} />
       ) : null}
       <Label htmlFor={ids.risk}>{t("factory.fields.riskTier")}</Label>
-      <NativeSelect id={ids.risk} className="w-auto" {...form.register("riskTier")}>
+      <NativeSelect id={ids.risk} {...form.register("riskTier")}>
         {RISK_TIERS.map((tier) => <option key={tier} value={tier}>{t(RISK_LABELS[tier].i18nKey)}</option>)}
       </NativeSelect>
       <Label htmlFor={ids.prompt}>{t("factory.fields.prompt")}</Label>
@@ -102,12 +102,12 @@ export function ProposalForm({ onCreated }: { readonly onCreated: (id: string) =
   const { errors } = form.formState;
   const hasFieldError = Object.keys(errors).filter((key) => key !== "root").length > 0;
   return (
-    <form aria-label={t("factory.actions.generate")} className="grid max-w-2xl grid-cols-2 gap-2" onSubmit={(event) => void onSubmit(event)} noValidate>
+    <form aria-label={t("factory.actions.generate")} className="flex max-w-xl flex-col gap-2" onSubmit={(event) => void onSubmit(event)} noValidate>
       <TargetFields form={form} />
       <ChangeFields form={form} />
-      {hasFieldError ? <p role="alert" className="col-span-2">{t("form.invalid")}</p> : null}
-      {errors.root?.message === undefined ? null : <p role="alert" className="col-span-2">{t(errors.root.message)}</p>}
-      <Button type="submit" className="col-span-2" disabled={form.formState.isSubmitting}>
+      {hasFieldError ? <p role="alert" className="self-start">{t("form.invalid")}</p> : null}
+      {errors.root?.message === undefined ? null : <p role="alert" className="self-start">{t(errors.root.message)}</p>}
+      <Button type="submit" className="self-start" disabled={form.formState.isSubmitting}>
         {t("factory.actions.generate")}
       </Button>
     </form>
