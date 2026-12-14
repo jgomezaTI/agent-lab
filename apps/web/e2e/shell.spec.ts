@@ -55,7 +55,7 @@ test("018 AC-04 the header action appears only with the create ability and is vi
   const action = page.getByRole("button", { name: NEW_SECRET });
   await expect(action).toBeInViewport();
   await action.click();
-  await expect(page.locator("#create-secret input").first()).toBeFocused();
+  await expect(page.locator("#create-secret").locator("input, select, textarea").first()).toBeFocused();
   await page.unrouteAll();
   await mockApi(page, [{ path: "/api/v1/auth/me", body: { sub: "u2", isGlobal: false, customerIds: [], permissions: ["secretos:ver"] } }, ...EMPTY_PAGES, VAULT_STATUS]);
   await page.goto("/vault");
