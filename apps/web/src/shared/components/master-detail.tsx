@@ -1,6 +1,7 @@
 import { Button } from "@agentlab/ui/components/button";
 import { useRef, type ReactElement, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import { useNarrowFocus } from "../hooks/use-narrow-focus";
 import { useRowFocusReturn } from "../hooks/use-row-focus-return";
 
 export interface MasterDetailProps {
@@ -21,20 +22,22 @@ export function MasterDetail({ label, list, detail, onClose }: MasterDetailProps
   const listRef = useRef<HTMLDivElement>(null);
   const isOpen = detail !== null;
   const remember = useRowFocusReturn(listRef, isOpen);
+  const detailRef = useRef<HTMLElement>(null);
+  useNarrowFocus(detailRef, isOpen);
   const close = (): void => {
     remember();
     onClose();
   };
   return (
     <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
-      <div ref={listRef} className={isOpen ? "hidden min-w-0 lg:flex lg:w-90 lg:shrink-0 lg:flex-col" : "flex min-w-0 flex-1 flex-col"}>
+      <div ref={listRef} className={isOpen ? "hidden min-w-0 lg:flex lg:w-90 lg:shrink-0 lg:flex-col min-[1440px]:w-120" : "flex min-w-0 flex-1 flex-col"}>
         {list}
       </div>
       <p className="sr-only" aria-live="polite">
         {isOpen ? t("masterDetail.opened") : ""}
       </p>
       {isOpen ? (
-        <section aria-label={label} className="flex min-w-0 flex-1 flex-col gap-2 lg:sticky lg:top-0 lg:max-h-screen lg:overflow-y-auto">
+        <section ref={detailRef} tabIndex={-1} aria-label={label} className="outline-none flex min-w-0 flex-1 flex-col gap-2 lg:sticky lg:top-0 lg:max-h-screen lg:overflow-y-auto">
           <div className="flex justify-end">
             <Button type="button" variant="ghost" size="sm" className="lg:hidden" onClick={close}>
               {t("masterDetail.back")}

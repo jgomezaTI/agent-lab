@@ -20,7 +20,7 @@ export function McpFactoryPage(): ReactElement {
   const [filters, setFilters] = useProposalSearch("/mcp-factory");
   const section = useCreateSection("create-proposal");
   return (
-    <PageLayout title={t("factory.title")} description={t("pages.mcpFactory.description")} actions={<Can I="mcp_factory:crear" a="all"><CreateTrigger section={section} label={t(NEW_PROPOSAL.i18nKey)} /></Can>}>
+    <PageLayout title={t("factory.title")} crumb={filters.proposalId === "" ? "" : t("factory.detail.crumb", { id: filters.proposalId })} description={t("pages.mcpFactory.description")} actions={<Can I="mcp_factory:crear" a="all"><CreateTrigger section={section} label={t(NEW_PROPOSAL.i18nKey)} /></Can>}>
       <p>{t("factory.branchPolicy")}</p>
       <Can I="mcp_factory:crear" a="all">
         <CreateSection section={section} title={t(NEW_PROPOSAL.i18nKey)}>

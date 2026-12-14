@@ -93,6 +93,8 @@ for (const width of [1280, 1023, 320] as const) {
     const isWide = width >= 1024;
     await expect(page.getByRole("cell", { name: "Bloqueada por controles" })).toBeVisible({ visible: isWide });
     if (isWide) await expect(page.locator("tbody tr[aria-current='true']")).toHaveCount(1);
+    if (!isWide) await expect(panel).toBeFocused();
+    await expect(page.locator("main header nav").getByText("Propuesta " + ID)).toBeVisible();
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
     await panel.getByRole("button", { name: isWide ? "Cerrar detalle" : "Volver a la lista" }).click();
     await expect(page).not.toHaveURL(/proposalId=/u);

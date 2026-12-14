@@ -78,10 +78,10 @@ description: "Task list for Linear-Style Admin Page Patterns"
 
 ## Phase 5: US5 Approvals detail (P1)
 
-- [ ] T050 `MasterDetail` shared layout (list 360/480 px, side panel with own scroll and sticky header, placeholder text, selected row with `aria-current`, "Cerrar detalle") + component test; wire in `pr-governance` with `proposalId` and a sticky "Decisión" bar
+- [x] T050 `MasterDetail` shared layout (list 360/480 px, side panel with own scroll and sticky header, placeholder text, selected row with `aria-current`, "Cerrar detalle") + component test; wire in `pr-governance` with `proposalId` and a sticky "Decisión" bar
 - [ ] T051 Sections "Resumen", "Avance", "Revisión automática", "Cambios propuestos", "Decisión" reusing `ProposalDetail` and the decision panel
 - [x] T052 `deriveTimeline` (plan.md table + three `failed` branches) + unit test; `Timeline` component + test
-- [ ] T053 Below 1024 px full view: breadcrumb crumb via 018 `Breadcrumbs`, focus to the detail heading, "Volver a la lista"/browser back restore page, status and focus on the opened row; >= 1024 px focus stays on the row with a polite announcement; 404 "Esta propuesta ya no existe"; keyboard-scrollable diff region
+- [x] T053 Below 1024 px full view: breadcrumb crumb via 018 `Breadcrumbs`, focus to the detail heading, "Volver a la lista"/browser back restore page, status and focus on the opened row; >= 1024 px focus stays on the row with a polite announcement; 404 "Esta propuesta ya no existe"; keyboard-scrollable diff region
 - [x] T054 Same master-detail in Fábrica MCP (no "Decisión"); e2e at 1280, 1023 and 320 px; `e2e/approvals-detail.spec.ts` with axe in both themes
 
 ## Phase 6: US6 Pages and login (P2)
@@ -187,6 +187,11 @@ Integraciones (conexiones, reglas, entregas), Herramientas MCP (herramientas y s
 MCP, Aprobaciones and Actividad. `e2e/pages.spec.ts` runs empty, 500 and 403 on those seven pages in both themes with
 axe; data per page stays in the existing page specs. Queries no longer retry a 4xx (`main.tsx`), so the es-CL state
 shows at once; 5xx keeps the TanStack default of three retries.
+
+T050 and T053 done: list column 480 px from 1440 px, sticky "Decisión" bar in Aprobaciones, breadcrumb
+"Propuesta <id>" while a proposal is open (shown at every width, the conservative reading), and below 1024 px focus
+moves to the detail region (labelled "Detalle de la propuesta"; the heading itself loads after the region, so the
+region takes focus).
 
 ## Known limitations
 

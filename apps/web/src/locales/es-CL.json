@@ -299,7 +299,8 @@
       "noFindings": "Sin hallazgos.",
       "checklist": "Checklist contrato MCP MAS",
       "noDiff": "Todavía no hay diff.",
-      "notFound": "Esta propuesta ya no existe."
+      "notFound": "Esta propuesta ya no existe.",
+      "crumb": "Propuesta {{id}}"
     },
     "status": {
       "queued": "En cola",
@@ -372,7 +373,8 @@
       "title": "¿Rechazar esta propuesta?",
       "description": "La propuesta queda rechazada con el motivo indicado y no se abrirá un PR.",
       "confirm": "Rechazar propuesta"
-    }
+    },
+    "decisionTitle": "Decisión"
   },
   "integrations": {
     "title": "Integraciones",
