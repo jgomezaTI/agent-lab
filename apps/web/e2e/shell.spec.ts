@@ -67,7 +67,6 @@ const HEADER_ACTIONS = [
   { path: "/clients", label: "Nuevo cliente", target: "#create-customer" },
   { path: "/vault", label: "Nuevo secreto", target: "#create-secret" },
   { path: "/integrations", label: "Nueva conexión Jira", target: "#create-jira-connection" },
-  { path: "/mcp-tools", label: "Registrar servidor de conocimiento", target: "#create-knowledge-server" },
   { path: "/mcp-factory", label: "Nueva propuesta", target: "#create-proposal" },
 ] as const;
 const READ_ONLY = { sub: "u3", isGlobal: false, customerIds: [], permissions: ["clients:ver", "secretos:ver", "integraciones:ver", "mcp_factory:ver", "auditoria:ver", "herramientas_mcp:ver", "servidores_mcp:ver"] };

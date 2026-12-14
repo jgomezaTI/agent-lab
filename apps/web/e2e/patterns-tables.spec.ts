@@ -85,7 +85,7 @@ test("019 AC-01 AC-03 AC-04 Clientes: rows, debounced search, counts and pager w
   await mockApi(page, [{ path: REPOSITORIES, body: { items: [REPOSITORY], page: 1, pageSize: 20, total: 45 } }, CUSTOMERS, ...EMPTY_PAGES, VAULT_STATUS]);
   await page.goto("/clients");
   await expect(page.getByRole("cell", { name: REPOSITORY.gitUrl })).toBeVisible();
-  await expect(page.getByText("Enaex (enaex)")).toBeVisible();
+  await expect(page.getByRole("cell", { name: "Enaex", exact: true })).toBeVisible();
   await expect(page.getByText(/Mostrando 1-20 de 45/u)).toBeVisible();
   await expect(page.getByText(/Página 1 de 3/u)).toBeVisible();
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);

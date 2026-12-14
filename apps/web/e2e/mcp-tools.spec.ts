@@ -68,11 +68,12 @@ test("017/AC-06 019 AC-08 knowledge MCP servers show Slide 10 compliance, quaran
   const servers = [knowledgeServer("sgdhabitat", null), knowledgeServer("enaex", "bearer_required")];
   await mockApi(page, [CUSTOMERS, { path: "/api/v1/mcp-tools", body: list([]) }, { path: KNOWLEDGE, body: list(servers) }, { path: "/api/v1/secrets", body: list([]) }]);
   await page.goto("/mcp-tools");
-  await expect(page.getByText("MCP de Conocimiento (Manuales y PRDs)")).toBeVisible();
-  await expect(page.getByText("Cuarentena anti-inyección activa")).toBeVisible();
+  const section = page.getByRole("region", { name: "Servidores MCP de conocimiento", exact: true });
+  await expect(section).toBeVisible();
+  await expect(page.getByText(/Cuarentena anti-inyección activa/u)).toBeVisible();
   await expect(page.getByRole("cell", { name: "sgdhabitat" })).toBeVisible();
   await expect(page.getByText("Controles fallidos: Exige token Bearer")).toBeVisible();
-  await page.locator("main header").getByRole("button", { name: "Registrar servidor de conocimiento" }).click();
+  await section.getByRole("button", { name: "Registrar servidor de conocimiento" }).click();
   await expect(page.getByRole("form", { name: "Registrar servidor de conocimiento" })).toBeVisible();
   const results = await new AxeBuilder({ page }).analyze();
   expect(results.violations).toEqual([]);

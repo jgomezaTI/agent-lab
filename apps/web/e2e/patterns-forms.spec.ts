@@ -11,7 +11,6 @@ const INTEGRATIONS = "/integrations";
 const REJECT = "Rechazar propuesta";
 const FORMS = [
   { path: CLIENTS, label: "Nuevo cliente", id: "create-customer" },
-  { path: CLIENTS, label: "Nuevo producto", id: "create-product" },
   { path: CLIENTS, label: "Nuevo repositorio", id: "create-repository" },
   { path: "/vault", label: "Nuevo secreto", id: "create-secret" },
   { path: INTEGRATIONS, label: "Nueva conexión Jira", id: "create-jira-connection" },
@@ -47,6 +46,21 @@ for (const form of FORMS) {
     }
   });
 }
+
+test("019 AC-08 020 AC-13 Nuevo producto opens from the client's row menu, focuses its first field and hands focus back to the row button", async ({ page }) => {
+  await mockApi(page, BASE);
+  await page.goto(CLIENTS);
+  const section = page.locator("#create-product");
+  await expect(section).toBeHidden();
+  const trigger = page.getByRole("button", { name: "Acciones para Enaex" });
+  await trigger.click();
+  await page.getByRole("menuitem", { name: "Nuevo producto" }).click();
+  await expect(section).toBeVisible();
+  await expect(section.locator(FIELD).first()).toBeFocused();
+  await section.getByRole("button", { name: HIDE }).click();
+  await expect(section).toBeHidden();
+  await expect(trigger).toBeFocused();
+});
 
 async function openSecretForm(page: Page): Promise<ReturnType<Page["locator"]>> {
   await page.goto("/vault");

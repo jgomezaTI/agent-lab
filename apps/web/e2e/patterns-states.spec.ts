@@ -5,18 +5,18 @@ import { problemBody, SECRETS, VIEWER } from "./pattern-fixtures.ts";
 import { EMPTY_PAGES, setThemeCookie, VAULT_STATUS } from "./shell-fixtures.ts";
 
 /** Spec 019 T026: empty with and without the ability, filtered empty, 500, 403; the English title never shows. */
-const NO_SECRETS = "No hay secretos registrados.";
+const NO_SECRETS = "Aún no hay secretos";
 const CLEAR = "Limpiar filtros";
 const NEW_SECRET = "Nuevo secreto";
 
 const MATRIX = [
-  { path: "/clients", api: "/api/v1/repositories", empty: "Aún no hay repositorios registrados." },
+  { path: "/clients", api: "/api/v1/repositories", empty: "Aún no hay repositorios" },
   { path: "/vault", api: SECRETS, empty: NO_SECRETS },
-  { path: "/integrations", api: "/api/v1/integrations/jira/connections", empty: "Aún no hay conexiones." },
-  { path: "/mcp-tools", api: "/api/v1/mcp-tools", empty: "Este cliente aún no tiene herramientas MCP catalogadas. Ejecuta un escaneo o genera la primera herramienta." },
-  { path: "/mcp-factory", api: "/api/v1/change-proposals", empty: "Aún no hay propuestas." },
-  { path: "/approvals", api: "/api/v1/change-proposals", empty: "No hay propuestas por revisar." },
-  { path: "/activity", api: "/api/v1/audit-logs", empty: "No hay actividad para estos filtros." },
+  { path: "/integrations", api: "/api/v1/integrations/jira/connections", empty: "Aún no hay conexiones con Jira" },
+  { path: "/mcp-tools", api: "/api/v1/mcp-tools", empty: "Aún no hay herramientas MCP" },
+  { path: "/mcp-factory", api: "/api/v1/change-proposals", empty: "Aún no hay propuestas" },
+  { path: "/approvals", api: "/api/v1/change-proposals", empty: "Nada por revisar" },
+  { path: "/activity", api: "/api/v1/audit-logs", empty: "Sin actividad registrada" },
 ] as const;
 const UNAVAILABLE = "Ocurrió un problema en el servidor. Intenta de nuevo.";
 const FORBIDDEN = "No tienes acceso a esta sección.";
@@ -52,23 +52,23 @@ for (const theme of ["light", "dark"] as const) {
 test("019 AC-07 a filtered vault with no match says so and clears the filters", async ({ page }) => {
   await mockApi(page, [CUSTOMERS, ...EMPTY_PAGES, VAULT_STATUS]);
   await page.goto("/vault");
-  await expect(page.getByText(NO_SECRETS)).toBeVisible();
+  await expect(page.getByText(NO_SECRETS, { exact: true })).toBeVisible();
   await page.getByLabel("Estado").selectOption("revoked");
-  await expect(page.getByText("Ningún secreto coincide con estos filtros.")).toBeVisible();
+  await expect(page.getByText("No hay resultados con estos filtros", { exact: true })).toBeVisible();
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   await page.getByRole("button", { name: CLEAR }).last().click();
-  await expect(page.getByText(NO_SECRETS)).toBeVisible();
+  await expect(page.getByText(NO_SECRETS, { exact: true })).toBeVisible();
 });
 
 test("019 AC-07 an empty list offers its create action only with the ability", async ({ page }) => {
   await mockApi(page, [CUSTOMERS, ...EMPTY_PAGES, VAULT_STATUS]);
   await page.goto("/vault");
-  const empty = page.getByText(NO_SECRETS).locator("..");
+  const empty = page.getByText(NO_SECRETS, { exact: true }).locator("xpath=ancestor::div[contains(@class,'text-center')][1]");
   await expect(empty.getByRole("button", { name: NEW_SECRET })).toBeVisible();
   await page.unrouteAll();
   await mockApi(page, [{ path: "/api/v1/auth/me", body: VIEWER }, CUSTOMERS, ...EMPTY_PAGES, VAULT_STATUS]);
   await page.goto("/vault");
-  await expect(page.getByText(NO_SECRETS)).toBeVisible();
+  await expect(page.getByText(NO_SECRETS, { exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: NEW_SECRET })).toHaveCount(0);
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });
