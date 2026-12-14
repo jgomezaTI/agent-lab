@@ -78,7 +78,9 @@ export function KnowledgeServersPanel(): ReactElement {
         {items.length === 0 && !servers.isPending ? <p>{t("knowledgeMcp.empty")}</p> : null}
         {items.length > 0 ? <DataTable columns={columns} data={items} rowId={(server) => server.id} /> : null}
         <Can I="servidores_mcp:registrar" a="all">
-          <KnowledgeServerForm customers={customers} />
+          <div id="create-knowledge-server">
+            <KnowledgeServerForm customers={customers} />
+          </div>
         </Can>
       </CardContent>
     </Card>

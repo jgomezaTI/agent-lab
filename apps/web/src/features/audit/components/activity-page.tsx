@@ -8,6 +8,7 @@ import { useAuditLogs } from "../api/audit";
 import { useActivitySearch } from "../hooks/use-activity-search";
 import { ActivityFilterBar } from "./activity-filters";
 import { RESULT_LABELS } from "./labels";
+import { PageLayout } from "../../../shared/components/page-layout";
 
 function eventLabelKey(eventKey: string): string {
   return isAuditEventKey(eventKey) ? AUDIT_CATALOG[eventKey].i18nKey : eventKey;
@@ -34,8 +35,7 @@ export function ActivityPage(): ReactElement {
   const logs = useAuditLogs(filters);
   const items = logs.data?.items ?? [];
   return (
-    <main className="flex flex-col gap-4 p-4">
-      <h1 className="text-xl font-semibold">{t("nav.audit")}</h1>
+    <PageLayout title={t("nav.audit")} description={t("pages.activity.description")}>
       <ActivityFilterBar filters={filters} onChange={setFilters} />
       <DataTable columns={columns} data={items} rowId={(log) => log.id} />
       {items.length === 0 ? <p>{t("audit.empty")}</p> : null}
@@ -45,6 +45,6 @@ export function ActivityPage(): ReactElement {
         total={logs.data?.total ?? 0}
         onPage={(page) => { setFilters({ ...filters, page }); }}
       />
-    </main>
+    </PageLayout>
   );
 }

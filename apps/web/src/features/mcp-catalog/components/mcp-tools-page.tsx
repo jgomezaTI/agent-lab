@@ -8,6 +8,9 @@ import { useToolSearch } from "../hooks/use-tool-search";
 import { KnowledgeServersPanel } from "./knowledge-servers";
 import { ToolFilterBar } from "./tool-filters";
 import { CATEGORY_LABELS, LIFECYCLE_LABELS, RISK_LABELS } from "./labels";
+import { Can } from "../../auth/index";
+import { PageLayout } from "../../../shared/components/page-layout";
+import { HeaderAction } from "../../../shared/components/header-action";
 
 function useToolColumns(): readonly DataColumn<McpToolView>[] {
   const { t } = useTranslation();
@@ -35,8 +38,7 @@ export function McpToolsPage(): ReactElement {
   const tools = useMcpTools(filters);
   const items = tools.data?.items ?? [];
   return (
-    <main className="flex flex-col gap-4 p-4">
-      <h1 className="text-xl font-semibold">{t("nav.mcpCatalog")}</h1>
+    <PageLayout title={t("nav.mcpCatalog")} description={t("pages.mcpTools.description")} actions={<Can I="servidores_mcp:registrar" a="all"><HeaderAction label={t("actions.registerKnowledgeServer")} targetId="create-knowledge-server" /></Can>}>
       <ToolFilterBar filters={filters} onChange={setFilters} />
       {items.length === 0 && !tools.isPending ? <p>{t("mcpCatalog.empty")}</p> : null}
       {items.length > 0 ? <DataTable columns={columns} data={items} rowId={(tool) => tool.id} /> : null}
@@ -47,6 +49,6 @@ export function McpToolsPage(): ReactElement {
         onPage={(page) => { setFilters({ ...filters, page }); }}
       />
       <KnowledgeServersPanel />
-    </main>
+    </PageLayout>
   );
 }
