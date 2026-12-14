@@ -52,7 +52,7 @@ test("018 AC-04 the header action appears only with the create ability and is vi
   await page.setViewportSize({ width: 1280, height: 800 });
   await mockApi(page, [...EMPTY_PAGES, VAULT_STATUS]);
   await page.goto("/vault");
-  const action = page.getByRole("button", { name: NEW_SECRET });
+  const action = page.locator("main header").getByRole("button", { name: NEW_SECRET });
   await expect(action).toBeInViewport();
   await action.click();
   await expect(page.locator("#create-secret").locator("input, select, textarea").first()).toBeFocused();
