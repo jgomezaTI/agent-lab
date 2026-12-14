@@ -7,7 +7,7 @@ export interface UiPreferences {
   readonly theme: Theme;
 }
 
-export const UI_COOKIE = "agentlab_ui";
+const UI_COOKIE = "agentlab_ui";
 const ONE_YEAR_SECONDS = 31_536_000;
 const DEFAULTS: UiPreferences = { theme: "system" };
 const themeSchema = z.enum(THEMES);

@@ -11,7 +11,7 @@ import { apiRequest, toQuery } from "../../../shared/api/http";
 const STALE_MS = 30_000;
 const RECENT_EVENTS = 5;
 
-export type DashboardLink = "/clients" | "/vault" | "/approvals" | "/integrations";
+type DashboardLink = "/clients" | "/vault" | "/approvals" | "/integrations";
 
 /** One summary card: an existing list endpoint read with pageSize=1 for its \`total\` (spec 018 FR-008, plan.md). */
 export interface CountCard {
