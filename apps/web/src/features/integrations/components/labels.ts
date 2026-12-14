@@ -1,5 +1,6 @@
 import type { DeliveryStatus, VaultBackend, VaultStatusView } from "@agentlab/contracts/integrations";
 import type { ProposalMode } from "@agentlab/contracts/mcp-factory";
+import type { Tone } from "../../../shared/components/status-badge";
 
 interface Label {
   readonly i18nKey: string;
@@ -33,3 +34,6 @@ export function backendBadge(status: Pick<VaultStatusView, "backend" | "isProduc
   if (status.backend === "local_dev_encrypted") return LOCAL_VAULT;
   return status.isProduction ? AWS_SSM_ACTIVE : BACKEND_LABELS.aws_ssm;
 }
+
+/** Tones approved in spec 019 D-5. */
+export const DELIVERY_TONES: Readonly<Record<DeliveryStatus, Tone>> = { accepted: "pending", unmapped: "neutral", completed: "success", failed: "danger" };

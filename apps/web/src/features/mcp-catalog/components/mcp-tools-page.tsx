@@ -7,7 +7,8 @@ import { useMcpTools } from "../api/mcp-catalog";
 import { useToolSearch } from "../hooks/use-tool-search";
 import { KnowledgeServersPanel } from "./knowledge-servers";
 import { ToolFilterBar } from "./tool-filters";
-import { CATEGORY_LABELS, LIFECYCLE_LABELS, RISK_LABELS } from "./labels";
+import { CATEGORY_LABELS, LIFECYCLE_LABELS, LIFECYCLE_TONES, RISK_LABELS } from "./labels";
+import { StatusBadge } from "../../../shared/components/status-badge";
 import { Can } from "../../auth/index";
 import { PageLayout } from "../../../shared/components/page-layout";
 import { CreateTrigger } from "../../../shared/components/create-section";
@@ -22,7 +23,7 @@ function useToolColumns(): readonly DataColumn<McpToolView>[] {
       { id: "toolName", header: () => t("mcpCatalog.fields.toolName"), cell: ({ row }) => row.original.toolName },
       { id: "category", header: () => t("mcpCatalog.fields.category"), cell: ({ row }) => t(CATEGORY_LABELS[row.original.category].i18nKey) },
       { id: "riskTier", header: () => t("mcpCatalog.fields.riskTier"), cell: ({ row }) => t(RISK_LABELS[row.original.riskTier].i18nKey) },
-      { id: "status", header: () => t("mcpCatalog.fields.status"), cell: ({ row }) => t(LIFECYCLE_LABELS[row.original.lifecycleStatus].i18nKey) },
+      { id: "status", header: () => t("mcpCatalog.fields.status"), cell: ({ row }) => <StatusBadge tone={LIFECYCLE_TONES[row.original.lifecycleStatus]} label={t(LIFECYCLE_LABELS[row.original.lifecycleStatus].i18nKey)} /> },
       {
         id: "compliance",
         header: () => t("mcpCatalog.fields.compliance"),

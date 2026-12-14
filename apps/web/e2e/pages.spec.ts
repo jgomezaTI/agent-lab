@@ -20,6 +20,7 @@ const SECRET = {
 const MENU = "Acciones para " + SECRET_NAME;
 const REVOKE = "Revocar";
 const CLEAR = "Limpiar filtros";
+const NO_SECRETS = "No hay secretos registrados.";
 
 function secretCalls(page: Page): string[] {
   const calls: string[] = [];
@@ -93,7 +94,7 @@ test("019 AC-05 AC-09 AC-11 keyboard only: row menu, confirm revoke once, cancel
 
 const MATRIX = [
   { path: "/clients", api: "/api/v1/repositories", empty: "Aún no hay repositorios registrados." },
-  { path: "/vault", api: SECRETS, empty: "No hay secretos registrados." },
+  { path: "/vault", api: SECRETS, empty: NO_SECRETS },
   { path: "/integrations", api: "/api/v1/integrations/jira/connections", empty: "Aún no hay conexiones." },
   { path: "/mcp-tools", api: "/api/v1/mcp-tools", empty: "Este cliente aún no tiene herramientas MCP catalogadas. Ejecuta un escaneo o genera la primera herramienta." },
   { path: "/mcp-factory", api: "/api/v1/change-proposals", empty: "Aún no hay propuestas." },
@@ -131,3 +132,14 @@ for (const theme of ["light", "dark"] as const) {
     });
   }
 }
+
+test("019 AC-07 a filtered vault with no match says so and clears the filters", async ({ page }) => {
+  await mockApi(page, [CUSTOMERS, ...EMPTY_PAGES, VAULT_STATUS]);
+  await page.goto("/vault");
+  await expect(page.getByText(NO_SECRETS)).toBeVisible();
+  await page.getByLabel("Estado").selectOption("revoked");
+  await expect(page.getByText("Ningún secreto coincide con estos filtros.")).toBeVisible();
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await page.getByRole("button", { name: CLEAR }).last().click();
+  await expect(page.getByText(NO_SECRETS)).toBeVisible();
+});

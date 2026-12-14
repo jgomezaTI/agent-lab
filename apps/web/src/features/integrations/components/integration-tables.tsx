@@ -6,7 +6,8 @@ import { DataTable, type DataColumn } from "../../../shared/components/data-tabl
 import { formatDateTime } from "../../../format";
 import { usePermission } from "../../auth/index";
 import { useDeleteConnection, useDeleteRule } from "../api/integrations";
-import { DELIVERY_STATUS_LABELS, MODE_LABELS } from "./labels";
+import { DELIVERY_STATUS_LABELS, DELIVERY_TONES, MODE_LABELS } from "./labels";
+import { StatusBadge } from "../../../shared/components/status-badge";
 
 const CUSTOMER_HEADER = "integrations.fields.customer";
 const NONE = "common.none";
@@ -99,7 +100,7 @@ export function DeliveriesTable({ deliveries, names }: { readonly deliveries: re
       { id: "createdAt", header: () => t("integrations.fields.createdAt"), cell: ({ row }) => formatDateTime(row.original.createdAt, i18n.language) },
       { id: "customer", header: () => t(CUSTOMER_HEADER), cell: ({ row }) => nameOf(names, row.original.customerId) },
       { id: "issue", header: () => t("integrations.deliveries.issue"), cell: ({ row }) => row.original.jiraIssueKey },
-      { id: "status", header: () => t("integrations.deliveries.status"), cell: ({ row }) => t(DELIVERY_STATUS_LABELS[row.original.status].i18nKey) },
+      { id: "status", header: () => t("integrations.deliveries.status"), cell: ({ row }) => <StatusBadge tone={DELIVERY_TONES[row.original.status]} label={t(DELIVERY_STATUS_LABELS[row.original.status].i18nKey)} /> },
       { id: "proposal", header: () => t("integrations.fields.proposal"), cell: ({ row }) => row.original.proposalId ?? t(NONE) },
       { id: "error", header: () => t("integrations.deliveries.errorCode"), cell: ({ row }) => row.original.errorCode ?? t(NONE) },
       { id: "correlation", header: () => t("integrations.deliveries.correlation"), cell: ({ row }) => (row.original.correlationId === null ? t(NONE) : <code>{row.original.correlationId}</code>) },

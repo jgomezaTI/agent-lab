@@ -165,7 +165,8 @@
     "confirmRevoke": {
       "title": "¿Revocar el secreto {{name}}?",
       "description": "Las integraciones que lo usan dejarán de funcionar. Esta acción no se puede deshacer."
-    }
+    },
+    "emptyFiltered": "Ningún secreto coincide con estos filtros."
   },
   "audit": {
     "empty": "No hay actividad para estos filtros.",

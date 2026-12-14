@@ -58,9 +58,9 @@ description: "Task list for Linear-Style Admin Page Patterns"
 ## Phase 3: US2 Status and US3 States (P1)
 
 - [x] T020 `StatusBadge` (shapes, label, forced-colors) + component test
-- [ ] T021 Exhaustive tone maps per feature (plan.md) + unit tests; reuse existing labels (D-11)
+- [x] T021 Exhaustive tone maps per feature (plan.md) + unit tests; reuse existing labels (D-11)
 - [ ] T022 `e2e/patterns-status.spec.ts`
-- [ ] T023 `EmptyState` (sentence + optional ability-gated CTA) and filtered-empty variant + component test
+- [x] T023 `EmptyState` (sentence + optional ability-gated CTA) and filtered-empty variant + component test
 - [x] T024 `ProblemMessage`/`ErrorState` (status -> es-CL, correlation code + "Copiar", "Reintentar", 403 copy) + component test
 - [x] T025 Skeleton rows/fields with `aria-busy`
 - [ ] T026 `e2e/patterns-states.spec.ts`: empty with/without ability, filtered empty, 500, 403, English title never shown
@@ -88,11 +88,11 @@ description: "Task list for Linear-Style Admin Page Patterns"
 
 - [x] T060 Login: centered 400 px card, text brand, es-CL errors
 - [x] T061 Clientes y Repositorios per matrix
-- [ ] T062 Bóveda de Secretos per matrix
+- [x] T062 Bóveda de Secretos per matrix
 - [x] T063 Herramientas MCP per matrix
 - [x] T064 Fábrica MCP per matrix
 - [x] T065 Integraciones per matrix
-- [ ] T066 Actividad per matrix; Home recent activity uses `StatusBadge`
+- [x] T066 Actividad per matrix; Home recent activity uses `StatusBadge`
 - [x] T067 `e2e/pages.spec.ts`: every page x data/empty/error/403 x two themes, axe, keyboard-only run, no custom shortcut
 
 ## Phase 7: Polish
@@ -192,6 +192,13 @@ T050 and T053 done: list column 480 px from 1440 px, sticky "Decisión" bar in A
 "Propuesta <id>" while a proposal is open (shown at every width, the conservative reading), and below 1024 px focus
 moves to the detail region (labelled "Detalle de la propuesta"; the heading itself loads after the region, so the
 region takes focus).
+
+T021, T023, T062, T066 done: tone maps for proposals, secrets, audit results, catalog lifecycle and Jira deliveries
+are asserted in `apps/web/src/tone-maps.spec.ts`; Actividad, Herramientas MCP, entregas Jira and Inicio (actividad
+reciente) render `StatusBadge`; the vault shows a filtered-empty state with "Limpiar filtros". Inicio keeps its own
+copy of the audit tones so it does not load the Actividad chunk. Customer, scan and knowledge server tones are not
+rendered as badges (those statuses are not shown as a column today). The 018 baseline `home-dashboard-light` now shows
+a "Éxito" badge in actividad reciente, so it must be regenerated and re-approved with the T071 baselines.
 
 ## Known limitations
 

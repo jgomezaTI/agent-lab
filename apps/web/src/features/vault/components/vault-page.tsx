@@ -97,6 +97,10 @@ function useSecretColumns(): readonly DataColumn<SecretView>[] {
 function SecretsTable({ secrets, section, options, onOptions }: { readonly secrets: readonly SecretView[]; readonly section: CreateSectionState; readonly options: SecretListOptions; readonly onOptions: (next: SecretListOptions) => void }): ReactElement {
   const { t } = useTranslation();
   const columns = useSecretColumns();
+  const isFiltered = options.status !== "" || options.customerId !== "";
+  if (secrets.length === 0 && isFiltered) {
+    return <EmptyState message={t("vault.emptyFiltered")} action={<Button type="button" variant="outline" size="sm" onClick={() => { onOptions({ ...options, status: "", customerId: "" }); }}>{t("filters.clear")}</Button>} />;
+  }
   if (secrets.length === 0) {
     return <EmptyState message={t("vault.empty")} action={<Can I="secretos:crear" a="all"><CreateTrigger section={section} label={t(NEW_SECRET.i18nKey)} variant="outline" /></Can>} />;
   }

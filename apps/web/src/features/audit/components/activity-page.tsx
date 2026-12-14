@@ -7,7 +7,8 @@ import { DataTable, type DataColumn } from "../../../shared/components/data-tabl
 import { useAuditLogs } from "../api/audit";
 import { useActivitySearch } from "../hooks/use-activity-search";
 import { ActivityExportLinks, ActivityFilterBar } from "./activity-filters";
-import { RESULT_LABELS } from "./labels";
+import { RESULT_LABELS, RESULT_TONES } from "./labels";
+import { StatusBadge } from "../../../shared/components/status-badge";
 import { PageLayout } from "../../../shared/components/page-layout";
 import { ListState } from "../../../shared/components/list-state";
 import { EmptyState } from "../../../shared/components/empty-state";
@@ -23,7 +24,7 @@ function useActivityColumns(): readonly DataColumn<AuditLogView>[] {
       { id: "date", header: () => t("audit.fields.date"), cell: ({ row }) => formatDateTime(row.original.createdAt, i18n.language) },
       { id: "type", header: () => t("audit.fields.type"), cell: ({ row }) => t(eventLabelKey(row.original.eventKey)) },
       { id: "actor", header: () => t("audit.fields.actor"), cell: ({ row }) => row.original.actorId },
-      { id: "result", header: () => t("audit.fields.result"), cell: ({ row }) => t(RESULT_LABELS[row.original.result].i18nKey) },
+      { id: "result", header: () => t("audit.fields.result"), cell: ({ row }) => <StatusBadge tone={RESULT_TONES[row.original.result]} label={t(RESULT_LABELS[row.original.result].i18nKey)} /> },
       { id: "correlationId", header: () => t("audit.fields.correlationId"), cell: ({ row }) => row.original.correlationId ?? t("common.none") },
     ],
     [t, i18n.language],
