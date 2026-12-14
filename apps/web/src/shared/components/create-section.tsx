@@ -36,7 +36,7 @@ export function CreateSection({ section, title, children }: { readonly section: 
     section.close();
   };
   return (
-    <section id={section.id} aria-labelledby={headingId} hidden={!section.isOpen} className="flex max-w-2xl flex-col gap-6 rounded-lg border border-border bg-card p-6">
+    <section id={section.id} aria-labelledby={headingId} hidden={!section.isOpen} className="flex max-w-[640px] flex-col gap-6 rounded-lg border border-border bg-card p-6">
       <div className="flex items-center justify-between gap-2">
         <h2 id={headingId} className="text-base font-semibold">
           {title}

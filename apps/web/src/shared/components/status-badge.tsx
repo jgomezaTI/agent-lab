@@ -13,7 +13,7 @@ const SHAPES: Readonly<Record<Tone, string>> = {
 
 export function StatusBadge({ tone, label }: { readonly tone: Tone; readonly label: string }): ReactElement {
   return (
-    <span className="inline-flex items-center gap-1.5 text-[13px] whitespace-nowrap" data-tone={tone}>
+    <span className="inline-flex items-center gap-2 text-[13px] whitespace-nowrap" data-tone={tone}>
       <span aria-hidden="true" data-tone-shape="" className={"inline-block size-2 shrink-0 " + SHAPES[tone]} />
       {label}
     </span>

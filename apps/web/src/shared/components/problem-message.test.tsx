@@ -35,12 +35,12 @@ describe("019 AC-07 problem message and empty state", () => {
     expect(onRetry).toHaveBeenCalledTimes(1);
   });
 
-  it("019 AC-07 020 AC-04 a 403 explains the missing access without Reintentar; the empty state has a title, a sentence and a decorative glyph only", async () => {
+  it("019 AC-07 020 AC-07 a 403 explains the missing access without Reintentar; the empty state has a title, a sentence and a decorative glyph only", async () => {
     renderWithSession(<ProblemMessage error={problem(403)} onRetry={vi.fn()} />);
     expect(await screen.findByText("No tienes acceso a esta sección.")).toBeTruthy();
     expect(screen.queryByRole("button", { name: RETRY })).toBeNull();
     cleanup();
-    const { container } = renderWithSession(<EmptyState title={EMPTY_TITLE} message={EMPTY_MESSAGE} />);
+    const { container } = renderWithSession(<EmptyState title={EMPTY_TITLE} description={EMPTY_MESSAGE} />);
     expect(await screen.findByText(EMPTY_MESSAGE)).toBeTruthy();
     expect(screen.getByText(EMPTY_TITLE)).toBeTruthy();
     expect(container.querySelector("img")).toBeNull();

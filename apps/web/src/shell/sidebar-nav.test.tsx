@@ -17,6 +17,18 @@ describe("018 AC-03 sidebar navigation", () => {
     expect(groups.flatMap((group) => group.items).map((item) => item.to)).toEqual(featureRoutes.map((item) => item.to));
   });
 
+  it("020 AC-11 groups sit 16 px apart and each group title is a 24 px row 4 px above its links", async () => {
+    const rootRoute = createRootRoute({ component: () => <SidebarNav items={featureRoutes} /> });
+    const router = createRouter({ routeTree: rootRoute, history: createMemoryHistory({ initialEntries: ["/"] }) });
+    render(<RouterProvider router={router} />);
+    const nav = await screen.findByRole("navigation", { name: "Navegación principal" });
+    expect(nav.className).toContain("gap-4");
+    const title = within(nav).getByText("Administración");
+    expect(title.className).toContain("h-6");
+    expect(title.parentElement?.className).toContain("gap-1");
+    expect(nav.querySelector("ul")?.className).toContain("gap-1");
+  });
+
   it("018 AC-03 renders every label visible and marks only the current page", async () => {
     const rootRoute = createRootRoute({ component: () => <SidebarNav items={featureRoutes} /> });
     const router = createRouter({ routeTree: rootRoute, history: createMemoryHistory({ initialEntries: ["/vault"] }) });

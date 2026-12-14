@@ -21,7 +21,7 @@ export function ThemeSelect({ theme, onChange }: { readonly theme: Theme; readon
   return (
     <fieldset className="min-w-0">
       <legend className="mb-1 text-[13px] text-muted-foreground">{t("shell.theme.label")}</legend>
-      <div className="grid grid-cols-3 gap-0.5 rounded-md bg-sidebar-accent p-0.5">
+      <div className="grid grid-cols-3 gap-1 rounded-md bg-sidebar-accent p-1">
         {THEMES.map((value) => (
           <div key={value}>
             <input

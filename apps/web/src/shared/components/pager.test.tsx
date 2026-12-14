@@ -37,6 +37,11 @@ describe("019 AC-04 pager", () => {
     expect(isDisabled(PREVIOUS)).toBe(false);
   });
 
+  it("020 AC-07 renders nothing at all for an empty list, so no count line or buttons sit under the empty state", () => {
+    const { container } = renderWithSession(<Pager page={1} pageSize={20} total={0} onPage={vi.fn()} />);
+    expect(container.innerHTML).toBe("");
+  });
+
   it("019 AC-04 a single page shows only the count line", async () => {
     renderWithSession(<Pager page={1} pageSize={20} total={3} onPage={vi.fn()} />);
     expect(await screen.findByText("Mostrando 1-3 de 3")).toBeTruthy();

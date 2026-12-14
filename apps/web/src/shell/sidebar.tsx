@@ -5,28 +5,21 @@ import { useTranslation } from "react-i18next";
 import { SidebarNav } from "./sidebar-nav";
 import type { NavItem } from "./types";
 
-/** Monogram tile plus the product name; 24 px tile so the name lines up with the nav labels (spec 020 FR-006). */
-function Brand(): ReactElement {
+/** The product name; `className` sets its horizontal inset (12 px in the sidebar, none in the mobile bar, spec 020 FR-011). */
+function Brand({ className }: { readonly className?: string }): ReactElement {
   const { t } = useTranslation();
-  return (
-    <div className="flex items-center gap-2 px-3">
-      <span aria-hidden="true" className="flex size-6 shrink-0 items-center justify-center rounded-md bg-primary text-[13px] font-semibold text-primary-foreground">
-        {t("shell.brand").slice(0, 1)}
-      </span>
-      <p className="text-base font-semibold">{t("shell.brand")}</p>
-    </div>
-  );
+  return <p className={className === undefined ? "text-base font-semibold" : `text-base font-semibold ${className}`}>{t("shell.brand")}</p>;
 }
 
 /**
- * Desktop sidebar (>= 1024 px): 240 px, always labelled, three regions on a 12 px gutter: brand row (56 px), scrolling navigation
+ * Desktop sidebar (>= 1024 px): 240 px, always labelled, three regions on a 12 px gutter (spec 020 FR-011): brand row (56 px), scrolling navigation
  * and a footer set off by a hairline. Controls span the same 12 px gutter as the nav items, so every left edge lines up.
  */
 export function Sidebar({ items, footer }: { readonly items: readonly NavItem[]; readonly footer: ReactNode }): ReactElement {
   return (
     <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col border-r border-border bg-sidebar lg:flex">
-      <div className="flex h-14 shrink-0 items-center px-3">
-        <Brand />
+      <div className="flex h-14 shrink-0 items-center">
+        <Brand className="px-6" />
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-4">
         <SidebarNav items={items} />
@@ -45,7 +38,7 @@ export function MobileNav({ items, footer }: { readonly items: readonly NavItem[
       <Brand />
       <Dialog open={isOpen} onOpenChange={setIsOpen}>
         <DialogTrigger asChild>
-          <Button type="button" variant="outline">
+          <Button type="button" variant="outline" size="sm">
             {t("shell.menu")}
           </Button>
         </DialogTrigger>
