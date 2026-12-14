@@ -1,25 +1,24 @@
-import { Button } from "@agentlab/ui/components/button";
 import type { ReactElement } from "react";
 import { useTranslation } from "react-i18next";
-import { formatDate, formatNumber, formatRut } from "../../../format";
-
-const SAMPLE_AMOUNT = 1234.5;
+import { PageLayout } from "../../../shared/components/page-layout";
+import { COUNT_CARDS } from "../api/dashboard";
+import { FrequentTasks } from "./frequent-tasks";
+import { RecentActivity } from "./recent-activity";
+import { SummaryCard } from "./summary-card";
 
 export function HomePage(): ReactElement {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   return (
-    <main>
-      <h1>{t("title")}</h1>
-      <p>
-        {t("rutLabel")}: {formatRut("123456785")}
-      </p>
-      <p>
-        {t("dateLabel")}: {formatDate(new Date("2026-11-13T00:00:00Z"), i18n.language)}
-      </p>
-      <p>
-        {t("numberLabel")}: {formatNumber(SAMPLE_AMOUNT, i18n.language)}
-      </p>
-      <Button type="button">{t("create")}</Button>
-    </main>
+    <PageLayout title={t("title")} description={t("pages.home.description")} isHome>
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+        {COUNT_CARDS.map((card) => (
+          <SummaryCard key={card.id} card={card} />
+        ))}
+      </div>
+      <div className="grid gap-4 lg:grid-cols-3">
+        <RecentActivity />
+        <FrequentTasks />
+      </div>
+    </PageLayout>
   );
 }

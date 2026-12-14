@@ -11,6 +11,8 @@ import { SecretForm } from "./secret-form";
 import { PROVIDER_LABELS, SECRET_STATUS_LABELS } from "./labels";
 import { useVaultPage } from "../hooks/use-vault-page";
 import { Input, Label } from "../../../shared/components/form-fields";
+import { PageLayout } from "../../../shared/components/page-layout";
+import { HeaderAction } from "../../../shared/components/header-action";
 
 function RotateForm({ secret }: { readonly secret: SecretView }): ReactElement {
   const { t } = useTranslation();
@@ -96,14 +98,15 @@ export function VaultPage(): ReactElement {
   const secrets = useSecrets(page);
   const customers = useCustomers();
   return (
-    <main className="flex flex-col gap-4 p-4">
-      <h1 className="text-xl font-semibold">{t("nav.vault")}</h1>
+    <PageLayout title={t("nav.vault")} description={t("pages.vault.description")} actions={<Can I="secretos:crear" a="all"><HeaderAction label={t("actions.newSecret")} targetId="create-secret" /></Can>}>
       <p>{t("vault.writeOnly")}</p>
       <SecretsTable secrets={secrets.data?.items ?? []} />
       <Pager page={page} pageSize={secrets.data?.pageSize ?? 1} total={secrets.data?.total ?? 0} onPage={setPage} />
       <Can I="secretos:crear" a="all">
-        <SecretForm customers={customers.data?.items ?? []} />
+        <div id="create-secret">
+          <SecretForm customers={customers.data?.items ?? []} />
+        </div>
       </Can>
-    </main>
+    </PageLayout>
   );
 }

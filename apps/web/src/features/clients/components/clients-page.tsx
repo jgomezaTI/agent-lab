@@ -12,6 +12,8 @@ import { CustomerForm } from "./customer-form";
 import { ProductForm } from "./product-form";
 import { RepositoryForm } from "./repository-form";
 import { ROLE_LABELS, SCAN_LABELS } from "./labels";
+import { PageLayout } from "../../../shared/components/page-layout";
+import { HeaderAction } from "../../../shared/components/header-action";
 
 function ScanSummary({ snapshot }: { readonly snapshot: ScanSnapshotView }): ReactElement {
   const { t } = useTranslation();
@@ -68,7 +70,9 @@ function CustomersSection({ customers }: { readonly customers: readonly Customer
         ))}
       </ul>
       <Can I="clients:crear" a="all">
-        <CustomerForm />
+        <div id="create-customer">
+          <CustomerForm />
+        </div>
       </Can>
       <Can I="productos:crear" a="all">
         <ProductForm customers={customers} />
@@ -95,8 +99,7 @@ export function ClientsPage(): ReactElement {
   const repositories = useRepositories(page);
   const customerItems = customers.data?.items ?? [];
   return (
-    <main className="flex flex-col gap-6 p-4">
-      <h1 className="text-xl font-semibold">{t("nav.clientsRepos")}</h1>
+    <PageLayout title={t("nav.clientsRepos")} description={t("pages.clients.description")} actions={<Can I="clients:crear" a="all"><HeaderAction label={t("actions.newClient")} targetId="create-customer" /></Can>}>
       <CustomersSection customers={customerItems} />
       <section aria-labelledby="repos-heading" className="flex flex-col gap-2">
         <h2 id="repos-heading">{t("repos.title")}</h2>
@@ -106,6 +109,6 @@ export function ClientsPage(): ReactElement {
           <RepositoryForm customers={customerItems} />
         </Can>
       </section>
-    </main>
+    </PageLayout>
   );
 }

@@ -13,6 +13,8 @@ import { ConnectionForm } from "./connection-form";
 import { RuleForm } from "./rule-form";
 import { ConnectionsTable, DeliveriesTable, RulesTable, type CustomerNames } from "./integration-tables";
 import { BACKEND_LABELS, backendBadge } from "./labels";
+import { PageLayout } from "../../../shared/components/page-layout";
+import { HeaderAction } from "../../../shared/components/header-action";
 
 function VaultCard({ status }: { readonly status: VaultStatusView | undefined }): ReactElement {
   const { t } = useTranslation();
@@ -54,7 +56,9 @@ function ConnectionsSection({ customers, names }: { readonly customers: readonly
       <h3 id="jira-connections" className="text-lg font-semibold">{t("integrations.connections.title")}</h3>
       <ConnectionsTable connections={connections.data?.items ?? []} names={names} />
       <Can I="integraciones:configurar" a="all">
-        <ConnectionForm customers={customers} />
+        <div id="create-jira-connection">
+          <ConnectionForm customers={customers} />
+        </div>
       </Can>
     </section>
   );
@@ -117,8 +121,7 @@ export function IntegrationsPage(): ReactElement {
   const customerItems = useMemo(() => customers.data?.items ?? [], [customers.data]);
   const names = useMemo(() => new Map(customerItems.map((customer) => [customer.id, customer.displayName])), [customerItems]);
   return (
-    <main className="flex flex-col gap-4 p-4">
-      <h1 className="text-xl font-semibold">{t("integrations.title")}</h1>
+    <PageLayout title={t("integrations.title")} description={t("pages.integrations.description")} actions={<Can I="integraciones:configurar" a="all"><HeaderAction label={t("actions.newJiraConnection")} targetId="create-jira-connection" /></Can>}>
       <p>{t("integrations.intro")}</p>
       <VaultCard status={vault.data} />
       <section className="flex flex-col gap-4" aria-labelledby="jira-automation">
@@ -128,6 +131,6 @@ export function IntegrationsPage(): ReactElement {
         <RulesSection customers={customerItems} names={names} search={search} />
         <DeliveriesSection names={names} search={search} />
       </section>
-    </main>
+    </PageLayout>
   );
 }

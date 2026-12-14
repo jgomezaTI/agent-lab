@@ -22,7 +22,8 @@ export const CUSTOMERS: MockRoute = {
 };
 
 export async function mockApi(page: Page, routes: readonly MockRoute[]): Promise<void> {
-  const all: readonly MockRoute[] = [{ path: "/api/v1/auth/me", body: ADMIN }, ...routes];
+  // Routes of the test come first so they can override the default ADMIN session.
+  const all: readonly MockRoute[] = [...routes, { path: "/api/v1/auth/me", body: ADMIN }];
   await page.route("**/api/v1/**", async (route: Route) => {
     const request = route.request();
     const { pathname } = new URL(request.url());

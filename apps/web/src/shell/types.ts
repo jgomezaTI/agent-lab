@@ -3,6 +3,8 @@ import type { ReactNode } from "react";
 export interface NavItem {
   readonly to: string;
   readonly labelKey: string;
+  readonly descriptionKey: string;
+  readonly group: { readonly labelKey: string } | null;
 }
 
 export interface ShellActions {

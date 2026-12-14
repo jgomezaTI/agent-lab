@@ -1,0 +1,39 @@
+// @vitest-environment jsdom
+import { RouterProvider, createMemoryHistory, createRootRoute, createRouter } from "@tanstack/react-router";
+import { cleanup, render, screen, within } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
+import "../i18n";
+import { featureRoutes } from "../feature-routes";
+import { groupItems, SidebarNav } from "./sidebar-nav";
+
+afterEach(() => {
+  cleanup();
+});
+
+describe("018 AC-03 sidebar navigation", () => {
+  it("018 AC-03 groups the eight entries in order under Inicio and three groups", () => {
+    const groups = groupItems(featureRoutes);
+    expect(groups.map((group) => group.key)).toEqual([null, "nav.groups.admin", "nav.groups.automation", "nav.groups.audit"]);
+    expect(groups.flatMap((group) => group.items).map((item) => item.to)).toEqual(featureRoutes.map((item) => item.to));
+  });
+
+  it("018 AC-03 renders every label visible and marks only the current page", async () => {
+    const rootRoute = createRootRoute({ component: () => <SidebarNav items={featureRoutes} /> });
+    const router = createRouter({ routeTree: rootRoute, history: createMemoryHistory({ initialEntries: ["/vault"] }) });
+    render(<RouterProvider router={router} />);
+    const nav = await screen.findByRole("navigation", { name: "Navegación principal" });
+    const links = within(nav).getAllByRole("link");
+    expect(links.map((link) => link.textContent)).toEqual([
+      "Inicio",
+      "Clientes y Repositorios",
+      "Bóveda de Secretos",
+      "Integraciones",
+      "Herramientas MCP",
+      "Fábrica MCP",
+      "Aprobaciones y PR",
+      "Actividad",
+    ]);
+    expect(links.filter((link) => link.getAttribute("aria-current") === "page").map((link) => link.textContent)).toEqual(["Bóveda de Secretos"]);
+    expect(within(nav).getByText("Administración")).toBeTruthy();
+  });
+});
