@@ -25,29 +25,40 @@ import { ListState } from "../../../shared/components/list-state";
 
 const NEW_SECRET = { i18nKey: "actions.newSecret" } as const;
 
-function RotateForm({ secret }: { readonly secret: SecretView }): ReactElement {
+/** Rotation opens from the row menu as an inline section with the label above the field (019 review fix). */
+function RotateSection({ secret, onClose }: { readonly secret: SecretView; readonly onClose: () => void }): ReactElement {
   const { t } = useTranslation();
   const rotate = useRotateSecret();
   const inputId = useId();
+  const headingId = useId();
   return (
-    <form
-      className="flex gap-2"
-      onSubmit={(event) => {
-        event.preventDefault();
-        const input = event.currentTarget.elements.namedItem("value");
-        if (!(input instanceof HTMLInputElement) || input.value === "") return;
-        rotate.mutate({ id: secret.id, value: input.value });
-        input.value = "";
-      }}
-    >
-      <Label htmlFor={inputId}>{t("vault.fields.newValue")}</Label>
-      <Input id={inputId} name="value" type="password" autoComplete="off" className="w-auto" />
-      <Button type="submit">{t("vault.actions.rotate")}</Button>
-    </form>
+    <section aria-labelledby={headingId} className="flex max-w-[640px] flex-col gap-4 rounded-lg border border-border bg-card p-4">
+      <h2 id={headingId} className="text-base font-semibold">
+        {t("vault.rotateTitle", { name: secret.name })}
+      </h2>
+      <form
+        className="flex max-w-xl flex-col gap-2"
+        onSubmit={(event) => {
+          event.preventDefault();
+          const input = event.currentTarget.elements.namedItem("value");
+          if (!(input instanceof HTMLInputElement) || input.value === "") return;
+          rotate.mutate({ id: secret.id, value: input.value }, { onSuccess: onClose });
+          input.value = "";
+        }}
+      >
+        <Label htmlFor={inputId}>{t("vault.fields.newValue")}</Label>
+        <Input id={inputId} name="value" type="password" autoComplete="off" required />
+        <div className="flex gap-2">
+          <Button type="submit" disabled={rotate.isPending}>{t("vault.actions.rotate")}</Button>
+          <Button type="button" variant="outline" onClick={onClose}>{t("createSection.cancel")}</Button>
+        </div>
+      </form>
+      {rotate.isError ? <p role="alert" className="text-sm text-danger">{t("vault.rotateFailed")}</p> : null}
+    </section>
   );
 }
 
-function SecretActions({ secret }: { readonly secret: SecretView }): ReactElement {
+function SecretActions({ secret, onRotate }: { readonly secret: SecretView; readonly onRotate: (secret: SecretView) => void }): ReactElement {
   const { t } = useTranslation();
   const canRotate = usePermission("secretos:rotar");
   const canTest = usePermission("secretos:probar");
@@ -57,11 +68,11 @@ function SecretActions({ secret }: { readonly secret: SecretView }): ReactElemen
   const [isConfirming, setIsConfirming] = useState(false);
   const isActive = secret.status === "active";
   const actions: RowAction[] = [];
+  if (isActive && canRotate) actions.push({ id: "rotate", label: t("vault.actions.rotate"), onSelect: () => { onRotate(secret); } });
   if (isActive && canTest) actions.push({ id: "test", label: t("vault.actions.test"), onSelect: () => { test.mutate(secret.id); } });
   if (isActive && canRevoke) actions.push({ id: "revoke", label: t("vault.actions.revoke"), isDestructive: true, onSelect: () => { setIsConfirming(true); } });
   return (
     <div className="flex flex-wrap items-center gap-2">
-      {isActive && canRotate ? <RotateForm secret={secret} /> : null}
       <RowActions name={secret.name} actions={actions} />
       <ConfirmDialog
         isOpen={isConfirming}
@@ -80,7 +91,7 @@ function SecretActions({ secret }: { readonly secret: SecretView }): ReactElemen
   );
 }
 
-function useSecretColumns(): readonly DataColumn<SecretView>[] {
+function useSecretColumns(onRotate: (secret: SecretView) => void): readonly DataColumn<SecretView>[] {
   const { t } = useTranslation();
   return useMemo(
     () => [
@@ -88,15 +99,16 @@ function useSecretColumns(): readonly DataColumn<SecretView>[] {
       { id: "provider", header: () => t("vault.fields.provider"), cell: ({ row }) => t(PROVIDER_LABELS[row.original.providerType].i18nKey) },
       { id: "version", header: () => t("vault.fields.version"), cell: ({ row }) => row.original.version },
       { id: "status", header: () => t("vault.fields.status"), cell: ({ row }) => <StatusBadge tone={SECRET_STATUS_TONES[row.original.status]} label={t(SECRET_STATUS_LABELS[row.original.status].i18nKey)} /> },
-      { id: "actions", header: () => t("common.actions"), cell: ({ row }) => <SecretActions secret={row.original} /> },
+      { id: "actions", header: () => t("common.actions"), cell: ({ row }) => <SecretActions secret={row.original} onRotate={onRotate} /> },
     ],
-    [t],
+    [t, onRotate],
   );
 }
 
 function SecretsTable({ secrets, section, options, onOptions }: { readonly secrets: readonly SecretView[]; readonly section: CreateSectionState; readonly options: SecretListOptions; readonly onOptions: (next: SecretListOptions) => void }): ReactElement {
   const { t } = useTranslation();
-  const columns = useSecretColumns();
+  const [rotating, setRotating] = useState<SecretView | null>(null);
+  const columns = useSecretColumns(setRotating);
   const isFiltered = options.status !== "" || options.customerId !== "";
   if (secrets.length === 0 && isFiltered) {
     return <EmptyState message={t("vault.emptyFiltered")} action={<Button type="button" variant="outline" size="sm" onClick={() => { onOptions({ ...options, status: "", customerId: "" }); }}>{t("filters.clear")}</Button>} />;
@@ -105,12 +117,15 @@ function SecretsTable({ secrets, section, options, onOptions }: { readonly secre
     return <EmptyState message={t("vault.empty")} action={<Can I="secretos:crear" a="all"><CreateTrigger section={section} label={t(NEW_SECRET.i18nKey)} variant="outline" /></Can>} />;
   }
   return (
-    <DataTable
-      columns={columns}
-      data={secrets}
-      rowId={(secret) => secret.id}
-      sort={{ fields: ["name"], value: { sort: "name", order: options.order }, onChange: (next) => { onOptions({ ...options, order: next.order }); } }}
-    />
+    <>
+      {rotating === null ? null : <RotateSection key={rotating.id} secret={rotating} onClose={() => { setRotating(null); }} />}
+      <DataTable
+        columns={columns}
+        data={secrets}
+        rowId={(secret) => secret.id}
+        sort={{ fields: ["name"], value: { sort: "name", order: options.order }, onChange: (next) => { onOptions({ ...options, order: next.order }); } }}
+      />
+    </>
   );
 }
 

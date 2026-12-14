@@ -1,6 +1,6 @@
 /**
  * Anti "AI-made" visual policy (spec 018 FR-014): no gradients, blur/backdrop glass,
- * drop or large shadows, and no emoji/pictographs in the web UI sources; empty states carry no svg/img (019).
+ * drop or large shadows, no emoji/pictographs and no decorative images in the web UI sources; empty states carry no svg/img (019).
  *   node scripts/check-design-policy.mjs
  *   node scripts/check-design-policy.mjs --self-test
  */
@@ -19,6 +19,8 @@ export const RULES = [
   { id: "large-shadow", pattern: /(?<![\w-])shadow-(?:md|lg|xl|2xl)(?![\w-])/ },
   { id: "pictograph", pattern: /\p{Extended_Pictographic}/u },
   // Spec 019 FR-006: an empty state is one sentence plus an optional action, never an illustration or icon.
+  // Spec 018 FR-014 (019 improvement): no decorative imagery, i.e. an img with empty alt or anything marked presentation/none.
+  { id: "decorative-image", pattern: /<img\b[^>]*\balt=(?:""|''|\{""\}|\{''\})|\brole=(?:"|'|\{")(?:presentation|none)\b/ },
   { id: "empty-state-art", file: /empty-state[^/]*\.tsx$/, pattern: /<(?:svg|img)\b/ },
 ];
 

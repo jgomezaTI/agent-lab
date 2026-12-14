@@ -33,6 +33,8 @@ describe("019 AC-01 AC-02 data table", () => {
     renderWithSession(<DataTable columns={COLUMNS} data={ROWS} rowId={(row) => row.id} sort={{ fields: ["name"], value: { sort: "name", order: "asc" }, onChange }} />);
     const button = await screen.findByRole("button", { name: /Nombre/u });
     expect(button.closest("th")?.getAttribute("aria-sort")).toBe("ascending");
+    expect(button.querySelector("svg[aria-hidden='true']")?.getAttribute("data-sort")).toBe("ascending");
+    expect(button.querySelector(".sr-only")?.textContent).toBe("ascendente");
     expect(screen.queryByRole("button", { name: KIND })).toBeNull();
     fireEvent.click(button);
     expect(onChange).toHaveBeenCalledTimes(1);

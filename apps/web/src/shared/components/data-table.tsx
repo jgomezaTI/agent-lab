@@ -46,6 +46,18 @@ function ariaSort(sort: DataTableSort | undefined, field: string): AriaSort | un
   return sort.value.order === "asc" ? "ascending" : "descending";
 }
 
+/** Arrow drawn inline (no icon dependency); the order is spoken through aria-sort and a screen-reader-only word. */
+function SortIndicator({ state, label }: { readonly state: "ascending" | "descending"; readonly label: string }): ReactElement {
+  return (
+    <>
+      <svg aria-hidden="true" data-sort={state} viewBox="0 0 16 16" width="12" height="12" className={state === "descending" ? "rotate-180 text-muted-foreground" : "text-muted-foreground"} fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M8 13V3M4 7l4-4 4 4" />
+      </svg>
+      <span className="sr-only">{label}</span>
+    </>
+  );
+}
+
 /** Server-paginated list (TanStack Table v9) with 36 px header rows and 40 px body rows (spec 019 AC-01). */
 export function DataTable<T extends RowData>({ columns, data, rowId, sort, selectedId }: DataTableProps<T>): ReactElement {
   const { t } = useTranslation();
@@ -64,7 +76,7 @@ export function DataTable<T extends RowData>({ columns, data, rowId, sort, selec
                   ) : (
                     <Button type="button" variant="ghost" size="sm" className="-ml-3" onClick={() => { sort.onChange(nextSort(sort.value, header.column.id)); }}>
                       <FlexRender header={header} />
-                      {state === "none" ? null : <span className="text-[12px] text-muted-foreground">{t(SORT_LABELS[state].i18nKey)}</span>}
+                      {state === "none" ? null : <SortIndicator state={state} label={t(SORT_LABELS[state].i18nKey)} />}
                     </Button>
                   )}
                 </TableHead>

@@ -168,7 +168,9 @@
       "title": "¿Revocar el secreto {{name}}?",
       "description": "Las integraciones que lo usan dejarán de funcionar. Esta acción no se puede deshacer."
     },
-    "emptyFiltered": "Ningún secreto coincide con estos filtros."
+    "emptyFiltered": "Ningún secreto coincide con estos filtros.",
+    "rotateTitle": "Rotar {{name}}",
+    "rotateFailed": "No se pudo rotar el secreto. Intenta de nuevo."
   },
   "audit": {
     "empty": "No hay actividad para estos filtros.",

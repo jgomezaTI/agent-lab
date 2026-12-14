@@ -107,11 +107,11 @@ test("018 AC-08 keyboard only reaches skip link, sidebar, theme and Salir; no cu
     await page.keyboard.press("Tab");
     reached.push(await page.evaluate(() => {
       const active = document.activeElement;
-      if (active instanceof HTMLSelectElement) return "select:" + (active.labels[0]?.textContent ?? "").trim();
+      if (active instanceof HTMLInputElement && active.type === "radio") return "radio:" + (active.closest("fieldset")?.querySelector("legend")?.textContent ?? "").trim();
       return (active?.getAttribute("aria-label") ?? active?.textContent ?? "").trim();
     }));
   }
-  expect(reached).toEqual(expect.arrayContaining([...LABELS, "select:Tema", "Salir", NEW_SECRET]));
+  expect(reached).toEqual(expect.arrayContaining([...LABELS, "radio:Tema", "Salir", NEW_SECRET]));
   const outline = await page.evaluate(() => Number.parseFloat(getComputedStyle(document.activeElement ?? document.body).outlineWidth));
   expect(outline).toBeGreaterThanOrEqual(2);
   await page.locator("body").click({ position: { x: 900, y: 700 } });

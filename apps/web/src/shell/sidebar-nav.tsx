@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { useId, type ReactElement } from "react";
 import { useTranslation } from "react-i18next";
+import { NavIcon } from "./nav-icon";
 import type { NavItem } from "./types";
 
 interface NavGroup {
@@ -20,7 +21,7 @@ export function groupItems(items: readonly NavItem[]): readonly NavGroup[] {
 }
 
 const LINK_CLASS =
-  "flex min-h-9 items-center rounded-md px-3 py-2 text-sm text-sidebar-foreground transition-colors hover:bg-accent aria-[current=page]:bg-sidebar-accent aria-[current=page]:font-medium";
+  "flex min-h-9 items-center gap-2 rounded-md px-3 py-2 text-sm text-sidebar-foreground transition-colors hover:bg-accent aria-[current=page]:bg-sidebar-accent aria-[current=page]:font-medium";
 
 function GroupList({ group, onNavigate }: { readonly group: NavGroup; readonly onNavigate: (() => void) | undefined }): ReactElement {
   const { t } = useTranslation();
@@ -36,6 +37,7 @@ function GroupList({ group, onNavigate }: { readonly group: NavGroup; readonly o
         {group.items.map((item) => (
           <li key={item.to}>
             <Link to={item.to} className={LINK_CLASS} activeOptions={{ exact: item.to === "/" }} onClick={onNavigate}>
+              <NavIcon to={item.to} />
               {t(item.labelKey)}
             </Link>
           </li>
@@ -45,7 +47,7 @@ function GroupList({ group, onNavigate }: { readonly group: NavGroup; readonly o
   );
 }
 
-/** Labels are always visible (spec 018 FR-005): no collapse, no icon-only rail. */
+/** Labels are always visible (spec 018 FR-005): no collapse, no icon-only rail; icons only accompany them. */
 export function SidebarNav({ items, onNavigate }: { readonly items: readonly NavItem[]; readonly onNavigate?: () => void }): ReactElement {
   const { t } = useTranslation();
   return (

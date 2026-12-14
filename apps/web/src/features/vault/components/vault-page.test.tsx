@@ -25,6 +25,7 @@ const routes: readonly StubRoute[] = [
   { path: "/api/v1/clients", body: page([{ id: C1, slug: "enaex", displayName: "Enaex", status: "active", createdAt: "x", deletedAt: null }]) },
   { path: SECRETS_PATH, body: page([secret]) },
   { method: "POST", path: SECRETS_PATH + "/" + secret.id + "/test", body: { isOk: true, latencyMs: 3 } },
+  { method: "POST", path: SECRETS_PATH + "/" + secret.id + "/rotate", body: { ...secret, version: 2 } },
   { method: "POST", path: SECRETS_PATH, status: 201, body: secret },
 ];
 
@@ -86,5 +87,24 @@ describe("AC-04 secret vault page", () => {
     expect(await screen.findByText(SECRET_NAME)).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Revocar" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Guardar secreto" })).toBeNull();
+  });
+
+  it("019 review rotation lives in the row menu and opens a section with the label above the field", async () => {
+    const calls = stubApi(routes);
+    const view = renderWithSession(<VaultPage />, undefined, VAULT_ROUTE);
+    expect(await screen.findByText(SECRET_NAME)).toBeTruthy();
+    expect(screen.queryByLabelText("Nuevo valor")).toBeNull();
+    fireEvent.pointerDown(screen.getByRole("button", { name: "Acciones para " + SECRET_NAME }), { button: 0, ctrlKey: false, pointerType: "mouse" });
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Rotar" }));
+    const region = await screen.findByRole("region", { name: "Rotar " + SECRET_NAME });
+    fireEvent.input(within(region).getByLabelText("Nuevo valor"), { target: { value: RAW } });
+    fireEvent.click(within(region).getByRole("button", { name: "Rotar" }));
+    await waitFor(() => {
+      expect(calls.some((call) => call.method === "POST" && call.path.endsWith("/rotate"))).toBe(true);
+    });
+    await waitFor(() => {
+      expect(screen.queryByRole("region", { name: "Rotar " + SECRET_NAME })).toBeNull();
+    });
+    expect(view.container.innerHTML).not.toContain(RAW);
   });
 });

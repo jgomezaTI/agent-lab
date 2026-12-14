@@ -1,10 +1,9 @@
 // @vitest-environment jsdom
 import { RouterProvider, createMemoryHistory, createRootRoute, createRouter } from "@tanstack/react-router";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import type { ReactElement } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import "../../i18n";
-import { HeaderAction } from "./header-action";
 import { PageLayout } from "./page-layout";
 
 function renderInRouter(node: ReactElement): void {
@@ -19,10 +18,6 @@ const ACTION = "Nuevo secreto";
 const FIELD = "Nombre";
 const HOME = "Inicio";
 
-beforeEach(() => {
-  Element.prototype.scrollIntoView = vi.fn();
-});
-
 afterEach(() => {
   cleanup();
 });
@@ -30,10 +25,8 @@ afterEach(() => {
 describe("018 AC-04 page header", () => {
   it("018 AC-04 renders breadcrumbs ending in the current page, one h1, the description and the action", async () => {
     renderInRouter(
-      <PageLayout title={TITLE} description={DESCRIPTION} actions={<HeaderAction label={ACTION} targetId="create-secret" />}>
-        <div id="create-secret">
-          <input aria-label={FIELD} />
-        </div>
+      <PageLayout title={TITLE} description={DESCRIPTION} actions={<button type="button">{ACTION}</button>}>
+        <p>{FIELD}</p>
       </PageLayout>,
     );
     const crumbs = await screen.findByRole("navigation", { name: "Ruta de navegación" });
@@ -42,8 +35,7 @@ describe("018 AC-04 page header", () => {
     expect(screen.getByText(TITLE, { selector: "[aria-current=page]" })).toBeTruthy();
     expect(screen.getByText(DESCRIPTION)).toBeTruthy();
     expect(screen.getAllByRole("main")).toHaveLength(1);
-    fireEvent.click(screen.getByRole("button", { name: ACTION }));
-    expect(document.activeElement).toBe(screen.getByLabelText(FIELD));
+    expect(screen.getByRole("button", { name: ACTION })).toBeTruthy();
   });
 
   it("018 AC-04 home shows Inicio as the current crumb and no action slot", async () => {

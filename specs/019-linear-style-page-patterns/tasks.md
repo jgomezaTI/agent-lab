@@ -231,6 +231,34 @@ Baselines regenerated 2026-12-14 after the fixes, all PENDING owner review: `tab
 `approvals-master-detail-dark`, `create-section-light`, plus the 018 `shell-light` and `shell-dark` (`/vault` changed in
 019). Box copies: `/workspace/agentlab-review/019-baselines/*.png`.
 
+## Approved deviations and improvements (2026-12-14)
+
+Javier approved every listed deviation ("en efecto, esas desviaciones son correctas las puedes mejorar") and allowed
+improving them. Status and improvement per deviation:
+
+- 4xx no-retry (019): APPROVED. Kept; no change needed.
+- `header` landmark in the mobile bar (019): APPROVED. Kept.
+- Master-detail list 480 px from 1280 px (019): APPROVED. Kept.
+- 018 T015 native theme select: APPROVED, improved. Now a segmented control (Claro/Oscuro/Sistema) built on native
+  radios inside a `fieldset` with legend "Tema": arrow keys move and select, Tab enters and leaves the group, no custom
+  key handling (`shell/theme-select.tsx`). It fits the 192 px footer at 13 px.
+- 018 T020/FR-011 no icons: APPROVED, improved. Own 16 px monochrome line icons (stroke 1.5, `currentColor`,
+  `aria-hidden`) inline beside each sidebar label (`shell/nav-icon.tsx`); no dependency added. `lucide-react` and
+  `apps/web/src/icons/index.ts` are still not used.
+- 018 T028/FR-007 provisional header actions: APPROVED, made definitive. Every page with a header action uses
+  `CreateTrigger` (inline creation section, 019 D-7) and Actividad keeps its export links; the provisional
+  `HeaderAction` (focus an existing form) was removed.
+- 018 FR-014 decorative images not checked: APPROVED, improved. `check-design-policy.mjs` rule `decorative-image` flags
+  an `img` with empty `alt` and any `role="presentation"`/`"none"`, with bad and ok fixtures in the self-test.
+- 018 actor shown as "Usuario <8>": APPROVED, unchanged. No existing endpoint returns a name or email (`/auth/me`
+  returns only `sub`; the API has no users controller), so the label stays as it is.
+- AC-12 conservative reading: APPROVED. Baselines stay pending until Javier approves them.
+
+Review fixes in the same pass (table-light): the Bóveda "Nuevo valor" input and "Rotar" button left the row; "Rotar"
+is an item of the row menu and opens an inline section "Rotar <nombre>" above the table with the label above the field
+(Rotar / Cancelar, closes on success). The sort state is a 12 px inline SVG arrow (rotated for descending) plus
+`aria-sort` and a screen-reader-only "ascendente"/"descendente"; no visible word.
+
 ## Known limitations
 
 - The visual workflow cannot be dispatched by hand yet: GitHub answers 404 because `.github/workflows/visual.yml` is not on origin/main. It becomes available once main with 018 is pushed (not done from this branch).
