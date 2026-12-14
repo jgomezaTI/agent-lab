@@ -1,0 +1,38 @@
+// @vitest-environment jsdom
+import { cleanup, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { page, renderWithSession, stubApi, VIEWER_SESSION } from "../../../shared/testing/render";
+import { RecentActivity } from "./recent-activity";
+
+const STAMP = "2026-12-10T15:00:00.000Z";
+const EVENT = { id: "e1", eventKey: "auth.login_succeeded", entityType: "user", recordId: "u1", actorId: "ana", customerId: null, result: "success", correlationId: null, metadata: {}, createdAt: STAMP };
+const NO_ACTIVITY = "Todavía no hay actividad registrada.";
+const AUDIT = "/api/v1/audit-logs";
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+describe("018 AC-05 recent activity", () => {
+  it("018 AC-05 lists events with label and actor and links to the full log", async () => {
+    stubApi([{ path: AUDIT, body: page([EVENT]) }]);
+    renderWithSession(<RecentActivity />);
+    expect(await screen.findByText("Inicio de sesión")).toBeTruthy();
+    expect(screen.getByText(/ana/u)).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Ver toda la actividad" }).getAttribute("href")).toBe("/activity");
+  });
+
+  it("018 AC-05 says so when there is no activity", async () => {
+    stubApi([{ path: AUDIT, body: page([]) }]);
+    renderWithSession(<RecentActivity />);
+    expect(await screen.findByText(NO_ACTIVITY)).toBeTruthy();
+  });
+
+  it("018 AC-05 is hidden without auditoria:ver", () => {
+    const calls = stubApi([]);
+    const { container } = renderWithSession(<RecentActivity />, VIEWER_SESSION);
+    expect(container.textContent).toBe("");
+    expect(calls).toHaveLength(0);
+  });
+});
