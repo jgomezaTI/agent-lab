@@ -18,15 +18,15 @@ description: "Task list for Linear-Style Design Tokens and Admin Panel Shell"
 | --- | --- | --- |
 | AC-01 | T010, T011 | `apps/web/src/theme/contrast.spec.ts` |
 | AC-02 | T003, T012 | `e2e/primitives.spec.ts` (font) |
-| AC-03 | T020-T024 | `e2e/shell.spec.ts` |
-| AC-04 | T025-T028 | `e2e/shell.spec.ts`, `breadcrumbs.spec.tsx`, `page-header.spec.tsx` |
-| AC-05 | T040-T045 | `e2e/home-dashboard.spec.ts`, `summary-card.spec.tsx`, `dashboard.spec.ts` |
-| AC-06 | T013-T015 | `ui-preferences.spec.ts`, `e2e/shell.spec.ts` (theme) |
-| AC-07 | T030-T033 | `e2e/primitives.spec.ts` |
+| AC-03 | T020-T024 | `e2e/shell.spec.ts`, `shell/sidebar-nav.test.tsx` |
+| AC-04 | T025-T028 | `e2e/shell.spec.ts`, `shared/components/breadcrumbs.test.tsx`, `shared/components/page-header.test.tsx` |
+| AC-05 | T040-T045 | `e2e/home-dashboard.spec.ts`, `home/components/summary-card.test.tsx`, `home/components/recent-activity.test.tsx`, `home/components/home-page.test.tsx`, `home/api/dashboard.spec.ts` |
+| AC-06 | T013-T015 | `shared/theme/ui-preferences.spec.ts`, `shell/theme-select.test.tsx`, `shell/app-shell.test.tsx`, `e2e/shell.spec.ts` (theme) |
+| AC-07 | T030-T033 | `theme/primitives.spec.ts`, `e2e/primitives.spec.ts` |
 | AC-08 | T024, T034, T046 | axe in the three e2e specs; keyboard-only and forced-colors cases |
-| AC-09 | T004, T005 | `scripts/check-design-policy.selftest.mjs` |
-| AC-10 | T001, T003, T047, T052 | diff check, `pnpm i18n:check`, `pnpm casl`, existing suites |
-| AC-11 | T050, T051 | visual config |
+| AC-09 | T004, T005 | `scripts/check-design-policy.mjs --self-test`, `src/design-policy.spec.ts` |
+| AC-10 | T001, T003, T047, T052 | diff check, `src/dependency-scope.spec.ts`, `pnpm i18n:check`, `pnpm casl`, existing suites |
+| AC-11 | T050, T051 | `e2e/visual/shell.spec.ts` (visual config) |
 
 | SC | Covered by |
 | --- | --- |
@@ -88,7 +88,7 @@ description: "Task list for Linear-Style Design Tokens and Admin Panel Shell"
 
 - [x] T047 Update existing tests that assert old markup (nav bar, own `<main>`, "Notas"); list each in the PR body; payloads untouched
 - [x] T050 Add `shell-light`, `shell-dark`, `home-dashboard-light` to `fidelity-map.json`; generate with `generate-visual-baseline.mjs`
-- [ ] T051 Owner review of the baselines and tokens (D-9)
+- [x] T051 Owner review of the baselines and tokens (D-9)
 - [x] T052 Run `pnpm verify` under `nice -n 19 ionice -c3` (logs in `~/.cache/agentlab-dev/`); confirm the AC-10 diff scope
 
 ## Dependencies
@@ -138,3 +138,13 @@ Conservative choices made during implementation; each one keeps the gates unchan
 - T050: `playwright.visual.config.ts` now builds and previews the SPA on port 4319 with a mocked API. The `home-card` setContent spec is unchanged. The baselines `shell-light`, `shell-dark` and `home-dashboard-light` were generated with `generate-visual-baseline.mjs` and **need Javier's approval (T051)**. Risk: the nightly visual job has `timeout-minutes: 2`, and the job now includes a vite build.
 
 - T052 (2026-12-13): pnpm verify green (exit 0). T051 stays open: Javier has to approve the three new visual baselines.
+- T051 (2026-12-13 22:39): Javier approved the visual baselines shell-light, shell-dark and home-dashboard-light. Recorded on branch 019 because 018 is frozen under review.
+
+## Review fixes (Revisor Specs, 2026-12-13)
+
+- M1: the visual job builds contracts and web in their own step (3 min) before the compare step (2 min); job 11 min = sum of step budgets. Local run: contracts 2 s, web build < 1 s, compare 2.5 s.
+- M2: `e2e/shell.spec.ts` checks the header action on all five create pages with and without the ability, at most one primary button and a description of 140 characters or less.
+- M3: one `useTheme` in `AppShell`, passed to both footers (`shell/app-shell.test.tsx`).
+- Low: `gradient-stop` rule (from-/via-/to-) with self-test; dark `--input` L 0.56 (P49/P50 added); theme select in the keyboard-only run; `ui-preferences` moved to `shared/theme` (no shared -> shell import); frequent tasks use `usePermission`; FR-007 export links moved to the Actividad header; traceability table file names corrected.
+- Actor names: the audit API returns only `actorId` (no name or email), so the home shows it as is and shortens a raw UUID to "Usuario <8 chars>". A real name needs an API change (out of scope).
+- The shell-dark baseline still passes after the dark input change (diff under the 1% threshold), so it was not regenerated.

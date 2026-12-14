@@ -8,6 +8,14 @@ import { usePermission } from "../../auth/index";
 import { useRecentActivity } from "../api/dashboard";
 import { UnavailableRetry } from "./unavailable-retry";
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu;
+const SHORT_ID = 8;
+
+/** The audit API only returns actorId (no name or email); a raw UUID is shortened to stay readable. */
+function actorLabel(actorId: string, t: (key: string, options: { readonly id: string }) => string): string {
+  return UUID.test(actorId) ? t("dashboard.actor", { id: actorId.slice(0, SHORT_ID) }) : actorId;
+}
+
 function eventLabelKey(eventKey: string): string {
   return isAuditEventKey(eventKey) ? AUDIT_CATALOG[eventKey].i18nKey : eventKey;
 }
@@ -24,7 +32,7 @@ function ActivityList(): ReactElement {
         <li key={event.id} className="flex flex-wrap items-baseline justify-between gap-2 py-2">
           <span className="text-sm">{t(eventLabelKey(event.eventKey))}</span>
           <span className="text-[13px] text-muted-foreground tabular-nums">
-            {event.actorId} · {formatDateTime(event.createdAt, i18n.language)}
+            {actorLabel(event.actorId, t)} · {formatDateTime(event.createdAt, i18n.language)}
           </span>
         </li>
       ))}

@@ -23,6 +23,12 @@ describe("018 AC-05 recent activity", () => {
     expect(screen.getByRole("link", { name: "Ver toda la actividad" }).getAttribute("href")).toBe("/activity");
   });
 
+  it("018 AC-05 shortens a raw UUID actor to a readable label", async () => {
+    stubApi([{ path: AUDIT, body: page([{ ...EVENT, actorId: "0b9e2c4a-1111-4111-8111-111111111111" }]) }]);
+    renderWithSession(<RecentActivity />);
+    expect(await screen.findByText(/Usuario 0b9e2c4a/u)).toBeTruthy();
+  });
+
   it("018 AC-05 says so when there is no activity", async () => {
     stubApi([{ path: AUDIT, body: page([]) }]);
     renderWithSession(<RecentActivity />);
