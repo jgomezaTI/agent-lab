@@ -37,7 +37,7 @@ function ActivityList(): ReactElement {
   return (
     <ul className="flex flex-col divide-y divide-border">
       {events.data.map((event) => (
-        <li key={event.id} className="flex flex-wrap items-baseline justify-between gap-2 py-2">
+        <li key={event.id} className="flex min-h-10 flex-wrap items-center justify-between gap-2 py-2">
           <span className="flex items-center gap-2 text-sm">
             {t(eventLabelKey(event.eventKey))}
             <StatusBadge tone={RESULT_TONES[event.result]} label={t(RESULT_KEYS[event.result].i18nKey)} />

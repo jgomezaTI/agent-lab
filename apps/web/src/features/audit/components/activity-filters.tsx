@@ -6,6 +6,7 @@ import { useCustomers } from "../../clients/index";
 import { exportHref, type ActivityFilters } from "../api/audit";
 import { FilterBar } from "../../../shared/components/filter-bar";
 import { Button } from "@agentlab/ui/components/button";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@agentlab/ui/components/dropdown-menu";
 
 export function ActivityFilterBar({ filters, onChange }: { readonly filters: ActivityFilters; readonly onChange: (next: ActivityFilters) => void }): ReactElement {
   const { t } = useTranslation();
@@ -22,21 +23,30 @@ export function ActivityFilterBar({ filters, onChange }: { readonly filters: Act
   );
 }
 
-/** Secondary header actions of Actividad (spec 018 FR-007): the existing export links, same filters. */
+/** One "Exportar" menu with CSV and JSONL, same filters and permission as the two links it replaces (spec 020 FR-018). */
 export function ActivityExportLinks({ filters }: { readonly filters: ActivityFilters }): ReactElement {
   const { t } = useTranslation();
   return (
     <Can I="auditoria:exportar" a="all">
-      <Button asChild variant="outline">
-        <a href={exportHref("csv", filters)} download>
-          {t("audit.actions.exportCsv")}
-        </a>
-      </Button>
-      <Button asChild variant="outline">
-        <a href={exportHref("jsonl", filters)} download>
-          {t("audit.actions.exportJsonl")}
-        </a>
-      </Button>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button type="button" variant="outline">
+            {t("audit.actions.export")}
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end">
+          <DropdownMenuItem asChild>
+            <a href={exportHref("csv", filters)} download>
+              {t("audit.actions.exportCsv")}
+            </a>
+          </DropdownMenuItem>
+          <DropdownMenuItem asChild>
+            <a href={exportHref("jsonl", filters)} download>
+              {t("audit.actions.exportJsonl")}
+            </a>
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
     </Can>
   );
 }

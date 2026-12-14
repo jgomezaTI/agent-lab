@@ -1,41 +1,48 @@
 import { Skeleton } from "@agentlab/ui/components/skeleton";
 import { Link } from "@tanstack/react-router";
-import { useId, type ReactElement } from "react";
+import type { ReactElement } from "react";
 import { useTranslation } from "react-i18next";
 import { formatNumber } from "../../../format";
 import { usePermission } from "../../auth/index";
 import { useCount, type CountCard } from "../api/dashboard";
 import { UnavailableRetry } from "./unavailable-retry";
 
-function CardValue({ card }: { readonly card: CountCard }): ReactElement {
-  const { t, i18n } = useTranslation();
-  const count = useCount(card, true);
-  if (count.isPending) return <Skeleton role="status" className="h-8 w-16" aria-label={t("dashboard.loading")} />;
-  if (count.isError) return <UnavailableRetry onRetry={() => void count.refetch()} />;
-  return (
-    <>
-      <p className="text-[28px] font-semibold leading-8 tabular-nums">{formatNumber(count.data, i18n.language)}</p>
-      {count.data === 0 ? <p className="text-[13px] text-muted-foreground">{t(card.hint.i18nKey)}</p> : null}
-    </>
-  );
+const CARD_CLASS = "flex flex-col gap-2 rounded-lg border border-border bg-card p-4";
+
+function CardLabel({ card }: { readonly card: CountCard }): ReactElement {
+  const { t } = useTranslation();
+  return <h2 className="text-[13px] font-medium leading-5 text-muted-foreground">{t(card.labelKey)}</h2>;
 }
 
-/** Label, number, hint and link. No icon, chart or trend (spec 018 FR-008). Hidden without the read ability. */
+/**
+ * Label and number, the whole card one link to its list (spec 020 FR-012): the accessible name is label plus number and no "Ver"
+ * text is shown. While the count fails the card is not a link, because it holds the "Reintentar" button. No icon, chart or trend (spec 018 FR-008).
+ * Hidden without the read ability.
+ */
 export function SummaryCard({ card }: { readonly card: CountCard }): ReactElement | null {
-  const { t } = useTranslation();
-  const headingId = useId();
+  const { t, i18n } = useTranslation();
   const isAllowed = usePermission(card.ability);
+  const count = useCount(card, isAllowed);
   if (!isAllowed) return null;
+  if (count.isError) {
+    return (
+      <section aria-label={t(card.labelKey)} className={CARD_CLASS} data-card={card.id}>
+        <CardLabel card={card} />
+        <UnavailableRetry onRetry={() => void count.refetch()} />
+      </section>
+    );
+  }
   return (
-    <section aria-labelledby={headingId} className="flex flex-col gap-2 rounded-lg border border-border bg-card p-4" data-card={card.id}>
-      <h2 id={headingId} className="text-[13px] font-medium text-muted-foreground">
-        {t(card.labelKey)}
-      </h2>
-      <CardValue card={card} />
-      <Link to={card.linkTo} className="mt-auto text-sm text-primary underline-offset-4 hover:underline">
-        {t("dashboard.view")}
-        <span className="sr-only"> {t(card.labelKey)}</span>
-      </Link>
-    </section>
+    <Link to={card.linkTo} className={`${CARD_CLASS} transition-colors hover:bg-accent`} data-card={card.id}>
+      <CardLabel card={card} />
+      {count.isPending ? (
+        <Skeleton role="status" className="h-8 w-16" aria-label={t("dashboard.loading")} />
+      ) : (
+        <>
+          <p className="text-2xl font-semibold leading-8 tabular-nums">{formatNumber(count.data, i18n.language)}</p>
+          {count.data === 0 ? <p className="hidden text-[13px] leading-5 text-muted-foreground sm:block">{t(card.hint.i18nKey)}</p> : null}
+        </>
+      )}
+    </Link>
   );
 }

@@ -45,7 +45,8 @@ describe("AC-05 MCP tool inventory", () => {
       { path: "/api/v1/mcp-tools", body: page([]) },
     ]);
     renderWithSession(<McpToolsPage />, undefined, "/mcp-tools");
-    expect(await screen.findByText(/Este cliente aún no tiene herramientas MCP catalogadas/)).toBeTruthy();
+    expect(await screen.findByText("Aún no hay herramientas MCP")).toBeTruthy();
+    expect(screen.getByText(/Este cliente no tiene herramientas catalogadas/)).toBeTruthy();
   });
 
   it("AC-05 lists tools with lifecycle and compliance and filters server-side", async () => {

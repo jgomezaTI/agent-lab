@@ -52,7 +52,7 @@ describe("AC-02 AC-03 integraciones page", () => {
     stubApi(routes());
     renderWithSession(<IntegrationsPage />, undefined, ROUTE);
     expect(await screen.findByText("AWS SSM activo (producción)")).toBeTruthy();
-    expect(screen.getByText("Almacén de Secretos (AWS SSM / Secrets Manager)")).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 2, name: "Almacén de secretos" })).toBeTruthy();
     expect(screen.getByText("AWS SSM Parameter Store")).toBeTruthy();
     expect(screen.getByText("prod (Producción)")).toBeTruthy();
   });
@@ -70,8 +70,9 @@ describe("AC-02 AC-03 integraciones page", () => {
     stubApi(routes());
     renderWithSession(<IntegrationsPage />, undefined, ROUTE);
     expect(await screen.findByRole("heading", { level: 1, name: "Integraciones" })).toBeTruthy();
-    expect(screen.getByRole("heading", { level: 2, name: "Webhook de Jira Automation" })).toBeTruthy();
-    for (const title of ["Conexiones Jira", "Reglas de enrutamiento", "Historial de entregas"]) expect(screen.getByRole("heading", { level: 3, name: title })).toBeTruthy();
+    for (const title of ["Almacén de secretos", "Conexiones Jira", "Reglas de enrutamiento", "Historial de entregas"]) expect(screen.getByRole("heading", { level: 2, name: title })).toBeTruthy();
+    const guide = screen.getByText("Cómo responde AgentLab a Jira").closest("details");
+    expect(guide?.hasAttribute("open")).toBe(false);
     Element.prototype.scrollIntoView = (): void => undefined;
     fireEvent.click(screen.getByRole("button", { name: "Nueva regla de enrutamiento" }));
     expect(screen.getByRole("button", { name: "Agregar regla de enrutamiento Jira" })).toBeTruthy();

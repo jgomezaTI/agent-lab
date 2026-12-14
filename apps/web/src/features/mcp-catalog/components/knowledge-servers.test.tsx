@@ -57,9 +57,9 @@ describe("017/AC-06 knowledge MCP servers in the catalog", () => {
     ]);
     renderWithSession(<Panel />);
     expect(await screen.findByText("sgdhabitat")).toBeTruthy();
-    expect(screen.getByText("MCP de Conocimiento (Manuales y PRDs)")).toBeTruthy();
-    expect(screen.getAllByText("Cumple contrato MCP MAS (Node 26)")).toHaveLength(2);
-    expect(screen.getByText("Cuarentena anti-inyección activa")).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 2, name: "Servidores MCP de conocimiento" })).toBeTruthy();
+    expect(screen.getAllByText(/Cumple contrato MCP MAS \(Node 26\)/u)).toHaveLength(2);
+    expect(screen.getByText(/Cuarentena anti-inyección activa/u).className).toContain("text-[13px]");
     expect(screen.getByText("6 documentos, 4 en cuarentena")).toBeTruthy();
     expect(await screen.findByRole("cell", { name: "Habitat" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Sincronizar corpus" }));

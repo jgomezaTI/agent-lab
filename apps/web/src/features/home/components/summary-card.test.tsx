@@ -32,6 +32,27 @@ describe("018 AC-05 summary card", () => {
     expect(screen.queryByText(HINT)).toBeNull();
   });
 
+  it("020 AC-12 the whole card is one link named by label plus number, with no visible Ver and a 24 px number", async () => {
+    if (card === undefined) throw new Error(MISSING);
+    stubApi([{ path: PROPOSALS, body: total(4) }]);
+    renderWithSession(<SummaryCard card={card} />);
+    const number = await screen.findByText("4");
+    const link = screen.getByRole("link");
+    expect(link.contains(number)).toBe(true);
+    expect(link.textContent).toMatch(/4$/u);
+    expect(link.textContent).not.toMatch(/\bVer\b/u);
+    expect(number.className).toContain("text-2xl");
+    expect(link.className).toContain("hover:bg-accent");
+  });
+
+  it("020 AC-12 a failed count is not a link, so its Reintentar button is not nested in one", async () => {
+    if (card === undefined) throw new Error(MISSING);
+    stubApi([{ path: PROPOSALS, status: 500, body: { type: "about:blank", title: "Error", status: 500, instance: "/x", correlationId: "c" } }]);
+    renderWithSession(<SummaryCard card={card} />);
+    expect(await screen.findByRole("button")).toBeTruthy();
+    expect(screen.queryByRole("link")).toBeNull();
+  });
+
   it("018 AC-05 renders nothing without the read ability", () => {
     if (card === undefined) throw new Error(MISSING);
     const calls = stubApi([]);

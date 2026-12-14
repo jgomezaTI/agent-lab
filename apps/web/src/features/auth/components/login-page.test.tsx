@@ -7,6 +7,9 @@ import { SessionGate } from "./session-gate";
 
 const EMAIL = "Correo";
 const PASSWORD = "Contraseña";
+const LOGIN_EMAIL = "admin@agentlab.local";
+const LOGIN_PASSWORD = "correct-horse-battery";
+const LOGIN_PATH = "/api/v1/auth/login";
 const SUBMIT = "Ingresar";
 
 afterEach(() => {
@@ -31,20 +34,36 @@ describe("AC-01 login page", () => {
   });
 
   it("AC-01 019 AC-11 posts credentials and shows es-CL copy on 401 inside the branded card", async () => {
-    const calls = stubApi([{ method: "POST", path: "/api/v1/auth/login", status: 401, body: { type: "about:blank", title: "Unauthorized", status: 401, instance: "/x", correlationId: "c" } }]);
+    const calls = stubApi([{ method: "POST", path: LOGIN_PATH, status: 401, body: { type: "about:blank", title: "Unauthorized", status: 401, instance: "/x", correlationId: "c" } }]);
     renderWithSession(<LoginPage />, null);
-    await fill("admin@agentlab.local", "correct-horse-battery");
+    await fill(LOGIN_EMAIL, LOGIN_PASSWORD);
     expect(await screen.findByText("Correo o contraseña incorrectos.")).toBeTruthy();
     expect(screen.getByText("AgentLab")).toBeTruthy();
     expect(screen.queryByText("Unauthorized")).toBeNull();
-    expect(calls[0]).toMatchObject({ method: "POST", path: "/api/v1/auth/login" });
+    expect(calls[0]).toMatchObject({ method: "POST", path: LOGIN_PATH });
     expect(JSON.parse(calls[0]?.body ?? "{}")).toEqual({ email: "admin@agentlab.local", password: "correct-horse-battery" });
+  });
+
+  it("020 AC-16 the brand sits outside the card and a credentials error is danger text linked to the password field", async () => {
+    stubApi([{ method: "POST", path: LOGIN_PATH, status: 401, body: { type: "about:blank", title: "Unauthorized", status: 401, instance: "/x", correlationId: "c" } }]);
+    const { container } = renderWithSession(<LoginPage />, null);
+    await fill(LOGIN_EMAIL, LOGIN_PASSWORD);
+    const error = await screen.findByText("Correo o contraseña incorrectos.");
+    expect(error.className).toContain("text-[13px]");
+    expect(error.className).toContain("text-danger");
+    const password = screen.getByLabelText("Contraseña");
+    expect(password.getAttribute("aria-describedby")).toContain(error.id);
+    expect(password.getAttribute("aria-invalid")).toBe("true");
+    const brand = screen.getByText("AgentLab");
+    expect(container.querySelector("form")?.closest("div")?.contains(brand)).toBe(false);
+    expect(screen.getByRole("heading", { level: 1, name: "Ingresar" }).className).toContain("text-base");
+    expect(screen.getByRole("button", { name: "Ingresar" }).className).toContain("h-9 w-full");
   });
 
   it("AC-01 the session gate shows the login without a session and the console with one", async () => {
     stubApi([]);
     renderWithSession(<SessionGate>{"console"}</SessionGate>, null);
-    expect(await screen.findByRole("heading", { name: "Ingresar a AgentLab" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Ingresar" })).toBeTruthy();
     cleanup();
     stubApi([{ path: "/api/v1/auth/me", body: { sub: "u1", isGlobal: true, customerIds: [], permissions: [] } }]);
     renderWithSession(<SessionGate>{"console"}</SessionGate>, null);

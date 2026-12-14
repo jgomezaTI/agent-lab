@@ -17,7 +17,8 @@ describe("015 proposal list", () => {
   it("shows the es-CL empty state", async () => {
     stubApi([{ path: "/api/v1/change-proposals", body: page([]) }]);
     renderWithSession(<ProposalList filters={FILTERS} onChange={vi.fn()} statuses={["", "pending_approval"]} />);
-    expect(await screen.findByText("Aún no hay propuestas.")).toBeTruthy();
+    expect(await screen.findByText("Aún no hay propuestas")).toBeTruthy();
+    expect(screen.getByText("Las propuestas aparecerán aquí cuando generes la primera.")).toBeTruthy();
   });
 
   it("lists proposals, filters by status server-side and opens one", async () => {

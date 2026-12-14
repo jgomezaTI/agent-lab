@@ -10,14 +10,16 @@ export function HomePage(): ReactElement {
   const { t } = useTranslation();
   return (
     <PageLayout title={t("title")} description={t("pages.home.description")} isHome>
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
-        {COUNT_CARDS.map((card) => (
-          <SummaryCard key={card.id} card={card} />
-        ))}
-      </div>
-      <div className="grid gap-4 lg:grid-cols-3">
-        <RecentActivity />
-        <FrequentTasks />
+      <div className="flex flex-col gap-6">
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-5">
+          {COUNT_CARDS.map((card) => (
+            <SummaryCard key={card.id} card={card} />
+          ))}
+        </div>
+        <div className="grid gap-4 lg:grid-cols-3">
+          <RecentActivity />
+          <FrequentTasks />
+        </div>
       </div>
     </PageLayout>
   );

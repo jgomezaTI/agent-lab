@@ -55,7 +55,8 @@ describe("AC-02 clients and repositories page", () => {
     const calls = stubApi(routes);
     renderWithSession(<ClientsPage />, undefined, CLIENTS_ROUTE);
     expect(await screen.findByText(GIT_URL)).toBeTruthy();
-    expect(screen.getByText("Enaex (enaex)")).toBeTruthy();
+    expect(screen.getByRole("cell", { name: "Enaex" })).toBeTruthy();
+    expect(screen.getByRole("cell", { name: "enaex" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Probar escaneo estático" }));
     expect(await screen.findByText("Escaneo completo: 12 archivos, 1 endpoints y 2 herramientas MCP.")).toBeTruthy();
     expect(calls.some((call) => call.method === "POST" && call.path.endsWith("/scans"))).toBe(true);
