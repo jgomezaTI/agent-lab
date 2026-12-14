@@ -1,7 +1,6 @@
 import type { KnowledgeServerView } from "@agentlab/contracts/knowledge-mcp";
 import { Badge } from "@agentlab/ui/components/badge";
 import { Button } from "@agentlab/ui/components/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@agentlab/ui/components/card";
 import { useMemo, type ReactElement } from "react";
 import { useTranslation } from "react-i18next";
 import { DataTable, type DataColumn } from "../../../shared/components/data-table";
@@ -15,12 +14,13 @@ import { CreateSection } from "../../../shared/components/create-section";
 import type { CreateSectionState } from "../../../shared/hooks/use-create-section";
 import { ListState } from "../../../shared/components/list-state";
 import { EmptyState } from "../../../shared/components/empty-state";
+import { PageNote, PageSection } from "../../../shared/components/page-section";
 
 function SyncButton({ id }: { readonly id: string }): ReactElement {
   const { t } = useTranslation();
   const sync = useSyncKnowledgeServer();
   return (
-    <Button type="button" disabled={sync.isPending} onClick={() => { sync.mutate(id); }}>
+    <Button type="button" size="sm" variant="outline" disabled={sync.isPending} onClick={() => { sync.mutate(id); }}>
       {t("knowledgeMcp.syncAction")}
     </Button>
   );
@@ -69,25 +69,22 @@ export function KnowledgeServersPanel({ section }: { readonly section: CreateSec
   const columns = useServerColumns(names);
   const items = servers.data?.items ?? [];
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{t("mcpCatalog.type.knowledge")}</CardTitle>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-3">
+    <PageSection title={t("mcpCatalog.type.knowledge")}>
+      <div className="flex flex-col gap-3">
+        <PageNote>{t("knowledgeMcp.description")}</PageNote>
         <div className="flex flex-wrap gap-2">
-          <Badge variant="outline">{t("mcpCatalog.compliance.slide10")}</Badge>
-          <Badge variant="outline">{t("knowledgeMcp.quarantine.active")}</Badge>
+          <Badge variant="secondary">{t("mcpCatalog.compliance.slide10")}</Badge>
+          <Badge variant="secondary">{t("knowledgeMcp.quarantine.active")}</Badge>
         </div>
-        <p>{t("knowledgeMcp.description")}</p>
-        <ListState query={servers} isEmpty={items.length === 0} empty={<EmptyState message={t("knowledgeMcp.empty")} />}>
-          <DataTable columns={columns} data={items} rowId={(server) => server.id} />
-        </ListState>
-        <Can I="servidores_mcp:registrar" a="all">
-          <CreateSection section={section} title={t("actions.registerKnowledgeServer")}>
-            <KnowledgeServerForm customers={customers} />
-          </CreateSection>
-        </Can>
-      </CardContent>
-    </Card>
+      </div>
+      <Can I="servidores_mcp:registrar" a="all">
+        <CreateSection section={section} title={t("actions.registerKnowledgeServer")}>
+          <KnowledgeServerForm customers={customers} />
+        </CreateSection>
+      </Can>
+      <ListState query={servers} isEmpty={items.length === 0} empty={<EmptyState title={t("emptyState.knowledge")} message={t("knowledgeMcp.empty")} />}>
+        <DataTable columns={columns} data={items} rowId={(server) => server.id} />
+      </ListState>
+    </PageSection>
   );
 }

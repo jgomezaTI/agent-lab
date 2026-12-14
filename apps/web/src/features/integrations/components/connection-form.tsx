@@ -12,7 +12,6 @@ import { createSubmit } from "../hooks/create-submit";
 import { Choices, CustomerField, FormAlerts } from "./form-parts";
 import { useAnnounceCreated } from "../../../shared/hooks/use-create-section";
 
-const FIELD = "w-auto";
 const DEFAULTS: ConnectionCreate = { customerId: "", siteUrl: "", apiCredentialRefId: "", webhookSecretRefId: "" };
 
 export function secretsOfType(secrets: readonly SecretView[], providerType: ProviderType): readonly SecretView[] {
@@ -32,16 +31,16 @@ export function ConnectionForm({ customers }: { readonly customers: readonly Cus
   const secrets = useCustomerSecrets(form.watch("customerId")).data?.items ?? [];
   const onSubmit = createSubmit(form, (values) => create.mutateAsync(values), { defaults: DEFAULTS, announce: useAnnounceCreated() });
   return (
-    <form aria-label={t("integrations.connections.create")} className="flex max-w-xl flex-col gap-2" onSubmit={(event) => void onSubmit(event)} noValidate>
+    <form aria-label={t("integrations.connections.create")} className="form-stack" onSubmit={(event) => void onSubmit(event)} noValidate>
       <CustomerField customers={customers} field={form.register("customerId")} />
       <Label htmlFor={ids.site}>{t("integrations.connections.siteUrl")}</Label>
-      <Input id={ids.site} className={FIELD} {...form.register("siteUrl")} />
+      <Input id={ids.site} {...form.register("siteUrl")} />
       <Label htmlFor={ids.api}>{t("integrations.connections.apiCredential")}</Label>
-      <NativeSelect id={ids.api} className={FIELD} {...form.register("apiCredentialRefId")}>
+      <NativeSelect id={ids.api} {...form.register("apiCredentialRefId")}>
         <Choices choices={secretChoices(secrets, "jira_api_token")} />
       </NativeSelect>
       <Label htmlFor={ids.hook}>{t("integrations.connections.webhookSecret")}</Label>
-      <NativeSelect id={ids.hook} className={FIELD} {...form.register("webhookSecretRefId")}>
+      <NativeSelect id={ids.hook} {...form.register("webhookSecretRefId")}>
         <Choices choices={secretChoices(secrets, "jira_webhook_secret")} />
       </NativeSelect>
       <FormAlerts errors={form.formState.errors} />

@@ -48,7 +48,8 @@
       "create": "Crear cliente"
     },
     "search": "Buscar cliente",
-    "noMatch": "Ningún cliente coincide con la búsqueda."
+    "noMatch": "Ningún cliente coincide con la búsqueda.",
+    "empty": "Aún no hay clientes. Crea el primero para empezar."
   },
   "products": {
     "fields": {
@@ -634,5 +635,18 @@
     "close": "Cerrar detalle",
     "back": "Volver a la lista",
     "opened": "Detalle abierto junto a la lista."
+  },
+  "emptyState": {
+    "tools": "Sin herramientas MCP",
+    "knowledge": "Sin servidores de conocimiento",
+    "proposals": "Sin propuestas",
+    "approvals": "Nada por revisar",
+    "noResults": "Sin resultados",
+    "clients": "Sin clientes",
+    "repositories": "Sin repositorios",
+    "secrets": "Sin secretos",
+    "connections": "Sin conexiones",
+    "rules": "Sin reglas",
+    "deliveries": "Sin entregas"
   }
 }

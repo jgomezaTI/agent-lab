@@ -20,8 +20,9 @@ export function groupItems(items: readonly NavItem[]): readonly NavGroup[] {
   return groups;
 }
 
+/** 36 px rows; inactive items are secondary text, the current page gets the accent tile, a stronger weight and primary text (spec 020 FR-006). */
 const LINK_CLASS =
-  "flex min-h-9 items-center gap-2 rounded-md px-3 py-2 text-sm text-sidebar-foreground transition-colors hover:bg-accent aria-[current=page]:bg-sidebar-accent aria-[current=page]:font-medium";
+  "flex h-9 items-center gap-2 rounded-md px-3 text-sm text-muted-foreground transition-colors hover:bg-sidebar-accent/60 hover:text-sidebar-foreground aria-[current=page]:bg-sidebar-accent aria-[current=page]:font-medium aria-[current=page]:text-sidebar-foreground";
 
 function GroupList({ group, onNavigate }: { readonly group: NavGroup; readonly onNavigate: (() => void) | undefined }): ReactElement {
   const { t } = useTranslation();
@@ -29,7 +30,7 @@ function GroupList({ group, onNavigate }: { readonly group: NavGroup; readonly o
   return (
     <div className="flex flex-col gap-1">
       {group.key === null ? null : (
-        <p id={headingId} className="px-3 pt-3 text-xs font-medium text-muted-foreground">
+        <p id={headingId} className="px-3 pb-1 text-xs font-medium text-muted-foreground">
           {t(group.key)}
         </p>
       )}
@@ -51,7 +52,7 @@ function GroupList({ group, onNavigate }: { readonly group: NavGroup; readonly o
 export function SidebarNav({ items, onNavigate }: { readonly items: readonly NavItem[]; readonly onNavigate?: () => void }): ReactElement {
   const { t } = useTranslation();
   return (
-    <nav aria-label={t("nav.main")} className="flex flex-col gap-2">
+    <nav aria-label={t("nav.main")} className="flex flex-col gap-6">
       {groupItems(items).map((group) => (
         <GroupList key={group.key ?? "top"} group={group} onNavigate={onNavigate} />
       ))}

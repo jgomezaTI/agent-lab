@@ -9,6 +9,8 @@ import { usePermission } from "../../auth/index";
 import { useDeleteConnection, useDeleteRule } from "../api/integrations";
 import { DELIVERY_STATUS_LABELS, DELIVERY_TONES, MODE_LABELS } from "./labels";
 import { StatusBadge } from "../../../shared/components/status-badge";
+import { EmptyState } from "../../../shared/components/empty-state";
+import { PageNote } from "../../../shared/components/page-section";
 
 const CUSTOMER_HEADER = "integrations.fields.customer";
 const NONE = "common.none";
@@ -93,8 +95,8 @@ export function ConnectionsTable({ connections, names }: { readonly connections:
   );
   return (
     <>
-      <DataTable columns={columns} data={connections} rowId={(connection) => connection.id} />
-      {connections.length === 0 ? <p>{t("integrations.connections.empty")}</p> : <p>{t("integrations.connections.webhookHint")}</p>}
+      {connections.length === 0 ? <EmptyState title={t("emptyState.connections")} message={t("integrations.connections.empty")} /> : <DataTable columns={columns} data={connections} rowId={(connection) => connection.id} />}
+      {connections.length === 0 ? null : <PageNote>{t("integrations.connections.webhookHint")}</PageNote>}
     </>
   );
 }
@@ -114,8 +116,7 @@ export function RulesTable({ rules, names }: { readonly rules: readonly RoutingR
   );
   return (
     <>
-      <DataTable columns={columns} data={rules} rowId={(rule) => rule.id} />
-      {rules.length === 0 ? <p>{t("integrations.rules.empty")}</p> : null}
+      {rules.length === 0 ? <EmptyState title={t("emptyState.rules")} message={t("integrations.rules.empty")} /> : <DataTable columns={columns} data={rules} rowId={(rule) => rule.id} />}
     </>
   );
 }
@@ -136,8 +137,7 @@ export function DeliveriesTable({ deliveries, names }: { readonly deliveries: re
   );
   return (
     <>
-      <DataTable columns={columns} data={deliveries} rowId={(delivery) => delivery.id} />
-      {deliveries.length === 0 ? <p>{t("integrations.deliveries.empty")}</p> : null}
+      {deliveries.length === 0 ? <EmptyState title={t("emptyState.deliveries")} message={t("integrations.deliveries.empty")} /> : <DataTable columns={columns} data={deliveries} rowId={(delivery) => delivery.id} />}
     </>
   );
 }

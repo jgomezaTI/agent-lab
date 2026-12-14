@@ -54,7 +54,7 @@ export function RepositoryForm({ customers }: { readonly customers: readonly Cus
   });
   const { errors } = form.formState;
   return (
-    <form aria-label={t("repos.actions.register")} className="flex max-w-xl flex-col gap-2" onSubmit={(event) => void onSubmit(event)} noValidate>
+    <form aria-label={t("repos.actions.register")} className="form-stack" onSubmit={(event) => void onSubmit(event)} noValidate>
       <CustomerProductSelects form={form} customers={customers} />
       <Label htmlFor={ids.role}>{t("repos.fields.role")}</Label>
       <NativeSelect id={ids.role} {...form.register("repoRole")}>

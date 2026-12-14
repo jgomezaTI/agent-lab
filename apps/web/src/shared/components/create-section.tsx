@@ -36,7 +36,7 @@ export function CreateSection({ section, title, children }: { readonly section: 
     section.close();
   };
   return (
-    <section id={section.id} aria-labelledby={headingId} hidden={!section.isOpen} className="flex max-w-[640px] flex-col gap-4 rounded-lg border border-border bg-card p-4">
+    <section id={section.id} aria-labelledby={headingId} hidden={!section.isOpen} className="flex max-w-2xl flex-col gap-6 rounded-lg border border-border bg-card p-6">
       <div className="flex items-center justify-between gap-2">
         <h2 id={headingId} className="text-base font-semibold">
           {title}
@@ -48,14 +48,14 @@ export function CreateSection({ section, title, children }: { readonly section: 
       <CreatedAnnouncer.Provider value={announce}>
         <div key={revision} className="contents">{children}</div>
       </CreatedAnnouncer.Provider>
-      <div className="flex justify-end">
+      <div className="flex min-h-8 items-center justify-between gap-4">
+        <p role="status" className="text-sm text-muted-foreground">
+          {isSaved ? t("createSection.saved") : ""}
+        </p>
         <Button type="button" variant="outline" size="sm" onClick={cancel}>
           {t("createSection.cancel")}
         </Button>
       </div>
-      <p role="status" className="text-sm text-muted-foreground">
-        {isSaved ? t("createSection.saved") : ""}
-      </p>
     </section>
   );
 }

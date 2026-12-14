@@ -63,18 +63,19 @@ export function DataTable<T extends RowData>({ columns, data, rowId, sort, selec
   const { t } = useTranslation();
   const table = useTable({ features: stockFeatures, columns: [...columns], data, getRowId: rowId });
   return (
+    <div className="overflow-hidden rounded-lg border border-border bg-card">
     <Table>
       <TableHeader>
         {table.getHeaderGroups().map((group) => (
-          <TableRow key={group.id} className="h-9">
+          <TableRow key={group.id} className="h-9 bg-muted/50 hover:bg-muted/50">
             {group.headers.map((header) => {
               const state = ariaSort(sort, header.column.id);
               return (
-                <TableHead key={header.id} scope="col" aria-sort={state}>
+                <TableHead key={header.id} scope="col" aria-sort={state} className="h-9 px-4 text-[13px] font-medium">
                   {sort === undefined || state === undefined ? (
                     <FlexRender header={header} />
                   ) : (
-                    <Button type="button" variant="ghost" size="sm" className="-ml-3" onClick={() => { sort.onChange(nextSort(sort.value, header.column.id)); }}>
+                    <Button type="button" variant="ghost" size="sm" className="-ml-3 text-[13px] text-muted-foreground" onClick={() => { sort.onChange(nextSort(sort.value, header.column.id)); }}>
                       <FlexRender header={header} />
                       {state === "none" ? null : <SortIndicator state={state} label={t(SORT_LABELS[state].i18nKey)} />}
                     </Button>
@@ -89,7 +90,7 @@ export function DataTable<T extends RowData>({ columns, data, rowId, sort, selec
         {table.getRowModel().rows.map((row) => (
           <TableRow key={row.id} className="h-10 aria-[current=true]:bg-muted" aria-current={row.id === selectedId ? "true" : undefined}>
             {row.getAllCells().map((cell) => (
-              <TableCell key={cell.id}>
+              <TableCell key={cell.id} className="px-4 py-1">
                 <FlexRender cell={cell} />
               </TableCell>
             ))}
@@ -97,5 +98,6 @@ export function DataTable<T extends RowData>({ columns, data, rowId, sort, selec
         ))}
       </TableBody>
     </Table>
+    </div>
   );
 }

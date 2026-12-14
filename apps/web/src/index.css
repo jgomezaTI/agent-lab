@@ -121,6 +121,41 @@
   color-scheme: dark;
 }
 
+/* Borders default to the hairline token; without it Tailwind 4 draws currentColor (black) on every bare `border` of packages/ui. */
+@layer base {
+  *,
+  ::before,
+  ::after {
+    border-color: var(--border);
+  }
+}
+
+/*
+ * Form rhythm (spec 020 FR-005): 8 px between a label, its control and its error, 24 px (16 + 8) between fields,
+ * so a label always reads as belonging to the control under it. Fixed scale 4, 8, 12, 16, 24, 32.
+ */
+@utility form-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 36rem;
+  & > label {
+    margin-top: 16px;
+  }
+  & > label:first-child {
+    margin-top: 0;
+  }
+  & > [role="alert"] {
+    color: var(--danger);
+    font-size: 13px;
+    line-height: 20px;
+  }
+  & > button[type="submit"] {
+    align-self: flex-start;
+    margin-top: 16px;
+  }
+}
+
 body {
   margin: 0;
   background: var(--background);

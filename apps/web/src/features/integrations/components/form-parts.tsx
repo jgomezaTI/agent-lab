@@ -45,7 +45,7 @@ export function CustomerField({ customers, field }: { readonly customers: readon
   return (
     <>
       <Label htmlFor={id}>{t("integrations.fields.customer")}</Label>
-      <NativeSelect id={id} className="w-auto" {...field}>
+      <NativeSelect id={id} {...field}>
         <Choices choices={customers.map((customer) => ({ id: customer.id, label: customer.displayName }))} />
       </NativeSelect>
     </>

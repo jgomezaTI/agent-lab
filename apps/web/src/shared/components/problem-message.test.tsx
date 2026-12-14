@@ -7,6 +7,8 @@ import { EmptyState } from "./empty-state";
 import { isRetryable, ProblemMessage, problemKey } from "./problem-message";
 
 const RETRY = "Reintentar";
+const EMPTY_TITLE = "Sin secretos";
+const EMPTY_MESSAGE = "Aún no hay secretos.";
 const OFFLINE = (): TypeError => new TypeError("Failed to fetch");
 const problem = (status: number): ApiError => new ApiError(status, { type: "about:blank", title: "Internal Server Error", status, instance: "/", correlationId: "corr-123" });
 
@@ -33,14 +35,17 @@ describe("019 AC-07 problem message and empty state", () => {
     expect(onRetry).toHaveBeenCalledTimes(1);
   });
 
-  it("019 AC-07 a 403 explains the missing access without Reintentar; empty state has no icon", async () => {
+  it("019 AC-07 020 AC-04 a 403 explains the missing access without Reintentar; the empty state has a title, a sentence and a decorative glyph only", async () => {
     renderWithSession(<ProblemMessage error={problem(403)} onRetry={vi.fn()} />);
     expect(await screen.findByText("No tienes acceso a esta sección.")).toBeTruthy();
     expect(screen.queryByRole("button", { name: RETRY })).toBeNull();
     cleanup();
-    const { container } = renderWithSession(<EmptyState message="Aún no hay secretos." />);
-    expect(await screen.findByText("Aún no hay secretos.")).toBeTruthy();
-    expect(container.querySelector("svg, img")).toBeNull();
+    const { container } = renderWithSession(<EmptyState title={EMPTY_TITLE} message={EMPTY_MESSAGE} />);
+    expect(await screen.findByText(EMPTY_MESSAGE)).toBeTruthy();
+    expect(screen.getByText(EMPTY_TITLE)).toBeTruthy();
+    expect(container.querySelector("img")).toBeNull();
+    expect(container.querySelectorAll("svg[aria-hidden='true']")).toHaveLength(1);
+    expect(container.innerHTML).not.toMatch(/dashed/u);
   });
 
   it("019 AC-07 Copiar puts the reference code on the clipboard and announces it", async () => {

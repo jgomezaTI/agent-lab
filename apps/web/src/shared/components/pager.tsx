@@ -29,7 +29,7 @@ export function Pager({ page, pageSize, total, onPage }: PagerProps): ReactEleme
   const hasNavigation = range.pages > 1 || page > 1;
   return (
     <div className="flex flex-wrap items-center justify-between gap-2 text-[13px] text-muted-foreground">
-      <p aria-live="polite">{t("pager.showing", { first: range.first, last: range.last, total })}</p>
+      <p aria-live="polite" className={total === 0 ? "sr-only" : undefined}>{t("pager.showing", { first: range.first, last: range.last, total })}</p>
       {hasNavigation ? <div className="flex items-center gap-2">
         <span>{t("pager.page", { page, pages: range.pages })}</span>
         <Button type="button" variant="outline" size="sm" disabled={page <= 1} onClick={() => { onPage(page - 1); }}>

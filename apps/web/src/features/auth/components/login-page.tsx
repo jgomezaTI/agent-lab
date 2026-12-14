@@ -22,10 +22,10 @@ export function LoginPage(): ReactElement {
   const { errors } = form.formState;
   return (
     <main className="flex min-h-screen items-center justify-center bg-background p-4">
-      <div className="flex w-full max-w-100 flex-col gap-4 rounded-lg border border-border bg-card p-6">
+      <div className="flex w-full max-w-100 flex-col gap-6 rounded-lg border border-border bg-card p-8">
         <p className="text-base font-semibold">{t("shell.brand")}</p>
-        <h1 className="text-xl font-semibold">{t("auth.title")}</h1>
-        <form className="flex flex-col gap-3" onSubmit={(event) => void onSubmit(event)} noValidate>
+        <h1 className="text-xl font-semibold leading-7">{t("auth.title")}</h1>
+        <form className="form-stack" onSubmit={(event) => void onSubmit(event)} noValidate>
           <Label htmlFor={emailId}>{t("auth.email")}</Label>
           <Input id={emailId} type="email" autoComplete="username" {...form.register("email")} />
           {errors.email ? <p role="alert">{t("auth.emailInvalid")}</p> : null}

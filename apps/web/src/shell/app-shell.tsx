@@ -18,6 +18,7 @@ function LogoutButton({ onLogout }: { readonly onLogout: (() => void) | undefine
     <Button
       type="button"
       variant="outline"
+      className="w-full"
       onClick={() => {
         logout.mutate();
         onLogout?.();

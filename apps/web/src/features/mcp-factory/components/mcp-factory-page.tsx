@@ -7,6 +7,7 @@ import { ProposalDetail, shortProposalId } from "./proposal-detail";
 import { ProposalForm } from "./proposal-form";
 import { ProposalList } from "./proposal-list";
 import { PageLayout } from "../../../shared/components/page-layout";
+import { PageNote } from "../../../shared/components/page-section";
 import { MasterDetail } from "../../../shared/components/master-detail";
 import { CreateSection, CreateTrigger } from "../../../shared/components/create-section";
 import { useCreateSection } from "../../../shared/hooks/use-create-section";
@@ -21,7 +22,7 @@ export function McpFactoryPage(): ReactElement {
   const section = useCreateSection("create-proposal");
   return (
     <PageLayout title={t("factory.title")} crumb={filters.proposalId === "" ? "" : t("factory.detail.crumb", { id: shortProposalId(filters.proposalId) })} description={t("pages.mcpFactory.description")} actions={<Can I="mcp_factory:crear" a="all"><CreateTrigger section={section} label={t(NEW_PROPOSAL.i18nKey)} /></Can>}>
-      <p>{t("factory.branchPolicy")}</p>
+      <PageNote>{t("factory.branchPolicy")}</PageNote>
       <Can I="mcp_factory:crear" a="all">
         <CreateSection section={section} title={t(NEW_PROPOSAL.i18nKey)}>
           <ProposalForm onCreated={(proposalId) => { setFilters({ ...filters, proposalId }); }} />

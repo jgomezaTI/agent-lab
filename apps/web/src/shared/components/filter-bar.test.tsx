@@ -14,7 +14,22 @@ function field(value: string): FilterField {
 
 afterEach(cleanup);
 
-describe("019 AC-03 filter bar", () => {
+describe("019 AC-03 020 AC-03 filter bar", () => {
+  it("020 AC-03 a field without an all-choice offers no Todos and never shows Limpiar filtros", async () => {
+    renderWithSession(<FilterBar fields={[{ ...field("active"), hasAll: false }]} onChange={vi.fn()} onClear={vi.fn()} />);
+    expect(await screen.findByLabelText(STATUS)).toBeTruthy();
+    expect(screen.queryByRole("option", { name: "Todos" })).toBeNull();
+    expect(screen.queryByRole("button", { name: CLEAR })).toBeNull();
+  });
+
+  it("020 AC-03 the search field reports typing and counts as an active filter", async () => {
+    const onSearch = vi.fn();
+    renderWithSession(<FilterBar fields={[]} search={{ label: "Buscar cliente", value: "ena", onChange: onSearch }} onChange={vi.fn()} onClear={vi.fn()} />);
+    fireEvent.change(await screen.findByLabelText("Buscar cliente"), { target: { value: "enaex" } });
+    expect(onSearch).toHaveBeenCalledWith("enaex");
+    expect(screen.getByRole("button", { name: CLEAR })).toBeTruthy();
+  });
+
   it("019 AC-03 labelled filters, count line and no Limpiar filtros without an active filter", async () => {
     renderWithSession(<FilterBar fields={[field("")]} onChange={vi.fn()} onClear={vi.fn()} count={<p>{COUNT}</p>} />);
     expect(await screen.findByLabelText(STATUS)).toBeTruthy();

@@ -15,6 +15,7 @@ import { CreateTrigger } from "../../../shared/components/create-section";
 import { useCreateSection } from "../../../shared/hooks/use-create-section";
 import { ListState } from "../../../shared/components/list-state";
 import { EmptyState } from "../../../shared/components/empty-state";
+import { PageSection } from "../../../shared/components/page-section";
 
 function useToolColumns(): readonly DataColumn<McpToolView>[] {
   const { t } = useTranslation();
@@ -44,16 +45,18 @@ export function McpToolsPage(): ReactElement {
   const items = tools.data?.items ?? [];
   return (
     <PageLayout title={t("nav.mcpCatalog")} description={t("pages.mcpTools.description")} actions={<Can I="servidores_mcp:registrar" a="all"><CreateTrigger section={section} label={t("actions.registerKnowledgeServer")} /></Can>}>
-      <ToolFilterBar filters={filters} onChange={setFilters} />
-      <ListState query={tools} isEmpty={items.length === 0} empty={<EmptyState message={t("mcpCatalog.empty")} />}>
-        <DataTable columns={columns} data={items} rowId={(tool) => tool.id} />
-      </ListState>
-      <Pager
-        page={filters.page}
-        pageSize={tools.data?.pageSize ?? 1}
-        total={tools.data?.total ?? 0}
-        onPage={(page) => { setFilters({ ...filters, page }); }}
-      />
+      <PageSection>
+        <ToolFilterBar filters={filters} onChange={setFilters} />
+        <ListState query={tools} isEmpty={items.length === 0} empty={<EmptyState title={t("emptyState.tools")} message={t("mcpCatalog.empty")} />}>
+          <DataTable columns={columns} data={items} rowId={(tool) => tool.id} />
+        </ListState>
+        <Pager
+          page={filters.page}
+          pageSize={tools.data?.pageSize ?? 1}
+          total={tools.data?.total ?? 0}
+          onPage={(page) => { setFilters({ ...filters, page }); }}
+        />
+      </PageSection>
       <KnowledgeServersPanel section={section} />
     </PageLayout>
   );

@@ -11,7 +11,6 @@ import { FORM_MESSAGES } from "../../../shared/i18n/form-messages";
 import { useRegisterKnowledgeServer, useServiceTokens } from "../api/knowledge-servers";
 import { useAnnounceCreated } from "../../../shared/hooks/use-create-section";
 
-const FIELD = "w-auto";
 const DEFAULTS: KnowledgeServerRegister = { customerId: "", clientId: "", baseUrl: "", bearerSecretRefId: "" };
 const KNOWLEDGE_PREFIX = "knowledgeMcp.validation.";
 
@@ -46,21 +45,21 @@ export function KnowledgeServerForm({ customers }: { readonly customers: readonl
   const hasFieldError = Object.keys(form.formState.errors).some((key) => key !== "root");
   const rootMessage = form.formState.errors.root?.message;
   return (
-    <form aria-label={t("knowledgeMcp.register")} className="flex max-w-xl flex-col gap-2" onSubmit={(event) => void onSubmit(event)} noValidate>
+    <form aria-label={t("knowledgeMcp.register")} className="form-stack" onSubmit={(event) => void onSubmit(event)} noValidate>
       <Label htmlFor={ids.customer}>{t("knowledgeMcp.fields.customer")}</Label>
-      <NativeSelect id={ids.customer} className={FIELD} {...form.register("customerId")}>
+      <NativeSelect id={ids.customer} {...form.register("customerId")}>
         {optionList(t("common.select"), customers.map((customer) => ({ id: customer.id, label: customer.displayName })))}
       </NativeSelect>
       <Label htmlFor={ids.client}>{t("knowledgeMcp.fields.clientId")}</Label>
-      <Input id={ids.client} className={FIELD} {...form.register("clientId")} />
+      <Input id={ids.client} {...form.register("clientId")} />
       <Label htmlFor={ids.url}>{t("knowledgeMcp.fields.baseUrl")}</Label>
-      <Input id={ids.url} className={FIELD} placeholder={t("knowledgeMcp.fields.baseUrlHint")} {...form.register("baseUrl")} />
+      <Input id={ids.url} placeholder={t("knowledgeMcp.fields.baseUrlHint")} {...form.register("baseUrl")} />
       <Label htmlFor={ids.token}>{t("knowledgeMcp.fields.bearer")}</Label>
-      <NativeSelect id={ids.token} className={FIELD} {...form.register("bearerSecretRefId")}>
+      <NativeSelect id={ids.token} {...form.register("bearerSecretRefId")}>
         {optionList(t("common.select"), tokens.map((secret) => ({ id: secret.id, label: secret.name })))}
       </NativeSelect>
-      {hasFieldError ? <p role="alert" className="self-start">{t("form.invalid")}</p> : null}
-      {rootMessage === undefined ? null : <p role="alert" className="self-start">{t(rootMessage)}</p>}
+      {hasFieldError ? <p role="alert">{t("form.invalid")}</p> : null}
+      {rootMessage === undefined ? null : <p role="alert">{t(rootMessage)}</p>}
       <Button type="submit" className="self-start" disabled={register.isPending}>
         {register.isPending ? t("knowledgeMcp.probing") : t("knowledgeMcp.register")}
       </Button>

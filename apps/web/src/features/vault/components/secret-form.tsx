@@ -33,7 +33,7 @@ export function SecretForm({ customers }: { readonly customers: readonly Custome
   const { errors } = form.formState;
   const hasFieldError = Object.keys(errors).some((key) => key !== "root");
   return (
-    <form aria-label={t("vault.actions.create")} className="flex max-w-xl flex-col gap-2" onSubmit={(event) => void onSubmit(event)} noValidate>
+    <form aria-label={t("vault.actions.create")} className="form-stack" onSubmit={(event) => void onSubmit(event)} noValidate>
       <Label htmlFor={ids.customer}>{t("repos.fields.customer")}</Label>
       <NativeSelect id={ids.customer} {...form.register("customerId")}>
         <option value="">{t("common.select")}</option>

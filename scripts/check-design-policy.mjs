@@ -1,6 +1,7 @@
 /**
  * Anti "AI-made" visual policy (spec 018 FR-014): no gradients, blur/backdrop glass,
- * drop or large shadows, no emoji/pictographs and no decorative images in the web UI sources; empty states carry no svg/img (019).
+ * drop or large shadows, no emoji/pictographs and no decorative images in the web UI sources; loading and error states carry no svg/img (019);
+ * the empty state may carry one decorative in-house svg (aria-hidden) but no image (020); dashed or dotted borders, off-scale type and arbitrary pixel spacing are out (020).
  *   node scripts/check-design-policy.mjs
  *   node scripts/check-design-policy.mjs --self-test
  */
@@ -18,10 +19,17 @@ export const RULES = [
   { id: "drop-shadow", pattern: /drop-shadow/ },
   { id: "large-shadow", pattern: /(?<![\w-])shadow-(?:md|lg|xl|2xl)(?![\w-])/ },
   { id: "pictograph", pattern: /\p{Extended_Pictographic}/u },
-  // Spec 019 FR-006: an empty state is one sentence plus an optional action, never an illustration or icon.
+  // Spec 019 FR-006: loading and error states are text only. Spec 020 FR-004 lets the empty state carry one quiet in-house glyph.
   // Spec 018 FR-014 (019 improvement): no decorative imagery, i.e. an img with empty alt or anything marked presentation/none.
   { id: "decorative-image", pattern: /<img\b[^>]*\balt=(?:""|''|\{""\}|\{''\})|\brole=(?:"|'|\{")(?:presentation|none)\b/ },
-  { id: "empty-state-art", file: /(?:empty-state|list-state|problem-message)[^/]*\.tsx$/, pattern: /<(?:svg|img)\b/ },
+  { id: "empty-state-art", file: /(?:list-state|problem-message)[^/]*\.tsx$/, pattern: /<(?:svg|img)\b/ },
+  // Spec 020 FR-004: the empty state's glyph is an svg hidden from assistive technology (written on one line), never an image.
+  { id: "empty-state-image", file: /empty-state[^/]*\.tsx$/, pattern: /<img\b/ },
+  { id: "empty-state-svg-visible", file: /empty-state[^/]*\.tsx$/, pattern: /<svg\b(?![^>]*\baria-hidden="true")/ },
+  // Spec 020 FR-007: Refactoring UI, fewer borders and a fixed scale. No dashed/dotted frames, only the type scale 12/13/14/16/20 px (28 px for metrics), no arbitrary pixel spacing.
+  { id: "dashed-border", pattern: /(?<![\w-])border-(?:dashed|dotted)(?![\w-])|border(?:-\w+)?-style\s*:\s*(?:dashed|dotted)/ },
+  { id: "type-scale", file: /apps\/web\/src\/(?!.*\.(?:test|spec)\.tsx?$).*\.tsx?$/, pattern: /(?<![\w-])text-(?:lg|2xl|3xl|4xl|5xl|6xl|7xl|8xl|9xl)(?![\w-])|(?<![\w-])text-\[(?!13px\]|28px\])\d+(?:\.\d+)?(?:px|rem)\]/ },
+  { id: "spacing-scale", file: /apps\/web\/src\/(?!.*\.(?:test|spec)\.tsx?$).*\.tsx?$/, pattern: /(?<![\w-])-?(?:p|px|py|pt|pb|pl|pr|m|mx|my|mt|mb|ml|mr|gap|gap-x|gap-y|space-x|space-y)-\[\d+(?:\.\d+)?(?:px|rem)\]/ },
   // An illustration handed to EmptyState through a prop is caught wherever the call lives.
   { id: "empty-state-prop-art", pattern: /<EmptyState\b(?:(?!<\/EmptyState>).)*?<(?:svg|img)\b/ },
 ];

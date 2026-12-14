@@ -14,6 +14,7 @@ import { RuleForm } from "./rule-form";
 import { ConnectionsTable, DeliveriesTable, RulesTable, type CustomerNames } from "./integration-tables";
 import { BACKEND_LABELS, backendBadge } from "./labels";
 import { PageLayout } from "../../../shared/components/page-layout";
+import { PageNote, PageSection } from "../../../shared/components/page-section";
 import { CreateSection, CreateTrigger } from "../../../shared/components/create-section";
 import { useCreateSection, type CreateSectionState } from "../../../shared/hooks/use-create-section";
 import { ListState } from "../../../shared/components/list-state";
@@ -22,21 +23,21 @@ function VaultCard({ status }: { readonly status: VaultStatusView | undefined })
   const { t } = useTranslation();
   return (
     <Card className="max-w-xl">
-      <CardHeader>
+      <CardHeader className="p-4 pb-3">
         <CardTitle>{t("integrations.aws.title")}</CardTitle>
       </CardHeader>
-      <CardContent className="flex flex-col gap-2">
+      <CardContent className="flex flex-col gap-3 p-4 pt-0">
         {status === undefined ? (
           <p>{t("common.loading")}</p>
         ) : (
           <>
-          <Badge variant={status.backend === "local_dev_encrypted" ? "outline" : "default"} className="w-fit">
+          <Badge variant={status.backend === "local_dev_encrypted" ? "secondary" : "default"} className="w-fit">
             {t(backendBadge(status).i18nKey)}
           </Badge>
-          <dl className="grid grid-cols-2 gap-1">
-            <dt>{t("integrations.vault.backend")}</dt>
+          <dl className="grid grid-cols-[120px_1fr] gap-x-4 gap-y-2 text-sm">
+            <dt className="text-muted-foreground">{t("integrations.vault.backend")}</dt>
             <dd>{t(BACKEND_LABELS[status.backend].i18nKey)}</dd>
-            <dt>{t("integrations.vault.environment")}</dt>
+            <dt className="text-muted-foreground">{t("integrations.vault.environment")}</dt>
             <dd>
               {status.environment} ({status.isProduction ? t("integrations.vault.production") : t("integrations.vault.development")})
             </dd>
@@ -57,13 +58,12 @@ function ConnectionsSection({ customers, names, section }: { readonly customers:
   const { t } = useTranslation();
   const connections = useConnections();
   return (
-    <section className="flex flex-col gap-2" aria-labelledby="jira-connections">
-      <h3 id="jira-connections" className="text-lg font-semibold">{t("integrations.connections.title")}</h3>
+    <PageSection title={t("integrations.connections.title")} level={3}>
       <Can I="integraciones:configurar" a="all">
         <CreateSection section={section} title={t(NEW_CONNECTION.i18nKey)}><ConnectionForm customers={customers} /></CreateSection>
       </Can>
       <ListState query={connections}><ConnectionsTable connections={connections.data?.items ?? []} names={names} /></ListState>
-    </section>
+    </PageSection>
   );
 }
 
@@ -73,17 +73,13 @@ function RulesSection({ customers, names, search }: { readonly customers: readon
   const rules = useRules(pages.rulesPage);
   const section = useCreateSection("create-routing-rule");
   return (
-    <section className="flex flex-col gap-2" aria-labelledby="jira-rules">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 id="jira-rules" className="text-lg font-semibold">{t("integrations.rules.title")}</h3>
-        <Can I="integraciones:configurar" a="all"><CreateTrigger section={section} label={t(NEW_RULE.i18nKey)} variant="outline" /></Can>
-      </div>
+    <PageSection title={t("integrations.rules.title")} level={3} actions={<Can I="integraciones:configurar" a="all"><CreateTrigger section={section} label={t(NEW_RULE.i18nKey)} variant="outline" /></Can>}>
       <Can I="integraciones:configurar" a="all">
         <CreateSection section={section} title={t(NEW_RULE.i18nKey)}><RuleForm customers={customers} /></CreateSection>
       </Can>
       <ListState query={rules}><RulesTable rules={rules.data?.items ?? []} names={names} /></ListState>
       <Pager page={pages.rulesPage} pageSize={rules.data?.pageSize ?? 1} total={rules.data?.total ?? 0} onPage={(page) => { setPages({ ...pages, rulesPage: page }); }} />
-    </section>
+    </PageSection>
   );
 }
 
@@ -92,8 +88,7 @@ function DeliveriesSection({ names, search }: { readonly names: CustomerNames; r
   const [pages, setPages] = search;
   const deliveries = useDeliveries(pages.deliveriesPage);
   return (
-    <section className="flex flex-col gap-2" aria-labelledby="jira-deliveries">
-      <h3 id="jira-deliveries" className="text-lg font-semibold">{t("integrations.deliveries.title")}</h3>
+    <PageSection title={t("integrations.deliveries.title")} level={3}>
       <ListState query={deliveries}><DeliveriesTable deliveries={deliveries.data?.items ?? []} names={names} /></ListState>
       <Pager
         page={pages.deliveriesPage}
@@ -101,7 +96,7 @@ function DeliveriesSection({ names, search }: { readonly names: CustomerNames; r
         total={deliveries.data?.total ?? 0}
         onPage={(page) => { setPages({ ...pages, deliveriesPage: page }); }}
       />
-    </section>
+    </PageSection>
   );
 }
 
@@ -109,10 +104,10 @@ function DeliveriesSection({ names, search }: { readonly names: CustomerNames; r
 function JiraGuide(): ReactElement {
   const { t } = useTranslation();
   return (
-    <div className="flex flex-col gap-1">
-      <p>{t("integrations.jira.answers", { accepted: t("integrations.status.accepted"), duplicate: t("integrations.status.duplicate") })}</p>
+    <div className="flex max-w-prose flex-col gap-2 text-sm">
+      <p className="text-muted-foreground">{t("integrations.jira.answers", { accepted: t("integrations.status.accepted"), duplicate: t("integrations.status.duplicate") })}</p>
       <p className="font-medium">{t("integrations.jira.commentPreview")}</p>
-      <ul className="list-disc pl-6">
+      <ul className="list-disc pl-6 text-muted-foreground">
         <li>{t("integrations.jira.commentHeader")}</li>
         <li>{t("integrations.jira.unmappedComment")}</li>
       </ul>
@@ -130,15 +125,16 @@ export function IntegrationsPage(): ReactElement {
   const names = useMemo(() => new Map(customerItems.map((customer) => [customer.id, customer.displayName])), [customerItems]);
   return (
     <PageLayout title={t("integrations.title")} description={t("pages.integrations.description")} actions={<Can I="integraciones:configurar" a="all"><CreateTrigger section={connection} label={t(NEW_CONNECTION.i18nKey)} /></Can>}>
-      <p>{t("integrations.intro")}</p>
+      <PageNote>{t("integrations.intro")}</PageNote>
       <VaultCard status={vault.data} />
-      <section className="flex flex-col gap-4" aria-labelledby="jira-automation">
-        <h2 id="jira-automation" className="text-lg font-semibold">{t("integrations.jira.title")}</h2>
+      <PageSection title={t("integrations.jira.title")}>
         <JiraGuide />
-        <ConnectionsSection customers={customerItems} names={names} section={connection} />
-        <RulesSection customers={customerItems} names={names} search={search} />
-        <DeliveriesSection names={names} search={search} />
-      </section>
+        <div className="mt-5 flex flex-col gap-8">
+          <ConnectionsSection customers={customerItems} names={names} section={connection} />
+          <RulesSection customers={customerItems} names={names} search={search} />
+          <DeliveriesSection names={names} search={search} />
+        </div>
+      </PageSection>
     </PageLayout>
   );
 }

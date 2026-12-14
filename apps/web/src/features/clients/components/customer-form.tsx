@@ -18,7 +18,7 @@ export function CustomerForm(): ReactElement {
   const onSubmit = useCreateSubmit(form, create.mutateAsync);
   const { errors } = form.formState;
   return (
-    <form aria-label={t("clients.actions.create")} className="flex max-w-xl flex-col gap-2" onSubmit={(event) => void onSubmit(event)} noValidate>
+    <form aria-label={t("clients.actions.create")} className="form-stack" onSubmit={(event) => void onSubmit(event)} noValidate>
       <Label htmlFor={slugId}>{t("clients.fields.slug")}</Label>
       <Input id={slugId} {...form.register("slug")} />
       <FieldError message={errors.slug?.message} />

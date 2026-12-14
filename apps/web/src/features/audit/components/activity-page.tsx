@@ -12,6 +12,7 @@ import { StatusBadge } from "../../../shared/components/status-badge";
 import { PageLayout } from "../../../shared/components/page-layout";
 import { ListState } from "../../../shared/components/list-state";
 import { EmptyState } from "../../../shared/components/empty-state";
+import { PageSection } from "../../../shared/components/page-section";
 
 function eventLabelKey(eventKey: string): string {
   return isAuditEventKey(eventKey) ? AUDIT_CATALOG[eventKey].i18nKey : eventKey;
@@ -39,16 +40,18 @@ export function ActivityPage(): ReactElement {
   const items = logs.data?.items ?? [];
   return (
     <PageLayout title={t("nav.audit")} description={t("pages.activity.description")} actions={<ActivityExportLinks filters={filters} />}>
-      <ActivityFilterBar filters={filters} onChange={setFilters} />
-      <ListState query={logs} isEmpty={items.length === 0} empty={<EmptyState message={t("audit.empty")} />}>
-        <DataTable columns={columns} data={items} rowId={(log) => log.id} />
-      </ListState>
-      <Pager
-        page={filters.page}
-        pageSize={logs.data?.pageSize ?? 1}
-        total={logs.data?.total ?? 0}
-        onPage={(page) => { setFilters({ ...filters, page }); }}
-      />
+      <PageSection>
+        <ActivityFilterBar filters={filters} onChange={setFilters} />
+        <ListState query={logs} isEmpty={items.length === 0} empty={<EmptyState title={t("emptyState.noResults")} message={t("audit.empty")} variant="filtered" />}>
+          <DataTable columns={columns} data={items} rowId={(log) => log.id} />
+        </ListState>
+        <Pager
+          page={filters.page}
+          pageSize={logs.data?.pageSize ?? 1}
+          total={logs.data?.total ?? 0}
+          onPage={(page) => { setFilters({ ...filters, page }); }}
+        />
+      </PageSection>
     </PageLayout>
   );
 }

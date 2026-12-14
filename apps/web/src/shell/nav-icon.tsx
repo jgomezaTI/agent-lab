@@ -16,7 +16,7 @@ export function NavIcon({ to }: { readonly to: string }): ReactElement | null {
   const paths = PATHS[to];
   if (paths === undefined) return null;
   return (
-    <svg aria-hidden="true" focusable="false" viewBox="0 0 16 16" width="16" height="16" className="shrink-0 text-muted-foreground" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+    <svg aria-hidden="true" focusable="false" viewBox="0 0 16 16" width="16" height="16" className="shrink-0" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
       {paths.map((d) => (
         <path key={d} d={d} />
       ))}

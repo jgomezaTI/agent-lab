@@ -1,14 +1,15 @@
 import { StatusBadge } from "../../../shared/components/status-badge";
 import type { ProposalStatus, ProposalView } from "@agentlab/contracts/mcp-factory";
 import { Button } from "@agentlab/ui/components/button";
-import { useId, useMemo, type ReactElement } from "react";
+import { useMemo, type ReactElement } from "react";
 import { useTranslation } from "react-i18next";
 import { DataTable, type DataColumn } from "../../../shared/components/data-table";
-import { Label, NativeSelect } from "../../../shared/components/form-fields";
+import { FilterBar } from "../../../shared/components/filter-bar";
 import { Pager } from "../../../shared/components/pager";
 import { formatDate, formatDateTime } from "../../../format";
 import { useProposals, type ProposalFilters } from "../api/mcp-factory";
 import { MODE_LABELS, RISK_LABELS, STATUS_LABELS, STATUS_TONES } from "./labels";
+import { PageSection } from "../../../shared/components/page-section";
 import { ListState } from "../../../shared/components/list-state";
 import { EmptyState } from "../../../shared/components/empty-state";
 
@@ -17,11 +18,11 @@ export interface ProposalListProps {
   readonly onChange: (next: ProposalFilters) => void;
   /** Status filter options; an empty string first means "all". */
   readonly statuses: readonly (ProposalStatus | "")[];
-  /** Empty-state copy; the factory list by default. */
-  readonly empty?: { readonly i18nKey: string };
+  /** Empty-state copy (title and sentence); the factory list by default. */
+  readonly empty?: { readonly i18nKey: string; readonly title: { readonly i18nKey: string } };
 }
 
-const FACTORY_EMPTY = { i18nKey: "factory.list.empty" } as const;
+const FACTORY_EMPTY = { i18nKey: "factory.list.empty", title: { i18nKey: "emptyState.proposals" } } as const;
 
 /** With the detail open the list narrows to Herramienta, Estado y Fecha (spec 019 FR-012); the name opens a row. */
 const COMPACT_COLUMNS: readonly string[] = ["tool", "status", "createdAt"];
@@ -48,7 +49,7 @@ function useColumns(onOpen: (id: string) => void, isCompact: boolean): readonly 
         id: "actions",
         header: () => t("common.actions"),
         cell: ({ row }) => (
-          <Button type="button" onClick={() => { onOpen(row.original.id); }}>
+          <Button type="button" size="sm" variant="outline" onClick={() => { onOpen(row.original.id); }}>
             {t("factory.actions.view")}
           </Button>
         ),
@@ -64,18 +65,18 @@ export function statusOf(value: string, statuses: readonly (ProposalStatus | "")
 
 function StatusFilter({ filters, onChange, statuses }: Omit<ProposalListProps, "empty">): ReactElement {
   const { t } = useTranslation();
-  const statusId = useId();
   return (
-    <div className="flex gap-2">
-      <Label htmlFor={statusId}>{t("factory.fields.status")}</Label>
-      <NativeSelect id={statusId} className="w-auto" value={filters.status} onChange={(event) => { onChange({ ...filters, page: 1, status: statusOf(event.target.value, statuses) }); }}>
-        {statuses.map((status) => (
-          <option key={status} value={status}>
-            {status === "" ? t("common.all") : t(STATUS_LABELS[status].i18nKey)}
-          </option>
-        ))}
-      </NativeSelect>
-    </div>
+    <FilterBar
+      fields={[{
+        id: "status",
+        label: t("factory.fields.status"),
+        value: filters.status,
+        hasAll: statuses.includes(""),
+        options: statuses.filter((status): status is ProposalStatus => status !== "").map((status) => ({ value: status, label: t(STATUS_LABELS[status].i18nKey) })),
+      }]}
+      onChange={(_id, value) => { onChange({ ...filters, page: 1, status: statusOf(value, statuses) }); }}
+      onClear={() => { onChange({ ...filters, page: 1, status: "" }); }}
+    />
   );
 }
 
@@ -90,13 +91,12 @@ export function ProposalList({ filters, onChange, statuses, empty = FACTORY_EMPT
   const { query, items, pageSize, total } = useProposalPage(filters);
   const columns = useColumns((proposalId) => { onChange({ ...filters, proposalId }); }, filters.proposalId !== "");
   return (
-    <section className="flex flex-col gap-2" aria-label={t("factory.list.title")}>
-      <h2 className="text-lg font-semibold">{t("factory.list.title")}</h2>
+    <PageSection title={t("factory.list.title")}>
       <StatusFilter filters={filters} onChange={onChange} statuses={statuses} />
-      <ListState query={query} isEmpty={items.length === 0} empty={<EmptyState message={t(empty.i18nKey)} />}>
+      <ListState query={query} isEmpty={items.length === 0} empty={<EmptyState title={t(empty.title.i18nKey)} message={t(empty.i18nKey)} />}>
         <DataTable columns={columns} data={items} rowId={(item) => item.id} selectedId={filters.proposalId} />
       </ListState>
       <Pager page={filters.page} pageSize={pageSize} total={total} onPage={(page) => { onChange({ ...filters, page }); }} />
-    </section>
+    </PageSection>
   );
 }
