@@ -21,12 +21,12 @@ export function Sidebar({ items, footer }: { readonly items: readonly NavItem[];
   );
 }
 
-/** Below 1024 px the same navigation opens from a "Menú" button inside the existing Dialog. */
+/** Below 1024 px (a banner landmark, so axe "region" passes) the same navigation opens from a "Menú" button inside the existing Dialog. */
 export function MobileNav({ items, footer }: { readonly items: readonly NavItem[]; readonly footer: ReactNode }): ReactElement {
   const { t } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
   return (
-    <div className="flex items-center justify-between border-b border-border bg-sidebar px-4 py-2 lg:hidden">
+    <header className="flex items-center justify-between border-b border-border bg-sidebar px-4 py-2 lg:hidden">
       <Brand />
       <Dialog open={isOpen} onOpenChange={setIsOpen}>
         <DialogTrigger asChild>
@@ -43,6 +43,6 @@ export function MobileNav({ items, footer }: { readonly items: readonly NavItem[
           <div className="mt-auto flex flex-col gap-3 px-3">{footer}</div>
         </DialogContent>
       </Dialog>
-    </div>
+    </header>
   );
 }

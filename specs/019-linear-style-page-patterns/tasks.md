@@ -68,12 +68,12 @@ description: "Task list for Linear-Style Admin Page Patterns"
 ## Phase 4: US4 Forms and confirmations (P1)
 
 - [x] T030 `ConfirmDialog` (Dialog, `role="alertdialog"`, focus "Cancelar", pending) + component test
-- [ ] T031 Wire revoke secret, delete connection, delete rule
-- [ ] T032 Wire reject proposal (keeps reason field)
+- [x] T031 Wire revoke secret, delete connection, delete rule
+- [x] T032 Wire reject proposal (keeps reason field)
 - [ ] T040 `FormSection`, `FormActions` and `CreateSection` (disclosure with `aria-expanded`/`aria-controls`, `hidden` when collapsed, focus first field on open or re-trigger, "Ocultar" keeps values, "Cancelar" resets, focus back to the opening trigger, success announcement) + component tests
 - [ ] T041 Wrap customer, product, repository forms in creation sections above their lists, with sections and help text; wire header action, section buttons and empty-state CTAs
 - [ ] T042 Wrap secret, Jira connection, routing rule and knowledge server forms in creation sections above their lists
-- [ ] T043 Turn the always-visible proposal form into a collapsed creation section; header action and empty-state CTA open it; success keeps selecting the new proposal in the panel
+- [x] T043 Turn the always-visible proposal form into a collapsed creation section; header action and empty-state CTA open it; success keeps selecting the new proposal in the panel
 - [ ] T044 `e2e/patterns-forms.spec.ts`: eight forms expand/focus/collapse from every trigger, no `role="dialog"`, es-CL inline errors, focus first invalid, 409, success refresh; four confirmations
 
 ## Phase 5: US5 Approvals detail (P1)
@@ -82,7 +82,7 @@ description: "Task list for Linear-Style Admin Page Patterns"
 - [ ] T051 Sections "Resumen", "Avance", "Revisión automática", "Cambios propuestos", "Decisión" reusing `ProposalDetail` and the decision panel
 - [x] T052 `deriveTimeline` (plan.md table + three `failed` branches) + unit test; `Timeline` component + test
 - [ ] T053 Below 1024 px full view: breadcrumb crumb via 018 `Breadcrumbs`, focus to the detail heading, "Volver a la lista"/browser back restore page, status and focus on the opened row; >= 1024 px focus stays on the row with a polite announcement; 404 "Esta propuesta ya no existe"; keyboard-scrollable diff region
-- [ ] T054 Same master-detail in Fábrica MCP (no "Decisión"); e2e at 1280, 1023 and 320 px; `e2e/approvals-detail.spec.ts` with axe in both themes
+- [x] T054 Same master-detail in Fábrica MCP (no "Decisión"); e2e at 1280, 1023 and 320 px; `e2e/approvals-detail.spec.ts` with axe in both themes
 
 ## Phase 6: US6 Pages and login (P2)
 
@@ -152,6 +152,20 @@ AC-12 is asserted by `apps/web/src/dependency-scope.spec.ts`: the web and ui dep
 merged with 018 (conservative reading: no new runtime dependency).
 
 Improvements done on this branch: per-spec traceability gate (c4313cc), visual job build step (a9ed912, completed in 018), T051 of 018 recorded.
+
+## Progress 2026-12-13, second pass
+
+Done: T031 and T032 (delete connection, delete rule and reject proposal confirm through `ConfirmDialog`; reject
+validates the reason first), T043 (proposal form in a collapsed creation section), T054 (Fábrica MCP and
+Aprobaciones share `MasterDetail`; e2e at 1280, 1023 and 320 px plus axe, in `e2e/mcp-factory.spec.ts`).
+
+Partial: T050 (`MasterDetail` with `aria-current` row, own scroll, "Cerrar detalle" and polite announcement; list
+column is 360 px at every width >= 1024, no 480 px step and no sticky "Decisión" bar yet), T053 ("Volver a la lista"
+below 1024 px, focus back to the opened row, 404 "Esta propuesta ya no existe."; no breadcrumb crumb and no focus
+move to the detail heading yet; the diff is not a scroll region, so it needs no tabindex).
+
+Deviation: the 018 mobile top bar was a `div` outside any landmark, so axe "region" failed below 1024 px. It is now
+a `header` (banner) in `apps/web/src/shell/sidebar.tsx`. Changed on 019 because 019 AC-10 tests 320 px.
 
 ## Known limitations
 

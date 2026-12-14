@@ -41,13 +41,19 @@ const detail = {
   report: { isPassed: false, findings: [{ rule: "MCP-004", category: "contract", path: "tools/custom/moodle_usuarios_listar.ts" }], compliance },
   artifacts: [],
 };
+const FORM_NAME = "Generar propuesta";
+const PROPOSAL_LIST = { path: "/api/v1/change-proposals", body: list([proposal]) } as const;
 const BASE_ROUTES = [CUSTOMERS, { path: "/api/v1/products", body: list([]) }, { path: "/api/v1/repositories", body: list([]) }] as const;
 
-test("AC-02 AC-08 Fábrica MCP shows the blocked proposal with explicit rule codes, without axe violations", { tag: "@critical" }, async ({ page }) => {
-  await mockApi(page, [...BASE_ROUTES, { path: `/api/v1/change-proposals/${ID}`, body: detail }, { path: "/api/v1/change-proposals", body: list([proposal]) }]);
+test("AC-02 AC-08 019 AC-08 Fábrica MCP shows the blocked proposal with explicit rule codes, without axe violations", { tag: "@critical" }, async ({ page }) => {
+  await mockApi(page, [...BASE_ROUTES, { path: `/api/v1/change-proposals/${ID}`, body: detail }, PROPOSAL_LIST]);
   await page.goto("/mcp-factory");
   await expect(page.getByRole("heading", { name: "Fábrica MCP" })).toBeVisible();
-  await expect(page.getByRole("form", { name: "Generar propuesta" })).toBeVisible();
+  await expect(page.getByRole("form", { name: FORM_NAME })).toBeHidden();
+  await page.locator("main header").getByRole("button", { name: "Nueva propuesta" }).click();
+  await expect(page.getByRole("form", { name: FORM_NAME })).toBeVisible();
+  await page.getByRole("button", { name: "Ocultar" }).click();
+  await expect(page.getByRole("form", { name: FORM_NAME })).toBeHidden();
   await expect(page.getByRole("cell", { name: "Bloqueada por controles" })).toBeVisible();
   await page.getByRole("button", { name: "Ver detalle" }).click();
   await expect(page).toHaveURL(new RegExp(`proposalId=${ID}`));
@@ -73,4 +79,29 @@ test("AC-03 AC-06 Aprobaciones y PR approves with a reason, then opens the PR to
   await page.getByLabel("Motivo").fill("Revisado por segundo par");
   await page.getByRole("button", { name: "Aprobar propuesta" }).click();
   expect((await approve).postDataJSON()).toEqual({ reason: "Revisado por segundo par" });
+});
+
+for (const width of [1280, 1023, 320] as const) {
+  test(`019 AC-10 Fábrica MCP master-detail at ${String(width)} px keeps the place and returns focus to the row`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await mockApi(page, [...BASE_ROUTES, { path: `/api/v1/change-proposals/${ID}`, body: detail }, PROPOSAL_LIST]);
+    await page.goto("/mcp-factory");
+    const open = page.getByRole("button", { name: "Ver detalle" });
+    await open.click();
+    const panel = page.getByRole("region", { name: "Detalle de la propuesta" });
+    await expect(panel.getByText("MCP-004")).toBeVisible();
+    const isWide = width >= 1024;
+    await expect(page.getByRole("cell", { name: "Bloqueada por controles" })).toBeVisible({ visible: isWide });
+    if (isWide) await expect(page.locator("tbody tr[aria-current='true']")).toHaveCount(1);
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    await panel.getByRole("button", { name: isWide ? "Cerrar detalle" : "Volver a la lista" }).click();
+    await expect(page).not.toHaveURL(/proposalId=/u);
+    await expect(open).toBeFocused();
+  });
+}
+
+test("019 AC-10 a proposal that no longer exists says so in the panel", async ({ page }) => {
+  await mockApi(page, [...BASE_ROUTES, { path: `/api/v1/change-proposals/${ID}`, status: 404, body: { type: "about:blank", title: "Not Found", status: 404, instance: "/", correlationId: "e2e" } }, PROPOSAL_LIST]);
+  await page.goto(`/approvals?proposalId=${ID}&status=blocked`);
+  await expect(page.getByText("Esta propuesta ya no existe.")).toBeVisible();
 });

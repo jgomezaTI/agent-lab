@@ -24,6 +24,8 @@ export interface DataTableProps<T extends RowData> {
   readonly data: readonly T[];
   readonly rowId: (row: T) => string;
   readonly sort?: DataTableSort;
+  /** Row marked as the open one (master-detail) with aria-current. */
+  readonly selectedId?: string;
 }
 
 type AriaSort = "ascending" | "descending" | "none";
@@ -45,7 +47,7 @@ function ariaSort(sort: DataTableSort | undefined, field: string): AriaSort | un
 }
 
 /** Server-paginated list (TanStack Table v9) with 36 px header rows and 40 px body rows (spec 019 AC-01). */
-export function DataTable<T extends RowData>({ columns, data, rowId, sort }: DataTableProps<T>): ReactElement {
+export function DataTable<T extends RowData>({ columns, data, rowId, sort, selectedId }: DataTableProps<T>): ReactElement {
   const { t } = useTranslation();
   const table = useTable({ features: stockFeatures, columns: [...columns], data, getRowId: rowId });
   return (
@@ -73,7 +75,7 @@ export function DataTable<T extends RowData>({ columns, data, rowId, sort }: Dat
       </TableHeader>
       <TableBody>
         {table.getRowModel().rows.map((row) => (
-          <TableRow key={row.id} className="h-10">
+          <TableRow key={row.id} className="h-10 aria-[current=true]:bg-muted" aria-current={row.id === selectedId ? "true" : undefined}>
             {row.getAllCells().map((cell) => (
               <TableCell key={cell.id}>
                 <FlexRender cell={cell} />

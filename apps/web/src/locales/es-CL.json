@@ -298,7 +298,8 @@
       "findings": "Hallazgos de los controles",
       "noFindings": "Sin hallazgos.",
       "checklist": "Checklist contrato MCP MAS",
-      "noDiff": "Todavía no hay diff."
+      "noDiff": "Todavía no hay diff.",
+      "notFound": "Esta propuesta ya no existe."
     },
     "status": {
       "queued": "En cola",
@@ -366,6 +367,11 @@
     "fourEyes": "Creaste esta propuesta: otra persona con permiso de aprobación debe decidir.",
     "dialog": {
       "approveTitle": "Aprobar propuesta"
+    },
+    "confirmReject": {
+      "title": "¿Rechazar esta propuesta?",
+      "description": "La propuesta queda rechazada con el motivo indicado y no se abrirá un PR.",
+      "confirm": "Rechazar propuesta"
     }
   },
   "integrations": {
@@ -406,7 +412,11 @@
       "empty": "Aún no hay conexiones.",
       "delete": "Eliminar conexión",
       "deleteBlocked": "No se puede eliminar: la conexión tiene reglas activas.",
-      "webhookHint": "Configura esta URL en Jira Automation con el encabezado X-AgentLab-Webhook-Secret."
+      "webhookHint": "Configura esta URL en Jira Automation con el encabezado X-AgentLab-Webhook-Secret.",
+      "confirmDelete": {
+        "title": "¿Eliminar esta conexión?",
+        "description": "La conexión con Jira deja de recibir eventos. Esta acción no se puede deshacer."
+      }
     },
     "rules": {
       "title": "Reglas de enrutamiento",
@@ -415,7 +425,11 @@
       "mode": "Modo",
       "repository": "Repositorio",
       "empty": "Aún no hay reglas.",
-      "delete": "Eliminar regla"
+      "delete": "Eliminar regla",
+      "confirmDelete": {
+        "title": "¿Eliminar esta regla?",
+        "description": "Los eventos que coincidían con esta regla dejan de enrutarse. Esta acción no se puede deshacer."
+      }
     },
     "deliveries": {
       "title": "Historial de entregas",
@@ -589,5 +603,10 @@
   "rowActions": {
     "label": "Acciones para {{name}}",
     "more": "..."
+  },
+  "masterDetail": {
+    "close": "Cerrar detalle",
+    "back": "Volver a la lista",
+    "opened": "Detalle abierto junto a la lista."
   }
 }

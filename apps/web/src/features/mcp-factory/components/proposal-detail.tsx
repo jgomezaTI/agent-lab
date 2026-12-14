@@ -7,15 +7,21 @@ import { Card, CardContent, CardHeader, CardTitle } from "@agentlab/ui/component
 import type { ReactElement, ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useProposal } from "../api/mcp-factory";
+import { ApiError } from "../../../shared/api/http";
 import { CHECK_LABELS, MODE_LABELS, RISK_LABELS, STATUS_LABELS, STATUS_TONES } from "./labels";
 
 const NONE = "common.none";
+const NOT_FOUND = 404;
 
 const CONTRACT_LABELS = {
   pending: { i18nKey: "factory.contract.pending" },
   passed: { i18nKey: "factory.contract.passed" },
   failed: { i18nKey: "factory.contract.failed" },
 } as const;
+
+function isGone(error: unknown): boolean {
+  return error instanceof ApiError && error.status === NOT_FOUND;
+}
 
 function contractKey(report: GateReport | null): string {
   if (report === null) return CONTRACT_LABELS.pending.i18nKey;
@@ -76,12 +82,16 @@ function Summary({ proposal }: { readonly proposal: ProposalDetailView }): React
 /** Read-only view of one proposal: summary, MAS contract checklist, gate findings and the stored diff. */
 export function ProposalDetail({ id, actions }: { readonly id: string; readonly actions?: (proposal: ProposalDetailView) => ReactNode }): ReactElement | null {
   const { t } = useTranslation();
-  const proposal = useProposal(id).data;
+  const query = useProposal(id);
+  const proposal = query.data;
+  if (isGone(query.error)) return <p role="status">{t("factory.detail.notFound")}</p>;
   if (proposal === undefined) return <p>{t("common.loading")}</p>;
   return (
     <Card aria-label={t("factory.detail.title")}>
       <CardHeader>
-        <CardTitle>{t("factory.detail.title")}</CardTitle>
+        <CardTitle>
+          <h2>{t("factory.detail.title")}</h2>
+        </CardTitle>
         <div className="flex gap-2">
           <StatusBadge tone={STATUS_TONES[proposal.status]} label={t(STATUS_LABELS[proposal.status].i18nKey)} />
           <Badge variant={proposal.report?.isPassed === false ? "destructive" : "secondary"}>{t(contractKey(proposal.report))}</Badge>

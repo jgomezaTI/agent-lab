@@ -3,6 +3,7 @@ import type { ReactElement } from "react";
 import { useTranslation } from "react-i18next";
 import { ProposalDetail, ProposalList, useProposalSearch } from "../../mcp-factory/index";
 import { DecisionPanel } from "./decision-panel";
+import { MasterDetail } from "../../../shared/components/master-detail";
 import { PageLayout } from "../../../shared/components/page-layout";
 
 const QUEUE_EMPTY = { i18nKey: "prGovernance.empty" } as const;
@@ -15,8 +16,12 @@ export function ApprovalsPage(): ReactElement {
   return (
     <PageLayout title={t("prGovernance.title")} description={t("pages.approvals.description")}>
       <p>{t("factory.branchPolicy")}</p>
-      <ProposalList filters={filters} onChange={setFilters} statuses={QUEUE} empty={QUEUE_EMPTY} />
-      {filters.proposalId === "" ? null : <ProposalDetail id={filters.proposalId} actions={(proposal) => <DecisionPanel proposal={proposal} />} />}
+      <MasterDetail
+        label={t("factory.detail.title")}
+        list={<ProposalList filters={filters} onChange={setFilters} statuses={QUEUE} empty={QUEUE_EMPTY} />}
+        detail={filters.proposalId === "" ? null : <ProposalDetail id={filters.proposalId} actions={(proposal) => <DecisionPanel proposal={proposal} />} />}
+        onClose={() => { setFilters({ ...filters, proposalId: "" }); }}
+      />
     </PageLayout>
   );
 }

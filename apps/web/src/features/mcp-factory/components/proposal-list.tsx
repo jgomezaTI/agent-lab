@@ -81,7 +81,7 @@ export function ProposalList({ filters, onChange, statuses, empty = FACTORY_EMPT
       <h2 className="text-lg font-semibold">{t("factory.list.title")}</h2>
       <StatusFilter filters={filters} onChange={onChange} statuses={statuses} />
       {isEmpty ? <p>{t(empty.i18nKey)}</p> : null}
-      {items.length > 0 ? <DataTable columns={columns} data={items} rowId={(item) => item.id} /> : null}
+      {items.length > 0 ? <DataTable columns={columns} data={items} rowId={(item) => item.id} selectedId={filters.proposalId} /> : null}
       <Pager page={filters.page} pageSize={pageSize} total={total} onPage={(page) => { onChange({ ...filters, page }); }} />
     </section>
   );
