@@ -1,7 +1,7 @@
 import { NativeSelect } from "@agentlab/ui/components/native-select";
 import { useId, type ReactElement } from "react";
 import { useTranslation } from "react-i18next";
-import { THEMES, type Theme } from "./ui-preferences";
+import { THEMES, type Theme } from "../shared/theme/ui-preferences";
 
 const THEME_LABELS: Readonly<Record<Theme, { readonly i18nKey: string }>> = {
   light: { i18nKey: "shell.theme.light" },

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { applyTheme, readUiPreferences, resolveDark, serializeUiPreferences, type Theme } from "../../shell/ui-preferences";
+import { applyTheme, readUiPreferences, resolveDark, serializeUiPreferences, type Theme } from "../theme/ui-preferences";
 
 function darkQuery(): MediaQueryList | null {
   return typeof window.matchMedia === "function" ? window.matchMedia("(prefers-color-scheme: dark)") : null;

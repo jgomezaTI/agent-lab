@@ -7,6 +7,7 @@ import { MobileNav, Sidebar } from "./sidebar";
 import { ThemeSelect } from "./theme-select";
 import type { AppShellProps } from "./types";
 import { useTheme } from "../shared/hooks/use-theme";
+import type { Theme } from "../shared/theme/ui-preferences";
 
 const SUPPORTED_LOCALES = ["es-CL"] as const;
 
@@ -27,11 +28,17 @@ function LogoutButton({ onLogout }: { readonly onLogout: (() => void) | undefine
   );
 }
 
-function ShellFooter({ onLogout }: { readonly onLogout: (() => void) | undefined }): ReactElement {
-  const [theme, setTheme] = useTheme();
+interface ShellFooterProps {
+  readonly theme: Theme;
+  readonly onTheme: (next: Theme) => void;
+  readonly onLogout: (() => void) | undefined;
+}
+
+/** Rendered twice (desktop sidebar and mobile menu); the theme state lives once in AppShell (review M3). */
+function ShellFooter({ theme, onTheme, onLogout }: ShellFooterProps): ReactElement {
   return (
     <>
-      <ThemeSelect theme={theme} onChange={setTheme} />
+      <ThemeSelect theme={theme} onChange={onTheme} />
       <LogoutButton onLogout={onLogout} />
     </>
   );
@@ -46,7 +53,8 @@ export function AppShell({ items, children, onLogout }: AppShellProps): ReactEle
     organizationDefault: "es-CL",
     supported: SUPPORTED_LOCALES,
   });
-  const footer = <ShellFooter onLogout={onLogout} />;
+  const [theme, setTheme] = useTheme();
+  const footer = <ShellFooter theme={theme} onTheme={setTheme} onLogout={onLogout} />;
   return (
     <SessionGate>
       <a
