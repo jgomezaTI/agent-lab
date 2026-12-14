@@ -15,7 +15,7 @@ function eventLabelKey(eventKey: string): string {
 function ActivityList(): ReactElement {
   const { t, i18n } = useTranslation();
   const events = useRecentActivity(true);
-  if (events.isPending) return <Skeleton className="h-24 w-full" aria-label={t("dashboard.loading")} />;
+  if (events.isPending) return <Skeleton role="status" className="h-24 w-full" aria-label={t("dashboard.loading")} />;
   if (events.isError) return <UnavailableRetry onRetry={() => void events.refetch()} />;
   if (events.data.length === 0) return <p className="text-sm text-muted-foreground">{t("dashboard.noActivity")}</p>;
   return (

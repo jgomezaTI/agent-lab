@@ -10,7 +10,7 @@ import { UnavailableRetry } from "./unavailable-retry";
 function CardValue({ card }: { readonly card: CountCard }): ReactElement {
   const { t, i18n } = useTranslation();
   const count = useCount(card, true);
-  if (count.isPending) return <Skeleton className="h-8 w-16" aria-label={t("dashboard.loading")} />;
+  if (count.isPending) return <Skeleton role="status" className="h-8 w-16" aria-label={t("dashboard.loading")} />;
   if (count.isError) return <UnavailableRetry onRetry={() => void count.refetch()} />;
   return (
     <>

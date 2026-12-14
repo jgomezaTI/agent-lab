@@ -43,6 +43,7 @@ export function useCount(card: CountCard, isEnabled: boolean): UseQueryResult<nu
     queryFn: async () => (await apiRequest({ path: countPath(card), schema: pageResponseSchema(card.schema) })).total,
     enabled: isEnabled,
     staleTime: STALE_MS,
+    retry: false,
   });
 }
 
@@ -54,5 +55,6 @@ export function useRecentActivity(isEnabled: boolean): UseQueryResult<readonly A
     queryFn: async () => (await apiRequest({ path: RECENT_ACTIVITY_PATH, schema: pageResponseSchema(auditLogResponseSchema) })).items,
     enabled: isEnabled,
     staleTime: STALE_MS,
+    retry: false,
   });
 }
