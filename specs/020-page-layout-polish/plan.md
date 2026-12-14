@@ -1,33 +1,44 @@
 # Implementation Plan: Page Layout Polish
 
 **Branch**: `020-page-layout-polish` | **Date**: 2026-12-14 | **Spec**: [spec.md](./spec.md)
+**Input**: Feature specification from `specs/020-page-layout-polish/spec.md` (written by the Revisor Front, approved by Javier on 2026-12-14 16:18, Chile time)
 
 ## Summary
 
-Web-only refactor of the frame around every view: a shared `PageLayout`/`PageHeader`/`PageSection`/`PageNote`, one `FilterBar` for every list, a designed `EmptyState`, a surface for `DataTable`, the `form-stack` rhythm, a re-composed sidebar, a hairline border default, and three design-policy rules. No API, contract, route, CASL, `packages/ui` or dependency change.
+Web-only visual and structural polish of the eight views, the shell and the login. A single measured scale (4/8/12/16/24/32/48 px) is applied through the shared components in `apps/web/src/shared/components`: `PageLayout`, `PageHeader`, `PageSection`, `PageNote`, `ListBlock`, `FilterBar`, `EmptyState`, `FilteredEmptyState`, `DataTable`, `Pager` and `RowActions`. The views then drop their local layout classes. No API, contract, route, CASL, Prisma or dependency change (AC-18).
 
 ## Technical Context
 
-**Language/Version**: TypeScript 5.x, React 19.3.1, Tailwind 4.3.5
+**Language/Version**: TypeScript 5.x, React 19, Tailwind 4
+**Primary Dependencies**: existing only (TanStack Table 9, Router, react-hook-form, i18next, `packages/ui`)
 **New dependencies**: none
-**Testing**: Vitest component tests (`empty-state`, `page-section`, `filter-bar`, `problem-message`), `e2e/layout.spec.ts` (measures the browser layout and axe), design-policy self-test, two new visual baselines
-**Constraints**: 300 lines/file, 60/function, <= 3 params; `t()` in render; `packages/ui` untouched
+**Testing**: Vitest component tests for each shared component; three Playwright specs that measure the layout and run axe (`e2e/layout*.spec.ts`); `design-policy.spec.ts` for the border layer and the scale rules; three new visual baselines
+**Constraints**: 300 lines/file, 60/function, complexity 10, <= 3 params; `t()` in render; no literal copy outside the locale; no `eslint-disable`
 
-## Design tokens (spec rubric)
+## Decisions
 
-| Token | Value |
-| --- | --- |
-| Spacing | 4, 8, 12, 16, 24, 32 px (Tailwind 1, 2, 3, 4, 6, 8) |
-| Type | 12 (group labels), 13 (meta), 14 (body), 16 (section), 20 (page), 28 (metrics) |
-| Controls | 36 px (32 px in table rows) |
-| Page | gutters 16/32 px, max 1440 px, header to body 24 px, section to section 32 px, inside a section 12 px |
-| Toolbar | label above (13 px, muted), select 224 px, search 256 px, gap 16 px, bottom-aligned |
-| Form | label to control 8 px, field to field 24 px, max 36 rem |
-| Sidebar | 240 px; brand row 56 px; nav 36 px tiles on a 12 px gutter; footer after a hairline |
+- **Border colour**: one `@layer base` rule restores the `--border` token as default; `Card`, `Badge` and `Table` carry `border-border` explicitly (FR-001).
+- **Table region**: `DataTable` renders its own `<table>` inside a focusable `role="region"`. The region is named "Tabla de {caption}" so the landmark does not repeat the section name (axe `landmark-unique`); a small deviation from the literal `aria-label={caption}` of FR-008.
+- **Secondary columns**: columns marked `meta.priority: "secondary"` get `hidden md:table-cell`; the type is an intersection on `ColumnDef` (no module augmentation).
+- **Empty state icon**: one 20 px decorative SVG, `aria-hidden`; no variants, no images (decided by Javier).
+- **Clientes "Nuevo producto"** (D-2 default): a per-row action in `RowActions`. The action moves focus to the product section, so it runs in `onCloseAutoFocus` after the Radix menu releases its focus trap.
+- **Fábrica MCP branch policy** (D-3 default): a `PageNote`; removed from Aprobaciones.
+- **Sidebar brand**: plain text; the monogram tile is not in the spec and was removed.
 
-## Files
+## Structure
 
-- Shared: `page-layout`, `page-header`, `page-section` (new), `filter-bar`, `empty-state`, `data-table`, `create-section`, `pager`.
-- Shell: `sidebar`, `sidebar-nav`, `nav-icon`, `theme-select`, `app-shell`.
-- Pages: MCP tools (+ knowledge servers panel), Clientes, Bóveda, Integraciones, Fábrica MCP, Aprobaciones, Actividad, Login; forms use `form-stack`.
-- Gate: `scripts/check-design-policy.mjs` and its fixtures.
+```text
+apps/web/src/index.css                      # base border colour
+apps/web/src/shared/components/             # layout, header, section, filters, states, table, pager, row actions
+apps/web/src/shell/                         # sidebar, nav, theme select, app shell
+apps/web/src/features/*/components/         # eight views and login
+apps/web/src/locales/es-CL.json             # per-view empty titles, export menu, table region
+packages/ui/src/components/                 # card, badge, table borders
+scripts/check-design-policy.mjs             # layout-scale and empty-state rules (+ fixtures)
+apps/web/e2e/layout*.spec.ts                # measurements, axe, keyboard order
+apps/web/e2e/visual/                        # ten baselines (all pending Javier)
+```
+
+## Verification
+
+`pnpm verify` (lint, typecheck, i18n, design policy, traceability, component tests, diff coverage, knip, build, e2e, visual policy) must exit 0. Baselines are regenerated and stay **pending** until Javier approves them.
