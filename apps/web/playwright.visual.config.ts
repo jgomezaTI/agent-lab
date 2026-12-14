@@ -20,7 +20,8 @@ export default defineConfig({
     contextOptions: { reducedMotion: "reduce" },
   },
   webServer: {
-    command: `pnpm exec vite build && pnpm exec vite preview --host 127.0.0.1 --port ${String(visualPort)} --strictPort`,
+    // CI builds once in its own step and sets VISUAL_PREBUILT=1, so the compare step only previews.
+    command: `sh -c 'if [ "$VISUAL_PREBUILT" != 1 ]; then pnpm exec vite build; fi; exec pnpm exec vite preview --host 127.0.0.1 --port ${String(visualPort)} --strictPort'`,
     url: `http://127.0.0.1:${String(visualPort)}/`,
     timeout: 120_000,
   },
