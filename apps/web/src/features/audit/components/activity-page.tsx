@@ -9,6 +9,8 @@ import { useActivitySearch } from "../hooks/use-activity-search";
 import { ActivityExportLinks, ActivityFilterBar } from "./activity-filters";
 import { RESULT_LABELS } from "./labels";
 import { PageLayout } from "../../../shared/components/page-layout";
+import { ListState } from "../../../shared/components/list-state";
+import { EmptyState } from "../../../shared/components/empty-state";
 
 function eventLabelKey(eventKey: string): string {
   return isAuditEventKey(eventKey) ? AUDIT_CATALOG[eventKey].i18nKey : eventKey;
@@ -37,8 +39,9 @@ export function ActivityPage(): ReactElement {
   return (
     <PageLayout title={t("nav.audit")} description={t("pages.activity.description")} actions={<ActivityExportLinks filters={filters} />}>
       <ActivityFilterBar filters={filters} onChange={setFilters} />
-      <DataTable columns={columns} data={items} rowId={(log) => log.id} />
-      {items.length === 0 ? <p>{t("audit.empty")}</p> : null}
+      <ListState query={logs} isEmpty={items.length === 0} empty={<EmptyState message={t("audit.empty")} />}>
+        <DataTable columns={columns} data={items} rowId={(log) => log.id} />
+      </ListState>
       <Pager
         page={filters.page}
         pageSize={logs.data?.pageSize ?? 1}

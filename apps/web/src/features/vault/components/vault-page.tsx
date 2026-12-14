@@ -21,6 +21,7 @@ import { useCreateSection, type CreateSectionState } from "../../../shared/hooks
 import { useVaultPage } from "../hooks/use-vault-page";
 import { Input, Label } from "../../../shared/components/form-fields";
 import { PageLayout } from "../../../shared/components/page-layout";
+import { ListState } from "../../../shared/components/list-state";
 
 const NEW_SECRET = { i18nKey: "actions.newSecret" } as const;
 
@@ -141,7 +142,8 @@ export function VaultPage(): ReactElement {
     setOptions(next);
     setPage(1);
   };
-  const secrets = useSecrets(page, options).data;
+  const secretsQuery = useSecrets(page, options);
+  const secrets = secretsQuery.data;
   const customerList = customers.data?.items ?? [];
   return (
     <PageLayout title={t("nav.vault")} description={t("pages.vault.description")} actions={<Can I="secretos:crear" a="all"><CreateTrigger section={section} label={t(NEW_SECRET.i18nKey)} /></Can>}>
@@ -152,7 +154,9 @@ export function VaultPage(): ReactElement {
         </CreateSection>
       </Can>
       <VaultFilters options={options} customers={customerList} onOptions={changeOptions} />
-      <SecretsTable secrets={secrets?.items ?? []} section={section} options={options} onOptions={changeOptions} />
+      <ListState query={secretsQuery}>
+        <SecretsTable secrets={secrets?.items ?? []} section={section} options={options} onOptions={changeOptions} />
+      </ListState>
       <Pager page={page} pageSize={secrets?.pageSize ?? 1} total={secrets?.total ?? 0} onPage={setPage} />
     </PageLayout>
   );

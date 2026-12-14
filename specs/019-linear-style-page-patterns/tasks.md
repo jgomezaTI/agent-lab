@@ -61,8 +61,8 @@ description: "Task list for Linear-Style Admin Page Patterns"
 - [ ] T021 Exhaustive tone maps per feature (plan.md) + unit tests; reuse existing labels (D-11)
 - [ ] T022 `e2e/patterns-status.spec.ts`
 - [ ] T023 `EmptyState` (sentence + optional ability-gated CTA) and filtered-empty variant + component test
-- [ ] T024 `ProblemMessage`/`ErrorState` (status -> es-CL, correlation code + "Copiar", "Reintentar", 403 copy) + component test
-- [ ] T025 Skeleton rows/fields with `aria-busy`
+- [x] T024 `ProblemMessage`/`ErrorState` (status -> es-CL, correlation code + "Copiar", "Reintentar", 403 copy) + component test
+- [x] T025 Skeleton rows/fields with `aria-busy`
 - [ ] T026 `e2e/patterns-states.spec.ts`: empty with/without ability, filtered empty, 500, 403, English title never shown
 
 ## Phase 4: US4 Forms and confirmations (P1)
@@ -87,13 +87,13 @@ description: "Task list for Linear-Style Admin Page Patterns"
 ## Phase 6: US6 Pages and login (P2)
 
 - [x] T060 Login: centered 400 px card, text brand, es-CL errors
-- [ ] T061 Clientes y Repositorios per matrix
+- [x] T061 Clientes y Repositorios per matrix
 - [ ] T062 Bóveda de Secretos per matrix
-- [ ] T063 Herramientas MCP per matrix
-- [ ] T064 Fábrica MCP per matrix
-- [ ] T065 Integraciones per matrix
+- [x] T063 Herramientas MCP per matrix
+- [x] T064 Fábrica MCP per matrix
+- [x] T065 Integraciones per matrix
 - [ ] T066 Actividad per matrix; Home recent activity uses `StatusBadge`
-- [ ] T067 `e2e/pages.spec.ts`: every page x data/empty/error/403 x two themes, axe, keyboard-only run, no custom shortcut
+- [x] T067 `e2e/pages.spec.ts`: every page x data/empty/error/403 x two themes, axe, keyboard-only run, no custom shortcut
 
 ## Phase 7: Polish
 
@@ -180,6 +180,13 @@ a `header` (banner) in `apps/web/src/shell/sidebar.tsx`. Changed on 019 because 
 T010-T012 and T015 marked (done on 2026-12-13). T040 done: `CreateSection` adds "Cancelar" (remounts the form so
 values reset, closes, focus back to the trigger) and a polite "Guardado..." status that each create form triggers
 through `useAnnounceCreated` after a successful save. FormActions is this footer, not a separate component.
+
+T024, T025, T061, T063-T065, T067 done: `ListState` (skeleton rows with `aria-busy`, `ProblemMessage` with
+"Reintentar" and "Copiar", 403 without retry, `EmptyState`) is wired into Clientes (repositorios), Bóveda,
+Integraciones (conexiones, reglas, entregas), Herramientas MCP (herramientas y servidores de conocimiento), Fábrica
+MCP, Aprobaciones and Actividad. `e2e/pages.spec.ts` runs empty, 500 and 403 on those seven pages in both themes with
+axe; data per page stays in the existing page specs. Queries no longer retry a 4xx (`main.tsx`), so the es-CL state
+shows at once; 5xx keeps the TanStack default of three retries.
 
 ## Known limitations
 

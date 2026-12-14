@@ -90,3 +90,44 @@ test("019 AC-05 AC-09 AC-11 keyboard only: row menu, confirm revoke once, cancel
   await page.getByRole("alertdialog").getByRole("button", { name: REVOKE }).click();
   await expect.poll(() => calls.filter((call) => call.startsWith("DELETE")).length).toBe(1);
 });
+
+const MATRIX = [
+  { path: "/clients", api: "/api/v1/repositories", empty: "Aún no hay repositorios registrados." },
+  { path: "/vault", api: SECRETS, empty: "No hay secretos registrados." },
+  { path: "/integrations", api: "/api/v1/integrations/jira/connections", empty: "Aún no hay conexiones." },
+  { path: "/mcp-tools", api: "/api/v1/mcp-tools", empty: "Este cliente aún no tiene herramientas MCP catalogadas. Ejecuta un escaneo o genera la primera herramienta." },
+  { path: "/mcp-factory", api: "/api/v1/change-proposals", empty: "Aún no hay propuestas." },
+  { path: "/approvals", api: "/api/v1/change-proposals", empty: "No hay propuestas por revisar." },
+  { path: "/activity", api: "/api/v1/audit-logs", empty: "No hay actividad para estos filtros." },
+] as const;
+const UNAVAILABLE = "No pudimos cargar la información. Intenta de nuevo.";
+const FORBIDDEN = "No tienes permiso para ver esta información.";
+const SERVER_WAIT = 20_000;
+const problemBody = (status: number): Record<string, unknown> => ({ type: "about:blank", title: status === 403 ? "Forbidden" : "Internal Server Error", status, instance: "/", correlationId: "e2e-corr" });
+
+for (const theme of ["light", "dark"] as const) {
+  for (const row of MATRIX) {
+    test(`019 AC-07 AC-11 ${row.path} in ${theme}: empty, 500 and 403 states in es-CL without axe violations`, async ({ page }) => {
+      test.setTimeout(60_000);
+      await setThemeCookie(page, theme);
+      await mockApi(page, [CUSTOMERS, ...EMPTY_PAGES, VAULT_STATUS]);
+      await page.goto(row.path);
+      await expect(page.getByText(row.empty).first()).toBeVisible();
+      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+      await page.unrouteAll();
+      await mockApi(page, [{ path: row.api, status: 500, body: problemBody(500) }, CUSTOMERS, ...EMPTY_PAGES, VAULT_STATUS]);
+      await page.goto(row.path);
+      await expect(page.getByText(UNAVAILABLE).first()).toBeVisible({ timeout: SERVER_WAIT });
+      await expect(page.getByText("e2e-corr").first()).toBeVisible();
+      await expect(page.getByRole("button", { name: "Reintentar" }).first()).toBeVisible();
+      await expect(page.getByText("Internal Server Error")).toHaveCount(0);
+      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+      await page.unrouteAll();
+      await mockApi(page, [{ path: row.api, status: 403, body: problemBody(403) }, CUSTOMERS, ...EMPTY_PAGES, VAULT_STATUS]);
+      await page.goto(row.path);
+      await expect(page.getByText(FORBIDDEN).first()).toBeVisible();
+      await expect(page.getByRole("button", { name: "Reintentar" })).toHaveCount(0);
+      await expect(page.getByText("Forbidden", { exact: true })).toHaveCount(0);
+    });
+  }
+}

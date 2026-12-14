@@ -9,6 +9,8 @@ import { Pager } from "../../../shared/components/pager";
 import { formatDateTime } from "../../../format";
 import { useProposals, type ProposalFilters } from "../api/mcp-factory";
 import { MODE_LABELS, RISK_LABELS, STATUS_LABELS, STATUS_TONES } from "./labels";
+import { ListState } from "../../../shared/components/list-state";
+import { EmptyState } from "../../../shared/components/empty-state";
 
 export interface ProposalListProps {
   readonly filters: ProposalFilters;
@@ -66,22 +68,22 @@ function StatusFilter({ filters, onChange, statuses }: Omit<ProposalListProps, "
 }
 
 /** Server-paginated proposal list with a status filter; opening a row puts its id in the URL. */
-function useProposalPage(filters: ProposalFilters): { items: readonly ProposalView[]; isEmpty: boolean; pageSize: number; total: number } {
-  const proposals = useProposals(filters);
-  const items = proposals.data?.items ?? [];
-  return { items, isEmpty: items.length === 0 && !proposals.isPending, pageSize: proposals.data?.pageSize ?? 1, total: proposals.data?.total ?? 0 };
+function useProposalPage(filters: ProposalFilters): { query: ReturnType<typeof useProposals>; items: readonly ProposalView[]; pageSize: number; total: number } {
+  const query = useProposals(filters);
+  return { query, items: query.data?.items ?? [], pageSize: query.data?.pageSize ?? 1, total: query.data?.total ?? 0 };
 }
 
 export function ProposalList({ filters, onChange, statuses, empty = FACTORY_EMPTY }: ProposalListProps): ReactElement {
   const { t } = useTranslation();
-  const { items, isEmpty, pageSize, total } = useProposalPage(filters);
+  const { query, items, pageSize, total } = useProposalPage(filters);
   const columns = useColumns((proposalId) => { onChange({ ...filters, proposalId }); });
   return (
     <section className="flex flex-col gap-2" aria-label={t("factory.list.title")}>
       <h2 className="text-lg font-semibold">{t("factory.list.title")}</h2>
       <StatusFilter filters={filters} onChange={onChange} statuses={statuses} />
-      {isEmpty ? <p>{t(empty.i18nKey)}</p> : null}
-      {items.length > 0 ? <DataTable columns={columns} data={items} rowId={(item) => item.id} selectedId={filters.proposalId} /> : null}
+      <ListState query={query} isEmpty={items.length === 0} empty={<EmptyState message={t(empty.i18nKey)} />}>
+        <DataTable columns={columns} data={items} rowId={(item) => item.id} selectedId={filters.proposalId} />
+      </ListState>
       <Pager page={filters.page} pageSize={pageSize} total={total} onPage={(page) => { onChange({ ...filters, page }); }} />
     </section>
   );

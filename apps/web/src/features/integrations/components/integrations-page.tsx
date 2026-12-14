@@ -16,6 +16,7 @@ import { BACKEND_LABELS, backendBadge } from "./labels";
 import { PageLayout } from "../../../shared/components/page-layout";
 import { CreateSection, CreateTrigger } from "../../../shared/components/create-section";
 import { useCreateSection, type CreateSectionState } from "../../../shared/hooks/use-create-section";
+import { ListState } from "../../../shared/components/list-state";
 
 function VaultCard({ status }: { readonly status: VaultStatusView | undefined }): ReactElement {
   const { t } = useTranslation();
@@ -61,7 +62,7 @@ function ConnectionsSection({ customers, names, section }: { readonly customers:
       <Can I="integraciones:configurar" a="all">
         <CreateSection section={section} title={t(NEW_CONNECTION.i18nKey)}><ConnectionForm customers={customers} /></CreateSection>
       </Can>
-      <ConnectionsTable connections={connections.data?.items ?? []} names={names} />
+      <ListState query={connections}><ConnectionsTable connections={connections.data?.items ?? []} names={names} /></ListState>
     </section>
   );
 }
@@ -80,7 +81,7 @@ function RulesSection({ customers, names, search }: { readonly customers: readon
       <Can I="integraciones:configurar" a="all">
         <CreateSection section={section} title={t(NEW_RULE.i18nKey)}><RuleForm customers={customers} /></CreateSection>
       </Can>
-      <RulesTable rules={rules.data?.items ?? []} names={names} />
+      <ListState query={rules}><RulesTable rules={rules.data?.items ?? []} names={names} /></ListState>
       <Pager page={pages.rulesPage} pageSize={rules.data?.pageSize ?? 1} total={rules.data?.total ?? 0} onPage={(page) => { setPages({ ...pages, rulesPage: page }); }} />
     </section>
   );
@@ -93,7 +94,7 @@ function DeliveriesSection({ names, search }: { readonly names: CustomerNames; r
   return (
     <section className="flex flex-col gap-2" aria-labelledby="jira-deliveries">
       <h3 id="jira-deliveries" className="text-lg font-semibold">{t("integrations.deliveries.title")}</h3>
-      <DeliveriesTable deliveries={deliveries.data?.items ?? []} names={names} />
+      <ListState query={deliveries}><DeliveriesTable deliveries={deliveries.data?.items ?? []} names={names} /></ListState>
       <Pager
         page={pages.deliveriesPage}
         pageSize={deliveries.data?.pageSize ?? 1}

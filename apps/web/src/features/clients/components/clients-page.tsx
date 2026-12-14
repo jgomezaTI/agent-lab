@@ -15,6 +15,7 @@ import { ROLE_LABELS, SCAN_LABELS } from "./labels";
 import { PageLayout } from "../../../shared/components/page-layout";
 import { CreateSection, CreateTrigger } from "../../../shared/components/create-section";
 import { useCreateSection, type CreateSectionState } from "../../../shared/hooks/use-create-section";
+import { ListState } from "../../../shared/components/list-state";
 
 const NEW_CLIENT = { i18nKey: "actions.newClient" } as const;
 const NEW_PRODUCT = { i18nKey: "actions.newProduct" } as const;
@@ -125,7 +126,7 @@ export function ClientsPage(): ReactElement {
         <Can I="repositorios:crear" a="all">
           <CreateSection section={repository} title={t(NEW_REPOSITORY.i18nKey)}><RepositoryForm customers={customerItems} /></CreateSection>
         </Can>
-        <RepositoriesTable repositories={repositories.data?.items ?? []} />
+        <ListState query={repositories}><RepositoriesTable repositories={repositories.data?.items ?? []} /></ListState>
         <Pager page={page} pageSize={repositories.data?.pageSize ?? 1} total={repositories.data?.total ?? 0} onPage={setPage} />
       </section>
     </PageLayout>

@@ -13,6 +13,8 @@ import { KnowledgeServerForm } from "./knowledge-server-form";
 import { KNOWLEDGE_CHECK_LABELS, KNOWLEDGE_STATUS_LABELS, KNOWLEDGE_SYNC_LABELS } from "./labels";
 import { CreateSection } from "../../../shared/components/create-section";
 import type { CreateSectionState } from "../../../shared/hooks/use-create-section";
+import { ListState } from "../../../shared/components/list-state";
+import { EmptyState } from "../../../shared/components/empty-state";
 
 function SyncButton({ id }: { readonly id: string }): ReactElement {
   const { t } = useTranslation();
@@ -77,8 +79,9 @@ export function KnowledgeServersPanel({ section }: { readonly section: CreateSec
           <Badge variant="outline">{t("knowledgeMcp.quarantine.active")}</Badge>
         </div>
         <p>{t("knowledgeMcp.description")}</p>
-        {items.length === 0 && !servers.isPending ? <p>{t("knowledgeMcp.empty")}</p> : null}
-        {items.length > 0 ? <DataTable columns={columns} data={items} rowId={(server) => server.id} /> : null}
+        <ListState query={servers} isEmpty={items.length === 0} empty={<EmptyState message={t("knowledgeMcp.empty")} />}>
+          <DataTable columns={columns} data={items} rowId={(server) => server.id} />
+        </ListState>
         <Can I="servidores_mcp:registrar" a="all">
           <CreateSection section={section} title={t("actions.registerKnowledgeServer")}>
             <KnowledgeServerForm customers={customers} />
