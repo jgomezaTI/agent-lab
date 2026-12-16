@@ -291,13 +291,17 @@
 
 /*
  * Spec 022 FR-005: the scrolling body of a form dialog keeps the form rhythm without its 36rem cap; the first invalid
- * field scrolls clear of the fixed footer and the scroll does not chain to the page.
+ * field scrolls clear of the fixed footer and the scroll does not chain to the page. Its rows never shrink: on a low
+ * screen the body scrolls instead of squeezing the 36 px controls.
  */
 @utility form-dialog-body {
   scroll-padding-bottom: 80px;
   overscroll-behavior: contain;
   &.form-stack {
     max-width: none;
+  }
+  & > * {
+    flex-shrink: 0;
   }
 }
 
