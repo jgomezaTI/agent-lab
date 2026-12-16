@@ -1,0 +1,108 @@
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { useFormState, type Control, type FieldValues } from "react-hook-form";
+import { useAfterClose, type AfterClose } from "./use-after-close";
+
+const FALLBACK = "[data-form-dialog-fallback]";
+
+/** State behind one form dialog (spec 022 FR-002, FR-009, FR-010). */
+export interface FormDialogState {
+  readonly id: string;
+  readonly isOpen: boolean;
+  readonly isDirty: boolean;
+  readonly isBusy: boolean;
+  readonly isDiscardOpen: boolean;
+  /** Opens the dialog and remembers the element that opened it, for the focus return. */
+  readonly open: (trigger: HTMLElement | null) => void;
+  /** Escape, overlay, X and Cancelar: nothing while busy, the discard confirmation when dirty, otherwise close. */
+  readonly requestClose: () => void;
+  /** Closes without asking (after a save or "Descartar"); the form unmounts and its values are gone. */
+  readonly close: () => void;
+  /** "Seguir editando": closes only the discard confirmation. */
+  readonly keepEditing: () => void;
+  readonly setDirty: (isDirty: boolean) => void;
+  readonly setBusy: (isBusy: boolean) => void;
+  /** Focus chain on close: the trigger if still connected, then the view's fallback trigger, then the h1. */
+  readonly returnFocus: () => void;
+  readonly afterClose: AfterClose;
+  /** Current values for handlers that run outside React's render (Radix and router callbacks). */
+  readonly refs: { readonly isOpen: RefObject<boolean>; readonly isDirty: RefObject<boolean>; readonly isBusy: RefObject<boolean> };
+}
+
+function useFlag(): readonly [boolean, RefObject<boolean>, (value: boolean) => void] {
+  const [isOn, setIsOn] = useState(false);
+  const ref = useRef(false);
+  const set = useCallback((isNext: boolean): void => {
+    ref.current = isNext;
+    setIsOn(isNext);
+  }, []);
+  return [isOn, ref, set] as const;
+}
+
+/** Where focus goes when a form dialog closes (FR-009). */
+export function focusReturnTarget(trigger: HTMLElement | null): HTMLElement | null {
+  if (trigger?.isConnected === true) return trigger;
+  const fallback = document.querySelector<HTMLElement>(FALLBACK);
+  if (fallback !== null) return fallback;
+  const heading = document.querySelector<HTMLElement>("h1");
+  heading?.setAttribute("tabindex", "-1");
+  return heading;
+}
+
+/** Replaces useCreateSection (spec 022 FR-002): one instance per form, shared by all of its triggers (FR-016). */
+export function useFormDialog(id: string): FormDialogState {
+  const [isOpen, openRef, setOpen] = useFlag();
+  const [isDirty, dirtyRef, setDirty] = useFlag();
+  const [isBusy, busyRef, setBusy] = useFlag();
+  const [isDiscardOpen, , setDiscardOpen] = useFlag();
+  const triggerRef = useRef<HTMLElement | null>(null);
+  const afterClose = useAfterClose();
+  const open = useCallback((trigger: HTMLElement | null): void => {
+    triggerRef.current = trigger;
+    setDirty(false);
+    setBusy(false);
+    setOpen(true);
+  }, [setBusy, setDirty, setOpen]);
+  const close = useCallback((): void => {
+    setDiscardOpen(false);
+    setDirty(false);
+    setBusy(false);
+    setOpen(false);
+  }, [setBusy, setDirty, setDiscardOpen, setOpen]);
+  const requestClose = useCallback((): void => {
+    if (busyRef.current) return;
+    if (dirtyRef.current) setDiscardOpen(true);
+    else close();
+  }, [busyRef, close, dirtyRef, setDiscardOpen]);
+  const keepEditing = useCallback((): void => { setDiscardOpen(false); }, [setDiscardOpen]);
+  const returnFocus = useCallback((): void => { focusReturnTarget(triggerRef.current)?.focus(); }, []);
+  const refs = useMemo(() => ({ isOpen: openRef, isDirty: dirtyRef, isBusy: busyRef }), [openRef, dirtyRef, busyRef]);
+  return useMemo(
+    () => ({ id, isOpen, isDirty, isBusy, isDiscardOpen, open, requestClose, close, keepEditing, setDirty, setBusy, returnFocus, afterClose, refs }),
+    [id, isOpen, isDirty, isBusy, isDiscardOpen, open, requestClose, close, keepEditing, setDirty, setBusy, returnFocus, afterClose, refs],
+  );
+}
+
+/** What a form inside a FormDialog needs: dirty and busy reporting, Cancelar, and the success hand-off. */
+export interface FormDialogControls {
+  readonly isBusy: boolean;
+  readonly requestClose: () => void;
+  readonly setDirty: (isDirty: boolean) => void;
+  readonly setBusy: (isBusy: boolean) => void;
+  /** After a successful save: arms the success toast for after the close, then closes. */
+  readonly saved: () => void;
+}
+
+export const FormDialogContext = createContext<FormDialogControls | null>(null);
+
+/** null outside a FormDialog. */
+export function useFormDialogControls(): FormDialogControls | null {
+  return useContext(FormDialogContext);
+}
+
+/** Reports react-hook-form's isDirty to the dialog (FR-010): defaults are the form's defaultValues, so a preselection is clean. */
+export function useFormDialogBinding<T extends FieldValues>(form: { readonly control: Control<T> }): void {
+  const controls = useFormDialogControls();
+  const { isDirty } = useFormState({ control: form.control });
+  const setDirty = controls?.setDirty;
+  useEffect(() => { setDirty?.(isDirty); }, [setDirty, isDirty]);
+}
