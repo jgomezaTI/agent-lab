@@ -126,7 +126,6 @@
       "no": "No cumple",
       "slide10": "Cumple contrato MCP MAS (Node 26)"
     },
-    "type": {},
     "emptyTitle": "Aún no hay herramientas MCP"
   },
   "vault": {
@@ -674,5 +673,8 @@
       "proposal": "Propuesta creada",
       "knowledgeServer": "Servidor de conocimiento registrado"
     }
+  },
+  "formDialog": {
+    "close": "Cerrar"
   }
 }
