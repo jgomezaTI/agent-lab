@@ -7,7 +7,7 @@ import { usePermission } from "../../auth/index";
 import { useCount, type CountCard } from "../api/dashboard";
 import { UnavailableRetry } from "./unavailable-retry";
 
-const CARD_CLASS = "flex flex-col gap-2 rounded-lg border border-border bg-card p-4";
+const CARD_CLASS = "flex flex-col gap-2 rounded-lg bg-card shadow-card p-4";
 
 function CardLabel({ card }: { readonly card: CountCard }): ReactElement {
   const { t } = useTranslation();

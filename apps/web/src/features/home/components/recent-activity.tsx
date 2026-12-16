@@ -56,7 +56,7 @@ export function RecentActivity(): ReactElement | null {
   const headingId = useId();
   if (!usePermission("auditoria:ver")) return null;
   return (
-    <section aria-labelledby={headingId} className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4 lg:col-span-2">
+    <section aria-labelledby={headingId} className="flex flex-col gap-3 rounded-lg bg-card shadow-card p-4 lg:col-span-2">
       <h2 id={headingId} className="text-base font-semibold">
         {t("dashboard.recentActivity")}
       </h2>

@@ -112,7 +112,7 @@
   - `borders.test.tsx` (020 AC-01) keeps its id but now expects `shadow-card` and no `border-border` on Card; the Table assertions stay until T033.
   - `e2e/primitives.spec.ts` (018 AC-07) card expectation changes from `["none","1px","8px"]` to the token value, `0px` border and `8px` radius; the test keeps its AC id and is not skipped.
 
-- [ ] **T031** Home cards, create section, vault section and login card on the card surface  
+- [x] **T031** Home cards, create section, vault section and login card on the card surface  
   **Tags**: FR-003, AC-01 · **Depends on**: T030 · **Commit**: `feat(web): move card-like blocks to the elevated surface`  
   **Files**: `apps/web/src/features/home/components/summary-card.tsx`, `apps/web/src/features/home/components/recent-activity.tsx`, `apps/web/src/features/home/components/frequent-tasks.tsx`, `apps/web/src/shared/components/create-section.tsx`, `apps/web/src/features/vault/components/vault-page.tsx`, `apps/web/src/features/auth/components/login-page.tsx`  
   **Done when**:
@@ -523,3 +523,4 @@ Every FR-001…FR-027 and AC-01…AC-19 appears in at least one task (checked by
 - T002: `.specify/` is in `.gitignore`, so the `.specify/feature.json` switch to 021 and the two `approved-libraries.md` rows (lucide-react, @radix-ui/react-toast, citing Javier 2026-12-15 22:08; Haru confirmed editing the preset copy is allowed) are local only and not part of any commit. The spec references `019 US3 AC-1` / `US2 AC-1` were reworded to `escenario 1` so the traceability gate does not require a `021 AC-1` test; 021's own AC-01..AC-19 are unchanged.
 - T013: `--sidebar-accent` is the literal value of `--selected` (not `var(--selected)`) in both themes, because the 018 contrast harness reads only literal oklch tokens and its pairs P08/P16/P30/P50 use `sidebar-accent`; a test asserts the two tokens are equal (the alias).
 - T020: `shadow-allowlist` ignores `*.test.*`/`*.spec.*` files (a test names classes and the rule id itself without styling anything); `glow` also reads `--shadow-*` custom-property values in CSS, so the FR-002 token values in `index.css` are checked.
+- T031: `ProblemMessage` and the sticky decision panel in `approvals-page.tsx` keep their hairline border (they are not cards); to be listed in the PR as a choice.

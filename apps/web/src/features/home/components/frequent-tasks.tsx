@@ -22,7 +22,7 @@ export function FrequentTasks(): ReactElement | null {
   const tasks = TASKS.filter((_, index) => allowed[index] === true);
   if (tasks.length === 0) return null;
   return (
-    <section aria-labelledby={headingId} className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4">
+    <section aria-labelledby={headingId} className="flex flex-col gap-3 rounded-lg bg-card shadow-card p-4">
       <h2 id={headingId} className="text-base font-semibold">
         {t("dashboard.frequentTasks")}
       </h2>

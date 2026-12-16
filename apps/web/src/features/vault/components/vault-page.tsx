@@ -35,7 +35,7 @@ function RotateSection({ secret, onClose }: { readonly secret: SecretView; reado
   const inputId = useId();
   const headingId = useId();
   return (
-    <section aria-labelledby={headingId} className="flex max-w-[640px] flex-col gap-4 rounded-lg border border-border bg-card p-6">
+    <section aria-labelledby={headingId} className="flex max-w-[640px] flex-col gap-4 rounded-lg bg-card shadow-card p-6">
       <h2 id={headingId} className="text-base font-semibold">
         {t("vault.rotateTitle", { name: secret.name })}
       </h2>
