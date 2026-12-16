@@ -48,7 +48,7 @@
   - `contrast.spec.ts` only imports them; its 018 AC-01 tests are untouched and still read the 51 pairs of the 018 plan.
   - `pnpm --filter @agentlab/web exec vitest run src/theme` green; no test skipped, no threshold changed.
 
-- [ ] **T011** Surface tokens (canvas, sidebar, card, popover, muted, accent, border)  
+- [x] **T011** Surface tokens (canvas, sidebar, card, popover, muted, accent, border)  
   **Tags**: FR-001, AC-01, AC-04 · **Depends on**: T010 · **Commit**: `feat(web): layered surface tokens`  
   **Files**: `apps/web/src/index.css`, `apps/web/src/theme/contrast-021.spec.ts (new)`  
   **Done when**:
