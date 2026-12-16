@@ -29,12 +29,14 @@ describe("020 AC-18 layout polish adds no dependency and changes no baseline-fre
     expect(Object.keys(ui.dependencies)).toHaveLength(11);
   });
 
-  it("020 AC-18 the ten visual references are listed: the seven that change and the three new ones", () => {
+  it("020 AC-18 021 AC-19 the thirteen visual references are listed: the ten of spec 020 and the three 021 adds", () => {
     const map = read("../e2e/visual/fidelity-map.json") as { screens: readonly string[] };
     expect([...map.screens].sort()).toEqual([
       "activity-mobile-dark", "approvals-master-detail-dark", "create-section-light", "home-card", "home-dashboard-light",
       "login-light", "mcp-tools-empty-light", "shell-dark", "shell-light", "table-light",
-    ]);
+      // 021: toast-light, empty-state-light and activity-avatars-dark approved by Javier on 2026-12-15 22:08 ("Sí, súmalas").
+      "activity-avatars-dark", "empty-state-light", "toast-light",
+    ].sort());
   });
 });
 

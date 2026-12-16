@@ -1,4 +1,8 @@
 import { expect, test } from "@playwright/test";
+import { fixVisualClock } from "./visual-clock.ts";
+
+// Spec 021 T120: every visual screen renders at one fixed moment (relative times, seven-day series).
+test.beforeEach(async ({ page }) => { await fixVisualClock(page); });
 
 test("home card matches the opted-in baseline", async ({ page }) => {
   await page.setContent(

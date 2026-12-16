@@ -9,6 +9,9 @@
     "create-section-light",
     "mcp-tools-empty-light",
     "activity-mobile-dark",
-    "login-light"
+    "login-light",
+    "toast-light",
+    "empty-state-light",
+    "activity-avatars-dark"
   ]
 }

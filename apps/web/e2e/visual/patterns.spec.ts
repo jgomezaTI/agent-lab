@@ -2,6 +2,10 @@ import { expect, test } from "@playwright/test";
 import { CUSTOMERS, list, mockApi, STAMP } from "../api-mock.ts";
 import { COMPLIANCE, PROPOSAL, PROPOSAL_DETAIL, PROPOSAL_ID } from "../proposal-fixtures.ts";
 import { EMPTY_PAGES, setThemeCookie, VAULT_STATUS } from "../shell-fixtures.ts";
+import { fixVisualClock } from "./visual-clock.ts";
+
+// Spec 021 T120: every visual screen renders at one fixed moment (relative times, seven-day series).
+test.beforeEach(async ({ page }) => { await fixVisualClock(page); });
 
 // Spec 019 T071: approved by Javier 2026-12-14 09:54 (D-12); regenerated after the review fixes and re-approved 2026-12-14 11:04 ("re aprobadas chat").
 // Spec 020: table-light, create-section-light and approvals-master-detail-dark regenerated 2026-12-14 and approved by Javier 2026-12-15 21:47 ("Apruebo las 9 capturas de referencia").

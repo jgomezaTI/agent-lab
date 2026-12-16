@@ -2,6 +2,10 @@ import { expect, test } from "@playwright/test";
 import { list, mockApi, STAMP } from "../api-mock.ts";
 import { EMPTY_PAGES, setThemeCookie, VAULT_STATUS } from "../shell-fixtures.ts";
 import { CUSTOMERS } from "../api-mock.ts";
+import { fixVisualClock } from "./visual-clock.ts";
+
+// Spec 021 T120: every visual screen renders at one fixed moment (relative times, seven-day series).
+test.beforeEach(async ({ page }) => { await fixVisualClock(page); });
 
 // Spec 020 "Baselines visuales que cambian": the three new references Javier approved adding on 2026-12-14 16:18.
 // Their images were approved by Javier 2026-12-15 21:47 ("Apruebo las 9 capturas de referencia").
