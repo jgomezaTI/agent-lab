@@ -13,7 +13,7 @@ export interface ModalSubmitOptions<T extends FieldValues, R> {
 }
 
 /**
- * Submit lifecycle shared by the form dialogs (spec 022 FR-011..FR-014), replacing useCreateSubmit and createSubmit:
+ * Submit lifecycle shared by the form dialogs (spec 022 FR-011..FR-014), replacing the two per-feature submit helpers of the inline sections:
  * one request per submit (a second click or Enter while pending is ignored), busy while it runs, on success reset,
  * close and raise the success toast after the close; on failure keep the dialog open with the values and an inline
  * error, and no failure toast (DV-4).
