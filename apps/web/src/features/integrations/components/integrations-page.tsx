@@ -18,19 +18,19 @@ import { CreateSection, CreateTrigger } from "../../../shared/components/create-
 import { useCreateSection, type CreateSectionState } from "../../../shared/hooks/use-create-section";
 import { ListState } from "../../../shared/components/list-state";
 
-/** Secret store status as a two-column definition list: state, backend and environment (spec 020 FR-016). */
+/** Secret store status as a two-column definition list (state, backend, environment); below 640 px each label sits above its value (spec 020 FR-016, review B5). */
 function VaultSummary({ status }: { readonly status: VaultStatusView | undefined }): ReactElement {
   const { t } = useTranslation();
   if (status === undefined) return <p className="text-sm text-muted-foreground">{t("common.loading")}</p>;
   const tone = status.backend === "local_dev_encrypted" ? "neutral" : "success";
   return (
-    <dl className="grid max-w-[640px] grid-cols-[160px_1fr] gap-x-4 gap-y-2 text-sm">
+    <dl className="grid max-w-[640px] grid-cols-1 gap-x-4 gap-y-1 text-sm sm:grid-cols-[160px_minmax(0,1fr)] sm:gap-y-2">
       <dt className="text-[13px] text-muted-foreground">{t("integrations.vault.status")}</dt>
-      <dd><StatusBadge tone={tone} label={t(backendBadge(status).i18nKey)} /></dd>
+      <dd className="min-w-0 break-words"><StatusBadge tone={tone} label={t(backendBadge(status).i18nKey)} /></dd>
       <dt className="text-[13px] text-muted-foreground">{t("integrations.vault.backend")}</dt>
-      <dd>{t(BACKEND_LABELS[status.backend].i18nKey)}</dd>
+      <dd className="min-w-0 break-words">{t(BACKEND_LABELS[status.backend].i18nKey)}</dd>
       <dt className="text-[13px] text-muted-foreground">{t("integrations.vault.environment")}</dt>
-      <dd>
+      <dd className="min-w-0 break-words">
         {status.environment} ({status.isProduction ? t("integrations.vault.production") : t("integrations.vault.development")})
       </dd>
     </dl>
