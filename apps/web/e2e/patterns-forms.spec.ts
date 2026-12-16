@@ -6,45 +6,17 @@ import { COMPLIANCE, PROPOSAL, PROPOSAL_DETAIL, PROPOSAL_ID } from "./proposal-f
 import { EMPTY_PAGES, VAULT_STATUS } from "./shell-fixtures.ts";
 
 /**
- * Spec 019 T044 and spec 022: creation forms open in a modal dialog ("DIALOG_FORMS"); the ones not migrated yet are
- * still inline sections ("SECTION_FORMS"). Vault form errors, 409 and refresh, four confirmations.
+ * Spec 019 T044 and spec 022: every creation form opens in a modal dialog ("DIALOG_FORMS" also save from here; the
+ * others are opened and closed from every trigger). Vault form errors, 409 and refresh, four confirmations.
  */
 const CLIENTS = "/clients";
 const INTEGRATIONS = "/integrations";
 const REJECT = "Rechazar propuesta";
-const SECTION_FORMS = [
-  { path: "/mcp-tools", label: "Registrar servidor de conocimiento", id: "create-knowledge-server" },
-] as const;
 const FIELD = "input, select, textarea";
 const NEW_REPOSITORY = "Nuevo repositorio";
 const NEW_SECRET = "Nuevo secreto";
-const HIDE = "Ocultar";
 const SAVE = "Guardar secreto";
 const BASE: readonly MockRoute[] = [CUSTOMERS, ...EMPTY_PAGES, VAULT_STATUS];
-
-for (const form of SECTION_FORMS) {
-  test("019 AC-08 " + form.label + " expands inline from every trigger, focuses its first field and collapses", async ({ page }) => {
-    await mockApi(page, BASE);
-    await page.goto(form.path);
-    const section = page.locator("#" + form.id);
-    await expect(section).toBeHidden();
-    const triggers = page.locator("[aria-controls='" + form.id + "']");
-    await expect(triggers.first()).toBeVisible();
-    await page.waitForLoadState("networkidle");
-    const count = await triggers.count();
-    for (let index = 0; index < count; index += 1) {
-      const trigger = triggers.nth(index);
-      await trigger.click();
-      await expect(section).toBeVisible();
-      await expect(trigger).toHaveAttribute("aria-expanded", "true");
-      await expect(section.locator(FIELD).first()).toBeFocused();
-      await expect(page.getByRole("dialog")).toHaveCount(0);
-      await section.getByRole("button", { name: HIDE }).click();
-      await expect(section).toBeHidden();
-      await expect(trigger).toBeFocused();
-    }
-  });
-}
 
 interface DialogForm {
   readonly path: string;
@@ -57,7 +29,7 @@ interface DialogForm {
 }
 
 /** Opened and closed from every trigger; saving is covered by the unit tests (the selects need product mocks). */
-const OPEN_ONLY_DIALOGS: readonly Pick<DialogForm, "path" | "label">[] = [{ path: CLIENTS, label: NEW_REPOSITORY }, { path: "/vault", label: NEW_SECRET }, { path: INTEGRATIONS, label: "Nueva conexión Jira" }, { path: INTEGRATIONS, label: "Nueva regla de enrutamiento" }, { path: "/mcp-factory", label: "Nueva propuesta" }];
+const OPEN_ONLY_DIALOGS: readonly Pick<DialogForm, "path" | "label">[] = [{ path: CLIENTS, label: NEW_REPOSITORY }, { path: "/vault", label: NEW_SECRET }, { path: INTEGRATIONS, label: "Nueva conexión Jira" }, { path: INTEGRATIONS, label: "Nueva regla de enrutamiento" }, { path: "/mcp-factory", label: "Nueva propuesta" }, { path: "/mcp-tools", label: "Registrar servidor de conocimiento" }];
 
 const DIALOG_FORMS: readonly DialogForm[] = [
   {

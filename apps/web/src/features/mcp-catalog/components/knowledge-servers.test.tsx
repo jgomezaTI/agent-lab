@@ -1,13 +1,13 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import type { ReactElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { page, renderWithSession, stubApi, VIEWER_SESSION } from "../../../shared/testing/render";
-import { useCreateSection } from "../../../shared/hooks/use-create-section";
+import { openFormDialog } from "../../../shared/testing/form-dialog-cases";
 import { KnowledgeServersPanel } from "./knowledge-servers";
 
 function Panel(): ReactElement {
-  return <KnowledgeServersPanel section={useCreateSection("create-knowledge-server")} />;
+  return <KnowledgeServersPanel />;
 }
 
 const C1 = "11111111-1111-4111-8111-111111111111";
@@ -89,5 +89,51 @@ describe("017/AC-06 knowledge MCP servers in the catalog", () => {
     expect(await screen.findByText("sgdhabitat")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Sincronizar" })).toBeNull();
     expect(screen.queryByRole("form", { name: REGISTER })).toBeNull();
+  });
+});
+
+describe("022 F9 Registrar servidor de conocimiento", () => {
+  const SECRETS = { path: "/api/v1/secrets", body: page([{ id: TOKEN_REF, customerId: C1, name: "knowledge-bearer", providerType: "client_service_token", secretKeyPath: "/x", allowedHost: null, version: 1, status: "active", lastRotatedAt: null, createdAt: STAMP }]) };
+
+  async function fill(dialog: HTMLElement): Promise<void> {
+    await within(dialog).findByRole("option", { name: "Habitat" });
+    fireEvent.change(within(dialog).getByLabelText("Cliente"), { target: { value: C1 } });
+    fireEvent.input(within(dialog).getByLabelText("ID de cliente (CLIENT_ID)"), { target: { value: "sgdhabitat" } });
+    fireEvent.input(within(dialog).getByLabelText("URL interna"), { target: { value: BASE_URL } });
+    await within(dialog).findByRole("option", { name: "knowledge-bearer" });
+    fireEvent.change(within(dialog).getByLabelText("Token de servicio (bóveda)"), { target: { value: TOKEN_REF } });
+  }
+
+  it("022 FR-012 while the contract is probed the submit reads Verificando contrato…, is aria-disabled and sends one request; then the dialog closes", async () => {
+    const calls = stubApi([{ path: CLIENTS, body: page(customers) }, SECRETS, { path: SERVERS, body: page([]) }]);
+    const stubbed = globalThis.fetch;
+    let release: (response: Response) => void = () => undefined;
+    const pending = new Promise<Response>((resolve) => { release = resolve; });
+    vi.stubGlobal("fetch", (path: string, init: RequestInit) => {
+      if (init.method !== "POST") return stubbed(path, init);
+      calls.push({ method: "POST", path, body: typeof init.body === "string" ? init.body : "" });
+      return pending;
+    });
+    renderWithSession(<Panel />);
+    const dialog = await openFormDialog(REGISTER, REGISTER);
+    await fill(dialog);
+    fireEvent.click(within(dialog).getByRole("button", { name: REGISTER }));
+    const busy = await within(dialog).findByRole("button", { name: "Verificando contrato…" });
+    expect(busy.getAttribute("aria-disabled")).toBe("true");
+    fireEvent.click(busy);
+    expect(calls.filter((call) => call.method === "POST")).toHaveLength(1);
+    release(new Response(JSON.stringify(server()), { status: 201, headers: { "content-type": "application/json" } }));
+    await waitFor(() => { expect(screen.queryByRole("dialog")).toBeNull(); });
+  });
+
+  it("022 AC-10 a refused probe keeps the dialog open with the API reason inline", async () => {
+    const problem = { type: "about:blank", title: "Unprocessable Content", status: 422, instance: SERVERS, correlationId: "c", errors: [{ path: "baseUrl", code: "custom", message: "knowledgeMcp.validation.probeFailed" }] };
+    stubApi([{ path: CLIENTS, body: page(customers) }, SECRETS, { method: "POST", path: SERVERS, status: 422, body: problem }, { path: SERVERS, body: page([]) }]);
+    renderWithSession(<Panel />);
+    const dialog = await openFormDialog(REGISTER, REGISTER);
+    await fill(dialog);
+    fireEvent.click(within(dialog).getByRole("button", { name: REGISTER }));
+    expect(await within(dialog).findByText("El servidor no cumple el contrato MCP MAS; no se registró.")).toBeTruthy();
+    expect(screen.getByRole("dialog", { name: REGISTER })).toBe(dialog);
   });
 });

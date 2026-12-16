@@ -11,8 +11,9 @@ import { useCustomers } from "../../clients/index";
 import { useKnowledgeServers, useSyncKnowledgeServer } from "../api/knowledge-servers";
 import { KnowledgeServerForm } from "./knowledge-server-form";
 import { KNOWLEDGE_CHECK_LABELS, KNOWLEDGE_STATUS_LABELS, KNOWLEDGE_SYNC_LABELS } from "./labels";
-import { CreateSection, CreateTrigger } from "../../../shared/components/create-section";
-import type { CreateSectionState } from "../../../shared/hooks/use-create-section";
+import { FormDialog } from "../../../shared/components/form-dialog";
+import { FormDialogTrigger } from "../../../shared/components/form-dialog-trigger";
+import { useFormDialog } from "../../../shared/hooks/use-form-dialog";
 import { ListState } from "../../../shared/components/list-state";
 import { EmptyState } from "../../../shared/components/empty-state";
 import { PageNote, PageSection } from "../../../shared/components/page-section";
@@ -70,8 +71,9 @@ function useServerColumns(names: ReadonlyMap<string, string>): readonly DataColu
 }
 
 /** Spec 017: per-client knowledge MCP servers (manuals and PRDs) next to the tool inventory, with the Slide 10 probe result. */
-export function KnowledgeServersPanel({ section }: { readonly section: CreateSectionState }): ReactElement {
+export function KnowledgeServersPanel(): ReactElement {
   const { t } = useTranslation();
+  const register = useFormDialog("knowledge-server");
   const servers = useKnowledgeServers();
   const loaded = useCustomers().data?.items;
   const customers = useMemo(() => loaded ?? [], [loaded]);
@@ -79,7 +81,7 @@ export function KnowledgeServersPanel({ section }: { readonly section: CreateSec
   const columns = useServerColumns(names);
   const items = servers.data?.items ?? [];
   return (
-    <PageSection title={t("knowledgeMcp.sectionTitle")} actions={<Can I="servidores_mcp:registrar" a="all"><CreateTrigger section={section} label={t("actions.registerKnowledgeServer")} variant="outline" /></Can>}>
+    <PageSection title={t("knowledgeMcp.sectionTitle")} actions={<Can I="servidores_mcp:registrar" a="all"><FormDialogTrigger dialog={register} variant="outline">{t("actions.registerKnowledgeServer")}</FormDialogTrigger></Can>}>
       <div className="flex flex-col gap-2">
         <PageNote>{t("knowledgeMcp.description")}</PageNote>
         <p className="text-[13px] leading-5 text-muted-foreground">
@@ -87,9 +89,9 @@ export function KnowledgeServersPanel({ section }: { readonly section: CreateSec
         </p>
       </div>
       <Can I="servidores_mcp:registrar" a="all">
-        <CreateSection section={section} title={t("actions.registerKnowledgeServer")} entity="knowledgeServer">
+        <FormDialog dialog={register} title={t("actions.registerKnowledgeServer")} size="sm" entity="knowledgeServer">
           <KnowledgeServerForm customers={customers} />
-        </CreateSection>
+        </FormDialog>
       </Can>
       <ListState query={servers} isEmpty={items.length === 0} empty={<EmptyState title={t("knowledgeMcp.emptyTitle")} description={t("knowledgeMcp.empty")} />}>
         <DataTable columns={columns} data={items} rowId={(server) => server.id} caption={t("knowledgeMcp.sectionTitle")} />

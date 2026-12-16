@@ -10,7 +10,6 @@ import { ToolFilterBar } from "./tool-filters";
 import { CATEGORY_LABELS, LIFECYCLE_LABELS, LIFECYCLE_TONES, RISK_LABELS } from "./labels";
 import { StatusBadge } from "../../../shared/components/status-badge";
 import { PageLayout } from "../../../shared/components/page-layout";
-import { useCreateSection } from "../../../shared/hooks/use-create-section";
 import { ListState } from "../../../shared/components/list-state";
 import { EmptyState } from "../../../shared/components/empty-state";
 import { ListBlock, PageSection } from "../../../shared/components/page-section";
@@ -39,7 +38,6 @@ function useToolColumns(): readonly DataColumn<McpToolView>[] {
 export function McpToolsPage(): ReactElement {
   const { t } = useTranslation();
   const [filters, setFilters] = useToolSearch();
-  const section = useCreateSection("create-knowledge-server");
   const columns = useToolColumns();
   const tools = useMcpTools(filters);
   const items = tools.data?.items ?? [];
@@ -59,7 +57,7 @@ export function McpToolsPage(): ReactElement {
           />
         </ListBlock>
       </PageSection>
-      <KnowledgeServersPanel section={section} />
+      <KnowledgeServersPanel />
     </PageLayout>
   );
 }
