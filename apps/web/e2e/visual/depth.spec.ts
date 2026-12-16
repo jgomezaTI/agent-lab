@@ -31,6 +31,8 @@ test("021 AC-16 AC-19 toast-light baseline: a success toast over the clients pag
   await form.getByRole("button", { name: CREATE }).click();
   await expect(page.locator("li[data-tone='success']")).toContainText("Cliente creado");
   await page.clock.runFor(100);
+  // 021 review N3: move the pointer off "Crear cliente" so the baseline never captures its hover state.
+  await page.mouse.move(0, 0);
   await page.evaluate(() => document.fonts.ready);
   await expect(page).toHaveScreenshot("toast-light.png", SHOT);
 });
