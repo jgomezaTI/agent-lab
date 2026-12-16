@@ -104,7 +104,7 @@
 
 ## Phase 3 — Apply elevation (FR-003)
 
-- [ ] **T030** Card primitive without border, with shadow-card  
+- [x] **T030** Card primitive without border, with shadow-card  
   **Tags**: FR-003, AC-01 · **Depends on**: T012 · **Commit**: `feat(ui): borderless card with level-1 shadow`  
   **Files**: `packages/ui/src/components/card.tsx`, `apps/web/src/shared/components/borders.test.tsx`, `apps/web/e2e/primitives.spec.ts`  
   **Done when**:

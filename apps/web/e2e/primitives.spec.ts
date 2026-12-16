@@ -25,7 +25,7 @@ test("018 AC-02 Inter Variable comes from the bundle, same-origin, never as a da
 });
 
 for (const theme of ["light", "dark"] as const) {
-  test(`018 AC-07 primitives use the comfortable density, flat surfaces and radii in ${theme}`, async ({ page }) => {
+  test(`018 AC-07 021 AC-01 primitives use the comfortable density, elevated cards and radii in ${theme}`, async ({ page }) => {
     await setThemeCookie(page, theme);
     await page.setViewportSize({ width: 1280, height: 800 });
     await mockApi(page, [...EMPTY_PAGES, VAULT_STATUS]);
@@ -45,7 +45,17 @@ for (const theme of ["light", "dark"] as const) {
     expect(await page.locator("table").first().evaluate((element) => getComputedStyle(element).boxShadow)).toBe("none");
     await page.goto("/");
     const card = page.locator("a[data-card]").first();
-    expect(await card.evaluate((element) => [getComputedStyle(element).boxShadow, getComputedStyle(element).borderTopWidth, getComputedStyle(element).borderTopLeftRadius])).toEqual(["none", "1px", "8px"]);
+    await expect(card).toBeVisible();
+    const cardShadow = await page.evaluate(() => {
+      const probe = document.createElement("div");
+      probe.className = "shadow-card";
+      document.body.append(probe);
+      const value = getComputedStyle(probe).boxShadow;
+      probe.remove();
+      return value;
+    });
+    expect(cardShadow).not.toBe("none");
+    expect(await card.evaluate((element) => [getComputedStyle(element).boxShadow, getComputedStyle(element).borderTopWidth, getComputedStyle(element).borderTopLeftRadius])).toEqual([cardShadow, "0px", "8px"]);
     await page.setViewportSize({ width: 1023, height: 800 });
     await page.getByRole("button", { name: "Menú" }).click();
     expect(await page.getByRole("dialog").evaluate((element) => getComputedStyle(element).boxShadow)).not.toBe("none");
