@@ -26,8 +26,7 @@
     "none": "Sin dato"
   },
   "form": {
-    "invalid": "Revisa los campos marcados.",
-    "saveFailed": "No se pudo guardar. Revisa los datos o tus permisos."
+    "invalid": "Revisa los campos marcados."
   },
   "auth": {
     "title": "Ingresar",

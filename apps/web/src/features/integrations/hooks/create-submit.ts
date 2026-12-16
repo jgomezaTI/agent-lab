@@ -1,5 +1,5 @@
 import type { FieldValues, UseFormReturn } from "react-hook-form";
-import { FORM_MESSAGES } from "../../../shared/i18n/form-messages";
+import { problemKey } from "../../../shared/components/problem-message";
 
 /** Submit handler: saves, then resets to the defaults, or flags a root error the form shows and raises the danger toast (spec 021 FR-022). */
 export function createSubmit<TInput extends FieldValues, TOutput>(
@@ -12,7 +12,7 @@ export function createSubmit<TInput extends FieldValues, TOutput>(
     announce();
   };
   const onFailed = (error: unknown): void => {
-    form.setError("root", { message: FORM_MESSAGES.saveFailed.i18nKey });
+    form.setError("root", { message: problemKey(error) });
     failed(error);
   };
   return form.handleSubmit((values) => save(values).then(onSaved, onFailed));

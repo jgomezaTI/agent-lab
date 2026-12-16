@@ -86,7 +86,7 @@ test("019 AC-08 the secret form shows es-CL errors inline, focuses the first inv
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   await fillSecret(section);
   await section.getByRole("button", { name: SAVE }).click();
-  await expect(section.getByRole("alert")).toHaveText("No se pudo guardar. Revisa los datos o tus permisos.");
+  await expect(section.getByRole("alert")).toHaveText("Ya existe un registro con esos datos.");
   await expect(page.getByText("Conflict", { exact: true })).toHaveCount(0);
 });
 

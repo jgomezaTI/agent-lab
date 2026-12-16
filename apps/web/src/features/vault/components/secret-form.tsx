@@ -6,7 +6,7 @@ import { useId, type ReactElement } from "react";
 import { useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { useCreateSecret } from "../api/vault";
-import { FORM_MESSAGES } from "../../../shared/i18n/form-messages";
+import { problemKey } from "../../../shared/components/problem-message";
 import { PROVIDER_LABELS } from "./labels";
 import { Input, Label, NativeSelect } from "../../../shared/components/form-fields";
 import { useAnnounceCreated } from "../../../shared/hooks/use-create-section";
@@ -30,7 +30,7 @@ export function SecretForm({ customers }: { readonly customers: readonly Custome
         announce();
       })
       .catch((error: unknown) => {
-        form.setError("root", { message: FORM_MESSAGES.saveFailed.i18nKey });
+        form.setError("root", { message: problemKey(error) });
         failed(error);
       });
   });

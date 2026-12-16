@@ -7,7 +7,7 @@ import { useId, type ReactElement } from "react";
 import { useForm, type UseFormReturn } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { Input, Label, NativeSelect, Textarea } from "../../../shared/components/form-fields";
-import { FORM_MESSAGES } from "../../../shared/i18n/form-messages";
+import { problemKey } from "../../../shared/components/problem-message";
 import { useCustomers, useProducts, useRepositories } from "../../clients/index";
 import { useCreateProposal } from "../api/mcp-factory";
 import { MODE_LABELS, RISK_LABELS } from "./labels";
@@ -97,7 +97,7 @@ export function ProposalForm({ onCreated }: { readonly onCreated: (id: string) =
     onCreated(accepted.id);
   };
   const fail = (error: unknown): void => {
-    form.setError("root", { message: FORM_MESSAGES.saveFailed.i18nKey });
+    form.setError("root", { message: problemKey(error) });
     failed(error);
   };
   const onSubmit = form.handleSubmit(async (values) => {

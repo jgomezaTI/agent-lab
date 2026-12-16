@@ -7,7 +7,7 @@ import { useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { ConfirmDialog } from "../../../shared/components/confirm-action";
 import { Input, Label } from "../../../shared/components/form-fields";
-import { FORM_MESSAGES } from "../../../shared/i18n/form-messages";
+import { problemKey } from "../../../shared/components/problem-message";
 import { useAfterClose } from "../../../shared/hooks/use-after-close";
 import { useFailureToast } from "../../../shared/hooks/use-failure-toast";
 import { useToast } from "../../../shared/hooks/use-toast";
@@ -40,7 +40,7 @@ function DecisionForm({ proposalId }: { readonly proposalId: string }): ReactEle
     decide.mutateAsync({ id: proposalId, outcome, decision }).then(
       () => null,
       (error: unknown) => {
-        form.setError("root", { message: FORM_MESSAGES.saveFailed.i18nKey });
+        form.setError("root", { message: problemKey(error) });
         return error;
       },
     );
@@ -84,7 +84,7 @@ function PublishButton({ proposalId }: { readonly proposalId: string }): ReactEl
       <Button type="button" disabled={publish.isPending} onClick={() => { publish.mutate(proposalId); }}>
         {t("prGovernance.actions.openPr")}
       </Button>
-      {publish.isError ? <p role="alert">{t(FORM_MESSAGES.saveFailed.i18nKey)}</p> : null}
+      {publish.isError ? <p role="alert">{t(problemKey(publish.error))}</p> : null}
     </div>
   );
 }

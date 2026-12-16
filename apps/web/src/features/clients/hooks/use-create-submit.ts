@@ -1,6 +1,6 @@
 import type { BaseSyntheticEvent } from "react";
 import type { FieldValues, UseFormReturn } from "react-hook-form";
-import { FORM_MESSAGES } from "../../../shared/i18n/form-messages";
+import { problemKey } from "../../../shared/components/problem-message";
 import { useAnnounceCreated } from "../../../shared/hooks/use-create-section";
 import { useFailureToast } from "../../../shared/hooks/use-failure-toast";
 
@@ -18,7 +18,7 @@ export function useCreateSubmit<T extends FieldValues>(
         announce();
       })
       .catch((error: unknown) => {
-        form.setError("root", { message: FORM_MESSAGES.saveFailed.i18nKey });
+        form.setError("root", { message: problemKey(error) });
         failed(error);
       });
   });

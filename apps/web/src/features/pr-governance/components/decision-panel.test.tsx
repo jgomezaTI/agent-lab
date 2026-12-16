@@ -50,7 +50,8 @@ describe("021 AC-16 decision toasts", () => {
     fireEvent.click(screen.getByRole("button", { name: REJECT }));
     fireEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: REJECT }));
     expect(await screen.findByText("No se pudo guardar")).toBeTruthy();
-    expect(screen.getByText("No tienes acceso a esta sección.")).toBeTruthy();
+    // Review B7: the inline notice and the toast give the same cause.
+    expect(screen.getAllByText("No tienes acceso a esta sección.")).toHaveLength(2);
   });
 });
 
@@ -85,14 +86,14 @@ describe("015/AC-06 four-eyes decision and publish", () => {
     fireEvent.change(await screen.findByLabelText("Motivo"), { target: { value: NOT_APPLICABLE } });
     fireEvent.click(screen.getByRole("button", { name: REJECT }));
     fireEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: REJECT }));
-    expect(await screen.findByText("No se pudo guardar. Revisa los datos o tus permisos.")).toBeTruthy();
+    expect((await screen.findAllByText("No tienes acceso a esta sección.")).length).toBeGreaterThan(0);
   });
 
   it("AC-03 an approved proposal offers the PR to testing", async () => {
     const calls = stubApi([{ method: "POST", path: `${BASE}/publish`, status: 502, body: { type: PROBLEM_TYPE, title: "Bad Gateway", status: 502, instance: BASE, correlationId: "c" } }]);
     renderWithSession(<DecisionPanel proposal={approved} />);
     fireEvent.click(await screen.findByRole("button", { name: "Abrir PR hacia testing" }));
-    expect(await screen.findByText("No se pudo guardar. Revisa los datos o tus permisos.")).toBeTruthy();
+    expect((await screen.findByRole("alert")).textContent).toBe("Ocurrió un problema en el servidor. Intenta de nuevo.");
     expect(calls.some((call) => call.path === `${BASE}/publish`)).toBe(true);
   });
 

@@ -24,9 +24,9 @@ describe("AC-02 integration form parts", () => {
     expect(screen.queryByRole("alert")).toBeNull();
     view.rerender(<FormAlerts errors={{ siteUrl: { type: "invalid_format" } }} />);
     expect(screen.getByRole("alert").textContent).toBe("Revisa los campos marcados.");
-    const saveFailed = { root: { type: "server", message: "form.saveFailed" } } as FieldErrors;
+    const saveFailed = { root: { type: "server", message: "problem.conflict" } } as FieldErrors;
     view.rerender(<FormAlerts errors={saveFailed} />);
-    expect(screen.getByRole("alert").textContent).toBe("No se pudo guardar. Revisa los datos o tus permisos.");
+    expect(screen.getByRole("alert").textContent).toBe("Ya existe un registro con esos datos.");
   });
 
   it("AC-02 lists the customers under the Cliente label", () => {

@@ -21,11 +21,11 @@ function Form({ save }: { readonly save: () => Promise<unknown> }): ReactElement
 afterEach(cleanup);
 
 describe("021 AC-16 createSubmit failures", () => {
-  it("021 AC-16 a 409 keeps the inline save error and raises a danger toast with the conflict cause", async () => {
+  it("021 AC-16 a 409 shows the conflict cause inline (021 review B7) and raises a danger toast with the conflict cause", async () => {
     render(<ToastHost><Form save={() => Promise.reject(new ApiError(409, null))} /></ToastHost>);
     fireEvent.click(screen.getByRole("button", { name: SAVE }));
     expect(await screen.findByText("No se pudo guardar")).toBeTruthy();
     expect(screen.getByText("Ya existe un registro con esos datos.")).toBeTruthy();
-    expect(screen.getByRole("alert").textContent).toBe("form.saveFailed");
+    expect(screen.getByRole("alert").textContent).toBe("problem.conflict");
   });
 });
