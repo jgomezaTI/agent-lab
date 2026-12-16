@@ -203,7 +203,7 @@
   - Rendered svg has `width="16" height="16" stroke-width="1.5" aria-hidden="true" focusable="false"` and `stroke="currentColor"`; no CDN, no literal colour.
   - Lint enforcement: the existing `mas/icon-library` already makes any import of `lucide-react` or `lucide-react/*` outside `icons/index.ts` an error. A new negative fixture (a feature file importing `lucide-react/icons/house`, and one under `packages/ui`) is registered in `check-lint-fixtures.mjs` and must fail with `mas/icon-library`. Only if the packages/ui fixture does not fail, add a `no-restricted-imports` pattern for `lucide-react` in `eslint.config.js` (documented in the PR).
 
-- [ ] **T051** Sidebar icons from the central module; remove nav-icon.tsx  
+- [x] **T051** Sidebar icons from the central module; remove nav-icon.tsx  
   **Tags**: FR-011, AC-07 · **Depends on**: T050, T042 · **Commit**: `refactor(web): sidebar uses the central icon module`  
   **Files**: `apps/web/src/feature-routes.ts`, `apps/web/src/shell/types.ts`, `apps/web/src/shell/sidebar-nav.tsx`, `apps/web/src/shell/nav-icon.tsx (delete)`, `apps/web/src/shell/sidebar-nav.test.tsx`  
   **Done when**:

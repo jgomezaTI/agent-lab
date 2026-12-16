@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { useId, type ReactElement } from "react";
 import { useTranslation } from "react-i18next";
-import { NavIcon } from "./nav-icon";
+import { Icon } from "../icons";
 import type { NavItem } from "./types";
 
 interface NavGroup {
@@ -45,7 +45,7 @@ function GroupList({ group, onNavigate }: { readonly group: NavGroup; readonly o
           <li key={item.to}>
             <Link to={item.to} className={LINK_CLASS} activeOptions={{ exact: item.to === "/" }} onClick={onNavigate}>
               <span className={ICON_CLASS} data-nav-icon="">
-                <NavIcon to={item.to} />
+                <Icon name={item.icon} className="shrink-0" />
               </span>
               {t(item.labelKey)}
             </Link>

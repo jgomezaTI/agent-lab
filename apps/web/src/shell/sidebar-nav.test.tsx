@@ -15,6 +15,10 @@ afterEach(() => {
 });
 
 describe("018 AC-03 sidebar navigation", () => {
+  it("021 AC-07 every route names an icon from the central module", () => {
+    expect(featureRoutes.map((item) => item.icon)).toEqual(["home", "folder", "lock", "link", "grid", "box", "git-branch", "pulse"]);
+  });
+
   it("018 AC-03 groups the eight entries in order under Inicio and three groups", () => {
     const groups = groupItems(featureRoutes);
     expect(groups.map((group) => group.key)).toEqual([null, "nav.groups.admin", "nav.groups.automation", "nav.groups.audit"]);
@@ -66,5 +70,9 @@ describe("018 AC-03 sidebar navigation", () => {
     const icon = current.querySelector("[data-nav-icon]");
     expect(icon?.className).toContain("group-aria-[current=page]:text-brand-600");
     expect(icon?.className).toContain("dark:group-aria-[current=page]:text-brand-400");
+    for (const link of within(nav).getAllByRole("link")) {
+      const svg = link.querySelector("svg");
+      expect([svg?.getAttribute("width"), svg?.getAttribute("stroke-width"), svg?.getAttribute("aria-hidden")]).toEqual(["16", "1.5", "true"]);
+    }
   });
 });
