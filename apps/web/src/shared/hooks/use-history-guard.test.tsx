@@ -6,18 +6,11 @@
  */
 import { act, cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { useSyncExternalStore, type ReactElement } from "react";
-import { useForm } from "react-hook-form";
-import { useTranslation } from "react-i18next";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "../api/http";
-import { FormActions, SubmitButton } from "../components/form-actions";
-import { FormBody, ModalForm } from "../components/form-body";
-import { FormDialog } from "../components/form-dialog";
-import { ToastHost } from "../components/toast";
+import { ModalFormHarness } from "../testing/modal-form-harness";
 import { renderWithSession } from "../testing/render";
-import { useFormDialog, useFormDialogBinding } from "./use-form-dialog";
 import { shouldBlockHistory, shouldPromptUnload } from "./use-history-guard";
-import { useModalSubmit } from "./use-modal-submit";
 
 interface BlockerOptions {
   readonly enableBeforeUnload: () => boolean;
@@ -78,36 +71,8 @@ interface FieldsProps {
   readonly onSaved: (id: string) => void;
 }
 
-function Fields({ save, onSaved }: FieldsProps): ReactElement {
-  const { t } = useTranslation();
-  const form = useForm({ defaultValues: { name: "" } });
-  useFormDialogBinding(form);
-  const onSubmit = useModalSubmit(form, save, { onSaved });
-  const error = form.formState.errors.root?.message;
-  return (
-    <ModalForm onSubmit={onSubmit}>
-      <FormBody>
-        <label htmlFor="name">{NAME}</label>
-        <input id="name" {...form.register("name")} />
-        {error === undefined ? null : <p role="alert">{t(error)}</p>}
-      </FormBody>
-      <FormActions>
-        <SubmitButton>{CREATE}</SubmitButton>
-      </FormActions>
-    </ModalForm>
-  );
-}
-
 function Harness(props: FieldsProps): ReactElement {
-  const dialog = useFormDialog("customer");
-  return (
-    <ToastHost>
-      <button type="button" onClick={(event) => { dialog.open(event.currentTarget); }}>{OPEN}</button>
-      <FormDialog dialog={dialog} title={OPEN} size="sm" entity="customer">
-        <Fields {...props} />
-      </FormDialog>
-    </ToastHost>
-  );
+  return <ModalFormHarness entity="customer" openLabel={OPEN} fieldLabel={NAME} submitLabel={CREATE} save={props.save} onSaved={props.onSaved} />;
 }
 
 afterEach(() => {
