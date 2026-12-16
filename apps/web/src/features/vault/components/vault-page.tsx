@@ -165,7 +165,7 @@ export function VaultPage(): ReactElement {
   const secrets = secretsQuery.data;
   const customerList = customers.data?.items ?? [];
   return (
-    <PageLayout title={t("nav.vault")} description={t("pages.vault.description")} actions={<Can I="secretos:crear" a="all"><CreateTrigger section={section} label={t(NEW_SECRET.i18nKey)} /></Can>}>
+    <PageLayout icon="lock" title={t("nav.vault")} description={t("pages.vault.description")} actions={<Can I="secretos:crear" a="all"><CreateTrigger section={section} label={t(NEW_SECRET.i18nKey)} /></Can>}>
       <PageNote>{t("vault.writeOnly")}</PageNote>
       <Can I="secretos:crear" a="all">
         <CreateSection section={section} title={t(NEW_SECRET.i18nKey)}>

@@ -9,7 +9,7 @@ import { SummaryCard } from "./summary-card";
 export function HomePage(): ReactElement {
   const { t } = useTranslation();
   return (
-    <PageLayout title={t("title")} description={t("pages.home.description")} isHome>
+    <PageLayout icon="home" title={t("title")} description={t("pages.home.description")} isHome>
       <div className="flex flex-col gap-6">
         <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-5">
           {COUNT_CARDS.map((card) => (

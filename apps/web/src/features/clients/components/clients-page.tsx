@@ -138,7 +138,7 @@ export function ClientsPage(): ReactElement {
   const product = useCreateSection("create-product");
   const repository = useCreateSection("create-repository");
   return (
-    <PageLayout title={t("nav.clientsRepos")} description={t("pages.clients.description")} actions={<Can I="clients:crear" a="all"><CreateTrigger section={customer} label={t(NEW_CLIENT.i18nKey)} /></Can>}>
+    <PageLayout icon="folder" title={t("nav.clientsRepos")} description={t("pages.clients.description")} actions={<Can I="clients:crear" a="all"><CreateTrigger section={customer} label={t(NEW_CLIENT.i18nKey)} /></Can>}>
       <Can I="clients:crear" a="all">
         <CreateSection section={customer} title={t(NEW_CLIENT.i18nKey)}><CustomerForm /></CreateSection>
       </Can>

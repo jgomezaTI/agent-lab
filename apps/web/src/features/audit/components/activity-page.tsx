@@ -63,7 +63,7 @@ export function ActivityPage(): ReactElement {
   const items = logs.data?.items ?? [];
   const isFiltered = filters.eventKey !== "" || filters.customerId !== "";
   return (
-    <PageLayout title={t("nav.audit")} description={t("pages.activity.description")} actions={<ActivityExportLinks filters={filters} />}>
+    <PageLayout icon="pulse" title={t("nav.audit")} description={t("pages.activity.description")} actions={<ActivityExportLinks filters={filters} />}>
       <PageSection>
         <ListBlock toolbar={<ActivityFilterBar filters={filters} onChange={setFilters} />}>
           <ListState query={logs} isEmpty={items.length === 0} empty={isFiltered ? <FilteredEmptyState onClear={() => { setFilters({ ...filters, page: 1, eventKey: "", customerId: "" }); }} /> : <EmptyState title={t("audit.emptyTitle")} description={t("audit.empty")} />}>

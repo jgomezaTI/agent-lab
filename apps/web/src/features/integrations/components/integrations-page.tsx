@@ -120,7 +120,7 @@ export function IntegrationsPage(): ReactElement {
   const customerItems = useMemo(() => customers.data?.items ?? [], [customers.data]);
   const names = useMemo(() => new Map(customerItems.map((customer) => [customer.id, customer.displayName])), [customerItems]);
   return (
-    <PageLayout title={t("integrations.title")} description={t("pages.integrations.description")} actions={<Can I="integraciones:configurar" a="all"><CreateTrigger section={connection} label={t(NEW_CONNECTION.i18nKey)} /></Can>}>
+    <PageLayout icon="link" title={t("integrations.title")} description={t("pages.integrations.description")} actions={<Can I="integraciones:configurar" a="all"><CreateTrigger section={connection} label={t(NEW_CONNECTION.i18nKey)} /></Can>}>
       <PageNote>{t("integrations.intro")}</PageNote>
       <PageSection title={t("integrations.vault.sectionTitle")}>
         <VaultSummary status={vault.data} />

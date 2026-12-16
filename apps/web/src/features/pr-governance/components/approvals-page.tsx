@@ -25,7 +25,7 @@ export function ApprovalsPage(): ReactElement {
   const { t } = useTranslation();
   const [filters, setFilters] = useProposalSearch("/approvals", "pending_approval");
   return (
-    <PageLayout title={t("prGovernance.title")} crumb={filters.proposalId === "" ? "" : t("factory.detail.crumb", { id: shortProposalId(filters.proposalId) })} description={t("pages.approvals.description")}>
+    <PageLayout icon="git-branch" title={t("prGovernance.title")} crumb={filters.proposalId === "" ? "" : t("factory.detail.crumb", { id: shortProposalId(filters.proposalId) })} description={t("pages.approvals.description")}>
       <MasterDetail
         label={t("factory.detail.title")}
         list={<ProposalList filters={filters} onChange={setFilters} statuses={QUEUE} empty={QUEUE_EMPTY} />}

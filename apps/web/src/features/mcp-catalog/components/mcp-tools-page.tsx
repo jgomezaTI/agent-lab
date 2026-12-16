@@ -44,7 +44,7 @@ export function McpToolsPage(): ReactElement {
   const items = tools.data?.items ?? [];
   const isFiltered = filters.customerId !== "" || filters.lifecycleStatus !== "" || filters.compliant !== "";
   return (
-    <PageLayout title={t("nav.mcpCatalog")} description={t("pages.mcpTools.description")}>
+    <PageLayout icon="grid" title={t("nav.mcpCatalog")} description={t("pages.mcpTools.description")}>
       <PageSection>
         <ListBlock toolbar={<ToolFilterBar filters={filters} onChange={setFilters} />}>
           <ListState query={tools} isEmpty={items.length === 0} empty={isFiltered ? <FilteredEmptyState onClear={() => { setFilters({ ...filters, page: 1, customerId: "", lifecycleStatus: "", compliant: "" }); }} /> : <EmptyState title={t("mcpCatalog.emptyTitle")} description={t("mcpCatalog.empty")} />}>

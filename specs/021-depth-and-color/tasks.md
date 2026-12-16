@@ -210,7 +210,7 @@
   - Each `featureRoutes` entry gains `icon: IconName` (/ house, /clients folder, /vault lock, /integrations link, /mcp-tools grid, /mcp-factory box, /approvals git-branch, /activity pulse) and `NavItem` carries it; the sidebar renders `<Icon name={item.icon} />`.
   - `nav-icon.tsx` is deleted with no remaining import; the 8 links keep their 16 px, 1.5 stroke svg, `aria-hidden`; a unit test asserts every route has an icon.
 
-- [ ] **T052** PageHeader icon pill and the eight pages  
+- [x] **T052** PageHeader icon pill and the eight pages  
   **Tags**: FR-011, AC-07 · **Depends on**: T050, T012 · **Commit**: `feat(web): icon pill in page headers`  
   **Files**: `apps/web/src/shared/components/page-header.tsx`, `apps/web/src/shared/components/page-layout.tsx`, `apps/web/src/shared/components/page-header.test.tsx`, `apps/web/src/features/*/components/*-page.tsx (8 pages)`  
   **Done when**:
@@ -532,3 +532,4 @@ Every FR-001…FR-027 and AC-01…AC-19 appears in at least one task (checked by
 - T043: confirmed with `rg` that frequent-task links and the summary cards already used `text-foreground`/`hover:bg-accent`; only "Ver toda la actividad" changed.
 - T045: the sweep found the theme-select checked option using selected-foreground (brand-700, chroma 0.15) in light; it now uses text-foreground on bg-selected (chroma 0.03), so the accent stays in its four roles. Avatars are exempt through [aria-hidden=true][data-avatar], so T061 adds data-avatar. Also fixed a typecheck error left by T042 in data-table.test.tsx (separate commit e4f1adf).
 - T050: icons/index.ts keeps the .ts name that ui.icons.json and mas/icon-library point at, so Icon uses createElement instead of JSX. Both deep-import fixtures (apps/web and packages/ui) fail with mas/icon-library, so no extra no-restricted-imports pattern was needed. knip flagged contrast-math luminance as an unused export left by T011; it is now private (commit 42c4311).
+- T050/T052: tasks.md amends dependency-scope.spec.ts only at T090, but lucide-react lands in T050, so the web half (19 deps, with lucide-react pinned to 1.72.0) was amended in place right away (commit after T051). The ui half waits for T090. home-page.test 018 AC-05 'without icons' now ignores the decorative header pill ([data-page-icon]). page-header.test 020 AC-03 walks one more level because the h1 sits in the pill row.

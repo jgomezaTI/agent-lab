@@ -35,7 +35,8 @@ describe("018 AC-05 home dashboard", () => {
     expect(await screen.findByText("Inicio de sesión")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Nuevo cliente" }).getAttribute("href")).toBe("/clients");
     expect(screen.getByRole("link", { name: "Ver toda la actividad" }).getAttribute("href")).toBe("/activity");
-    expect(document.querySelector("svg")).toBeNull();
+    // 021 FR-011 adds the decorative header icon pill; the dashboard content itself still has no icons.
+    expect([...document.querySelectorAll("svg")].filter((svg) => svg.closest("[data-page-icon]") === null)).toEqual([]);
     expect(calls.map((call) => call.path).sort()).toEqual([
       "/api/v1/audit-logs?pageSize=5",
       "/api/v1/change-proposals?status=pending_approval&pageSize=1",
