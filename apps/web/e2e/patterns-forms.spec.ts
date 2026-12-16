@@ -14,7 +14,6 @@ const INTEGRATIONS = "/integrations";
 const REJECT = "Rechazar propuesta";
 const SECTION_FORMS = [
   { path: "/mcp-tools", label: "Registrar servidor de conocimiento", id: "create-knowledge-server" },
-  { path: "/mcp-factory", label: "Nueva propuesta", id: "create-proposal" },
 ] as const;
 const FIELD = "input, select, textarea";
 const NEW_REPOSITORY = "Nuevo repositorio";
@@ -58,7 +57,7 @@ interface DialogForm {
 }
 
 /** Opened and closed from every trigger; saving is covered by the unit tests (the selects need product mocks). */
-const OPEN_ONLY_DIALOGS: readonly Pick<DialogForm, "path" | "label">[] = [{ path: CLIENTS, label: NEW_REPOSITORY }, { path: "/vault", label: NEW_SECRET }, { path: INTEGRATIONS, label: "Nueva conexión Jira" }, { path: INTEGRATIONS, label: "Nueva regla de enrutamiento" }];
+const OPEN_ONLY_DIALOGS: readonly Pick<DialogForm, "path" | "label">[] = [{ path: CLIENTS, label: NEW_REPOSITORY }, { path: "/vault", label: NEW_SECRET }, { path: INTEGRATIONS, label: "Nueva conexión Jira" }, { path: INTEGRATIONS, label: "Nueva regla de enrutamiento" }, { path: "/mcp-factory", label: "Nueva propuesta" }];
 
 const DIALOG_FORMS: readonly DialogForm[] = [
   {

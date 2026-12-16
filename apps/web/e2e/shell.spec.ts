@@ -68,7 +68,7 @@ const HEADER_ACTIONS = [
   { path: "/clients", label: "Nuevo cliente", target: DIALOG },
   { path: "/vault", label: "Nuevo secreto", target: DIALOG },
   { path: "/integrations", label: "Nueva conexión Jira", target: DIALOG },
-  { path: "/mcp-factory", label: "Nueva propuesta", target: "#create-proposal" },
+  { path: "/mcp-factory", label: "Nueva propuesta", target: DIALOG },
 ] as const;
 const READ_ONLY = { sub: "u3", isGlobal: false, customerIds: [], permissions: ["clients:ver", "secretos:ver", "integraciones:ver", "mcp_factory:ver", "auditoria:ver", "herramientas_mcp:ver", "servidores_mcp:ver"] };
 const MAX_DESCRIPTION = 140;

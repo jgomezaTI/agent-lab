@@ -1,19 +1,18 @@
 import { RISK_TIERS } from "@agentlab/contracts/catalog";
 import type { RepositoryView } from "@agentlab/contracts/clients";
 import { PROPOSAL_MODES, proposalCreateSchema, type ProposalCreate, type ProposalCreateInput, type ProposalMode } from "@agentlab/contracts/mcp-factory";
-import { Button } from "@agentlab/ui/components/button";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useId, type ReactElement } from "react";
 import { useForm, type UseFormReturn } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { Input, Label, NativeSelect, Textarea } from "../../../shared/components/form-fields";
-import { problemKey } from "../../../shared/components/problem-message";
 import { useCustomers, useProducts, useRepositories } from "../../clients/index";
 import { useCreateProposal } from "../api/mcp-factory";
 import { MODE_LABELS, RISK_LABELS } from "./labels";
-import { useAnnounceCreated } from "../../../shared/hooks/use-create-section";
-import { useFailureToast } from "../../../shared/hooks/use-failure-toast";
-import { FormActions } from "../../../shared/components/form-actions";
+import { FormActions, SubmitButton } from "../../../shared/components/form-actions";
+import { FormBody, ModalForm } from "../../../shared/components/form-body";
+import { useFormDialogBinding } from "../../../shared/hooks/use-form-dialog";
+import { isCtrlEnter, useModalSubmit } from "../../../shared/hooks/use-modal-submit";
 
 const SELECT = "common.select";
 
@@ -77,45 +76,46 @@ function ChangeFields({ form }: { readonly form: Form }): ReactElement {
         {RISK_TIERS.map((tier) => <option key={tier} value={tier}>{t(RISK_LABELS[tier].i18nKey)}</option>)}
       </NativeSelect>
       <Label htmlFor={ids.prompt}>{t("factory.fields.prompt")}</Label>
-      <Textarea id={ids.prompt} rows={4} {...form.register("prompt")} />
+      <Textarea
+        id={ids.prompt}
+        rows={4}
+        {...form.register("prompt")}
+        onKeyDown={(event) => {
+          // Ctrl/Cmd+Enter sends the form (spec 022 FR-011, AC-08); plain Enter adds a line.
+          if (!isCtrlEnter(event)) return;
+          event.preventDefault();
+          event.currentTarget.form?.requestSubmit();
+        }}
+      />
     </>
   );
 }
 
 const DEFAULTS: ProposalCreateInput = { customerId: "", productId: "", repositoryId: "", mode: "mcp_custom_tool", riskTier: "read_only", prompt: "" };
 
-/** Requests a generated change (202). The proposal then appears in the list while it is generated. */
+/**
+ * F8 "Nueva propuesta" (spec 022 FR-026): requests a generated change (202). After the dialog closes, `onCreated` opens
+ * the new proposal in the detail panel (AC-19); it is skipped when a held Back/Forward leaves the page instead (D-10).
+ */
 export function ProposalForm({ onCreated }: { readonly onCreated: (id: string) => void }): ReactElement {
   const { t } = useTranslation();
   const create = useCreateProposal();
   const form: Form = useForm<ProposalCreateInput, unknown, ProposalCreate>({ resolver: zodResolver(proposalCreateSchema), defaultValues: DEFAULTS });
-  const announce = useAnnounceCreated();
-  const failed = useFailureToast();
-  const accept = (accepted: { readonly id: string }): void => {
-    form.reset(DEFAULTS);
-    announce();
-    onCreated(accepted.id);
-  };
-  const fail = (error: unknown): void => {
-    form.setError("root", { message: problemKey(error) });
-    failed(error);
-  };
-  const onSubmit = form.handleSubmit(async (values) => {
-    await create.mutateAsync(values).then(accept, fail);
-  });
+  useFormDialogBinding(form);
+  const onSubmit = useModalSubmit(form, create.mutateAsync, { defaults: DEFAULTS, onSaved: (accepted: { readonly id: string }) => { onCreated(accepted.id); } });
   const { errors } = form.formState;
   const hasFieldError = Object.keys(errors).filter((key) => key !== "root").length > 0;
   return (
-    <form aria-label={t("factory.actions.generate")} className="form-stack" onSubmit={(event) => void onSubmit(event)} noValidate>
+    <ModalForm aria-label={t("factory.actions.generate")} onSubmit={onSubmit}>
+      <FormBody>
       <TargetFields form={form} />
       <ChangeFields form={form} />
       {hasFieldError ? <p role="alert">{t("form.invalid")}</p> : null}
       {errors.root?.message === undefined ? null : <p role="alert">{t(errors.root.message)}</p>}
+      </FormBody>
       <FormActions>
-        <Button type="submit" disabled={form.formState.isSubmitting}>
-          {t("factory.actions.generate")}
-        </Button>
+        <SubmitButton>{t("factory.actions.generate")}</SubmitButton>
       </FormActions>
-    </form>
+    </ModalForm>
   );
 }

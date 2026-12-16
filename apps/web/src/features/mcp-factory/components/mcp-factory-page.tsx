@@ -9,8 +9,9 @@ import { ProposalList } from "./proposal-list";
 import { PageLayout } from "../../../shared/components/page-layout";
 import { PageNote } from "../../../shared/components/page-section";
 import { MasterDetail } from "../../../shared/components/master-detail";
-import { CreateSection, CreateTrigger } from "../../../shared/components/create-section";
-import { useCreateSection } from "../../../shared/hooks/use-create-section";
+import { FormDialog } from "../../../shared/components/form-dialog";
+import { FormDialogTrigger } from "../../../shared/components/form-dialog-trigger";
+import { useFormDialog } from "../../../shared/hooks/use-form-dialog";
 
 const NEW_PROPOSAL = { i18nKey: "actions.newProposal" } as const;
 const STATUS_OPTIONS: readonly (ProposalStatus | "")[] = ["", ...PROPOSAL_STATUSES];
@@ -19,14 +20,14 @@ const STATUS_OPTIONS: readonly (ProposalStatus | "")[] = ["", ...PROPOSAL_STATUS
 export function McpFactoryPage(): ReactElement {
   const { t } = useTranslation();
   const [filters, setFilters] = useProposalSearch("/mcp-factory");
-  const section = useCreateSection("create-proposal");
+  const create = useFormDialog("proposal");
   return (
-    <PageLayout icon="box" title={t("factory.title")} crumb={filters.proposalId === "" ? "" : t("factory.detail.crumb", { id: shortProposalId(filters.proposalId) })} description={t("pages.mcpFactory.description")} actions={<Can I="mcp_factory:crear" a="all"><CreateTrigger section={section} label={t(NEW_PROPOSAL.i18nKey)} /></Can>}>
+    <PageLayout icon="box" title={t("factory.title")} crumb={filters.proposalId === "" ? "" : t("factory.detail.crumb", { id: shortProposalId(filters.proposalId) })} description={t("pages.mcpFactory.description")} actions={<Can I="mcp_factory:crear" a="all"><FormDialogTrigger dialog={create} isFallback>{t(NEW_PROPOSAL.i18nKey)}</FormDialogTrigger></Can>}>
       <PageNote>{t("factory.branchPolicy")}</PageNote>
       <Can I="mcp_factory:crear" a="all">
-        <CreateSection section={section} title={t(NEW_PROPOSAL.i18nKey)} entity="proposal">
+        <FormDialog dialog={create} title={t(NEW_PROPOSAL.i18nKey)} size="md" entity="proposal">
           <ProposalForm onCreated={(proposalId) => { setFilters({ ...filters, proposalId }); }} />
-        </CreateSection>
+        </FormDialog>
       </Can>
       <MasterDetail
         label={t("factory.detail.title")}
