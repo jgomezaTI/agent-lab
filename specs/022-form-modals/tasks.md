@@ -11,6 +11,7 @@
 | 2026-12-16 | Javier (D-8) | Baselines: the three new PNGs are approved by Javier by looking at them at the close. **T061 stops; T062 waits for his words.** No existing baseline is regenerated. |
 | 2026-12-16 | Javier (D-9) | No new dependency. |
 | 2026-12-16 16:50 | Javier (Q2 changed: "el punto dos me gustaria que si lo pregunte") | **D-10**: browser Back/Forward with unsaved changes asks with the same discard confirmation; a clean modal lets the navigation proceed; a 401 is unchanged (spec edge case, values not kept); the modal is still not in the URL. Tasks T026 and T055. |
+| 2026-12-16 16:56 | Javier (Q9 and Q10 changed; Haru's reading) | **D-10 extended**: reload (also tab close / typed URL) with the modal open and unsaved changes, or while saving, shows the browser's native prompt; Back/Forward while saving waits for the save: success → toast, then navigate; failure → stay, inline error kept. Tasks T026 and T055 amended (see "Amended 16:56" in each). |
 | 2026-12-16 | Javier (standing) | Merge is `git merge --no-ff`, never squash, and is not the Developer's job. |
 
 ## Working rules (all tasks)
@@ -31,13 +32,13 @@
 - [ ] **T001** Confirm the base and record baselines
   - **Tags**: setup, D-9 | **Depends on**: none | **Commit**: none (a notes file only, not committed)
   - **Files**: `~/.cache/agentlab-022/base.log`
-  - **Steps**: `git status --short` must be empty (otherwise create a worktree: `git worktree add ../agent-lab-022 -b 022-form-modals master` and work there); `git rev-parse --short master` = `40c9f3f` or later with 021 merged; create `022-form-modals` from `master`; `pnpm install --frozen-lockfile` is not needed if `node_modules` is present; run `pnpm lint:fast`, `pnpm typecheck`, the unit tests of `apps/web` and `check-size-budget` and keep the outputs as the baseline; confirm `apps/web/package.json` pins `@tanstack/react-router` 1.170.46 or later and that `useBlocker` with `shouldBlockFn`/`withResolver` is exported (D-10, no install); confirm the three scripts used later exist (`check-new-deps.mjs`, `check-size-budget.mjs`, `check-spec-traceability.mjs`).
+  - **Steps**: `git status --short` must be empty (otherwise create a worktree: `git worktree add ../agent-lab-022 -b 022-form-modals master` and work there); `git rev-parse --short master` = `40c9f3f` or later with 021 merged; create `022-form-modals` from `master`; `pnpm install --frozen-lockfile` is not needed if `node_modules` is present; run `pnpm lint:fast`, `pnpm typecheck`, the unit tests of `apps/web` and `check-size-budget` and keep the outputs as the baseline; confirm `apps/web/package.json` pins `@tanstack/react-router` 1.170.46 or later and that `useBlocker` with `shouldBlockFn`/`withResolver`/`enableBeforeUnload` (boolean or function) is exported (D-10, no install); confirm the three scripts used later exist (`check-new-deps.mjs`, `check-size-budget.mjs`, `check-spec-traceability.mjs`).
   - **Done when**: base log written; all baseline commands green; branch exists.
 
 - [ ] **T002** Spec folder, traceability, "superseded" notes
   - **Tags**: setup, FR-029, FR-031, D-1, DV-1 | **Depends on**: T001 | **Commit**: `docs(022): add form-modals spec, plan and tasks; mark 019/020/021 notes`
   - **Files**: `specs/022-form-modals/{spec.md,inventario.md,plan.md,tasks.md,mockups/}` (copied from `022-spec` and `022-plan`; mockups only if the repo tracks mockups for earlier specs, as 021 did), `.specify/feature.json`, root `package.json` (`verify`: traceability gets `--spec specs/022-form-modals` next to 014-021), notes in `specs/019-*/{spec,plan,tasks}.md`, `specs/020-*/spec.md`, `specs/021-*/spec.md`.
-  - **D-10**: append to the copied `spec.md` decision table a row "D-10 (Javier 2026-12-16 16:50): Back/Forward with unsaved changes asks; 401 unchanged" so the spec and the plan agree (no new FR/AC ids).
+  - **D-10**: append to the copied `spec.md` decision table a row "D-10 (Javier 2026-12-16 16:50 and 16:56): Back/Forward with unsaved changes asks; reload with unsaved changes or while saving shows the native prompt; Back/Forward while saving waits for the save (success → navigate, failure → stay with the error); 401 unchanged" so the spec and the plan agree (no new FR/AC ids).
   - **Notes** (text only; AC and FR ids unchanged; each note says "Superseded by 022 (D-1)" or "(DV-4)" and keeps the old text): 019 spec lines 5, 12, 76, 117, 125, 143 (FR-010), 168 (AC-08), 199, 229 (D-7); 019 plan line 8 and the "Creation section pattern" section; 019 tasks A5, A19, T040, T071; 020 spec B3 (line 332); 021 spec DV-4 (line 284) and the baseline row (line 308).
   - **Done when**: `node scripts/check-spec-traceability.mjs --spec specs/022-form-modals` runs and lists the 22 AC as not yet covered or covered only by the cites that already exist (it must not fail on the format); `pnpm lint:fast` green; the notes show in `git diff`.
 
@@ -99,11 +100,28 @@
   - **Do**: implement the lifecycle in plan `5.2` (`inFlight` ref; success: `reset(defaults)`, `saved(entity)`, `onSaved`; failure: `setError("root")` with `failureKey?(error) ?? problemKey(error)`, **no** `useFailureToast`; always release). Add a `isCtrlEnter(event)` helper for F8. Keep the old `use-create-submit` and `create-submit` untouched until T040.
   - **Done when**: tests (mocked `save`): success closes after the promise resolves, toast armed once; 422/409/500 show the right inline text and the dialog stays open with values (AC-10); a second click or Enter while pending calls `save` once (AC-09); the secret field is empty after success (`reset`); no toast is raised on failure (DV-4); the 021 AC-16 id stays in the name of the moved failure test; helper accepts Ctrl+Enter and Cmd+Enter, rejects plain Enter.
 
-- [ ] **T026** Back/Forward guard (useHistoryGuard)
-  - **Tags**: D-10, FR-010, AC-07, SC-003 | **Depends on**: T022, T025 | **Commit**: `feat(web): ask before Back/Forward discards a dirty form dialog`
-  - **Files**: `shared/hooks/use-history-guard.ts` + `use-history-guard.test.tsx`, `shared/hooks/use-form-dialog.ts` (confirmation source "close" | "history"), `shared/components/form-dialog.tsx`, `form-dialog.test.tsx`
-  - **Do**: plan §5.2 "Back/Forward guard". `useBlocker({ shouldBlockFn, withResolver: true, enableBeforeUnload: false, disabled: !isOpen })` from `@tanstack/react-router` (already installed, 1.170.46; no dependency change). Export a pure `shouldBlockHistory({ action, isOpen, isDirty, isBusy })`: true only for BACK/FORWARD/GO with the dialog open and dirty or busy; never for PUSH/REPLACE. On "blocked": busy → `reset()` without a prompt; else open the existing discard confirmation with source "history". "Seguir editando"/Escape → `reset()` and focus back; "Descartar" → `proceed()` then `close()` (in that order). Reuse an already open confirmation (switch source). An effect on the router location closes a clean open dialog after a completed history move that stays on the same page. Do not touch the 401 path (`session-gate.tsx`).
-  - **Done when**: unit tests (names cite `022 D-10` and `022 AC-07`): the decision function table (BACK, FORWARD, GO × clean/dirty/busy/closed → expected; PUSH and REPLACE never block); with `useBlocker` mocked to return a "blocked" resolver: the confirmation opens with the spec texts; "Seguir editando" calls `reset` once and keeps the values; Escape in the confirmation calls `reset`; "Descartar" calls `proceed` before the dialog closes; busy calls `reset` with no confirmation; the hook is called with `enableBeforeUnload: false` and `disabled: true` when the dialog is closed. Note in the test file that memory history never blocks Back/Forward, so the real browser proof is T055. `package.json` and `pnpm-lock.yaml` unchanged.
+- [ ] **T026** Back/Forward and reload guard (useHistoryGuard)
+  - **Amended 16:56 (Q9, Q10)**: `enableBeforeUnload` is now a function (was `false`); busy now **holds** the move until the save settles (was `reset()` at once); `use-modal-submit.ts` gets a settle step; new unit tests listed under "Done when (16:56)". If the 16:50 version is already committed, implement this as a follow-up commit `feat(web): hold Back/Forward until a form dialog save settles; prompt on reload`.
+  - **Tags**: D-10, FR-010, FR-012, FR-013, AC-07, AC-10, SC-003 | **Depends on**: T022, T025 | **Commit**: `feat(web): ask before Back/Forward or reload discards a dirty form dialog`
+  - **Files**: `shared/hooks/use-history-guard.ts` + `use-history-guard.test.tsx`, `shared/hooks/use-form-dialog.ts` (confirmation source "close" | "history"; pending-move ref), `shared/hooks/use-modal-submit.ts` + test (settle step), `shared/components/form-dialog.tsx`, `form-dialog.test.tsx`
+  - **Do**: plan §5.2 "Back/Forward and reload guard", rules 1-5. `useBlocker({ shouldBlockFn, withResolver: true, enableBeforeUnload, disabled: !isOpen })` from `@tanstack/react-router` (installed, 1.170.46; no dependency change). Both callbacks stable (`useCallback` with refs), so the blocker does not re-register per render.
+    - Pure `shouldBlockHistory({ action, isOpen, isDirty, isBusy })`: true only for BACK/FORWARD/GO with the dialog open and dirty or busy; never PUSH/REPLACE.
+    - Pure `shouldPromptUnload({ isOpen, isDirty, isBusy })` = `isOpen && (isDirty || isBusy)`, used as `enableBeforeUnload: () => shouldPromptUnload(refs)`.
+    - Blocked and not busy: open the existing discard confirmation (source "history"). "Seguir editando"/Escape → `reset()` and focus back; "Descartar" → `proceed()` then `close()`. Reuse an already open confirmation; a newer resolver replaces the older one and the buttons act on the latest.
+    - Blocked and busy: no prompt; store the latest resolver as the pending move. `useModalSubmit` settle step: success → `form.reset(defaults)` → success toast raised immediately via `useToast` (not via `afterClose`) → skip `onSaved` (F8's `?proposalId` navigation) → `proceed()` → `close()`; failure → `setError("root")` → `reset()`, dialog stays open with values and error. Without a pending move the submit path is unchanged (T025).
+    - Effect on the router location closes a clean open dialog after a completed history move that stays on the same page. Do not touch the 401 path (`session-gate.tsx`).
+  - **Done when**: unit tests (names cite `022 D-10` and `022 AC-07`):
+    - `shouldBlockHistory` table (BACK, FORWARD, GO × clean/dirty/busy/closed; PUSH and REPLACE never block).
+    - With `useBlocker` mocked to return a "blocked" resolver: confirmation opens with the spec texts; "Seguir editando" calls `reset` once and keeps the values; Escape in the confirmation calls `reset`; "Descartar" calls `proceed` before the dialog closes; the hook receives `disabled: true` when the dialog is closed.
+  - **Done when (16:56)**, also with the mocked resolver, names also cite `022 AC-10` where failure is involved:
+    - `shouldPromptUnload` table: closed → false; open clean idle → false; open dirty → true; open busy (clean or dirty) → true; the function passed as `enableBeforeUnload` returns the current value without a re-render (reads refs).
+    - Busy + blocked: no confirmation; neither `proceed` nor `reset` called while the save is pending.
+    - Save succeeds with a pending move: call order is toast → `proceed` → close; `onSaved` not called; exactly one toast.
+    - Save fails with a pending move: `reset` called once, `proceed` never; dialog open, values kept, inline `role="alert"` text shown; no toast (DV-4).
+    - Second blocked resolver while waiting: only the latest gets `proceed`/`reset`.
+    - Without a pending move, success still calls `onSaved` and arms the toast through `afterClose` (T025 behaviour unchanged).
+    - Note in the test file that memory history never blocks Back/Forward and jsdom does not run `beforeunload` prompts, so the browser proof is T055. `package.json` and `pnpm-lock.yaml` unchanged.
+
 
 ## Phase 3: The nine forms (one commit each, each amends its tests in the same commit)
 
@@ -207,21 +225,27 @@ For every task in this phase: wrap the page's trigger in `FormDialogTrigger` and
   - **Do**: on a pending proposal, approve and reject-with-reason work in the panel with no `role="dialog"`; `git diff` must show no change to `decision-panel.tsx` or its tests (assert nothing; check in T070).
   - **Done when**: test green.
 
-- [ ] **T055** Back/Forward guard in the browser
-  - **Tags**: D-10, FR-010, AC-07, SC-003 | **Depends on**: T026, T052 | **Commit**: `test(web): Back/Forward asks before discarding a dirty form dialog`
+- [ ] **T055** Back/Forward and reload guard in the browser
+  - **Amended 16:56 (Q9, Q10)**: case 7 rewritten (Back while saving now waits; split into 7a success and 7b failure, plus 7c second Back while waiting); case 9 rewritten (reload dirty **shows** the native prompt) and case 9b added (reload clean shows none) and 9c (reload while saving shows it); tags add FR-012, FR-013, AC-10.
+  - **Tags**: D-10, FR-010, FR-012, FR-013, AC-07, AC-10, SC-003 | **Depends on**: T026, T052 | **Commit**: `test(web): Back/Forward and reload ask before discarding a dirty form dialog`
   - **Files**: `e2e/form-dialog-history.spec.ts` (run through `scripts/with-env-local.sh`, `--workers=1`)
-  - **Do**: build real history entries by in-app navigation (e.g. sidebar `/vault` → `/clients`), then open "Nuevo cliente". Trigger history with `page.evaluate(() => history.back())` / `history.forward()` (not `page.goBack()`, which waits for a navigation that a blocked move never completes). Cases:
+  - **Do**: build real history entries by in-app navigation (e.g. sidebar `/vault` → `/clients`), then open "Nuevo cliente". Trigger history with `page.evaluate(() => history.back())` / `history.forward()` (not `page.goBack()`, which waits for a navigation that a held move does not complete). Cases:
     1. Dirty + Back → "¿Descartar los cambios?" opens, focus on "Seguir editando"; choose it → still on `/clients` (URL restored), dialog open, typed values kept, focus back in the field.
     2. Dirty + Back → "Descartar" → lands on `/vault`, no dialog; returning to `/clients` and reopening shows empty fields.
     3. Dirty + Forward (go `/clients` → `/vault`, Back to `/clients`, open, type, `history.forward()`) → confirmation; "Seguir editando" keeps the values; repeat with "Descartar" → lands on `/vault`.
     4. Clean + Back and clean + Forward → no confirmation, navigation proceeds, dialog gone.
     5. Same page: on `/mcp-factory` select a proposal (`?proposalId`), open "Nueva propuesta" clean, Back → no confirmation and the dialog closes; dirty → confirmation.
-    6. Escape first (confirmation open), then Back → a single confirmation; "Descartar" navigates.
-    7. Busy: route delayed 800 ms, submit, Back → no confirmation, URL restored, save completes and the toast appears.
-    8. 401: open, type, the next request returns 401 → login page replaces the console, no confirmation (spec edge case unchanged).
-    9. Reload with a dirty dialog → no native `beforeunload` dialog (listen to `page.on("dialog")`; expect none).
-    10. F8 success navigates (`?proposalId` PUSH/REPLACE) without any confirmation (complements AC-19).
-  - **Done when**: all cases green on Chromium; test names cite `022 D-10` (and `022 AC-07` for 1-3); no `.skip`.
+    6. Escape first (confirmation open), then Back → a single confirmation; "Descartar" navigates. Variant: Back twice while the confirmation is open → "Seguir editando" restores `/clients`.
+    7a. Saving + Back, success: POST delayed 800 ms (`page.route`), submit, Back → no confirmation, "Guardando…" stays, no navigation before the response; after the 201 → success toast visible, then lands on `/vault`; one POST. Same with F8 on `/mcp-factory`: lands on the previous entry and no `?proposalId` entry is pushed.
+    7b. Saving + Back, failure: POST delayed 800 ms then 422 (or 500) → no navigation, URL back to `/clients`, dialog open, values kept, inline error shown, no danger toast.
+    7c. Saving + Back twice: success → lands two entries back; failure → stays on `/clients`.
+    8. 401: open, type, the next request returns 401 → login page replaces the console, no confirmation and no native prompt (spec edge case unchanged).
+    9. Reload with a dirty dialog → the native `beforeunload` dialog fires (`page.on("dialog")`, `dialog.type() === "beforeunload"`); `dialog.dismiss()` → still on `/clients` with the dialog and values. If Chromium under Playwright does not surface it on `page.reload()`, assert it with `page.close({ runBeforeUnload: true })` instead and note it in the test (no `.skip`).
+    9b. Reload with a clean open dialog, and with no dialog → no `beforeunload` dialog; the page reloads.
+    9c. Reload while saving (POST delayed) → the native dialog fires.
+    10. F8 success without a held move navigates (`?proposalId`) without any confirmation (complements AC-19).
+  - **Done when**: all cases green on Chromium; test names cite `022 D-10` (`022 AC-07` for 1-3, `022 AC-10` for 7b); no `.skip`; every reload case types in the page first, because browsers show the beforeunload prompt only after a user interaction.
+
 
 ## Phase 6: Visual baselines (needs Javier)
 
@@ -245,7 +269,7 @@ For every task in this phase: wrap the page's trigger in `FormDialogTrigger` and
 
 - [ ] **T070** Full verify, size, dependencies, scope audit, draft PR
   - **Tags**: FR-031, D-9, AC-22, SC-001..SC-005 | **Depends on**: T054, T055, T053, T052, T062 | **Commit**: none (PR only)
-  - **Do**: `pnpm verify` (and `verify:e2e` as the repo requires) with the heavy-run rules; `check-size-budget --require-bundle` within budget; `check-new-deps --base origin/master` reports nothing new and `package.json`/`pnpm-lock.yaml` are untouched; scope audit commands of plan `11.2` print nothing (no `apps/api`, `packages/contracts`, `routeTree.gen.ts`, `decision-panel` diff); the AC-21 grep prints nothing; `check-spec-traceability --spec specs/022-form-modals` covers all 22 AC. Open a **draft** PR against `master` (only if Javier's workflow already calls for it; no push without the usual rule) whose body lists: the decisions, the three baselines, the manual checks for Javier (autocomplete in Chrome and Firefox; look at the sheet on a real phone), and "merge with `--no-ff`, never squash".
+  - **Do**: `pnpm verify` (and `verify:e2e` as the repo requires) with the heavy-run rules; `check-size-budget --require-bundle` within budget; `check-new-deps --base origin/master` reports nothing new and `package.json`/`pnpm-lock.yaml` are untouched; scope audit commands of plan `11.2` print nothing (no `apps/api`, `packages/contracts`, `routeTree.gen.ts`, `decision-panel` diff); the AC-21 grep prints nothing; `check-spec-traceability --spec specs/022-form-modals` covers all 22 AC. Open a **draft** PR against `master` (only if Javier's workflow already calls for it; no push without the usual rule) whose body lists: the decisions, the three baselines, the manual checks for Javier (autocomplete in Chrome and Firefox; look at the sheet on a real phone; reload with a dirty modal shows the native prompt in Chrome and Firefox, D-10), and "merge with `--no-ff`, never squash".
   - **Done when**: all green; logs in `~/.cache/agentlab-022/`; the report lists the exact commands and results.
 
 ## Coverage
@@ -265,8 +289,8 @@ For every task in this phase: wrap the page's trigger in `FormDialogTrigger` and
 | FR-009 | T020, T021, T031, T033, T034, T051 |
 | FR-010 | T012, T022, T026, T051, T055 |
 | FR-011 | T024, T025, T052 |
-| FR-012 | T011, T024, T025, T050, T052 |
-| FR-013 | T025, T034, T052 |
+| FR-012 | T011, T024, T025, T026, T050, T052, T055 |
+| FR-013 | T025, T026, T034, T052, T055 |
 | FR-014 | T021, T025, T052 |
 | FR-015 | T020, T030-T038 |
 | FR-016 | T033 |
@@ -299,7 +323,7 @@ For every task in this phase: wrap the page's trigger in `FormDialogTrigger` and
 | AC-07 | T022, T026, T051, T055 |
 | AC-08 | T024, T025, T037, T051 |
 | AC-09 | T024, T025, T052 |
-| AC-10 | T025, T033, T052 |
+| AC-10 | T025, T026, T033, T052, T055 |
 | AC-11 | T021, T025, T052 |
 | AC-12 | T020, T030-T038, T050 |
 | AC-13 | T010, T023, T050 |
@@ -326,7 +350,7 @@ For every task in this phase: wrap the page's trigger in `FormDialogTrigger` and
 | D-7 | T022, T051 |
 | D-8 | T060, T061, T062 |
 | D-9 | T001, T026, T070 |
-| D-10 (Q2 change, Back/Forward asks) | T002, T026, T055, T070 |
+| D-10 (Q2/Q9/Q10 changes: Back/Forward asks, reload prompts, saving waits) | T002, T026, T055, T070 |
 | DV-1 | T002, T030-T038, T040 |
 | DV-2 | T022, T051 |
 | DV-3 | T012, T022 |
