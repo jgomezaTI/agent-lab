@@ -1,18 +1,17 @@
 import type { CustomerView } from "@agentlab/contracts/clients";
 import { connectionCreateSchema, type ConnectionCreate } from "@agentlab/contracts/integrations";
 import type { ProviderType, SecretView } from "@agentlab/contracts/vault";
-import { Button } from "@agentlab/ui/components/button";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useId, type ReactElement } from "react";
 import { useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { Input, Label, NativeSelect } from "../../../shared/components/form-fields";
 import { useCreateConnection, useCustomerSecrets } from "../api/integrations";
-import { createSubmit } from "../hooks/create-submit";
-import { useFailureToast } from "../../../shared/hooks/use-failure-toast";
 import { Choices, CustomerField, FormAlerts } from "./form-parts";
-import { useAnnounceCreated } from "../../../shared/hooks/use-create-section";
-import { FormActions } from "../../../shared/components/form-actions";
+import { FormActions, SubmitButton } from "../../../shared/components/form-actions";
+import { FormBody, ModalForm } from "../../../shared/components/form-body";
+import { useFormDialogBinding } from "../../../shared/hooks/use-form-dialog";
+import { useModalSubmit } from "../../../shared/hooks/use-modal-submit";
 
 const DEFAULTS: ConnectionCreate = { customerId: "", siteUrl: "", apiCredentialRefId: "", webhookSecretRefId: "" };
 
@@ -24,16 +23,18 @@ function secretChoices(secrets: readonly SecretView[], providerType: ProviderTyp
   return secretsOfType(secrets, providerType).map((secret) => ({ id: secret.id, label: secret.name }));
 }
 
-/** Only secret references are sent: the Jira token and webhook secret values stay in the vault. */
+/** F6 "Nueva conexión Jira" (spec 022 FR-024). Only secret references are sent: the Jira token and webhook secret values stay in the vault. */
 export function ConnectionForm({ customers }: { readonly customers: readonly CustomerView[] }): ReactElement {
   const { t } = useTranslation();
   const create = useCreateConnection();
   const ids = { site: useId(), api: useId(), hook: useId() };
   const form = useForm<ConnectionCreate>({ resolver: zodResolver(connectionCreateSchema), defaultValues: DEFAULTS });
   const secrets = useCustomerSecrets(form.watch("customerId")).data?.items ?? [];
-  const onSubmit = createSubmit(form, (values) => create.mutateAsync(values), { defaults: DEFAULTS, announce: useAnnounceCreated(), failed: useFailureToast() });
+  useFormDialogBinding(form);
+  const onSubmit = useModalSubmit(form, create.mutateAsync, { defaults: DEFAULTS });
   return (
-    <form aria-label={t("integrations.connections.create")} className="form-stack" onSubmit={(event) => void onSubmit(event)} noValidate>
+    <ModalForm aria-label={t("integrations.connections.create")} onSubmit={onSubmit}>
+      <FormBody>
       <CustomerField customers={customers} field={form.register("customerId")} />
       <Label htmlFor={ids.site}>{t("integrations.connections.siteUrl")}</Label>
       <Input id={ids.site} {...form.register("siteUrl")} />
@@ -46,11 +47,10 @@ export function ConnectionForm({ customers }: { readonly customers: readonly Cus
         <Choices choices={secretChoices(secrets, "jira_webhook_secret")} />
       </NativeSelect>
       <FormAlerts errors={form.formState.errors} />
+      </FormBody>
       <FormActions>
-        <Button type="submit">
-          {t("integrations.connections.create")}
-        </Button>
+        <SubmitButton>{t("integrations.connections.create")}</SubmitButton>
       </FormActions>
-    </form>
+    </ModalForm>
   );
 }

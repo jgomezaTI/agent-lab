@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { expectCleanClose, expectDirtyCloseAsks, expectFocusOn, expectTypeEraseClean, openFormDialog } from "../../../shared/testing/form-dialog-cases";
 import { page, renderWithSession, stubApi, VIEWER_SESSION, type StubRoute } from "../../../shared/testing/render";
 import { IntegrationsPage } from "./integrations-page";
 
@@ -31,6 +32,7 @@ afterEach(() => {
 });
 
 const DELETE_RULE = "Eliminar regla";
+const NEW_CONNECTION = "Nueva conexión Jira";
 
 function openMenu(name: string): void {
   fireEvent.pointerDown(screen.getByRole("button", { name }), { button: 0, ctrlKey: false, pointerType: "mouse" });
@@ -76,8 +78,11 @@ describe("AC-02 AC-03 integraciones page", () => {
     Element.prototype.scrollIntoView = (): void => undefined;
     fireEvent.click(screen.getByRole("button", { name: "Nueva regla de enrutamiento" }));
     expect(screen.getByRole("button", { name: "Agregar regla de enrutamiento Jira" })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Nueva conexión Jira" }));
-    expect(screen.getByRole("button", { name: "Agregar conexión" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: NEW_CONNECTION }));
+    const dialog = await screen.findByRole("dialog", { name: NEW_CONNECTION });
+    expect(within(dialog).getByRole("button", { name: "Agregar conexión" })).toBeTruthy();
+    fireEvent.keyDown(dialog, { key: "Escape" });
+    await waitFor(() => { expect(screen.queryByRole("dialog")).toBeNull(); });
     expect(screen.getByText("Propuesta generada por AgentLab (rama feature desde master → PR a testing)")).toBeTruthy();
     expect(screen.getByText(/^Hola\. AgentLab no encontró una regla de enrutamiento para este ticket/)).toBeTruthy();
     expect(screen.getByText("Jira recibe 202 (Aceptada) por cada entrega nueva y 200 (Duplicada) si la repite.")).toBeTruthy();
@@ -133,5 +138,24 @@ describe("AC-02 AC-03 integraciones page", () => {
     expect(busy).toBeTruthy();
     expect(busy?.querySelector(".sr-only")?.textContent).toBe("Cargando");
     expect(container.textContent).not.toContain("Cargando…");
+  });
+});
+
+describe("022 F6 Nueva conexión Jira", () => {
+  const SITE = "Sitio Jira";
+
+  it("022 AC-12 opens a modal focused on Cliente that closes clean and stays clean after type then erase", async () => {
+    stubApi(routes());
+    renderWithSession(<IntegrationsPage />, undefined, ROUTE);
+    const dialog = await openFormDialog(NEW_CONNECTION, NEW_CONNECTION);
+    await expectFocusOn(dialog, "Cliente");
+    await expectTypeEraseClean(dialog, SITE);
+    await expectCleanClose(await openFormDialog(NEW_CONNECTION, NEW_CONNECTION));
+  });
+
+  it("022 AC-07 a typed site URL makes Escape ask before discarding", async () => {
+    stubApi(routes());
+    renderWithSession(<IntegrationsPage />, undefined, ROUTE);
+    await expectDirtyCloseAsks(await openFormDialog(NEW_CONNECTION, NEW_CONNECTION), SITE);
   });
 });

@@ -63,10 +63,11 @@ test("018 AC-04 the header action appears only with the create ability and is vi
   await expect(page.getByRole("button", { name: NEW_SECRET })).toHaveCount(0);
 });
 
+const DIALOG = "[role='dialog']";
 const HEADER_ACTIONS = [
-  { path: "/clients", label: "Nuevo cliente", target: "[role='dialog']" },
-  { path: "/vault", label: "Nuevo secreto", target: "[role='dialog']" },
-  { path: "/integrations", label: "Nueva conexión Jira", target: "#create-jira-connection" },
+  { path: "/clients", label: "Nuevo cliente", target: DIALOG },
+  { path: "/vault", label: "Nuevo secreto", target: DIALOG },
+  { path: "/integrations", label: "Nueva conexión Jira", target: DIALOG },
   { path: "/mcp-factory", label: "Nueva propuesta", target: "#create-proposal" },
 ] as const;
 const READ_ONLY = { sub: "u3", isGlobal: false, customerIds: [], permissions: ["clients:ver", "secretos:ver", "integraciones:ver", "mcp_factory:ver", "auditoria:ver", "herramientas_mcp:ver", "servidores_mcp:ver"] };
