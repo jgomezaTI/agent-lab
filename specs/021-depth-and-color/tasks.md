@@ -184,7 +184,7 @@
   - Pattern flags `(bg|text|border|ring|fill|stroke|outline)-(primary|primary-hover|brand-<n>)` (with any variant prefix) outside `packages/ui/src/components/button.tsx`, `apps/web/src/shell/sidebar-nav.tsx` and `*.test.tsx|*.spec.ts`; `primary-foreground` is not flagged.
   - Bad/ok fixtures and self-test updated; the repo passes with zero exemptions.
 
-- [ ] **T045** Accent sweep over the eight views and login  
+- [x] **T045** Accent sweep over the eight views and login  
   **Tags**: FR-006, AC-05 · **Depends on**: T044 · **Commit**: `test(web): sweep accent usage across views`  
   **Files**: `apps/web/e2e/accent-scope.spec.ts (new)`  
   **Done when**:
@@ -530,3 +530,4 @@ Every FR-001…FR-027 and AC-01…AC-19 appears in at least one task (checked by
 - T041: `tone-maps.spec.ts` needed no change (tone maps are unchanged); the colour checks of the e2e use a new shared helper `apps/web/e2e/color-helpers.ts` (oklch/rgb to WCAG luminance on the Node side) because canvas pixel reads trip `mas/no-handmade-charts`.
 - T042: the theme segmented control's track moved from `bg-sidebar-accent` (now the brand selected tint) to `bg-background`, and its checked option uses `bg-selected text-selected-foreground`. The current nav item's icon colour is set on a wrapper `span` (`group-aria-[current=page]:text-brand-600 dark:...:text-brand-400`). Sidebar hover is `bg-accent`.
 - T043: confirmed with `rg` that frequent-task links and the summary cards already used `text-foreground`/`hover:bg-accent`; only "Ver toda la actividad" changed.
+- T045: the sweep found the theme-select checked option using selected-foreground (brand-700, chroma 0.15) in light; it now uses text-foreground on bg-selected (chroma 0.03), so the accent stays in its four roles. Avatars are exempt through [aria-hidden=true][data-avatar], so T061 adds data-avatar. Also fixed a typecheck error left by T042 in data-table.test.tsx (separate commit e4f1adf).
