@@ -1,55 +1,52 @@
 import { activityTypeFilter } from "@agentlab/contracts/audit";
-import { useId, type ReactElement } from "react";
+import type { ReactElement } from "react";
 import { useTranslation } from "react-i18next";
 import { Can } from "../../auth/index";
 import { useCustomers } from "../../clients/index";
 import { exportHref, type ActivityFilters } from "../api/audit";
-import { Label, NativeSelect } from "../../../shared/components/form-fields";
+import { FilterBar } from "../../../shared/components/filter-bar";
 import { Button } from "@agentlab/ui/components/button";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@agentlab/ui/components/dropdown-menu";
 
 export function ActivityFilterBar({ filters, onChange }: { readonly filters: ActivityFilters; readonly onChange: (next: ActivityFilters) => void }): ReactElement {
   const { t } = useTranslation();
-  const ids = { type: useId(), customer: useId() };
   const customers = useCustomers();
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      <Label htmlFor={ids.type}>{t("audit.fields.type")}</Label>
-      <NativeSelect id={ids.type} className="w-auto" value={filters.eventKey} onChange={(event) => { onChange({ ...filters, page: 1, eventKey: event.target.value }); }}>
-        <option value="">{t("common.all")}</option>
-        {activityTypeFilter().map((option) => (
-          <option key={option.key} value={option.key}>
-            {t(option.i18nKey)}
-          </option>
-        ))}
-      </NativeSelect>
-      <Label htmlFor={ids.customer}>{t("repos.fields.customer")}</Label>
-      <NativeSelect id={ids.customer} className="w-auto" value={filters.customerId} onChange={(event) => { onChange({ ...filters, page: 1, customerId: event.target.value }); }}>
-        <option value="">{t("common.all")}</option>
-        {(customers.data?.items ?? []).map((customer) => (
-          <option key={customer.id} value={customer.id}>
-            {customer.displayName}
-          </option>
-        ))}
-      </NativeSelect>
-    </div>
+    <FilterBar
+      fields={[
+        { id: "eventKey", label: t("audit.fields.type"), value: filters.eventKey, options: activityTypeFilter().map((option) => ({ value: option.key, label: t(option.i18nKey) })) },
+        { id: "customerId", label: t("repos.fields.customer"), value: filters.customerId, options: (customers.data?.items ?? []).map((customer) => ({ value: customer.id, label: customer.displayName })) },
+      ]}
+      onChange={(id, value) => { onChange(id === "eventKey" ? { ...filters, page: 1, eventKey: value } : { ...filters, page: 1, customerId: value }); }}
+      onClear={() => { onChange({ ...filters, page: 1, eventKey: "", customerId: "" }); }}
+    />
   );
 }
 
-/** Secondary header actions of Actividad (spec 018 FR-007): the existing export links, same filters. */
+/** One "Exportar" menu with CSV and JSONL, same filters and permission as the two links it replaces (spec 020 FR-018). */
 export function ActivityExportLinks({ filters }: { readonly filters: ActivityFilters }): ReactElement {
   const { t } = useTranslation();
   return (
     <Can I="auditoria:exportar" a="all">
-      <Button asChild variant="outline">
-        <a href={exportHref("csv", filters)} download>
-          {t("audit.actions.exportCsv")}
-        </a>
-      </Button>
-      <Button asChild variant="outline">
-        <a href={exportHref("jsonl", filters)} download>
-          {t("audit.actions.exportJsonl")}
-        </a>
-      </Button>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button type="button" variant="outline">
+            {t("audit.actions.export")}
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end">
+          <DropdownMenuItem asChild>
+            <a href={exportHref("csv", filters)} download>
+              {t("audit.actions.exportCsv")}
+            </a>
+          </DropdownMenuItem>
+          <DropdownMenuItem asChild>
+            <a href={exportHref("jsonl", filters)} download>
+              {t("audit.actions.exportJsonl")}
+            </a>
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
     </Can>
   );
 }

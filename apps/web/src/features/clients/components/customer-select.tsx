@@ -15,7 +15,7 @@ export function CustomerSelect({ id, customers, registration }: CustomerSelectPr
   return (
     <>
       <Label htmlFor={id}>{t("repos.fields.customer")}</Label>
-      <NativeSelect id={id} className="w-auto" {...registration}>
+      <NativeSelect id={id} {...registration}>
         <option value="">{t("common.select")}</option>
         {customers.map((customer) => (
           <option key={customer.id} value={customer.id}>

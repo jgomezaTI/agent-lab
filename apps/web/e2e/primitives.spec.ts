@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
-import { mockApi } from "./api-mock.ts";
+import { list, mockApi } from "./api-mock.ts";
+import { REPOSITORY } from "./pattern-fixtures.ts";
 import { EMPTY_PAGES, setThemeCookie, VAULT_STATUS } from "./shell-fixtures.ts";
 
 test("018 AC-02 Inter Variable comes from the bundle, same-origin, never as a data URL", async ({ page, baseURL }) => {
@@ -38,10 +39,12 @@ for (const theme of ["light", "dark"] as const) {
     await action.click();
     const input = page.locator("#create-secret input").first();
     expect(await input.evaluate((element) => [element.getBoundingClientRect().height, getComputedStyle(element).borderTopWidth])).toEqual([36, "1px"]);
+    await page.unrouteAll();
+    await mockApi(page, [{ path: "/api/v1/repositories", body: list([REPOSITORY]) }, ...EMPTY_PAGES, VAULT_STATUS]);
     await page.goto("/clients");
     expect(await page.locator("table").first().evaluate((element) => getComputedStyle(element).boxShadow)).toBe("none");
-    await page.goto("/mcp-tools");
-    const card = page.locator(".rounded-lg.border.bg-card").first();
+    await page.goto("/");
+    const card = page.locator("a[data-card]").first();
     expect(await card.evaluate((element) => [getComputedStyle(element).boxShadow, getComputedStyle(element).borderTopWidth, getComputedStyle(element).borderTopLeftRadius])).toEqual(["none", "1px", "8px"]);
     await page.setViewportSize({ width: 1023, height: 800 });
     await page.getByRole("button", { name: "Menú" }).click();

@@ -20,7 +20,7 @@ export function CustomerProductSelects({ form, customers }: CustomerProductSelec
     <>
       <CustomerSelect id={ids.customer} customers={customers} registration={form.register("customerId")} />
       <Label htmlFor={ids.product}>{t("repos.fields.product")}</Label>
-      <NativeSelect id={ids.product} className="w-auto" {...form.register("productId")}>
+      <NativeSelect id={ids.product} {...form.register("productId")}>
         <option value="">{t("common.select")}</option>
         {(products.data?.items ?? []).map((product) => (
           <option key={product.id} value={product.id}>

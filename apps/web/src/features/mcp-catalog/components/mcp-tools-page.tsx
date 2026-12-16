@@ -9,12 +9,12 @@ import { KnowledgeServersPanel } from "./knowledge-servers";
 import { ToolFilterBar } from "./tool-filters";
 import { CATEGORY_LABELS, LIFECYCLE_LABELS, LIFECYCLE_TONES, RISK_LABELS } from "./labels";
 import { StatusBadge } from "../../../shared/components/status-badge";
-import { Can } from "../../auth/index";
 import { PageLayout } from "../../../shared/components/page-layout";
-import { CreateTrigger } from "../../../shared/components/create-section";
 import { useCreateSection } from "../../../shared/hooks/use-create-section";
 import { ListState } from "../../../shared/components/list-state";
 import { EmptyState } from "../../../shared/components/empty-state";
+import { ListBlock, PageSection } from "../../../shared/components/page-section";
+import { FilteredEmptyState } from "../../../shared/components/filtered-empty-state";
 
 function useToolColumns(): readonly DataColumn<McpToolView>[] {
   const { t } = useTranslation();
@@ -29,7 +29,7 @@ function useToolColumns(): readonly DataColumn<McpToolView>[] {
         header: () => t("mcpCatalog.fields.compliance"),
         cell: ({ row }) => t(row.original.contractCompliance.isCompliant ? "mcpCatalog.compliance.yes" : "mcpCatalog.compliance.no"),
       },
-      { id: "source", header: () => t("mcpCatalog.fields.source"), cell: ({ row }) => row.original.sourceFilePath },
+      { id: "source", header: () => t("mcpCatalog.fields.source"), meta: { priority: "secondary" }, cell: ({ row }) => <span className="block max-w-[240px] truncate" title={row.original.sourceFilePath}>{row.original.sourceFilePath}</span> },
     ],
     [t],
   );
@@ -42,18 +42,22 @@ export function McpToolsPage(): ReactElement {
   const columns = useToolColumns();
   const tools = useMcpTools(filters);
   const items = tools.data?.items ?? [];
+  const isFiltered = filters.customerId !== "" || filters.lifecycleStatus !== "" || filters.compliant !== "";
   return (
-    <PageLayout title={t("nav.mcpCatalog")} description={t("pages.mcpTools.description")} actions={<Can I="servidores_mcp:registrar" a="all"><CreateTrigger section={section} label={t("actions.registerKnowledgeServer")} /></Can>}>
-      <ToolFilterBar filters={filters} onChange={setFilters} />
-      <ListState query={tools} isEmpty={items.length === 0} empty={<EmptyState message={t("mcpCatalog.empty")} />}>
-        <DataTable columns={columns} data={items} rowId={(tool) => tool.id} />
-      </ListState>
-      <Pager
-        page={filters.page}
-        pageSize={tools.data?.pageSize ?? 1}
-        total={tools.data?.total ?? 0}
-        onPage={(page) => { setFilters({ ...filters, page }); }}
-      />
+    <PageLayout title={t("nav.mcpCatalog")} description={t("pages.mcpTools.description")}>
+      <PageSection>
+        <ListBlock toolbar={<ToolFilterBar filters={filters} onChange={setFilters} />}>
+          <ListState query={tools} isEmpty={items.length === 0} empty={isFiltered ? <FilteredEmptyState onClear={() => { setFilters({ ...filters, page: 1, customerId: "", lifecycleStatus: "", compliant: "" }); }} /> : <EmptyState title={t("mcpCatalog.emptyTitle")} description={t("mcpCatalog.empty")} />}>
+            <DataTable columns={columns} data={items} rowId={(tool) => tool.id} caption={t("nav.mcpCatalog")} />
+          </ListState>
+          <Pager
+            page={filters.page}
+            pageSize={tools.data?.pageSize ?? 1}
+            total={tools.data?.total ?? 0}
+            onPage={(page) => { setFilters({ ...filters, page }); }}
+          />
+        </ListBlock>
+      </PageSection>
       <KnowledgeServersPanel section={section} />
     </PageLayout>
   );

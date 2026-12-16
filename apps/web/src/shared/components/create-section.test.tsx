@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { useAnnounceCreated, useCreateSection } from "../hooks/use-create-section";
 import { renderWithSession } from "../testing/render";
 import { CreateSection, CreateTrigger } from "./create-section";
+import { FormActions } from "./form-actions";
 
 const OPEN = "Nuevo secreto";
 const OTHER = "Crear desde la lista";
@@ -27,7 +28,9 @@ function Harness(): ReactElement {
       <CreateSection section={section} title={OPEN}>
         <label htmlFor="name">{FIELD}</label>
         <input id="name" />
-        <SaveButton />
+        <FormActions>
+          <SaveButton />
+        </FormActions>
       </CreateSection>
     </>
   );
@@ -80,5 +83,20 @@ describe("019 AC-08 creation section", () => {
     expect(document.activeElement).toBe(trigger);
     expect(screen.getByLabelText<HTMLInputElement>(FIELD).value).toBe("");
     expect(document.querySelector("[role='status']")?.textContent).toBe("");
+  });
+
+  it("019 AC-08 020 AC-04 the submit button and a default-size outline Cancelar share one row 8 px apart, with the saved message after them", async () => {
+    renderWithSession(<Harness />);
+    fireEvent.click(await screen.findByRole("button", { name: OPEN }));
+    const save = screen.getByRole("button", { name: SAVE });
+    const cancel = screen.getByRole("button", { name: "Cancelar" });
+    const row = save.parentElement;
+    expect(cancel.parentElement).toBe(row);
+    expect(row?.className).toContain("flex");
+    expect(row?.className).toContain("gap-2");
+    expect(row?.className).toContain("mt-4");
+    expect(cancel.className).toContain("h-9");
+    expect(row?.querySelector("[role='status']")).toBeTruthy();
+    expect(screen.getAllByRole("button", { name: "Cancelar" })).toHaveLength(1);
   });
 });

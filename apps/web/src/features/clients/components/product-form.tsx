@@ -9,6 +9,7 @@ import { FieldError } from "./field-error";
 import { useCreateSubmit } from "../hooks/use-create-submit";
 import { CustomerSelect } from "./customer-select";
 import { Input, Label, NativeSelect } from "../../../shared/components/form-fields";
+import { FormActions } from "../../../shared/components/form-actions";
 
 export function ProductForm({ customers }: { readonly customers: readonly CustomerView[] }): ReactElement {
   const { t } = useTranslation();
@@ -21,7 +22,7 @@ export function ProductForm({ customers }: { readonly customers: readonly Custom
   const onSubmit = useCreateSubmit(form, create.mutateAsync);
   const { errors } = form.formState;
   return (
-    <form aria-label={t("products.actions.create")} className="flex max-w-xl flex-col gap-2" onSubmit={(event) => void onSubmit(event)} noValidate>
+    <form aria-label={t("products.actions.create")} className="form-stack" onSubmit={(event) => void onSubmit(event)} noValidate>
       <CustomerSelect id={ids.customer} customers={customers} registration={form.register("customerId")} />
       <FieldError message={errors.customerId?.message} />
       <Label htmlFor={ids.slug}>{t("clients.fields.slug")}</Label>
@@ -38,7 +39,9 @@ export function ProductForm({ customers }: { readonly customers: readonly Custom
         ))}
       </NativeSelect>
       <FieldError message={errors.root?.message} />
-      <Button type="submit" className="self-start">{t("products.actions.create")}</Button>
+      <FormActions>
+        <Button type="submit">{t("products.actions.create")}</Button>
+      </FormActions>
     </form>
   );
 }

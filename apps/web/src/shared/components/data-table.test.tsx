@@ -16,21 +16,75 @@ const COLUMNS: readonly DataColumn<Item>[] = [
   { id: "name", header: () => NAME, cell: ({ row }) => row.original.name },
   { id: "kind", header: () => KIND, cell: ({ row }) => row.original.kind },
 ];
-const ROWS: readonly Item[] = [{ id: "1", name: "enaex-github", kind: "github" }];
+const NAME_VALUE = "enaex-github";
+const ROWS: readonly Item[] = [{ id: "1", name: NAME_VALUE, kind: "github" }];
+const CAPTION = "Conexiones";
+const SECONDARY_COLUMNS: readonly DataColumn<Item>[] = [
+  { id: "name", header: () => NAME, cell: ({ row }) => row.original.name },
+  { id: "kind", header: () => KIND, meta: { priority: "secondary" }, cell: ({ row }) => row.original.kind },
+];
 
 afterEach(cleanup);
 
 describe("019 AC-01 AC-02 data table", () => {
   it("019 AC-01 header rows are 36 px and body rows 40 px", async () => {
-    const { container } = renderWithSession(<DataTable columns={COLUMNS} data={ROWS} rowId={(row) => row.id} />);
-    expect(await screen.findByText("enaex-github")).toBeTruthy();
+    const { container } = renderWithSession(<DataTable columns={COLUMNS} data={ROWS} rowId={(row) => row.id} caption={CAPTION} />);
+    expect(await screen.findByText(NAME_VALUE)).toBeTruthy();
     expect(container.querySelector("thead tr")?.className).toContain("h-9");
     expect(container.querySelector("tbody tr")?.className).toContain("h-10");
   });
 
+  it("020 AC-09 header 36 px and body 40 px with 16 px of horizontal padding, a muted 13 px header and no header background", async () => {
+    const { container } = renderWithSession(<DataTable columns={COLUMNS} data={ROWS} rowId={(row) => row.id} caption={CAPTION} />);
+    expect(await screen.findByText(NAME_VALUE)).toBeTruthy();
+    const header = container.querySelector("th");
+    expect(header?.className).toContain("h-9 px-3 text-[13px]");
+    expect(header?.className).toContain("md:px-4");
+    expect(header?.className).toContain("text-muted-foreground");
+    expect(container.querySelector("thead tr")?.className).not.toMatch(/(^|\s)bg-/u);
+    expect(container.querySelector("td")?.className).toContain("h-10 px-3 py-0");
+    expect(container.querySelector("td")?.className).toContain("md:px-4");
+  });
+
+  it("020 AC-10 the table sits in a focusable, named scroll region and keeps 720 px from 768 px up, none on a phone", async () => {
+    const { container } = renderWithSession(<DataTable columns={COLUMNS} data={ROWS} rowId={(row) => row.id} caption={CAPTION} />);
+    const region = await screen.findByRole("region", { name: `Tabla de ${CAPTION}` });
+    expect(region.getAttribute("tabindex")).toBe("0");
+    expect(region.className).toContain("overflow-x-auto");
+    expect(container.querySelector("table")?.className).toContain("md:min-w-[720px]");
+    expect(container.querySelector("table")?.className).not.toMatch(/(^|\s)min-w-/u);
+    expect(container.querySelector("td")?.className).toContain("whitespace-nowrap");
+  });
+
+  it("020 AC-10 secondary columns are hidden below 768 px and a compact table drops the minimum width", async () => {
+    const { container } = renderWithSession(<DataTable columns={SECONDARY_COLUMNS} data={ROWS} rowId={(row) => row.id} caption={CAPTION} isCompact />);
+    expect(await screen.findByText(NAME_VALUE)).toBeTruthy();
+    expect(container.querySelectorAll("th")[1]?.className).toContain("hidden md:table-cell");
+    expect(container.querySelectorAll("td")[1]?.className).toContain("hidden md:table-cell");
+    expect(container.querySelectorAll("th")[0]?.className).not.toContain("hidden");
+    expect(container.querySelector("table")?.className).not.toContain("min-w-");
+  });
+
+  it("020 AC-09 wide columns only show from 1536 px and the actions column stays pinned to the right edge", async () => {
+    const columns: readonly DataColumn<Item>[] = [
+      { id: "name", header: () => NAME, cell: ({ row }) => row.original.name },
+      { id: "kind", header: () => KIND, meta: { priority: "wide" }, cell: ({ row }) => row.original.kind },
+      { id: "actions", header: () => "Acciones", cell: () => "…" },
+    ];
+    const { container } = renderWithSession(<DataTable columns={columns} data={ROWS} rowId={(row) => row.id} caption={CAPTION} />);
+    expect(await screen.findByText(NAME_VALUE)).toBeTruthy();
+    const heads = container.querySelectorAll("th");
+    expect(heads[1]?.className).toContain("hidden 2xl:table-cell");
+    expect(heads[2]?.className).toContain("sticky right-0");
+    expect(heads[2]?.className).toContain("bg-background");
+    expect(container.querySelectorAll("td")[2]?.className).toContain("sticky right-0");
+    expect(heads[0]?.className).not.toContain("sticky");
+    expect(container.querySelector("tbody tr")?.className).toContain("group");
+  });
+
   it("019 AC-02 only whitelisted columns sort, with aria-sort and one change per click", async () => {
     const onChange = vi.fn();
-    renderWithSession(<DataTable columns={COLUMNS} data={ROWS} rowId={(row) => row.id} sort={{ fields: ["name"], value: { sort: "name", order: "asc" }, onChange }} />);
+    renderWithSession(<DataTable columns={COLUMNS} data={ROWS} rowId={(row) => row.id} caption={CAPTION} sort={{ fields: ["name"], value: { sort: "name", order: "asc" }, onChange }} />);
     const button = await screen.findByRole("button", { name: /Nombre/u });
     expect(button.closest("th")?.getAttribute("aria-sort")).toBe("ascending");
     expect(button.querySelector("svg[aria-hidden='true']")?.getAttribute("data-sort")).toBe("ascending");

@@ -12,6 +12,7 @@ import { FORM_MESSAGES } from "../../../shared/i18n/form-messages";
 import { ROLE_LABELS } from "./labels";
 import { Input, Label, NativeSelect } from "../../../shared/components/form-fields";
 import { useAnnounceCreated } from "../../../shared/hooks/use-create-section";
+import { FormActions } from "../../../shared/components/form-actions";
 
 /** "secrets, vendor/private" -> ["secrets", "vendor/private"]. */
 export function splitPaths(value: unknown): string[] {
@@ -54,7 +55,7 @@ export function RepositoryForm({ customers }: { readonly customers: readonly Cus
   });
   const { errors } = form.formState;
   return (
-    <form aria-label={t("repos.actions.register")} className="flex max-w-xl flex-col gap-2" onSubmit={(event) => void onSubmit(event)} noValidate>
+    <form aria-label={t("repos.actions.register")} className="form-stack" onSubmit={(event) => void onSubmit(event)} noValidate>
       <CustomerProductSelects form={form} customers={customers} />
       <Label htmlFor={ids.role}>{t("repos.fields.role")}</Label>
       <NativeSelect id={ids.role} {...form.register("repoRole")}>
@@ -79,9 +80,11 @@ export function RepositoryForm({ customers }: { readonly customers: readonly Cus
         <FieldError message={errors.forbiddenPaths?.message} />
         <FieldError message={errors.root?.message} />
       </div>
-      <Button type="submit" className="self-start">
-        {t("repos.actions.register")}
-      </Button>
+      <FormActions>
+        <Button type="submit">
+          {t("repos.actions.register")}
+        </Button>
+      </FormActions>
     </form>
   );
 }

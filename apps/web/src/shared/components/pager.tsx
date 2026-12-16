@@ -22,9 +22,10 @@ export function pageRange(page: number, pageSize: number, total: number): PageRa
   return { first: total === 0 ? 0 : (page - 1) * size + 1, last: Math.min(page * size, total), pages };
 }
 
-/** Server-side pagination: count line plus previous/next that disable at the ends; one page shows only the count. */
-export function Pager({ page, pageSize, total, onPage }: PagerProps): ReactElement {
+/** Server-side pagination: count line plus previous/next that disable at the ends; one page shows only the count and nothing renders for an empty list (spec 020 FR-010). */
+export function Pager({ page, pageSize, total, onPage }: PagerProps): ReactElement | null {
   const { t } = useTranslation();
+  if (total === 0) return null;
   const range = pageRange(page, pageSize, total);
   const hasNavigation = range.pages > 1 || page > 1;
   return (

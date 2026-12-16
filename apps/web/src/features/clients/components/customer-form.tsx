@@ -8,6 +8,7 @@ import { useCreateCustomer } from "../api/clients";
 import { FieldError } from "./field-error";
 import { useCreateSubmit } from "../hooks/use-create-submit";
 import { Input, Label } from "../../../shared/components/form-fields";
+import { FormActions } from "../../../shared/components/form-actions";
 
 export function CustomerForm(): ReactElement {
   const { t } = useTranslation();
@@ -18,7 +19,7 @@ export function CustomerForm(): ReactElement {
   const onSubmit = useCreateSubmit(form, create.mutateAsync);
   const { errors } = form.formState;
   return (
-    <form aria-label={t("clients.actions.create")} className="flex max-w-xl flex-col gap-2" onSubmit={(event) => void onSubmit(event)} noValidate>
+    <form aria-label={t("clients.actions.create")} className="form-stack" onSubmit={(event) => void onSubmit(event)} noValidate>
       <Label htmlFor={slugId}>{t("clients.fields.slug")}</Label>
       <Input id={slugId} {...form.register("slug")} />
       <FieldError message={errors.slug?.message} />
@@ -26,7 +27,9 @@ export function CustomerForm(): ReactElement {
       <Input id={nameId} {...form.register("displayName")} />
       <FieldError message={errors.displayName?.message} />
       <FieldError message={errors.root?.message} />
-      <Button type="submit" className="self-start">{t("clients.actions.create")}</Button>
+      <FormActions>
+        <Button type="submit">{t("clients.actions.create")}</Button>
+      </FormActions>
     </form>
   );
 }

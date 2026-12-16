@@ -39,6 +39,6 @@ test("AC-04 AC-06 vault never echoes values and Actividad lists the rotation", {
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   await page.goto("/activity");
   await expect(page.getByRole("cell", { name: "Secreto rotado" })).toBeVisible();
-  await expect(page.getByText(event.correlationId)).toBeVisible();
+  await expect(page.getByTitle(event.correlationId)).toBeVisible();
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });

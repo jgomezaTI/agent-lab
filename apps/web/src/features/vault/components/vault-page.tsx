@@ -20,8 +20,11 @@ import { CreateSection, CreateTrigger } from "../../../shared/components/create-
 import { useCreateSection, type CreateSectionState } from "../../../shared/hooks/use-create-section";
 import { useVaultPage } from "../hooks/use-vault-page";
 import { Input, Label } from "../../../shared/components/form-fields";
+import { ListBlock, PageNote, PageSection } from "../../../shared/components/page-section";
+import { FilteredEmptyState } from "../../../shared/components/filtered-empty-state";
 import { PageLayout } from "../../../shared/components/page-layout";
 import { ListState } from "../../../shared/components/list-state";
+import { FormActions } from "../../../shared/components/form-actions";
 
 const NEW_SECRET = { i18nKey: "actions.newSecret" } as const;
 
@@ -32,12 +35,12 @@ function RotateSection({ secret, onClose }: { readonly secret: SecretView; reado
   const inputId = useId();
   const headingId = useId();
   return (
-    <section aria-labelledby={headingId} className="flex max-w-[640px] flex-col gap-4 rounded-lg border border-border bg-card p-4">
+    <section aria-labelledby={headingId} className="flex max-w-[640px] flex-col gap-4 rounded-lg border border-border bg-card p-6">
       <h2 id={headingId} className="text-base font-semibold">
         {t("vault.rotateTitle", { name: secret.name })}
       </h2>
       <form
-        className="flex max-w-xl flex-col gap-2"
+        className="form-stack"
         onSubmit={(event) => {
           event.preventDefault();
           const input = event.currentTarget.elements.namedItem("value");
@@ -48,10 +51,9 @@ function RotateSection({ secret, onClose }: { readonly secret: SecretView; reado
       >
         <Label htmlFor={inputId}>{t("vault.fields.newValue")}</Label>
         <Input id={inputId} name="value" type="password" autoComplete="off" required />
-        <div className="flex gap-2">
+        <FormActions onCancel={onClose}>
           <Button type="submit" disabled={rotate.isPending}>{t("vault.actions.rotate")}</Button>
-          <Button type="button" variant="outline" onClick={onClose}>{t("createSection.cancel")}</Button>
-        </div>
+        </FormActions>
       </form>
       {rotate.isError ? <p role="alert" className="text-sm text-danger">{t("vault.rotateFailed")}</p> : null}
     </section>
@@ -93,7 +95,7 @@ function useSecretColumns(onRotate: (secret: SecretView) => void): readonly Data
   const { t } = useTranslation();
   return useMemo(
     () => [
-      { id: "name", header: () => t("vault.fields.name"), cell: ({ row }) => row.original.name },
+      { id: "name", header: () => t("vault.fields.name"), cell: ({ row }) => <span className="block max-w-[320px] truncate" title={row.original.name}>{row.original.name}</span> },
       { id: "provider", header: () => t("vault.fields.provider"), cell: ({ row }) => t(PROVIDER_LABELS[row.original.providerType].i18nKey) },
       { id: "version", header: () => t("vault.fields.version"), cell: ({ row }) => row.original.version },
       { id: "status", header: () => t("vault.fields.status"), cell: ({ row }) => <StatusBadge tone={SECRET_STATUS_TONES[row.original.status]} label={t(SECRET_STATUS_LABELS[row.original.status].i18nKey)} /> },
@@ -109,10 +111,10 @@ function SecretsTable({ secrets, section, options, onOptions }: { readonly secre
   const columns = useSecretColumns(setRotating);
   const isFiltered = options.status !== "" || options.customerId !== "";
   if (secrets.length === 0 && isFiltered) {
-    return <EmptyState message={t("vault.emptyFiltered")} action={<Button type="button" variant="outline" size="sm" onClick={() => { onOptions({ ...options, status: "", customerId: "" }); }}>{t("filters.clear")}</Button>} />;
+    return <FilteredEmptyState onClear={() => { onOptions({ ...options, status: "", customerId: "" }); }} />;
   }
   if (secrets.length === 0) {
-    return <EmptyState message={t("vault.empty")} action={<Can I="secretos:crear" a="all"><CreateTrigger section={section} label={t(NEW_SECRET.i18nKey)} variant="outline" /></Can>} />;
+    return <EmptyState title={t("vault.emptyTitle")} description={t("vault.empty")} action={<Can I="secretos:crear" a="all"><CreateTrigger section={section} label={t(NEW_SECRET.i18nKey)} /></Can>} />;
   }
   return (
     <>
@@ -121,6 +123,7 @@ function SecretsTable({ secrets, section, options, onOptions }: { readonly secre
         columns={columns}
         data={secrets}
         rowId={(secret) => secret.id}
+        caption={t("nav.vault")}
         sort={{ fields: ["name"], value: { sort: "name", order: options.order }, onChange: (next) => { onOptions({ ...options, order: next.order }); } }}
       />
     </>
@@ -140,7 +143,6 @@ function VaultFilters({ options, customers, onOptions }: { readonly options: Sec
         changeOptions(id === "status" ? { ...options, status: toStatus(value) } : { ...options, customerId: value });
       }}
       onClear={() => { changeOptions({ ...options, status: "", customerId: "" }); }}
-      count={null}
     />
   );
 }
@@ -164,17 +166,20 @@ export function VaultPage(): ReactElement {
   const customerList = customers.data?.items ?? [];
   return (
     <PageLayout title={t("nav.vault")} description={t("pages.vault.description")} actions={<Can I="secretos:crear" a="all"><CreateTrigger section={section} label={t(NEW_SECRET.i18nKey)} /></Can>}>
-      <p>{t("vault.writeOnly")}</p>
+      <PageNote>{t("vault.writeOnly")}</PageNote>
       <Can I="secretos:crear" a="all">
         <CreateSection section={section} title={t(NEW_SECRET.i18nKey)}>
           <SecretForm customers={customerList} />
         </CreateSection>
       </Can>
-      <VaultFilters options={options} customers={customerList} onOptions={changeOptions} />
-      <ListState query={secretsQuery}>
-        <SecretsTable secrets={secrets?.items ?? []} section={section} options={options} onOptions={changeOptions} />
-      </ListState>
-      <Pager page={page} pageSize={secrets?.pageSize ?? 1} total={secrets?.total ?? 0} onPage={setPage} />
+      <PageSection>
+        <ListBlock toolbar={<VaultFilters options={options} customers={customerList} onOptions={changeOptions} />}>
+          <ListState query={secretsQuery}>
+            <SecretsTable secrets={secrets?.items ?? []} section={section} options={options} onOptions={changeOptions} />
+          </ListState>
+          <Pager page={page} pageSize={secrets?.pageSize ?? 1} total={secrets?.total ?? 0} onPage={setPage} />
+        </ListBlock>
+      </PageSection>
     </PageLayout>
   );
 }

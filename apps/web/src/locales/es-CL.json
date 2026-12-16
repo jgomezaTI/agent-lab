@@ -30,7 +30,7 @@
     "saveFailed": "No se pudo guardar. Revisa los datos o tus permisos."
   },
   "auth": {
-    "title": "Ingresar a AgentLab",
+    "title": "Ingresar",
     "email": "Correo",
     "password": "Contraseña",
     "submit": "Ingresar",
@@ -42,13 +42,15 @@
     "title": "Clientes",
     "fields": {
       "slug": "Identificador",
-      "displayName": "Nombre"
+      "displayName": "Nombre",
+      "products": "Productos"
     },
     "actions": {
       "create": "Crear cliente"
     },
     "search": "Buscar cliente",
-    "noMatch": "Ningún cliente coincide con la búsqueda."
+    "empty": "Aún no hay clientes. Crea el primero para empezar.",
+    "emptyTitle": "Aún no hay clientes"
   },
   "products": {
     "fields": {
@@ -60,7 +62,7 @@
   },
   "repos": {
     "title": "Repositorios",
-    "empty": "Aún no hay repositorios registrados.",
+    "empty": "Registra el repositorio donde AgentLab creará las ramas y los Pull Requests.",
     "fields": {
       "customer": "Cliente",
       "product": "Producto",
@@ -76,7 +78,7 @@
       "product_app": "Aplicación de producto"
     },
     "actions": {
-      "scan": "Probar escaneo estático",
+      "scan": "Escanear",
       "register": "Registrar repositorio"
     },
     "scan": {
@@ -87,10 +89,11 @@
       "sameBranch": "La rama de producción (master) y la rama de integración (testing) deben ser distintas.",
       "forbiddenPathsRequired": "Indica al menos una ruta prohibida.",
       "httpsOnly": "Usa una URL https sin credenciales."
-    }
+    },
+    "emptyTitle": "Aún no hay repositorios"
   },
   "mcpCatalog": {
-    "empty": "Este cliente aún no tiene herramientas MCP catalogadas. Ejecuta un escaneo o genera la primera herramienta.",
+    "empty": "Este cliente no tiene herramientas catalogadas. Ejecuta un escaneo o genera la primera herramienta.",
     "validation": {
       "toolName": "El nombre debe seguir el formato plataforma_recurso_accion (solo minúsculas y guion bajo)."
     },
@@ -124,13 +127,12 @@
       "no": "No cumple",
       "slide10": "Cumple contrato MCP MAS (Node 26)"
     },
-    "type": {
-      "knowledge": "MCP de Conocimiento (Manuales y PRDs)"
-    }
+    "type": {},
+    "emptyTitle": "Aún no hay herramientas MCP"
   },
   "vault": {
     "writeOnly": "Los valores se guardan cifrados y nunca se vuelven a mostrar.",
-    "empty": "No hay secretos registrados.",
+    "empty": "Los secretos que registres aparecerán aquí.",
     "revokeBlocked": "No se puede revocar: hay repositorios que usan este secreto.",
     "fields": {
       "name": "Nombre",
@@ -168,12 +170,12 @@
       "title": "¿Revocar el secreto {{name}}?",
       "description": "Las integraciones que lo usan dejarán de funcionar. Esta acción no se puede deshacer."
     },
-    "emptyFiltered": "Ningún secreto coincide con estos filtros.",
     "rotateTitle": "Rotar {{name}}",
-    "rotateFailed": "No se pudo rotar el secreto. Intenta de nuevo."
+    "rotateFailed": "No se pudo rotar el secreto. Intenta de nuevo.",
+    "emptyTitle": "Aún no hay secretos"
   },
   "audit": {
-    "empty": "No hay actividad para estos filtros.",
+    "empty": "Las acciones de usuarios y agentes aparecerán aquí.",
     "fields": {
       "date": "Fecha",
       "type": "Tipo de evento",
@@ -187,9 +189,11 @@
       "denied": "Denegado"
     },
     "actions": {
-      "exportCsv": "Exportar CSV",
-      "exportJsonl": "Exportar JSONL"
-    }
+      "exportCsv": "CSV",
+      "exportJsonl": "JSONL",
+      "export": "Exportar"
+    },
+    "emptyTitle": "Sin actividad registrada"
   },
   "activity": {
     "events": {
@@ -272,7 +276,7 @@
       "mcpTool": "Crear herramienta MCP",
       "productChange": "Cambio en repo de producto"
     },
-    "branchPolicy": "Rama feature creada desde master → Pull Request hacia testing (QA manual en demo.*).",
+    "branchPolicy": "Cada propuesta crea una rama desde master y abre un Pull Request hacia testing para la revisión manual.",
     "actions": {
       "generate": "Generar propuesta",
       "view": "Ver detalle"
@@ -295,7 +299,7 @@
     },
     "list": {
       "title": "Propuestas",
-      "empty": "Aún no hay propuestas."
+      "empty": "Las propuestas aparecerán aquí cuando generes la primera."
     },
     "detail": {
       "title": "Detalle de la propuesta",
@@ -356,7 +360,8 @@
       "current": "En curso",
       "upcoming": "Pendiente",
       "failed": "Falló"
-    }
+    },
+    "emptyTitle": "Aún no hay propuestas"
   },
   "prGovernance": {
     "title": "Aprobaciones y PR",
@@ -384,21 +389,21 @@
       "description": "La propuesta queda rechazada con el motivo indicado y no se abrirá un PR.",
       "confirm": "Rechazar propuesta"
     },
-    "decisionTitle": "Decisión"
+    "decisionTitle": "Decisión",
+    "emptyTitle": "Nada por revisar"
   },
   "integrations": {
     "title": "Integraciones",
     "intro": "Los tickets de Jira Automation crean propuestas de solo lectura que siempre requieren aprobación humana.",
     "jira": {
-      "title": "Webhook de Jira Automation",
       "addRule": "Agregar regla de enrutamiento Jira",
       "answers": "Jira recibe 202 ({{accepted}}) por cada entrega nueva y 200 ({{duplicate}}) si la repite.",
       "commentPreview": "Comentarios que AgentLab publica en el ticket",
       "commentHeader": "Propuesta generada por AgentLab (rama feature desde master → PR a testing)",
-      "unmappedComment": "Hola. AgentLab no encontró una regla de enrutamiento para este ticket (proyecto y etiqueta). No se creó ninguna rama ni PR. Pide a un administrador que agregue la regla o revisa la etiqueta del ticket."
+      "unmappedComment": "Hola. AgentLab no encontró una regla de enrutamiento para este ticket (proyecto y etiqueta). No se creó ninguna rama ni PR. Pide a un administrador que agregue la regla o revisa la etiqueta del ticket.",
+      "guideSummary": "Cómo responde AgentLab a Jira"
     },
     "aws": {
-      "title": "Almacén de Secretos (AWS SSM / Secrets Manager)",
       "active": "AWS SSM activo (producción)",
       "secretsManager": "AWS Secrets Manager activo",
       "local": "Bóveda local cifrada (solo desarrollo)"
@@ -412,7 +417,9 @@
         "local_dev_encrypted": "Local cifrado (solo desarrollo)",
         "aws_ssm": "AWS SSM Parameter Store",
         "aws_secrets_manager": "AWS Secrets Manager"
-      }
+      },
+      "sectionTitle": "Almacén de secretos",
+      "status": "Estado"
     },
     "connections": {
       "title": "Conexiones Jira",
@@ -421,14 +428,15 @@
       "apiCredential": "Credencial API de Jira",
       "webhookSecret": "Secreto del webhook",
       "webhookUrl": "URL del webhook",
-      "empty": "Aún no hay conexiones.",
+      "empty": "Crea una conexión para que los tickets de Jira etiquetados lleguen a AgentLab.",
       "delete": "Eliminar conexión",
       "deleteBlocked": "No se puede eliminar: la conexión tiene reglas activas.",
       "webhookHint": "Configura esta URL en Jira Automation con el encabezado X-AgentLab-Webhook-Secret.",
       "confirmDelete": {
         "title": "¿Eliminar esta conexión?",
         "description": "La conexión con Jira deja de recibir eventos. Esta acción no se puede deshacer."
-      }
+      },
+      "emptyTitle": "Aún no hay conexiones con Jira"
     },
     "rules": {
       "title": "Reglas de enrutamiento",
@@ -436,12 +444,13 @@
       "label": "Etiqueta",
       "mode": "Modo",
       "repository": "Repositorio",
-      "empty": "Aún no hay reglas.",
+      "empty": "Define a qué producto y repositorio va cada proyecto y etiqueta de Jira.",
       "delete": "Eliminar regla",
       "confirmDelete": {
         "title": "¿Eliminar esta regla?",
         "description": "Los eventos que coincidían con esta regla dejan de enrutarse. Esta acción no se puede deshacer."
-      }
+      },
+      "emptyTitle": "Aún no hay reglas"
     },
     "deliveries": {
       "title": "Historial de entregas",
@@ -449,7 +458,8 @@
       "status": "Estado",
       "errorCode": "Código de error",
       "correlation": "Correlación",
-      "empty": "Aún no hay entregas."
+      "empty": "Aquí verás cada ticket que llegue desde Jira y cómo respondió AgentLab.",
+      "emptyTitle": "Aún no hay entregas"
     },
     "fields": {
       "customer": "Cliente",
@@ -475,10 +485,10 @@
   },
   "knowledgeMcp": {
     "description": "Servidor MCP de solo lectura por cliente: AgentLab verifica el contrato de la diapositiva 10 antes de registrarlo y nunca guarda el token, solo su referencia en la bóveda.",
-    "empty": "Aún no hay servidores de conocimiento registrados.",
+    "empty": "Registra uno para que los agentes consulten manuales y PRD del cliente.",
     "register": "Registrar servidor de conocimiento",
     "probing": "Verificando contrato…",
-    "syncAction": "Sincronizar corpus",
+    "syncAction": "Sincronizar",
     "failingChecks": "Controles fallidos: {{checks}}",
     "corpusSummary": "{{documents}} documentos, {{quarantined}} en cuarentena",
     "quarantine": {
@@ -515,7 +525,9 @@
       "probeFailed": "El servidor no cumple el contrato MCP MAS; no se registró.",
       "serverExists": "Ese cliente ya tiene un servidor de conocimiento registrado.",
       "secretMismatch": "El token debe ser un secreto activo de tipo token de servicio del mismo cliente."
-    }
+    },
+    "emptyTitle": "Aún no hay servidores de conocimiento",
+    "sectionTitle": "Servidores MCP de conocimiento"
   },
   "shell": {
     "skipToContent": "Saltar al contenido",
@@ -580,7 +592,6 @@
       "noSecrets": "Aún no guardas secretos.",
       "noConnections": "Aún no conectas proyectos de Jira."
     },
-    "view": "Ver",
     "recentActivity": "Actividad reciente",
     "allActivity": "Ver toda la actividad",
     "frequentTasks": "Tareas frecuentes",
@@ -621,7 +632,8 @@
   },
   "table": {
     "ascending": "ascendente",
-    "descending": "descendente"
+    "descending": "descendente",
+    "region": "Tabla de {{name}}"
   },
   "filters": {
     "clear": "Limpiar filtros"
@@ -634,5 +646,9 @@
     "close": "Cerrar detalle",
     "back": "Volver a la lista",
     "opened": "Detalle abierto junto a la lista."
+  },
+  "empty": {
+    "filteredTitle": "No hay resultados con estos filtros",
+    "filtered": "Prueba con otros filtros o límpialos para ver todo."
   }
 }

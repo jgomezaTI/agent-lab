@@ -71,6 +71,8 @@ test("019 AC-05 by mouse: Rotar opens an inline section with the label above the
   const label = await section.getByText(NEW_VALUE).boundingBox();
   const field = await section.getByLabel(NEW_VALUE).boundingBox();
   expect(label !== null && field !== null && label.y + label.height <= field.y).toBe(true);
+  // The closing menu hides the rest of the page with aria-hidden until its exit finishes; audit after it is gone.
+  await expect(page.locator("[data-aria-hidden='true']")).toHaveCount(0);
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   await section.getByLabel(NEW_VALUE).fill(ROTATED);
   await section.getByRole("button", { name: ROTATE }).click();
@@ -85,7 +87,7 @@ test("019 AC-01 AC-03 AC-04 Clientes: rows, debounced search, counts and pager w
   await mockApi(page, [{ path: REPOSITORIES, body: { items: [REPOSITORY], page: 1, pageSize: 20, total: 45 } }, CUSTOMERS, ...EMPTY_PAGES, VAULT_STATUS]);
   await page.goto("/clients");
   await expect(page.getByRole("cell", { name: REPOSITORY.gitUrl })).toBeVisible();
-  await expect(page.getByText("Enaex (enaex)")).toBeVisible();
+  await expect(page.getByRole("cell", { name: "Enaex", exact: true })).toBeVisible();
   await expect(page.getByText(/Mostrando 1-20 de 45/u)).toBeVisible();
   await expect(page.getByText(/Página 1 de 3/u)).toBeVisible();
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);

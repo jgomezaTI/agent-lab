@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, screen } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { renderWithSession } from "../testing/render";
 import { RowActions } from "./row-actions";
@@ -33,6 +33,16 @@ describe("019 AC-05 row actions", () => {
     fireEvent.click(await screen.findByRole("menuitem", { name: "Probar" }));
     expect(onSelect).toHaveBeenCalledTimes(1);
     expect(screen.queryByRole("separator")).toBeNull();
+  });
+
+  it("020 AC-13 an action that moves focus runs after the menu closes and receives the row button", async () => {
+    const onSelect = vi.fn();
+    renderWithSession(<RowActions name={NAME} actions={[{ id: "open", label: "Abrir sección", shouldMoveFocus: true, onSelect }]} />);
+    await screen.findByRole("button", { name: TRIGGER });
+    open();
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Abrir sección" }));
+    await waitFor(() => { expect(onSelect).toHaveBeenCalledTimes(1); });
+    expect(onSelect.mock.calls[0]?.[0]).toBe(screen.getByRole("button", { name: TRIGGER }));
   });
 
   it("019 AC-05 a row without allowed actions has no menu", () => {

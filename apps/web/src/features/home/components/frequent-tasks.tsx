@@ -29,7 +29,7 @@ export function FrequentTasks(): ReactElement | null {
       <ul className="flex flex-col gap-1">
         {tasks.map((task) => (
           <li key={task.to + task.labelKey}>
-            <Link to={task.to} className="flex min-h-9 items-center rounded-md px-2 text-sm text-primary hover:bg-accent">
+            <Link to={task.to} className="flex min-h-9 items-center rounded-md px-2 text-sm text-foreground hover:bg-accent">
               {t(task.labelKey)}
             </Link>
           </li>

@@ -17,7 +17,7 @@ function DecisionBar({ proposal }: { readonly proposal: ProposalDetailView }): R
   );
 }
 
-const QUEUE_EMPTY = { i18nKey: "prGovernance.empty" } as const;
+const QUEUE_EMPTY = { i18nKey: "prGovernance.empty", title: { i18nKey: "prGovernance.emptyTitle" } } as const;
 const QUEUE: readonly ProposalStatus[] = ["pending_approval", "approved", "pr_open", "rejected"];
 
 /** Aprobaciones y PR: second-person review of generated proposals, then the draft PR to testing. */
@@ -26,7 +26,6 @@ export function ApprovalsPage(): ReactElement {
   const [filters, setFilters] = useProposalSearch("/approvals", "pending_approval");
   return (
     <PageLayout title={t("prGovernance.title")} crumb={filters.proposalId === "" ? "" : t("factory.detail.crumb", { id: shortProposalId(filters.proposalId) })} description={t("pages.approvals.description")}>
-      <p>{t("factory.branchPolicy")}</p>
       <MasterDetail
         label={t("factory.detail.title")}
         list={<ProposalList filters={filters} onChange={setFilters} statuses={QUEUE} empty={QUEUE_EMPTY} />}

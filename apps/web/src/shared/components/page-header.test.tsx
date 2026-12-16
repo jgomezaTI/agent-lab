@@ -22,6 +22,36 @@ afterEach(() => {
   cleanup();
 });
 
+describe("020 AC-02 AC-03 page layout and header", () => {
+  it("020 AC-02 main is capped at 1280 px with 16/32 px gutters, 24/32 px vertical padding and 24 px under the header, 32 px between blocks", async () => {
+    renderInRouter(
+      <PageLayout title={TITLE} description={DESCRIPTION}>
+        <p>{FIELD}</p>
+      </PageLayout>,
+    );
+    const main = await screen.findByRole("main");
+    for (const token of ["max-w-[1280px]", "mx-auto", "gap-6", "px-4", "md:px-8", "py-6", "md:py-8"]) expect(main.className).toContain(token);
+    expect(main.lastElementChild?.className).toContain("gap-8");
+  });
+
+  it("020 AC-03 the header is 8 px, a 24/32 px title, 4 px and a 65ch description; actions are 16 px below when stacked and shrink-0 beside", async () => {
+    renderInRouter(
+      <PageLayout title={TITLE} description={DESCRIPTION} actions={<button type="button">{ACTION}</button>}>
+        <p>{FIELD}</p>
+      </PageLayout>,
+    );
+    const heading = await screen.findByRole("heading", { level: 1 });
+    expect(heading.className).toContain("text-2xl");
+    expect(heading.className).toContain("leading-8");
+    expect(heading.closest("header")?.className).toContain("gap-2");
+    expect(heading.parentElement?.className).toContain("gap-1");
+    expect(screen.getByText(DESCRIPTION).className).toContain("max-w-[65ch]");
+    const row = heading.parentElement?.parentElement;
+    expect(row?.className).toContain("flex-col gap-4 sm:flex-row sm:items-start sm:justify-between");
+    expect(screen.getByRole("button", { name: ACTION }).parentElement?.className).toContain("shrink-0");
+  });
+});
+
 describe("018 AC-04 page header", () => {
   it("018 AC-04 renders breadcrumbs ending in the current page, one h1, the description and the action", async () => {
     renderInRouter(

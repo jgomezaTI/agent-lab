@@ -12,6 +12,7 @@ import { useCustomers, useProducts, useRepositories } from "../../clients/index"
 import { useCreateProposal } from "../api/mcp-factory";
 import { MODE_LABELS, RISK_LABELS } from "./labels";
 import { useAnnounceCreated } from "../../../shared/hooks/use-create-section";
+import { FormActions } from "../../../shared/components/form-actions";
 
 const SELECT = "common.select";
 
@@ -102,14 +103,16 @@ export function ProposalForm({ onCreated }: { readonly onCreated: (id: string) =
   const { errors } = form.formState;
   const hasFieldError = Object.keys(errors).filter((key) => key !== "root").length > 0;
   return (
-    <form aria-label={t("factory.actions.generate")} className="flex max-w-xl flex-col gap-2" onSubmit={(event) => void onSubmit(event)} noValidate>
+    <form aria-label={t("factory.actions.generate")} className="form-stack" onSubmit={(event) => void onSubmit(event)} noValidate>
       <TargetFields form={form} />
       <ChangeFields form={form} />
-      {hasFieldError ? <p role="alert" className="self-start">{t("form.invalid")}</p> : null}
-      {errors.root?.message === undefined ? null : <p role="alert" className="self-start">{t(errors.root.message)}</p>}
-      <Button type="submit" className="self-start" disabled={form.formState.isSubmitting}>
-        {t("factory.actions.generate")}
-      </Button>
+      {hasFieldError ? <p role="alert">{t("form.invalid")}</p> : null}
+      {errors.root?.message === undefined ? null : <p role="alert">{t(errors.root.message)}</p>}
+      <FormActions>
+        <Button type="submit" disabled={form.formState.isSubmitting}>
+          {t("factory.actions.generate")}
+        </Button>
+      </FormActions>
     </form>
   );
 }

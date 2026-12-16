@@ -13,8 +13,8 @@ import { createSubmit } from "../hooks/create-submit";
 import { Choices, CustomerField, FormAlerts } from "./form-parts";
 import { MODE_LABELS } from "./labels";
 import { useAnnounceCreated } from "../../../shared/hooks/use-create-section";
+import { FormActions } from "../../../shared/components/form-actions";
 
-const FIELD = "w-auto";
 const DEFAULTS: RoutingRuleCreateInput = {
   customerId: "",
   jiraProjectKey: "",
@@ -36,22 +36,22 @@ export function RuleForm({ customers }: { readonly customers: readonly CustomerV
   const repositories = useProductRepositories(customerId, form.watch("productId")).data?.items ?? [];
   const onSubmit = createSubmit(form, (values) => create.mutateAsync(values), { defaults: DEFAULTS, announce: useAnnounceCreated() });
   return (
-    <form aria-label={t("integrations.jira.addRule")} className="flex max-w-xl flex-col gap-2" onSubmit={(event) => void onSubmit(event)} noValidate>
+    <form aria-label={t("integrations.jira.addRule")} className="form-stack" onSubmit={(event) => void onSubmit(event)} noValidate>
       <CustomerField customers={customers} field={form.register("customerId")} />
       <Label htmlFor={ids.project}>{t("integrations.rules.project")}</Label>
-      <Input id={ids.project} className={FIELD} {...form.register("jiraProjectKey")} />
+      <Input id={ids.project} {...form.register("jiraProjectKey")} />
       <Label htmlFor={ids.label}>{t("integrations.rules.label")}</Label>
-      <Input id={ids.label} className={FIELD} {...form.register("triggerLabel")} />
+      <Input id={ids.label} {...form.register("triggerLabel")} />
       <Label htmlFor={ids.product}>{t("integrations.fields.product")}</Label>
-      <NativeSelect id={ids.product} className={FIELD} {...form.register("productId")}>
+      <NativeSelect id={ids.product} {...form.register("productId")}>
         <Choices choices={products.map((product) => ({ id: product.id, label: product.displayName }))} />
       </NativeSelect>
       <Label htmlFor={ids.repository}>{t("integrations.rules.repository")}</Label>
-      <NativeSelect id={ids.repository} className={FIELD} {...form.register("repositoryId")}>
+      <NativeSelect id={ids.repository} {...form.register("repositoryId")}>
         <Choices choices={repositories.map((repository) => ({ id: repository.id, label: repository.gitUrl }))} />
       </NativeSelect>
       <Label htmlFor={ids.mode}>{t("integrations.rules.mode")}</Label>
-      <NativeSelect id={ids.mode} className={FIELD} {...form.register("defaultMode")}>
+      <NativeSelect id={ids.mode} {...form.register("defaultMode")}>
         {PROPOSAL_MODES.map((mode) => (
           <option key={mode} value={mode}>
             {t(MODE_LABELS[mode].i18nKey)}
@@ -59,9 +59,11 @@ export function RuleForm({ customers }: { readonly customers: readonly CustomerV
         ))}
       </NativeSelect>
       <FormAlerts errors={form.formState.errors} />
-      <Button type="submit" className="self-start">
-        {t("integrations.jira.addRule")}
-      </Button>
+      <FormActions>
+        <Button type="submit">
+          {t("integrations.jira.addRule")}
+        </Button>
+      </FormActions>
     </form>
   );
 }

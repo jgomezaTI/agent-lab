@@ -9,6 +9,9 @@ import { usePermission } from "../../auth/index";
 import { useDeleteConnection, useDeleteRule } from "../api/integrations";
 import { DELIVERY_STATUS_LABELS, DELIVERY_TONES, MODE_LABELS } from "./labels";
 import { StatusBadge } from "../../../shared/components/status-badge";
+import { EmptyState } from "../../../shared/components/empty-state";
+import { PageNote } from "../../../shared/components/page-section";
+import { ShortId } from "../../../shared/components/short-id";
 
 const CUSTOMER_HEADER = "integrations.fields.customer";
 const NONE = "common.none";
@@ -85,16 +88,16 @@ export function ConnectionsTable({ connections, names }: { readonly connections:
   const columns = useMemo<readonly DataColumn<JiraConnectionView>[]>(
     () => [
       { id: "customer", header: () => t(CUSTOMER_HEADER), cell: ({ row }) => nameOf(names, row.original.customerId) },
-      { id: "site", header: () => t("integrations.connections.siteUrl"), cell: ({ row }) => row.original.siteUrl },
-      { id: "webhook", header: () => t("integrations.connections.webhookUrl"), cell: ({ row }) => <code>{row.original.webhookPath}</code> },
+      { id: "site", header: () => t("integrations.connections.siteUrl"), cell: ({ row }) => <span className="block max-w-[320px] truncate" title={row.original.siteUrl}>{row.original.siteUrl}</span> },
+      { id: "webhook", header: () => t("integrations.connections.webhookUrl"), meta: { priority: "secondary" }, cell: ({ row }) => <code className="block max-w-[320px] truncate" title={row.original.webhookPath}>{row.original.webhookPath}</code> },
       ...(canConfigure ? [{ id: "actions", header: () => t("common.actions"), cell: ({ row }) => <DeleteConnection connection={row.original} /> } satisfies DataColumn<JiraConnectionView>] : []),
     ],
     [t, names, canConfigure],
   );
   return (
     <>
-      <DataTable columns={columns} data={connections} rowId={(connection) => connection.id} />
-      {connections.length === 0 ? <p>{t("integrations.connections.empty")}</p> : <p>{t("integrations.connections.webhookHint")}</p>}
+      {connections.length === 0 ? <EmptyState title={t("integrations.connections.emptyTitle")} description={t("integrations.connections.empty")} /> : <DataTable columns={columns} data={connections} rowId={(connection) => connection.id} caption={t("integrations.connections.title")} />}
+      {connections.length === 0 ? null : <PageNote>{t("integrations.connections.webhookHint")}</PageNote>}
     </>
   );
 }
@@ -107,15 +110,14 @@ export function RulesTable({ rules, names }: { readonly rules: readonly RoutingR
       { id: "customer", header: () => t(CUSTOMER_HEADER), cell: ({ row }) => nameOf(names, row.original.customerId) },
       { id: "project", header: () => t("integrations.rules.project"), cell: ({ row }) => row.original.jiraProjectKey },
       { id: "label", header: () => t("integrations.rules.label"), cell: ({ row }) => row.original.triggerLabel },
-      { id: "mode", header: () => t("integrations.rules.mode"), cell: ({ row }) => t(MODE_LABELS[row.original.defaultMode].i18nKey) },
+      { id: "mode", header: () => t("integrations.rules.mode"), meta: { priority: "secondary" }, cell: ({ row }) => t(MODE_LABELS[row.original.defaultMode].i18nKey) },
       ...(canConfigure ? [{ id: "actions", header: () => t("common.actions"), cell: ({ row }) => <DeleteRule rule={row.original} /> } satisfies DataColumn<RoutingRuleView>] : []),
     ],
     [t, names, canConfigure],
   );
   return (
     <>
-      <DataTable columns={columns} data={rules} rowId={(rule) => rule.id} />
-      {rules.length === 0 ? <p>{t("integrations.rules.empty")}</p> : null}
+      {rules.length === 0 ? <EmptyState title={t("integrations.rules.emptyTitle")} description={t("integrations.rules.empty")} /> : <DataTable columns={columns} data={rules} rowId={(rule) => rule.id} caption={t("integrations.rules.title")} />}
     </>
   );
 }
@@ -125,19 +127,18 @@ export function DeliveriesTable({ deliveries, names }: { readonly deliveries: re
   const columns = useMemo<readonly DataColumn<DeliveryView>[]>(
     () => [
       { id: "createdAt", header: () => t("integrations.fields.createdAt"), cell: ({ row }) => formatDateTime(row.original.createdAt, i18n.language) },
-      { id: "customer", header: () => t(CUSTOMER_HEADER), cell: ({ row }) => nameOf(names, row.original.customerId) },
+      { id: "customer", header: () => t(CUSTOMER_HEADER), meta: { priority: "secondary" }, cell: ({ row }) => nameOf(names, row.original.customerId) },
       { id: "issue", header: () => t("integrations.deliveries.issue"), cell: ({ row }) => row.original.jiraIssueKey },
       { id: "status", header: () => t("integrations.deliveries.status"), cell: ({ row }) => <StatusBadge tone={DELIVERY_TONES[row.original.status]} label={t(DELIVERY_STATUS_LABELS[row.original.status].i18nKey)} /> },
-      { id: "proposal", header: () => t("integrations.fields.proposal"), cell: ({ row }) => row.original.proposalId ?? t(NONE) },
-      { id: "error", header: () => t("integrations.deliveries.errorCode"), cell: ({ row }) => row.original.errorCode ?? t(NONE) },
-      { id: "correlation", header: () => t("integrations.deliveries.correlation"), cell: ({ row }) => (row.original.correlationId === null ? t(NONE) : <code>{row.original.correlationId}</code>) },
+      { id: "proposal", header: () => t("integrations.fields.proposal"), meta: { priority: "secondary" }, cell: ({ row }) => (row.original.proposalId === null ? t(NONE) : <ShortId value={row.original.proposalId} />) },
+      { id: "error", header: () => t("integrations.deliveries.errorCode"), meta: { priority: "secondary" }, cell: ({ row }) => row.original.errorCode ?? t(NONE) },
+      { id: "correlation", header: () => t("integrations.deliveries.correlation"), meta: { priority: "secondary" }, cell: ({ row }) => (row.original.correlationId === null ? t(NONE) : <ShortId value={row.original.correlationId} />) },
     ],
     [t, i18n.language, names],
   );
   return (
     <>
-      <DataTable columns={columns} data={deliveries} rowId={(delivery) => delivery.id} />
-      {deliveries.length === 0 ? <p>{t("integrations.deliveries.empty")}</p> : null}
+      {deliveries.length === 0 ? <EmptyState title={t("integrations.deliveries.emptyTitle")} description={t("integrations.deliveries.empty")} /> : <DataTable columns={columns} data={deliveries} rowId={(delivery) => delivery.id} caption={t("integrations.deliveries.title")} />}
     </>
   );
 }
