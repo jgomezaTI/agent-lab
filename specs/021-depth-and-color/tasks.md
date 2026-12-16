@@ -73,7 +73,7 @@
   - `--sidebar-accent` is an alias of `--selected`; `::selection` uses `bg-selected`; `accent-color: var(--primary)` on `:root`; `--color-selected-foreground`, `--color-primary-hover` mapped in `@theme inline`.
   - Pairs added to `contrast-021.spec.ts`: muted-foreground on selected (6.04 / 5.92), selected-foreground on selected (6.87 / 10.85), primary-foreground on primary and on primary-hover, ring on card/canvas/sidebar, brand-600 on selected (light 5.06).
 
-- [ ] **T014** Soft/ink/dot tokens for the six tones  
+- [x] **T014** Soft/ink/dot tokens for the six tones  
   **Tags**: FR-007, AC-04, AC-06 · **Depends on**: T011 · **Commit**: `feat(web): soft semantic tone tokens`  
   **Files**: `apps/web/src/index.css`, `apps/web/src/theme/contrast-021.spec.ts`  
   **Done when**:

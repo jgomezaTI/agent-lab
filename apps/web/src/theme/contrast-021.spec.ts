@@ -34,6 +34,14 @@ const BOTH: readonly Theme[] = ["light", "dark"];
 const MUTED = "muted-foreground";
 
 // FR-009 pairs (text 4.5, shapes/focus/control borders 3).
+const TONES = ["success", "pending", "danger", "info", "neutral", "merged"] as const;
+
+// FR-007: ink on its soft tint is text (4.5), the dot on the soft tint is a shape (3).
+const TONE_PAIRS: readonly Pair[] = TONES.flatMap((tone) => [
+  { fg: tone + "-ink", bg: tone + "-soft", min: 4.5, themes: BOTH },
+  { fg: tone, bg: tone + "-soft", min: 3, themes: BOTH },
+]);
+
 const PAIRS: readonly Pair[] = [
   { fg: "foreground", bg: "background", min: 4.5, themes: BOTH },
   { fg: MUTED, bg: "card", min: 4.5, themes: BOTH },
@@ -114,5 +122,18 @@ describe("021 AC-05 brand scale and accent tokens", () => {
     for (let index = 1; index < steps.length; index += 1) {
       expect(steps[index]?.[0] ?? 1).toBeLessThan(steps[index - 1]?.[0] ?? 0);
     }
+  });
+});
+
+describe("021 AC-06 soft semantic tones", () => {
+  it("021 AC-06 ink on soft (4.5) and dot on soft (3) pass for the six tones in both themes", () => {
+    expect(TONE_PAIRS).toHaveLength(12);
+    expect(failures(TONE_PAIRS)).toEqual([]);
+  });
+
+  it("021 AC-06 the light pending dot on its soft tint is the tightest shape pair and still passes 3:1", () => {
+    const ratio = contrast(token("light", "pending"), token("light", "pending-soft"));
+    expect(ratio).toBeGreaterThanOrEqual(3);
+    expect(ratio).toBeLessThan(3.3);
   });
 });
