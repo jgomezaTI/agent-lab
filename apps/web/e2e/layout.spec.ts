@@ -101,6 +101,8 @@ test("020 AC-11 021 AC-07 the mobile bar is 56 px with the brand at 16 px and a 
   // 021 FR-011: the 32 px icon pill now starts the title row at 16 px; the h1 follows 12 px later.
   expect((await box(page.locator("[data-page-icon]"))).x).toBe(16);
   expect((await box(page.getByRole("heading", { level: 1 }))).x).toBe(16 + 32 + 12);
+  // 021 review B6: the description starts under the title, not under the icon.
+  expect((await box(page.locator("header h1 + p").first())).x).toBe(16 + 32 + 12);
   expect((await box(page.getByRole("button", { name: "Menú" }))).height).toBe(32);
   await page.setViewportSize(DESKTOP);
   const nav = page.getByRole("navigation", { name: "Navegación principal" });

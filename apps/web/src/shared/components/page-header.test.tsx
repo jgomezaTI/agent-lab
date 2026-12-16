@@ -44,11 +44,13 @@ describe("020 AC-02 AC-03 page layout and header", () => {
     expect(heading.className).toContain("text-2xl");
     expect(heading.className).toContain("leading-8");
     expect(heading.closest("header")?.className).toContain("gap-2");
-    // 021 FR-011: the h1 now sits in a title row with its icon pill; the 4 px column wraps that row and the description.
-    const column = heading.parentElement?.parentElement;
+    // 021 FR-011 and review B6: the h1 and the description share a 4 px column that sits beside the icon pill, so they align.
+    const column = heading.parentElement;
     expect(column?.className).toContain("gap-1");
     expect(screen.getByText(DESCRIPTION).className).toContain("max-w-[65ch]");
-    const row = column?.parentElement;
+    expect(screen.getByText(DESCRIPTION).parentElement).toBe(column);
+    expect(column?.parentElement?.querySelector(":scope > [data-page-icon]")).not.toBeNull();
+    const row = column?.parentElement?.parentElement;
     expect(row?.className).toContain("flex-col gap-4 sm:flex-row sm:items-start sm:justify-between");
     expect(screen.getByRole("button", { name: ACTION }).parentElement?.className).toContain("shrink-0");
   });
@@ -90,13 +92,14 @@ describe("021 AC-07 page header icon pill", () => {
       </PageLayout>,
     );
     const heading = await screen.findByRole("heading", { level: 1 });
-    const row = heading.parentElement;
+    // Review B6: the pill and a title column share the 12 px row; the h1 heads that column.
+    const row = heading.parentElement?.parentElement;
     expect(row?.className).toContain("gap-3");
     const pill = row?.firstElementChild;
     expect(pill?.getAttribute("aria-hidden")).toBe("true");
     for (const token of ["size-8", "rounded-lg", "bg-card", "shadow-card", "text-muted-foreground"]) expect(pill?.className).toContain(token);
     expect(pill?.querySelector("svg")?.getAttribute("width")).toBe("16");
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
-    expect(heading.parentElement?.nextElementSibling?.textContent).toBe(DESCRIPTION);
+    expect(heading.nextElementSibling?.textContent).toBe(DESCRIPTION);
   });
 });
