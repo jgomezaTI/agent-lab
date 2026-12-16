@@ -13,18 +13,23 @@ const CONFIRM = "Sí, revocar";
 
 afterEach(cleanup);
 
-function Harness({ onConfirm }: { readonly onConfirm: () => Promise<unknown> }): ReactElement {
+interface HarnessProps {
+  readonly onConfirm: () => Promise<unknown>;
+  readonly labels?: { readonly cancelLabel: string; readonly confirmLabel: string } | undefined;
+}
+
+function Harness({ onConfirm, labels }: HarnessProps): ReactElement {
   const [isOpen, setIsOpen] = useState(false);
   return (
     <>
       <button type="button" onClick={() => { setIsOpen(true); }}>{TRIGGER}</button>
-      <ConfirmDialog isOpen={isOpen} onOpenChange={setIsOpen} title={TITLE} description={DESCRIPTION} confirmLabel={CONFIRM} onConfirm={onConfirm} />
+      <ConfirmDialog isOpen={isOpen} onOpenChange={setIsOpen} title={TITLE} description={DESCRIPTION} confirmLabel={labels?.confirmLabel ?? CONFIRM} cancelLabel={labels?.cancelLabel} onConfirm={onConfirm} />
     </>
   );
 }
 
-function renderConfirm(onConfirm: () => Promise<unknown>): void {
-  renderWithSession(<Harness onConfirm={onConfirm} />);
+function renderConfirm(onConfirm: () => Promise<unknown>, labels?: HarnessProps["labels"]): void {
+  renderWithSession(<Harness onConfirm={onConfirm} labels={labels} />);
 }
 
 function cancelIn(dialog: HTMLElement): HTMLElement {
@@ -72,5 +77,42 @@ describe("019 AC-09 confirm dialog", () => {
     await waitFor(() => {
       expect(document.activeElement).toBe(trigger);
     });
+  });
+});
+
+const KEEP = "Seguir editando";
+const DISCARD = "Descartar";
+
+describe("022 FR-010 confirm dialog labels", () => {
+  it("022 AC-07 default labels are unchanged and the dialog is aria-modal", async () => {
+    renderConfirm(vi.fn(() => Promise.resolve()));
+    fireEvent.click(await screen.findByRole("button", { name: TRIGGER }));
+    const dialog = await screen.findByRole("alertdialog", { name: TITLE });
+    expect(dialog.getAttribute("aria-modal")).toBe("true");
+    expect(cancelIn(dialog).textContent).toBe(CANCEL);
+    expect(screen.getAllByRole("button", { name: CANCEL })).toHaveLength(2);
+  });
+
+  it("022 AC-07 custom labels: focus starts on Seguir editando, the close button follows it", async () => {
+    renderConfirm(vi.fn(() => Promise.resolve()), { cancelLabel: KEEP, confirmLabel: DISCARD });
+    fireEvent.click(await screen.findByRole("button", { name: TRIGGER }));
+    await screen.findByRole("alertdialog", { name: TITLE });
+    expect(screen.getByRole("button", { name: DISCARD })).toBeTruthy();
+    expect(screen.getAllByRole("button", { name: KEEP })).toHaveLength(2);
+    await waitFor(() => {
+      expect(document.activeElement?.textContent).toBe(KEEP);
+    });
+  });
+
+  it("022 AC-07 Escape closes only the confirmation and calls nothing", async () => {
+    const onConfirm = vi.fn(() => Promise.resolve());
+    renderConfirm(onConfirm, { cancelLabel: KEEP, confirmLabel: DISCARD });
+    fireEvent.click(await screen.findByRole("button", { name: TRIGGER }));
+    const dialog = await screen.findByRole("alertdialog");
+    fireEvent.keyDown(dialog, { key: "Escape" });
+    await waitFor(() => {
+      expect(screen.queryByRole("alertdialog")).toBeNull();
+    });
+    expect(onConfirm).not.toHaveBeenCalled();
   });
 });

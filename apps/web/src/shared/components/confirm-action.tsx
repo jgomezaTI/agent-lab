@@ -12,14 +12,20 @@ export interface ConfirmDialogProps {
   /** Resolves when the request settles; the dialog stays open and disabled until then (FR-011). */
   readonly onConfirm: () => Promise<unknown>;
   readonly isPending?: boolean;
+  /** Label of the safe button (and the close button); defaults to "Cancelar". The discard flow uses "Seguir editando" (spec 022 FR-010). */
+  readonly cancelLabel?: string | undefined;
+  /** Label of the confirm button while the action runs; defaults to the shared pending text. */
+  readonly pendingLabel?: string | undefined;
 }
 
 /**
  * ConfirmDialog (spec 019 AC-09): role alertdialog, focus starts on "Cancelar", confirming sends
  * exactly one request, and Radix returns focus to the element that opened it.
  */
-export function ConfirmDialog({ isOpen, onOpenChange, title, description, confirmLabel, onConfirm, isPending = false }: ConfirmDialogProps): ReactElement {
+export function ConfirmDialog({ isOpen, onOpenChange, title, description, confirmLabel, onConfirm, isPending = false, cancelLabel, pendingLabel }: ConfirmDialogProps): ReactElement {
   const { t } = useTranslation();
+  const cancelText = cancelLabel ?? t("confirm.cancel");
+  const pendingText = pendingLabel ?? t("confirm.pending");
   const [isSending, setIsSending] = useState(false);
   const isBusy = isPending || isSending;
   const cancelRef = useRef<HTMLButtonElement>(null);
@@ -28,7 +34,8 @@ export function ConfirmDialog({ isOpen, onOpenChange, title, description, confir
     <Dialog open={isOpen} onOpenChange={(isNextOpen) => { if (!isBusy) onOpenChange(isNextOpen); }}>
       <DialogContent
         role="alertdialog"
-        closeLabel={t("confirm.cancel")}
+        aria-modal="true"
+        closeLabel={cancelText}
         onOpenAutoFocus={(event) => {
           event.preventDefault();
           openerRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -44,7 +51,7 @@ export function ConfirmDialog({ isOpen, onOpenChange, title, description, confir
         <div className="flex justify-end gap-2">
           <DialogClose asChild>
             <Button ref={cancelRef} type="button" variant="outline" disabled={isBusy}>
-              {t("confirm.cancel")}
+              {cancelText}
             </Button>
           </DialogClose>
           <Button
@@ -60,7 +67,7 @@ export function ConfirmDialog({ isOpen, onOpenChange, title, description, confir
               });
             }}
           >
-            {isBusy ? t("confirm.pending") : confirmLabel}
+            {isBusy ? pendingText : confirmLabel}
           </Button>
         </div>
       </DialogContent>
