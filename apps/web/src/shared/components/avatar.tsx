@@ -33,3 +33,12 @@ export function Avatar({ name, size = 24 }: AvatarProps): ReactElement {
   );
 }
 
+/** Avatar plus the unchanged visible name (spec 021 FR-015): the avatar never replaces the text. */
+export function AvatarName({ name, className = "" }: { readonly name: string; readonly className?: string }): ReactElement {
+  return (
+    <span className="inline-flex min-w-0 items-center gap-2">
+      <Avatar name={name} />
+      <span className={className === "" ? "truncate" : className} title={name}>{name}</span>
+    </span>
+  );
+}

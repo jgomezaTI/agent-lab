@@ -244,7 +244,7 @@
   - `Avatar({ name, size = 24 })` renders `<span aria-hidden="true">` `inline-flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold` (`size-8` for 32; `text-xs` because `text-[12px]` fails `layout-scale`); bucket classes come from a literal 8-entry lookup so Tailwind sees them; the neutral variant is `bg-muted text-muted-foreground` with `<Icon name="user">`. No `<img>`.
   - Component test covers initials, neutral cases and both sizes.
 
-- [ ] **T062** Avatars next to client names  
+- [x] **T062** Avatars next to client names  
   **Tags**: FR-015, AC-10 · **Depends on**: T061, T032 · **Commit**: `feat(web): avatars beside client names`  
   **Files**: `apps/web/src/features/clients/components/clients-page.tsx`, `apps/web/src/features/mcp-catalog/components/knowledge-servers.tsx`, `apps/web/src/features/integrations/components/integration-tables.tsx`, `apps/web/src/features/vault/components/vault-page.tsx`  
   **Done when**:
@@ -536,3 +536,4 @@ Every FR-001…FR-027 and AC-01…AC-19 appears in at least one task (checked by
 - T053: empty-state-svg-visible and empty-state-image stay; the new empty-state-icon-only rule is stricter (no literal svg or img at all). The ok fixture shows <Icon> is allowed. layout-lists.spec.ts also carries the 020 AC-09 header-band amendment: T032 made the header row bg-muted, and that e2e still expected transparent. layout.spec.ts 020 AC-11 now expects the pill at x=16 and the h1 at 60 (separate test commit).
 - T060: vitest only collects src/**/*.spec.ts and *.test.tsx, so the pure test is avatar-model.spec.ts, not avatar-model.test.ts.
 - T061: Avatar carries data-avatar, which the T045 sweep uses to exempt decorative avatars (bucket 1 is hue 272).
+- T062: no secrets (vault) table has a Cliente column (the customer is only a filter), so only the Clientes list, knowledge servers, connections, rules and deliveries got the avatar. A small AvatarName helper (avatar plus the visible name with its title) lives in avatar.tsx. The e2e/avatars.spec.ts row-height check (40 px) passed together with layout-lists and layout (29 passed, e2e-avatars.log). Also: oxlint --deny-warnings flagged complexity/max-params in accent-scope.spec.ts, color-helpers.ts and empty-state.test.tsx, fixed in a separate test commit.

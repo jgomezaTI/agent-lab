@@ -3,6 +3,7 @@ import type { ScanSnapshotView } from "@agentlab/contracts/scanner";
 import { Button } from "@agentlab/ui/components/button";
 import { useMemo, useState, type ReactElement } from "react";
 import { useTranslation } from "react-i18next";
+import { AvatarName } from "../../../shared/components/avatar";
 import { DataTable, type DataColumn } from "../../../shared/components/data-table";
 import { Pager } from "../../../shared/components/pager";
 import { Can, usePermission } from "../../auth/index";
@@ -88,7 +89,7 @@ function useCustomerColumns(openProduct: CreateSectionState["open"]): readonly D
   const { t } = useTranslation();
   return useMemo(
     () => [
-      { id: "displayName", header: () => t("clients.fields.displayName"), cell: ({ row }) => <span className="block max-w-[160px] truncate md:max-w-[320px]" title={row.original.displayName}>{row.original.displayName}</span> },
+      { id: "displayName", header: () => t("clients.fields.displayName"), cell: ({ row }) => <AvatarName name={row.original.displayName} className="block max-w-[160px] truncate md:max-w-[320px]" /> },
       { id: "slug", header: () => t("clients.fields.slug"), cell: ({ row }) => <code className="font-mono text-[13px]">{row.original.slug}</code> },
       { id: "products", header: () => t("clients.fields.products"), meta: { priority: "secondary" }, cell: ({ row }) => <ProductCount customerId={row.original.id} /> },
       { id: "actions", header: () => t("common.actions"), cell: ({ row }) => <CustomerActions customer={row.original} openProduct={openProduct} /> },

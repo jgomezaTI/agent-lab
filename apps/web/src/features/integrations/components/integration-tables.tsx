@@ -3,6 +3,7 @@ import { useMemo, useState, type ReactElement } from "react";
 import { useTranslation } from "react-i18next";
 import { ConfirmDialog } from "../../../shared/components/confirm-action";
 import { RowActions } from "../../../shared/components/row-actions";
+import { AvatarName } from "../../../shared/components/avatar";
 import { DataTable, type DataColumn } from "../../../shared/components/data-table";
 import { formatDateTime } from "../../../format";
 import { usePermission } from "../../auth/index";
@@ -87,7 +88,7 @@ export function ConnectionsTable({ connections, names }: { readonly connections:
   const canConfigure = usePermission("integraciones:configurar");
   const columns = useMemo<readonly DataColumn<JiraConnectionView>[]>(
     () => [
-      { id: "customer", header: () => t(CUSTOMER_HEADER), cell: ({ row }) => nameOf(names, row.original.customerId) },
+      { id: "customer", header: () => t(CUSTOMER_HEADER), cell: ({ row }) => <AvatarName name={nameOf(names, row.original.customerId)} /> },
       { id: "site", header: () => t("integrations.connections.siteUrl"), cell: ({ row }) => <span className="block max-w-[320px] truncate" title={row.original.siteUrl}>{row.original.siteUrl}</span> },
       { id: "webhook", header: () => t("integrations.connections.webhookUrl"), meta: { priority: "secondary" }, cell: ({ row }) => <code className="block max-w-[320px] truncate" title={row.original.webhookPath}>{row.original.webhookPath}</code> },
       ...(canConfigure ? [{ id: "actions", header: () => t("common.actions"), cell: ({ row }) => <DeleteConnection connection={row.original} /> } satisfies DataColumn<JiraConnectionView>] : []),
@@ -107,7 +108,7 @@ export function RulesTable({ rules, names }: { readonly rules: readonly RoutingR
   const canConfigure = usePermission("integraciones:configurar");
   const columns = useMemo<readonly DataColumn<RoutingRuleView>[]>(
     () => [
-      { id: "customer", header: () => t(CUSTOMER_HEADER), cell: ({ row }) => nameOf(names, row.original.customerId) },
+      { id: "customer", header: () => t(CUSTOMER_HEADER), cell: ({ row }) => <AvatarName name={nameOf(names, row.original.customerId)} /> },
       { id: "project", header: () => t("integrations.rules.project"), cell: ({ row }) => row.original.jiraProjectKey },
       { id: "label", header: () => t("integrations.rules.label"), cell: ({ row }) => row.original.triggerLabel },
       { id: "mode", header: () => t("integrations.rules.mode"), meta: { priority: "secondary" }, cell: ({ row }) => t(MODE_LABELS[row.original.defaultMode].i18nKey) },
@@ -127,7 +128,7 @@ export function DeliveriesTable({ deliveries, names }: { readonly deliveries: re
   const columns = useMemo<readonly DataColumn<DeliveryView>[]>(
     () => [
       { id: "createdAt", header: () => t("integrations.fields.createdAt"), cell: ({ row }) => formatDateTime(row.original.createdAt, i18n.language) },
-      { id: "customer", header: () => t(CUSTOMER_HEADER), meta: { priority: "secondary" }, cell: ({ row }) => nameOf(names, row.original.customerId) },
+      { id: "customer", header: () => t(CUSTOMER_HEADER), meta: { priority: "secondary" }, cell: ({ row }) => <AvatarName name={nameOf(names, row.original.customerId)} /> },
       { id: "issue", header: () => t("integrations.deliveries.issue"), cell: ({ row }) => row.original.jiraIssueKey },
       { id: "status", header: () => t("integrations.deliveries.status"), cell: ({ row }) => <StatusBadge tone={DELIVERY_TONES[row.original.status]} label={t(DELIVERY_STATUS_LABELS[row.original.status].i18nKey)} /> },
       { id: "proposal", header: () => t("integrations.fields.proposal"), meta: { priority: "secondary" }, cell: ({ row }) => (row.original.proposalId === null ? t(NONE) : <ShortId value={row.original.proposalId} />) },

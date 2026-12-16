@@ -3,6 +3,7 @@ import { Badge } from "@agentlab/ui/components/badge";
 import { Button } from "@agentlab/ui/components/button";
 import { useMemo, type ReactElement } from "react";
 import { useTranslation } from "react-i18next";
+import { AvatarName } from "../../../shared/components/avatar";
 import { DataTable, type DataColumn } from "../../../shared/components/data-table";
 import { formatDateTime } from "../../../format";
 import { Can, usePermission } from "../../auth/index";
@@ -45,7 +46,7 @@ function useServerColumns(names: ReadonlyMap<string, string>): readonly DataColu
   const canSync = usePermission("servidores_mcp:sincronizar");
   return useMemo(
     () => [
-      { id: "customer", header: () => t("knowledgeMcp.fields.customer"), cell: ({ row }) => names.get(row.original.customerId) ?? row.original.customerId },
+      { id: "customer", header: () => t("knowledgeMcp.fields.customer"), cell: ({ row }) => <AvatarName name={names.get(row.original.customerId) ?? row.original.customerId} /> },
       { id: "clientId", header: () => t("knowledgeMcp.fields.clientId"), meta: { priority: "secondary" }, cell: ({ row }) => <code>{row.original.clientId}</code> },
       { id: "status", header: () => t("knowledgeMcp.fields.status"), cell: ({ row }) => <StatusCell server={row.original} /> },
       {
