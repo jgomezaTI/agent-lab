@@ -1,19 +1,15 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { CUSTOMER_ID, list, STAMP, type MockRoute } from "./api-mock.ts";
 import { box, DESKTOP, MOBILE, near } from "./layout-helpers.ts";
-import { formCase, FORMS, openForm, openPage, settled, triggerOf } from "./form-dialog-fixtures.ts";
-import { apiCalls, REPOSITORY } from "./pattern-fixtures.ts";
-import { PROPOSAL, PROPOSAL_DETAIL, PROPOSAL_ID } from "./proposal-fixtures.ts";
+import { F8_DATA, fillProposal, formCase, FORMS, openForm, openPage, PROPOSALS, settled, triggerOf } from "./form-dialog-fixtures.ts";
+import { apiCalls } from "./pattern-fixtures.ts";
 
-/** Spec 022 phase 5 (T050-T052, T054): the shared form dialog measured in the browser for the nine forms F1-F9. */
+/** Spec 022 phase 5 (T050, T051, T054): the shared form dialog measured in the browser for the nine forms F1-F9; T052 lives in form-dialog-lifecycle.spec.ts. */
 const SMALL = { width: 1280, height: 720 } as const;
 const CLOSE = "Cerrar";
 const FOOTER = ".form-dialog-footer";
 const BODY = ".form-dialog-body";
 const DISCARD = "¿Descartar los cambios?";
 const KEEP = "Seguir editando";
-const PROPOSALS = "/api/v1/change-proposals";
-const PROMPT = "Describe el cambio";
 
 async function css(locator: Locator, property: string): Promise<string> {
   return locator.evaluate((node, name) => getComputedStyle(node).getPropertyValue(name), property);
@@ -135,24 +131,6 @@ test.describe("022 T050 reduced motion", () => {
   });
 });
 
-/** F8 with one eligible target, so the proposal can be sent (T051 Ctrl/Cmd+Enter, T052 detail). */
-const F8_DATA: readonly MockRoute[] = [
-  { method: "POST", path: PROPOSALS, status: 202, body: PROPOSAL },
-  { path: PROPOSALS + "/" + PROPOSAL_ID, body: PROPOSAL_DETAIL },
-  { path: "/api/v1/products", body: list([{ id: REPOSITORY.productId, customerId: CUSTOMER_ID, slug: "lms", displayName: "LMS Enaex", stackType: "moodle5-portal", createdAt: STAMP, deletedAt: null }]) },
-  { path: "/api/v1/repositories", body: list([REPOSITORY]) },
-];
-
-async function fillProposal(dialog: Locator): Promise<Locator> {
-  await dialog.getByLabel("Cliente", { exact: true }).selectOption(CUSTOMER_ID);
-  await dialog.getByLabel("Producto", { exact: true }).selectOption(REPOSITORY.productId);
-  await dialog.getByLabel("Repositorio", { exact: true }).selectOption(REPOSITORY.id);
-  await dialog.getByLabel("Nombre de la herramienta", { exact: true }).fill("moodle_usuarios_listar");
-  const prompt = dialog.getByLabel(PROMPT, { exact: true });
-  await prompt.fill("Listar usuarios del LMS paginados");
-  return prompt;
-}
-
 async function focusInside(dialog: Locator): Promise<boolean> {
   return dialog.evaluate((node) => node.contains(document.activeElement));
 }
@@ -269,3 +247,4 @@ test.describe("022 T051 focus, keyboard and discard", () => {
     });
   }
 });
+

@@ -1,7 +1,11 @@
 import { expect, type Locator, type Page } from "@playwright/test";
-import { list, type MockRoute } from "./api-mock.ts";
+import { CUSTOMER_ID, list, STAMP, type MockRoute } from "./api-mock.ts";
 import { open, type Theme } from "./layout-helpers.ts";
-import { SECRET, SECRET_NAME, SECRETS } from "./pattern-fixtures.ts";
+import { REPOSITORY, SECRET, SECRET_NAME, SECRETS } from "./pattern-fixtures.ts";
+import { PROPOSAL, PROPOSAL_DETAIL, PROPOSAL_ID } from "./proposal-fixtures.ts";
+
+export const PROPOSALS = "/api/v1/change-proposals";
+export const PROMPT = "Describe el cambio";
 
 /** Spec 022 phase 5: the nine creation forms (F1-F9), how each one opens, its width and two of its fields. */
 export interface FormCase {
@@ -71,3 +75,22 @@ export async function openForm(page: Page, form: FormCase): Promise<Locator> {
 export async function settled(dialog: Locator): Promise<void> {
   await expect.poll(() => dialog.evaluate((node) => node.getAnimations({ subtree: true }).filter((animation) => animation.playState === "running").length)).toBe(0);
 }
+
+/** F8 with one eligible target, so the proposal can be sent (T051 Ctrl/Cmd+Enter, T052 detail). */
+export const F8_DATA: readonly MockRoute[] = [
+  { method: "POST", path: PROPOSALS, status: 202, body: PROPOSAL },
+  { path: PROPOSALS + "/" + PROPOSAL_ID, body: PROPOSAL_DETAIL },
+  { path: "/api/v1/products", body: list([{ id: REPOSITORY.productId, customerId: CUSTOMER_ID, slug: "lms", displayName: "LMS Enaex", stackType: "moodle5-portal", createdAt: STAMP, deletedAt: null }]) },
+  { path: "/api/v1/repositories", body: list([REPOSITORY]) },
+];
+
+export async function fillProposal(dialog: Locator): Promise<Locator> {
+  await dialog.getByLabel("Cliente", { exact: true }).selectOption(CUSTOMER_ID);
+  await dialog.getByLabel("Producto", { exact: true }).selectOption(REPOSITORY.productId);
+  await dialog.getByLabel("Repositorio", { exact: true }).selectOption(REPOSITORY.id);
+  await dialog.getByLabel("Nombre de la herramienta", { exact: true }).fill("moodle_usuarios_listar");
+  const prompt = dialog.getByLabel(PROMPT, { exact: true });
+  await prompt.fill("Listar usuarios del LMS paginados");
+  return prompt;
+}
+
