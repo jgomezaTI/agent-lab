@@ -15,8 +15,6 @@ import { BACKEND_LABELS, backendBadge } from "./labels";
 import { PageLayout } from "../../../shared/components/page-layout";
 import { ListBlock, PageNote, PageSection } from "../../../shared/components/page-section";
 import { StatusBadge } from "../../../shared/components/status-badge";
-import { CreateSection, CreateTrigger } from "../../../shared/components/create-section";
-import { useCreateSection } from "../../../shared/hooks/use-create-section";
 import { FormDialog } from "../../../shared/components/form-dialog";
 import { FormDialogTrigger } from "../../../shared/components/form-dialog-trigger";
 import { useFormDialog, type FormDialogState } from "../../../shared/hooks/use-form-dialog";
@@ -72,11 +70,11 @@ function RulesSection({ customers, names, search }: { readonly customers: readon
   const { t } = useTranslation();
   const [pages, setPages] = search;
   const rules = useRules(pages.rulesPage);
-  const section = useCreateSection("create-routing-rule");
+  const create = useFormDialog("routing-rule");
   return (
-    <PageSection title={t("integrations.rules.title")}  actions={<Can I="integraciones:configurar" a="all"><CreateTrigger section={section} label={t(NEW_RULE.i18nKey)} variant="outline" /></Can>}>
+    <PageSection title={t("integrations.rules.title")} actions={<Can I="integraciones:configurar" a="all"><FormDialogTrigger dialog={create} variant="outline">{t(NEW_RULE.i18nKey)}</FormDialogTrigger></Can>}>
       <Can I="integraciones:configurar" a="all">
-        <CreateSection section={section} title={t(NEW_RULE.i18nKey)} entity="rule"><RuleForm customers={customers} /></CreateSection>
+        <FormDialog dialog={create} title={t(NEW_RULE.i18nKey)} size="md" entity="rule"><RuleForm customers={customers} /></FormDialog>
       </Can>
       <ListBlock>
         <ListState query={rules}><RulesTable rules={rules.data?.items ?? []} names={names} /></ListState>

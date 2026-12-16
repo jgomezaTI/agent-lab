@@ -35,9 +35,10 @@ test("AC-02 AC-03 019 AC-08 Integraciones lists the Jira connection, rules, deli
   await expect(page.getByRole("heading", { name: "Conexiones Jira", level: 2 })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Almacén de secretos", level: 2 })).toBeVisible();
   await expect(page.getByText("AWS SSM activo (producción)")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Integraciones" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Agregar regla de enrutamiento Jira" })).toBeHidden();
   await page.getByRole("button", { name: "Nueva regla de enrutamiento" }).click();
-  await expect(page.getByRole("button", { name: "Agregar regla de enrutamiento Jira" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Integraciones" })).toBeVisible();
+  // 022: the rule form opens in a modal; the rest of the page is inert (aria-hidden) until it closes.
+  await expect(page.getByRole("dialog", { name: "Nueva regla de enrutamiento" }).getByRole("button", { name: "Agregar regla de enrutamiento Jira" })).toBeVisible();
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });
