@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { createSubmit } from "./create-submit";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { ReactElement } from "react";
 import { useForm } from "react-hook-form";
@@ -7,21 +8,14 @@ import "../../../i18n";
 import { ApiError } from "../../../shared/api/http";
 import { ToastHost } from "../../../shared/components/toast";
 import { useFailureToast } from "../../../shared/hooks/use-failure-toast";
-import { createSubmit } from "./create-submit";
+import { SUBMIT_LABEL as SAVE, SubmitForm } from "../../../shared/testing/submit-form";
 
-const SAVE = "Guardar";
 const DEFAULTS = { name: "regla" };
 
 function Form({ save }: { readonly save: () => Promise<unknown> }): ReactElement {
   const form = useForm<typeof DEFAULTS>({ defaultValues: DEFAULTS });
   const onSubmit = createSubmit(form, save, { defaults: DEFAULTS, announce: () => undefined, failed: useFailureToast() });
-  const message = form.formState.errors.root?.message;
-  return (
-    <form onSubmit={(event) => void onSubmit(event)}>
-      <button type="submit">{SAVE}</button>
-      {message === undefined ? null : <p role="alert">{message}</p>}
-    </form>
-  );
+  return <SubmitForm onSubmit={onSubmit} error={form.formState.errors.root?.message} />;
 }
 
 afterEach(cleanup);

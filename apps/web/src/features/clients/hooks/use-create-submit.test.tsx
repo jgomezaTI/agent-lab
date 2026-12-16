@@ -6,9 +6,9 @@ import { afterEach, describe, expect, it } from "vitest";
 import "../../../i18n";
 import { ApiError } from "../../../shared/api/http";
 import { ToastHost } from "../../../shared/components/toast";
+import { SUBMIT_LABEL as SAVE, SubmitForm } from "../../../shared/testing/submit-form";
 import { useCreateSubmit } from "./use-create-submit";
 
-const SAVE = "Guardar";
 const TOAST_TITLE = "No se pudo guardar";
 
 interface Values { readonly name: string }
@@ -16,13 +16,7 @@ interface Values { readonly name: string }
 function Form({ save }: { readonly save: (values: Values) => Promise<unknown> }): ReactElement {
   const form = useForm<Values>({ defaultValues: { name: "Enaex" } });
   const onSubmit = useCreateSubmit(form, save);
-  const message = form.formState.errors.root?.message;
-  return (
-    <form onSubmit={(event) => void onSubmit(event)}>
-      <button type="submit">{SAVE}</button>
-      {message === undefined ? null : <p role="alert">{message}</p>}
-    </form>
-  );
+  return <SubmitForm onSubmit={onSubmit} error={form.formState.errors.root?.message} />;
 }
 
 afterEach(cleanup);
