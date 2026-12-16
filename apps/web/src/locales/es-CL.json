@@ -681,6 +681,8 @@
       "description": "Lo que escribiste no se guardará.",
       "keep": "Seguir editando",
       "confirm": "Descartar"
-    }
+    },
+    "cancel": "Cancelar",
+    "saving": "Guardando…"
   }
 }
