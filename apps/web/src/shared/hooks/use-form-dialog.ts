@@ -142,10 +142,17 @@ export function useFormDialogControls(): FormDialogControls | null {
   return useContext(FormDialogContext);
 }
 
-/** Reports react-hook-form's isDirty to the dialog (FR-010): defaults are the form's defaultValues, so a preselection is clean. */
+/**
+ * Reports unsaved changes to the dialog (FR-010): defaults are the form's defaultValues, so a preselection is clean.
+ * Dirty means "some field differs from its default" (dirtyFields, compared field by field on change). The form-wide
+ * isDirty is not used: react-hook-form re-checks it after mount by deep-comparing every value, and an optional field
+ * mapped "" -> undefined (allowedHost, toolName) then exists as a key the defaults lack, so a form never touched read as
+ * dirty in the browser (spec R8, found by the 022 e2e).
+ */
 export function useFormDialogBinding<T extends FieldValues>(form: { readonly control: Control<T> }): void {
   const controls = useFormDialogControls();
-  const { isDirty } = useFormState({ control: form.control });
+  const { dirtyFields } = useFormState({ control: form.control });
+  const isDirty = Object.keys(dirtyFields).length > 0;
   const setDirty = controls?.setDirty;
   useEffect(() => { setDirty?.(isDirty); }, [setDirty, isDirty]);
 }

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { expectDirtyCloseAsks, openFormDialog, typeInto } from "../../../shared/testing/form-dialog-cases";
+import { expectCleanClose, expectDirtyCloseAsks, openFormDialog, typeInto } from "../../../shared/testing/form-dialog-cases";
 import { page, renderWithSession, stubApi, VIEWER_SESSION, type StubRoute } from "../../../shared/testing/render";
 import { VaultPage } from "./vault-page";
 
@@ -63,6 +63,13 @@ describe("AC-04 secret vault page", () => {
     // The dialog is portalled out of the view container: the write-only check looks at the whole document (022 T033).
     expect(document.body.innerHTML).not.toContain(RAW);
     expect(view.container.innerHTML).not.toContain(RAW);
+  });
+
+  it("022 AC-06 the secret dialog opens clean: Escape closes it with no confirmation", async () => {
+    stubApi(routes);
+    renderWithSession(<VaultPage />, undefined, VAULT_ROUTE);
+    expect(await screen.findByText(SECRET_NAME)).toBeTruthy();
+    await expectCleanClose(await openFormDialog(NEW_SECRET, NEW_SECRET));
   });
 
   it("022 AC-05 from the empty state the CTA opens the dialog; after the save the CTA is gone and focus lands on the header trigger", async () => {

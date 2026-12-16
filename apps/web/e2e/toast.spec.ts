@@ -161,6 +161,8 @@ for (const theme of THEMES) {
     await expect(page.locator(DANGER)).toBeVisible();
     await tick(page);
     await page.clock.resume();
+    // The confirmation fades out before it unmounts; audit the toast once it is gone.
+    await expect(page.getByRole("alertdialog")).toHaveCount(0);
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   });
 }

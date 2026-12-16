@@ -115,14 +115,15 @@ for (const form of DIALOG_FORMS) {
   });
 }
 
-test("022 AC-02 Nuevo repositorio scrolls its body at 1280x800 with the footer in view and the last field reachable by keyboard", async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 800 });
+test("022 AC-02 Nuevo repositorio at 1280x720: at most 656 px tall, the body scrolls, header and footer stay in view and the last field is reachable by keyboard", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
   await mockApi(page, BASE);
   await page.goto(CLIENTS);
   await page.waitForLoadState("networkidle");
   await page.locator("main").getByRole("button", { name: NEW_REPOSITORY, exact: true }).click();
   const dialog = page.getByRole("dialog", { name: NEW_REPOSITORY });
   const body = dialog.locator(".form-dialog-body");
+  await expect.poll(() => dialog.evaluate((node) => node.getBoundingClientRect().height)).toBeLessThanOrEqual(656);
   const sizes = await body.evaluate((node) => ({ scroll: node.scrollHeight, client: node.clientHeight }));
   expect(sizes.scroll).toBeGreaterThan(sizes.client);
   const submit = dialog.getByRole("button", { name: "Registrar repositorio" });
@@ -132,6 +133,8 @@ test("022 AC-02 Nuevo repositorio scrolls its body at 1280x800 with the footer i
   await page.keyboard.press("Tab");
   await expect(last).toBeFocused();
   await expect(last).toBeInViewport();
+  await body.evaluate((node) => { node.scrollTo({ top: node.scrollHeight }); });
+  await expect(dialog.getByRole("heading", { name: NEW_REPOSITORY })).toBeInViewport();
   await expect(submit).toBeInViewport();
 });
 
