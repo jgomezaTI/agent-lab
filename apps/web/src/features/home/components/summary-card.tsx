@@ -28,7 +28,7 @@ function trendOf(t: TFunction, card: CountCard, data: CardSeries): Trend {
   const week = weekTotal(data.series);
   if (week.count === 0) return { tone: "neutral", label: t("dashboard.trend.none") };
   const shown = week.isCapped || card.trend === "success" ? "+" + String(week.count) : String(week.count);
-  return { tone: card.trend, label: t(card.trend === "pending" ? "dashboard.trend.newPending" : "dashboard.trend.new", { n: shown }) };
+  return { tone: card.trend, label: card.trend === "pending" ? t("dashboard.trend.newPending", { n: shown }) : t("dashboard.trend.new", { n: shown }) };
 }
 
 function CardPulse({ card, data, trend }: { readonly card: CountCard; readonly data: CardSeries; readonly trend: Trend }): ReactElement {
