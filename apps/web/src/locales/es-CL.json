@@ -627,10 +627,6 @@
     "cancel": "Cancelar",
     "pending": "Procesando..."
   },
-  "createSection": {
-    "hide": "Ocultar",
-    "cancel": "Cancelar"
-  },
   "table": {
     "ascending": "ascendente",
     "descending": "descendente",

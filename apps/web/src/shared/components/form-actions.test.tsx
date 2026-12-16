@@ -21,18 +21,11 @@ describe("019 AC-08 form actions row", () => {
     expect(row?.className).toContain("mt-4");
   });
 
-  it("019 AC-08 outside a creation section the row has no Cancelar or status of its own", async () => {
+  it("019 AC-08 022 FR-029 outside a form dialog (a form rendered on its own) the row has no Cancelar or status of its own", async () => {
     renderWithSession(<FormActions><button type="submit">{SAVE}</button></FormActions>);
     expect(await screen.findByRole("button", { name: SAVE })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Cancelar" })).toBeNull();
     expect(screen.queryByRole("status")).toBeNull();
-  });
-
-  it("019 AC-08 a form outside a creation section gets Cancelar by passing onCancel", async () => {
-    const onCancel = vi.fn();
-    renderWithSession(<FormActions onCancel={onCancel}><button type="submit">{SAVE}</button></FormActions>);
-    fireEvent.click(await screen.findByRole("button", { name: "Cancelar" }));
-    expect(onCancel).toHaveBeenCalledTimes(1);
   });
 });
 

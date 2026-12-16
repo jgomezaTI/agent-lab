@@ -72,7 +72,7 @@ function useHeldMove(): { readonly hold: (move: HistoryMove) => void; readonly t
   return useMemo(() => ({ hold, take }), [hold, take]);
 }
 
-/** Replaces useCreateSection (spec 022 FR-002): one instance per form, shared by all of its triggers (FR-016). */
+/** Replaces the inline creation section (spec 022 FR-002): one instance per form, shared by all of its triggers (FR-016). */
 export function useFormDialog(id: string): FormDialogState {
   const [isOpen, openRef, setOpen] = useFlag();
   const [isDirty, dirtyRef, setDirty] = useFlag();
