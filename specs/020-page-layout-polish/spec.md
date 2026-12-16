@@ -2,7 +2,7 @@
 
 **Feature Branch**: `020-page-layout-polish`
 **Created**: 2026-12-14
-**Status**: Spec del Revisor Front **aprobada por Javier el 2026-12-14 16:18 (UTC-3)**, con las decisiones de la sección "Decisiones de Javier". Implementada en la rama; las **baselines visuales siguen pendientes de su aprobación**. Reemplaza entero el borrador del WIP `237a8bd`.
+**Status**: Spec del Revisor Front **aprobada por Javier el 2026-12-14 16:18 (UTC-3)**, con las decisiones de la sección "Decisiones de Javier". Implementada en la rama; las **9 baselines que cambiaron (6 regeneradas + 3 nuevas) aprobadas por Javier el 2026-12-15 21:47 (UTC-3)**: "Sí, el plan es cerrar la 020. Apruebo las 9 capturas de referencia y que, después de la revisión, la mergee a master y pushee master y testing." `home-card` quedó idéntica y sigue aprobada. El merge a master espera la revisión del Revisor Front. Reemplaza entero el borrador del WIP `237a8bd`.
 **Stack**: `nestjs-react` (solo web: `apps/web` + `packages/ui`; sin cambios de API, contratos, base de datos, rutas ni permisos)
 **Depends On**: `018-linear-style-design-tokens-and-shell` (tokens, shell, `PageLayout`, `PageHeader`, primitivas), `019-linear-style-page-patterns` (DataTable, FilterBar, Pager, EmptyState, CreateSection, MasterDetail)
 **Input**: Queja de Javier (2026-12-14 15:40): la distribución de las vistas "se ve bastante mal... no se ve profesional". En Herramientas MCP las etiquetas Cliente, Estado y Contrato MAS van en línea a la izquierda de cada select, desalineadas y casi pegadas al select siguiente; el estado vacío es una caja punteada con una línea suelta. Base: auditoría de `master` `0c45dfe` (`audit.md`, 34 hallazgos: 5 M, 16 B, 13 N) con la pauta Refactoring UI, Nielsen y WCAG 2.2 AA.
@@ -303,7 +303,7 @@ Solo **Javier** aprueba baselines; la aprobación de otro agente (incluido este 
 | `apps/web/e2e/visual/patterns.spec.ts-snapshots/approvals-master-detail-dark-linux.png` | FR-001, FR-005 (`hasAll={false}`), FR-015 |
 | `apps/web/e2e/visual/patterns.spec.ts-snapshots/create-section-light-linux.png` | FR-001, FR-002, FR-004 |
 
-Baselines **nuevas** (aprobadas por Javier para sumarse, 2026-12-14 16:18; sus IMÁGENES siguen pendientes de aprobación): `mcp-tools-empty-light` (filtros + vacío, la captura de la queja), `activity-mobile-dark` (375 px), `login-light`; opt-in en `fidelity-map.json`. Las del WIP (`layout.spec.ts-snapshots/clients-dark-linux.png`, `mcp-tools-empty-light-linux.png`) se descartan y se regeneran con esta spec.
+Baselines **nuevas** (aprobadas por Javier para sumarse, 2026-12-14 16:18; sus IMÁGENES aprobadas el 2026-12-15 21:47): `mcp-tools-empty-light` (filtros + vacío, la captura de la queja), `activity-mobile-dark` (375 px), `login-light`; opt-in en `fidelity-map.json`. Las del WIP (`layout.spec.ts-snapshots/clients-dark-linux.png`, `mcp-tools-empty-light-linux.png`) se descartan y se regeneran con esta spec.
 
 ## Decisiones de Javier (2026-12-14 16:18, hora de Chile)
 
@@ -311,9 +311,15 @@ Textuales, vía el agente principal:
 
 - **"Apruebo la spec 020 con los 4 cambios a la 019"**: aprueba las desviaciones DV-1 a DV-4 (D-1 resuelta).
 - **"Empty state con un ícono SVG sutil"**: resuelve D-4 a favor del ícono: SVG propio, `aria-hidden`, sutil. Ajusta FR-006, AC-07 y el gate, y **reemplaza la regla de 019 FR-008** ("no icon or illustration").
-- **"Sí, suma las 3 capturas de referencia nuevas"**: se suman `mcp-tools-empty-light`, `activity-mobile-dark` y `login-light` a `fidelity-map.json`. Las IMÁGENES de las 10 baselines (7 + 3) quedan **pendientes de su aprobación** una vez generadas.
+- **"Sí, suma las 3 capturas de referencia nuevas"**: se suman `mcp-tools-empty-light`, `activity-mobile-dark` y `login-light` a `fidelity-map.json`. Las IMÁGENES quedaban pendientes de su aprobación una vez generadas (resuelto en D-5, ver abajo).
 
-D-2 y D-3 siguen con el default conservador de la spec (acción por fila para "Nuevo producto"; `factory.branchPolicy` reescrito como `PageNote` solo en Fábrica MCP). D-5 sigue pendiente.
+D-2 y D-3 siguen con el default conservador de la spec (acción por fila para "Nuevo producto"; `factory.branchPolicy` reescrito como `PageNote` solo en Fábrica MCP). D-5 resuelta el 2026-12-15 21:47 (ver la sección siguiente).
+
+## Decisión de Javier (2026-12-15 21:47, hora de Chile)
+
+Textual, vía el agente principal:
+
+- **"Sí, el plan es cerrar la 020. Apruebo las 9 capturas de referencia y que, después de la revisión, la mergee a master y pushee master y testing."**: aprueba las 9 baselines que cambiaron: 6 regeneradas (shell-light, shell-dark, home-dashboard-light, table-light, create-section-light, approvals-master-detail-dark) y 3 nuevas (mcp-tools-empty-light, activity-mobile-dark, login-light). `home-card` se regeneró idéntica y sigue aprobada. El merge a master y el push de master y testing quedan autorizados **después de la revisión** del Revisor Front.
 
 ## Fuera de alcance
 
@@ -354,4 +360,4 @@ D-2 y D-3 siguen con el default conservador de la spec (acción por fila para "N
 | D-2 | "Nuevo producto": ¿acción por fila (RowActions) o acción de sección? | Acción por fila | No |
 | D-3 | `factory.branchPolicy` ("Rama feature creada desde master → …"): ¿se elimina de la UI, va como `PageNote` o se reescribe ("Cada propuesta abre una solicitud de cambio hacia testing para QA manual")? | Se reescribe y va como `PageNote` solo en Fábrica MCP | No |
 | D-4 | ¿Quiere ícono en el estado vacío? | **Resuelta 2026-12-14 16:18: sí**, "Empty state con un ícono SVG sutil" | No |
-| D-5 | Aprobación de las 7 baselines regeneradas y las 3 nuevas | Pendiente; solo Javier | Sí, antes del merge |
+| D-5 | Aprobación de las baselines regeneradas y las 3 nuevas | **Resuelta 2026-12-15 21:47 (decidido por Javier)**: "Sí, el plan es cerrar la 020. Apruebo las 9 capturas de referencia y que, después de la revisión, la mergee a master y pushee master y testing." (6 regeneradas + 3 nuevas; `home-card` idéntica) | No |

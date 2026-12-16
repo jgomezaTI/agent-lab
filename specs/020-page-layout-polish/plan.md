@@ -36,9 +36,9 @@ apps/web/src/locales/es-CL.json             # per-view empty titles, export menu
 packages/ui/src/components/                 # card, badge, table borders
 scripts/check-design-policy.mjs             # layout-scale and empty-state rules (+ fixtures)
 apps/web/e2e/layout*.spec.ts                # measurements, axe, keyboard order
-apps/web/e2e/visual/                        # ten baselines (all pending Javier)
+apps/web/e2e/visual/                        # ten baselines (nine changed ones approved by Javier 2026-12-15 21:47)
 ```
 
 ## Verification
 
-`pnpm verify` (lint, typecheck, i18n, design policy, traceability, component tests, diff coverage, knip, build, e2e, visual policy) must exit 0. Baselines are regenerated and stay **pending** until Javier approves them.
+`pnpm verify` (lint, typecheck, i18n, design policy, traceability, component tests, diff coverage, knip, build, e2e, visual policy) must exit 0. Baselines were regenerated; Javier approved the nine changed ones on 2026-12-15 21:47 (UTC-3): "Sí, el plan es cerrar la 020. Apruebo las 9 capturas de referencia y que, después de la revisión, la mergee a master y pushee master y testing."
