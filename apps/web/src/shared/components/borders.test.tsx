@@ -10,7 +10,7 @@ const VARIANTS = ["default", "secondary", "destructive", "outline"] as const;
 afterEach(cleanup);
 
 describe("020 AC-01 hairline borders", () => {
-  it("020 AC-01 021 AC-01 Card is elevated with shadow-card and no border; every Badge variant names the border token explicitly", () => {
+  it("020 AC-01 021 AC-01 Card is elevated with shadow-card and no border; every Badge variant is a soft pill with a transparent border", () => {
     const { container } = render(
       <>
         <Card />
@@ -20,7 +20,11 @@ describe("020 AC-01 hairline borders", () => {
     const [card, ...badges] = Array.from(container.children);
     expect(card?.className).toContain("shadow-card");
     expect(card?.className).not.toMatch(/(^|\s)border(-border)?(\s|$)/);
-    for (const element of badges) expect(element.className).toContain("border-border");
+    for (const element of badges) {
+      expect(element.className).toContain("border-transparent");
+      expect(element.className).toContain("rounded-full");
+      expect(element.className).not.toContain("bg-primary");
+    }
   });
 
   it("020 AC-01 the table header and body rows use border-border", () => {

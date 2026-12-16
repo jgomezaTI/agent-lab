@@ -145,7 +145,7 @@
 
 ## Phase 4 — Accent, selection and status (FR-005..008, 020, 025)
 
-- [ ] **T040** Button hover token, neutral skeleton, soft Badge variants  
+- [x] **T040** Button hover token, neutral skeleton, soft Badge variants  
   **Tags**: FR-006, FR-007, FR-008, AC-05, AC-15 · **Depends on**: T013, T014 · **Commit**: `feat(ui): accent hover token and soft badges`  
   **Files**: `packages/ui/src/components/button.tsx`, `packages/ui/src/components/skeleton.tsx`, `packages/ui/src/components/badge.tsx`, `apps/web/src/shared/components/borders.test.tsx`, `apps/web/src/theme/primitives.spec.ts`  
   **Done when**:
