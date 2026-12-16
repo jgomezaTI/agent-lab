@@ -40,7 +40,7 @@
 
 ## Phase 1 — Tokens and contrast harness (FR-001, 002, 004, 005, 007, 009, 019, 024)
 
-- [ ] **T010** Extract the contrast math so 021 can reuse it  
+- [x] **T010** Extract the contrast math so 021 can reuse it  
   **Tags**: FR-009, AC-04 · **Depends on**: T001 · **Commit**: `refactor(web): share the WCAG contrast helpers between specs`  
   **Files**: `apps/web/src/theme/contrast-math.ts (new)`, `apps/web/src/theme/contrast.spec.ts`  
   **Done when**:
