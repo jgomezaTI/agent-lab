@@ -10,7 +10,7 @@
 
 1. One task = one focused commit with a Conventional Commit header (suggested header on each task, ≤ 100 chars). Commit locally; **do not push** until Javier says so (AGENTS.md).
 2. Test first when the task adds logic. Fast loop while iterating: `pnpm lint:fast`, `pnpm typecheck`, `pnpm --filter @agentlab/web exec vitest run <files>`. Heavy runs (`pnpm build`, `pnpm lint`, Playwright, `pnpm verify`) go one at a time as `nice -n 19 ionice -c 3 <cmd> 2>&1 | tee ~/.cache/agentlab-021/<name>.log`.
-3. Never relax a gate: no `eslint-disable`, `@ts-ignore`, `.skip`/`.only`, no threshold or baseline-count change, no `.size-limit.json` change. An existing test that encodes behaviour 021 replaces (borders, flat card, saved status line, 20 px empty-state icon, `pageSize=1`, exact dependency sets) is **amended in place**: same test, same older AC id kept in its name, new expected value, plus the `021 AC-NN` id. Never deleted, never skipped.
+3. Never relax a gate: no ESLint disable comments, no TypeScript ignore directives, no `.skip`/`.only`, no threshold or baseline-count change, no `.size-limit.json` change. An existing test that encodes behaviour 021 replaces (borders, flat card, saved status line, 20 px empty-state icon, `pageSize=1`, exact dependency sets) is **amended in place**: same test, same older AC id kept in its name, new expected value, plus the `021 AC-NN` id. Never deleted, never skipped.
 4. Never read or edit `.env*` or `deploy/staging.env`; the local env is loaded only by `scripts/with-env-local.sh` (`pnpm verify` already calls it).
 5. Visual rules: sober Linear-like, no gradient, glow or glass; shadows only through `shadow-card|popover|dialog` tokens. The agent does not take screenshots (constitution: no ad hoc screenshots); only the opted-in Playwright baselines under `apps/web/e2e/visual/` exist, and no existing baseline is regenerated without Javier's explicit approval (T121/T122).
 6. New files stay ≤ 300 lines, functions ≤ 60 lines, ≤ 3 parameters, complexity ≤ 10; numbers go in named constants (`no-magic-numbers`); copy goes through `t()`.
@@ -279,7 +279,7 @@
   **Tags**: FR-016, AC-11 · **Depends on**: T070 · **Commit**: `feat(web): seven-point sparkline`  
   **Files**: `apps/web/src/features/home/components/sparkline.tsx (new)`, `apps/web/src/features/home/components/sparkline.test.tsx (new)`  
   **Done when**:
-  - 96×24 `<svg aria-hidden>` with one `<polyline fill="none" stroke="currentColor" strokeWidth="1.5">` in `text-muted-foreground`, no axes, 7 points, flat line when all zeros; `polyline` (not `path`/`rect`/`circle`/`line`) so `mas/no-handmade-charts` stays silent: the planner read the rule; the file carries no `eslint-disable` (see plan.md `11 Q1).
+  - 96×24 `<svg aria-hidden>` with one `<polyline fill="none" stroke="currentColor" strokeWidth="1.5">` in `text-muted-foreground`, no axes, 7 points, flat line when all zeros; `polyline` (not `path`/`rect`/`circle`/`line`) so `mas/no-handmade-charts` stays silent: the planner read the rule; the file carries no ESLint disable comment (see plan.md `11 Q1).
   - Hidden below 640 px (`hidden sm:block`).
 
 - [x] **T073** SummaryCard with number, sparkline and trend badge  
@@ -441,7 +441,7 @@
   **Tags**: AC-03, AC-19 · **Depends on**: T122 · **Commit**: `(PR)`  
   **Files**: `(PR body)`  
   **Done when**:
-  - `nice -n 19 ionice -c 3 pnpm verify` exits 0 (it loads `.env.local` itself through `scripts/with-env-local.sh`); log in `~/.cache/agentlab-021/verify.log`; no `eslint-disable`, `@ts-ignore`, `.skip` or `.only` in the diff (`check-gate-gaming` clean).
+  - `nice -n 19 ionice -c 3 pnpm verify` exits 0 (it loads `.env.local` itself through `scripts/with-env-local.sh`); log in `~/.cache/agentlab-021/verify.log`; no ESLint disable comments, TypeScript ignore directives, `.skip` or `.only` in the diff (`check-gate-gaming` clean).
   - Draft PR (not Ready for review) with What / Why / How to test / Tests, an empty "Excepciones de gates" apart from `dependency-scope.spec.ts`, and the risks list; no push until Javier says so (AGENTS.md).
 
 

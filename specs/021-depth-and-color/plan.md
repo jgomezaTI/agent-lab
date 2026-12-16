@@ -202,7 +202,7 @@ Not covered by this table: `pnpm audit --prod` (a gate in verify, T113) and a ma
 | --- | --- |
 | Deterministic tests, mocks, no external APIs | Vitest with fixed clocks and fake timers; Playwright with `mockApi` and `page.clock`; the series and relative-time helpers take `now` as a parameter. |
 | Conventional Commits | One header per task in `tasks.md`; `check-commits` in verify. |
-| No gate relaxed; no `eslint-disable`, `@ts-ignore`, `.skip`, no baseline update without approval | `check-gate-gaming`; baselines only via T120 (3 new, `missing` mode) and T122 (after Javier). Changing any of the 10 existing baselines is listed as risk R2. |
+| No gate relaxed; no ESLint disable comments, no TypeScript ignore directives, no `.skip`, no baseline update without approval | `check-gate-gaming`; baselines only via T120 (3 new, `missing` mode) and T122 (after Javier). Changing any of the 10 existing baselines is listed as risk R2. |
 | Never touch `.env` | Not read, not edited; `scripts/with-env-local.sh` is the only loader (`pnpm verify` calls it). |
 | Sober Linear-like style; shadows subtle and tokenised | `shadow-allowlist` + `glow` gates, token values from FR-002 (blur ≤ 12 px except the dialog's 32 px, chroma ≤ 0.02, alpha ≤ 0.16), `accent-scope` gate, `gradient/backdrop/blur` gates unchanged, T110 measures the computed shadows. |
 | Heavy verifies with nice/ionice, one at a time, logs in `~/.cache/agentlab-021/` | See commands below. |
