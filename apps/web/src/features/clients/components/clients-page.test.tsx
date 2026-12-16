@@ -62,6 +62,13 @@ describe("AC-02 clients and repositories page", () => {
     expect(calls.some((call) => call.method === "POST" && call.path.endsWith("/scans"))).toBe(true);
   });
 
+  it("021 review N4 the empty client list does not repeat its title in the description", async () => {
+    stubApi([{ path: "/api/v1/clients", body: page([]) }, { path: REPOS_PATH, body: page([]) }]);
+    renderWithSession(<ClientsPage />, undefined, CLIENTS_ROUTE);
+    expect(await screen.findByText("Aún no hay clientes")).toBeTruthy();
+    expect(screen.getByText("Crea el primero para empezar.").textContent).toBe("Crea el primero para empezar.");
+  });
+
   it("N5 the repositories page comes from the URL and paging updates it", async () => {
     const calls = stubApi(routes);
     renderWithSession(<ClientsPage />, undefined, "/clients?page=2");

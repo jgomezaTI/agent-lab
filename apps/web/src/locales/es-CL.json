@@ -48,7 +48,7 @@
       "create": "Crear cliente"
     },
     "search": "Buscar cliente",
-    "empty": "Aún no hay clientes. Crea el primero para empezar.",
+    "empty": "Crea el primero para empezar.",
     "emptyTitle": "Aún no hay clientes"
   },
   "products": {
