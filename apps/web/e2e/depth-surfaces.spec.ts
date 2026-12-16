@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { list, mockApi } from "./api-mock.ts";
-import { DESKTOP, open } from "./layout-helpers.ts";
+import { AUDIT, DESKTOP, EVENTS, open, THEMES, type Theme } from "./layout-helpers.ts";
+import { PROPOSAL, PROPOSAL_DETAIL, PROPOSAL_ID } from "./proposal-fixtures.ts";
 import { EMPTY_PAGES, ROUTES, VAULT_STATUS } from "./shell-fixtures.ts";
 import { SECRET, SECRETS } from "./pattern-fixtures.ts";
 
@@ -99,3 +100,92 @@ for (const route of ROUTES) {
     for (const title of sectionTitles) expect([title.size, title.tracking]).toEqual([16, "-0.32px"]);
   });
 }
+
+/** FR-001 literal surface values; the browser resolves them through a probe so the comparison is exact. */
+const SURFACES: Readonly<Record<Theme, Readonly<Record<"canvas" | "sidebar" | "card", string>>>> = {
+  light: { canvas: "oklch(0.965 0.005 265)", sidebar: "oklch(0.94 0.006 265)", card: "oklch(1 0 0)" },
+  dark: { canvas: "oklch(0.16 0.006 265)", sidebar: "oklch(0.13 0.006 265)", card: "oklch(0.21 0.007 265)" },
+};
+const SURFACE_SELECTORS = { canvas: "div.min-h-screen.bg-background", sidebar: "aside", card: "main .shadow-card" } as const;
+const SURFACE_VIEWS = [
+  { path: "/", extra: [] },
+  { path: "/mcp-tools", extra: [] },
+  { path: "/activity", extra: [{ path: AUDIT, body: list(EVENTS) }] },
+] as const;
+const MAX_BLUR = 32;
+const DETAIL_ROUTES = [{ path: "/api/v1/change-proposals/" + PROPOSAL_ID, body: PROPOSAL_DETAIL }, { path: "/api/v1/change-proposals", body: list([PROPOSAL]) }] as const;
+
+/** What the browser computes for a CSS value on a throwaway element inside main (same theme scope). */
+async function resolved(page: Page, property: "backgroundColor" | "boxShadow", value: string): Promise<string> {
+  return page.evaluate(({ name, css }) => {
+    const probe = document.createElement("div");
+    probe.style[name] = css;
+    document.querySelector("main")?.append(probe);
+    const computed = getComputedStyle(probe)[name];
+    probe.remove();
+    return computed;
+  }, { name: property, css: value });
+}
+
+const EMPTY_LAYER = "rgba(0, 0, 0, 0) 0px 0px 0px 0px";
+
+/** Tailwind v4 prefixes every box-shadow with four transparent ring/inset layers; drop them before comparing. */
+function visibleShadow(shadow: string): string {
+  return shadow.split(/,\s*(?![^(]*\))/u).filter((layer) => layer.trim() !== EMPTY_LAYER).join(", ");
+}
+
+async function computed(page: Page, selector: string, property: "backgroundColor" | "boxShadow" | "borderTopWidth"): Promise<string> {
+  const value = await page.locator(selector).first().evaluate((element, name) => getComputedStyle(element)[name], property);
+  return property === "boxShadow" ? visibleShadow(value) : value;
+}
+
+/** Blur radius (third length) of every layer of a box-shadow. */
+function blurs(shadow: string): number[] {
+  return shadow.split(/,(?![^(]*\))/u).map((layer) => Number.parseFloat([...layer.matchAll(/(-?[\d.]+)px/gu)][2]?.[1] ?? "0"));
+}
+
+for (const theme of THEMES) {
+  for (const view of SURFACE_VIEWS) {
+    test("021 AC-01 " + view.path + " in " + theme + ": canvas, sidebar and card use the FR-001 surfaces, differ pairwise, and the card has no border but the card shadow", async ({ page }) => {
+      await page.setViewportSize(DESKTOP);
+      await open(page, view.path, { theme, extra: [...view.extra] });
+      const actual = await Promise.all((["canvas", "sidebar", "card"] as const).map((name) => computed(page, SURFACE_SELECTORS[name], "backgroundColor")));
+      const expected = await Promise.all((["canvas", "sidebar", "card"] as const).map((name) => resolved(page, "backgroundColor", SURFACES[theme][name])));
+      expect(actual).toEqual(expected);
+      expect(new Set(actual).size).toBe(3);
+      expect(await computed(page, SURFACE_SELECTORS.card, "borderTopWidth")).toBe("0px");
+      expect(await computed(page, SURFACE_SELECTORS.card, "boxShadow")).toBe(await resolved(page, "boxShadow", "var(--shadow-card-value)"));
+    });
+  }
+
+  test("021 AC-02 row menu and master-detail panel use the popover shadow, the confirm dialog the dialog shadow, no blur above 32 px, " + theme, async ({ page }) => {
+    await page.setViewportSize(DESKTOP);
+    await open(page, VAULT, { theme, extra: [{ path: SECRETS, body: list([SECRET]) }] });
+    const popover = await resolved(page, "boxShadow", "var(--shadow-popover-value)");
+    const dialog = await resolved(page, "boxShadow", "var(--shadow-dialog-value)");
+    await page.getByRole("button", { name: "Acciones para " + SECRET.name }).click();
+    const menu = await computed(page, "[role='menu']", "boxShadow");
+    expect(menu).toBe(popover);
+    await page.getByRole("menuitem", { name: "Revocar" }).click();
+    const confirm = await computed(page, "[role='alertdialog']", "boxShadow");
+    expect(confirm).toBe(dialog);
+    await page.keyboard.press("Escape");
+    await open(page, "/mcp-factory", { theme, extra: [...DETAIL_ROUTES] });
+    await page.getByRole("button", { name: "Ver detalle" }).click();
+    const panel = visibleShadow(await page.getByRole("region", { name: "Detalle de la propuesta" }).evaluate((element) => getComputedStyle(element).boxShadow));
+    expect(panel).toBe(popover);
+    expect(Math.max(...[menu, confirm, panel].flatMap(blurs))).toBeLessThanOrEqual(MAX_BLUR);
+  });
+}
+
+test("021 AC-02 in forced colors the card, the row menu and the dialog get a 1 px solid border", async ({ page }) => {
+  await page.emulateMedia({ forcedColors: "active" });
+  await page.setViewportSize(DESKTOP);
+  await open(page, VAULT, { extra: [{ path: SECRETS, body: list([SECRET]) }] });
+  const border = (selector: string): Promise<string> => page.locator(selector).first().evaluate((element) => getComputedStyle(element).borderTopWidth + " " + getComputedStyle(element).borderTopStyle);
+  expect(await border("main .shadow-card")).toBe("1px solid");
+  await page.getByRole("button", { name: "Acciones para " + SECRET.name }).click();
+  expect(await border("[role='menu']")).toBe("1px solid");
+  await page.getByRole("menuitem", { name: "Revocar" }).click();
+  expect(await border("[role='alertdialog']")).toBe("1px solid");
+});
