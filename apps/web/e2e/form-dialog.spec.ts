@@ -2,6 +2,8 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 import { box, DESKTOP, MOBILE, near } from "./layout-helpers.ts";
 import { F8_DATA, fillProposal, formCase, FORMS, openForm, openPage, PROPOSALS, settled, triggerOf } from "./form-dialog-fixtures.ts";
 import { apiCalls } from "./pattern-fixtures.ts";
+import { CUSTOMERS, list, mockApi } from "./api-mock.ts";
+import { COMPLIANCE, PROPOSAL, PROPOSAL_DETAIL, PROPOSAL_ID } from "./proposal-fixtures.ts";
 
 /** Spec 022 phase 5 (T050, T051, T054): the shared form dialog measured in the browser for the nine forms F1-F9; T052 lives in form-dialog-lifecycle.spec.ts. */
 const SMALL = { width: 1280, height: 720 } as const;
@@ -248,3 +250,49 @@ test.describe("022 T051 focus, keyboard and discard", () => {
   }
 });
 
+
+test.describe("022 T054 decision panel stays inline", () => {
+  const pending = { ...PROPOSAL_DETAIL, status: "pending_approval", report: { isPassed: true, findings: [], compliance: { ...COMPLIANCE, maxRecordsWithinLimit: true } } };
+  const decided = (status: string): Record<string, unknown> => ({ ...PROPOSAL, status, reason: "Revisado" });
+  const REASON = "Motivo";
+
+  async function openDecision(page: Page): Promise<void> {
+    await page.setViewportSize(DESKTOP);
+    await mockApi(page, [
+      CUSTOMERS,
+      { path: "/api/v1/products", body: list([]) },
+      { path: "/api/v1/repositories", body: list([]) },
+      { method: "POST", path: PROPOSALS + "/" + PROPOSAL_ID + "/approve", body: decided("approved") },
+      { method: "POST", path: PROPOSALS + "/" + PROPOSAL_ID + "/reject", body: decided("rejected") },
+      { path: PROPOSALS + "/" + PROPOSAL_ID, body: pending },
+      { path: PROPOSALS, body: list([{ ...PROPOSAL, status: "pending_approval" }]) },
+    ]);
+    await page.goto("/approvals?proposalId=" + PROPOSAL_ID);
+    await expect(page.getByRole("button", { name: "Aprobar propuesta" })).toBeVisible();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+  }
+
+  test("022 AC-20 D-2 approving happens in the detail panel without a modal", async ({ page }) => {
+    await openDecision(page);
+    const approve = page.waitForRequest((request) => request.method() === "POST" && request.url().endsWith(PROPOSAL_ID + "/approve"));
+    await page.getByLabel(REASON).fill("Revisado");
+    await page.getByRole("button", { name: "Aprobar propuesta" }).click();
+    expect((await approve).postDataJSON()).toEqual({ reason: "Revisado" });
+    await expect(page.locator("li[data-tone='success']")).toContainText("Propuesta aprobada");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+  });
+
+  test("022 AC-20 D-2 rejecting with a reason asks in an alertdialog only, never a form dialog", async ({ page }) => {
+    await openDecision(page);
+    await page.getByLabel(REASON).fill("Revisado");
+    await page.getByRole("button", { name: "Rechazar propuesta" }).click();
+    const confirm = page.getByRole("alertdialog", { name: "¿Rechazar esta propuesta?" });
+    await expect(confirm).toBeVisible();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    const reject = page.waitForRequest((request) => request.method() === "POST" && request.url().endsWith(PROPOSAL_ID + "/reject"));
+    await confirm.getByRole("button", { name: "Rechazar propuesta" }).click();
+    expect((await reject).postDataJSON()).toEqual({ reason: "Revisado" });
+    await expect(page.locator("li[data-tone='success']")).toContainText("Propuesta rechazada");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+  });
+});
