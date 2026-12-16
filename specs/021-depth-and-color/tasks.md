@@ -135,7 +135,7 @@
   - `DropdownMenuContent`, `DropdownMenuSubContent`, `SelectContent`: `bg-popover shadow-popover`, no `border`. `DialogContent`: `bg-popover shadow-dialog rounded-lg`, no `border` (the mobile nav override `bg-sidebar rounded-none` in `sidebar.tsx` keeps working).
   - Unit tests of the primitives updated to the new classes; overlay colour untouched.
 
-- [ ] **T034** MasterDetail panel at level 2  
+- [x] **T034** MasterDetail panel at level 2  
   **Tags**: FR-003, AC-02 · **Depends on**: T012 · **Commit**: `feat(web): elevate the master-detail panel`  
   **Files**: `apps/web/src/shared/components/master-detail.tsx`, `apps/web/src/shared/components/master-detail.test.tsx`  
   **Done when**:
@@ -526,3 +526,4 @@ Every FR-001…FR-027 and AC-01…AC-19 appears in at least one task (checked by
 - T031: `ProblemMessage` and the sticky decision panel in `approvals-page.tsx` keep their hairline border (they are not cards); to be listed in the PR as a choice.
 - T032: the elevated surface is the named scroll region itself (`overflow-x-auto rounded-lg bg-card shadow-card`) instead of an `overflow-hidden` wrapper: `overflow-x-auto` already clips the rounded corners, horizontal scroll at 375 px keeps working, and the region's own focus ring is not clipped by an `overflow-hidden` parent. The pinned actions column uses `bg-muted` (header) and `bg-card` (cells) to match the new surfaces.
 - T033: no unit tests existed for the overlay primitives, so `apps/web/src/shared/components/overlays.test.tsx` (new) asserts the Dialog and DropdownMenu classes (`021 AC-02`) and that the mobile navigation override (`rounded-none bg-sidebar`) still wins.
+- T034: `rg border` found no bordered inner block in `proposal-detail.tsx`, but its outer `Card` now draws `shadow-card`, which would frame the content a second time inside the level-2 panel; the outer wrapper became a plain `div` (same `aria-label`, same `CardHeader`/`CardContent` spacing) so the panel is the only frame.

@@ -16,6 +16,7 @@ export interface MasterDetailProps {
 /**
  * List with a side panel (spec 019 D-6, FR-012). At >= 1024 px both columns show; below that the
  * detail takes the whole view with "Volver a la lista". Closing sends focus back to the opened row.
+ * The detail is the level-2 surface (spec 021 FR-003): it floats over the list, so it is the only frame around its content.
  */
 export function MasterDetail({ label, list, detail, onClose }: MasterDetailProps): ReactElement {
   const { t } = useTranslation();
@@ -37,7 +38,7 @@ export function MasterDetail({ label, list, detail, onClose }: MasterDetailProps
         {isOpen ? t("masterDetail.opened") : ""}
       </p>
       {isOpen ? (
-        <section ref={detailRef} tabIndex={-1} aria-label={label} className="outline-none flex min-w-0 flex-1 flex-col gap-2 lg:sticky lg:top-0 lg:max-h-screen lg:overflow-y-auto">
+        <section ref={detailRef} tabIndex={-1} aria-label={label} className="outline-none flex min-w-0 flex-1 flex-col gap-2 rounded-lg bg-card p-4 shadow-popover lg:sticky lg:top-0 lg:max-h-screen lg:overflow-y-auto">
           <div className="flex justify-end">
             <Button type="button" variant="ghost" size="sm" className="lg:hidden" onClick={close}>
               {t("masterDetail.back")}

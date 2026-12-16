@@ -3,7 +3,7 @@ import { StatusBadge } from "../../../shared/components/status-badge";
 import { CONTRACT_CHECK_KEYS } from "@agentlab/contracts/catalog";
 import type { GateReport, ProposalDetailView } from "@agentlab/contracts/mcp-factory";
 import { Badge } from "@agentlab/ui/components/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@agentlab/ui/components/card";
+import { CardContent, CardHeader, CardTitle } from "@agentlab/ui/components/card";
 import { useId, type ReactElement, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useProposal } from "../api/mcp-factory";
@@ -112,7 +112,7 @@ function Review({ report }: { readonly report: GateReport | null }): ReactElemen
   );
 }
 
-/** Read-only view of one proposal in the 019 sections: Resumen, Avance, Revisión automática, Cambios propuestos (+ Decisión). */
+/** Read-only view of one proposal in the 019 sections (unframed: the master-detail panel is its only frame, spec 021 FR-003): Resumen, Avance, Revisión automática, Cambios propuestos (+ Decisión). */
 export function ProposalDetail({ id, actions }: { readonly id: string; readonly actions?: (proposal: ProposalDetailView) => ReactNode }): ReactElement | null {
   const { t } = useTranslation();
   const query = useProposal(id);
@@ -121,7 +121,7 @@ export function ProposalDetail({ id, actions }: { readonly id: string; readonly 
   if (query.isError) return <ProblemMessage error={query.error} onRetry={() => { void query.refetch(); }} />;
   if (proposal === undefined) return <p>{t("common.loading")}</p>;
   return (
-    <Card aria-label={t("factory.detail.crumb", { id: shortProposalId(id) })}>
+    <div aria-label={t("factory.detail.crumb", { id: shortProposalId(id) })} className="text-card-foreground">
       <CardHeader>
         <CardTitle>
           <h2>{t("factory.detail.crumb", { id: shortProposalId(id) })}</h2>
@@ -147,6 +147,6 @@ export function ProposalDetail({ id, actions }: { readonly id: string; readonly 
         </DetailSection>
         {actions?.(proposal)}
       </CardContent>
-    </Card>
+    </div>
   );
 }
