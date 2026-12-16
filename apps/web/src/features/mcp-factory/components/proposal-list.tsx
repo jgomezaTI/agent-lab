@@ -6,7 +6,7 @@ import { useTranslation } from "react-i18next";
 import { DataTable, type DataColumn } from "../../../shared/components/data-table";
 import { FilterBar } from "../../../shared/components/filter-bar";
 import { Pager } from "../../../shared/components/pager";
-import { formatDate, formatDateTime } from "../../../format";
+import { formatDateTime } from "../../../format";
 import { useProposals, type ProposalFilters } from "../api/mcp-factory";
 import { MODE_LABELS, RISK_LABELS, STATUS_LABELS, STATUS_TONES } from "./labels";
 import { ListBlock, PageSection } from "../../../shared/components/page-section";
@@ -25,9 +25,10 @@ export interface ProposalListProps {
 
 const FACTORY_EMPTY = { i18nKey: "factory.list.empty", title: { i18nKey: "factory.emptyTitle" } } as const;
 
-/** With the detail open the list narrows to Herramienta, Estado y Fecha (spec 019 FR-012); the name opens a row.
+/** With the detail open the list narrows to Herramienta and Estado (spec 019 FR-012, amended by the 021 review B2: the date no
+ * longer fits the 480 px list beside the soft pill, and a second line would break the 40 px row); the name opens a row.
  * The name is table text, not an accent link (spec 021 FR-006): neutral foreground, underline on hover, semibold when open. */
-const COMPACT_COLUMNS: readonly string[] = ["tool", "status", "createdAt"];
+const COMPACT_COLUMNS: readonly string[] = ["tool", "status"];
 
 function useColumns(onOpen: (id: string) => void, isCompact: boolean): readonly DataColumn<ProposalView>[] {
   const { t, i18n } = useTranslation();
@@ -46,7 +47,7 @@ function useColumns(onOpen: (id: string) => void, isCompact: boolean): readonly 
       { id: "mode", header: () => t("factory.fields.mode"), meta: { priority: "wide" }, cell: ({ row }) => t(MODE_LABELS[row.original.mode].i18nKey) },
       { id: "risk", header: () => t("factory.fields.riskTier"), cell: ({ row }) => t(RISK_LABELS[row.original.riskTier].i18nKey) },
       { id: "status", header: () => t("factory.fields.status"), cell: ({ row }) => <StatusBadge tone={STATUS_TONES[row.original.status]} label={t(STATUS_LABELS[row.original.status].i18nKey)} /> },
-      { id: "createdAt", header: () => t("factory.fields.createdAt"), cell: ({ row }) => (isCompact ? formatDate(new Date(row.original.createdAt), i18n.language) : formatDateTime(row.original.createdAt, i18n.language)) },
+      { id: "createdAt", header: () => t("factory.fields.createdAt"), cell: ({ row }) => formatDateTime(row.original.createdAt, i18n.language) },
       {
         id: "actions",
         header: () => t("common.actions"),

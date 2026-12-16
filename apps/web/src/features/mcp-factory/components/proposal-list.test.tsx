@@ -47,6 +47,13 @@ describe("015 proposal list", () => {
     expect(name.className).not.toContain("text-selected-foreground");
   });
 
+  it("019 FR-012 021 review B2 with the detail open the list keeps only Herramienta and Estado", async () => {
+    stubApi([{ path: PROPOSALS, body: page([proposalView]) }]);
+    renderWithSession(<ProposalList filters={{ ...FILTERS, proposalId: PROPOSAL_ID }} onChange={vi.fn()} statuses={["", "pending_approval"]} />);
+    await screen.findByRole("button", { name: "moodle_usuarios_listar" });
+    expect(screen.getAllByRole("columnheader").map((header) => header.textContent)).toEqual(["Nombre de la herramienta", "Estado"]);
+  });
+
   it("ignores status values outside the offered options", () => {
     expect(statusOf("hacked", ["", "approved"])).toBe("");
     expect(statusOf("approved", ["", "approved"])).toBe("approved");
