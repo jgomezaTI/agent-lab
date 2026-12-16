@@ -9,6 +9,7 @@ import { FieldError } from "./field-error";
 import { useCreateSubmit } from "../hooks/use-create-submit";
 import { CustomerSelect } from "./customer-select";
 import { Input, Label, NativeSelect } from "../../../shared/components/form-fields";
+import { FormActions } from "../../../shared/components/form-actions";
 
 export function ProductForm({ customers }: { readonly customers: readonly CustomerView[] }): ReactElement {
   const { t } = useTranslation();
@@ -38,7 +39,9 @@ export function ProductForm({ customers }: { readonly customers: readonly Custom
         ))}
       </NativeSelect>
       <FieldError message={errors.root?.message} />
-      <Button type="submit" className="self-start">{t("products.actions.create")}</Button>
+      <FormActions>
+        <Button type="submit">{t("products.actions.create")}</Button>
+      </FormActions>
     </form>
   );
 }

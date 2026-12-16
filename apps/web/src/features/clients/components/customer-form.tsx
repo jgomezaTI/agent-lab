@@ -8,6 +8,7 @@ import { useCreateCustomer } from "../api/clients";
 import { FieldError } from "./field-error";
 import { useCreateSubmit } from "../hooks/use-create-submit";
 import { Input, Label } from "../../../shared/components/form-fields";
+import { FormActions } from "../../../shared/components/form-actions";
 
 export function CustomerForm(): ReactElement {
   const { t } = useTranslation();
@@ -26,7 +27,9 @@ export function CustomerForm(): ReactElement {
       <Input id={nameId} {...form.register("displayName")} />
       <FieldError message={errors.displayName?.message} />
       <FieldError message={errors.root?.message} />
-      <Button type="submit" className="self-start">{t("clients.actions.create")}</Button>
+      <FormActions>
+        <Button type="submit">{t("clients.actions.create")}</Button>
+      </FormActions>
     </form>
   );
 }

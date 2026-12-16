@@ -13,6 +13,7 @@ import { createSubmit } from "../hooks/create-submit";
 import { Choices, CustomerField, FormAlerts } from "./form-parts";
 import { MODE_LABELS } from "./labels";
 import { useAnnounceCreated } from "../../../shared/hooks/use-create-section";
+import { FormActions } from "../../../shared/components/form-actions";
 
 const DEFAULTS: RoutingRuleCreateInput = {
   customerId: "",
@@ -58,9 +59,11 @@ export function RuleForm({ customers }: { readonly customers: readonly CustomerV
         ))}
       </NativeSelect>
       <FormAlerts errors={form.formState.errors} />
-      <Button type="submit" className="self-start">
-        {t("integrations.jira.addRule")}
-      </Button>
+      <FormActions>
+        <Button type="submit">
+          {t("integrations.jira.addRule")}
+        </Button>
+      </FormActions>
     </form>
   );
 }

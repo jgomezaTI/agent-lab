@@ -12,6 +12,7 @@ import { useCustomers, useProducts, useRepositories } from "../../clients/index"
 import { useCreateProposal } from "../api/mcp-factory";
 import { MODE_LABELS, RISK_LABELS } from "./labels";
 import { useAnnounceCreated } from "../../../shared/hooks/use-create-section";
+import { FormActions } from "../../../shared/components/form-actions";
 
 const SELECT = "common.select";
 
@@ -107,9 +108,11 @@ export function ProposalForm({ onCreated }: { readonly onCreated: (id: string) =
       <ChangeFields form={form} />
       {hasFieldError ? <p role="alert">{t("form.invalid")}</p> : null}
       {errors.root?.message === undefined ? null : <p role="alert">{t(errors.root.message)}</p>}
-      <Button type="submit" className="self-start" disabled={form.formState.isSubmitting}>
-        {t("factory.actions.generate")}
-      </Button>
+      <FormActions>
+        <Button type="submit" disabled={form.formState.isSubmitting}>
+          {t("factory.actions.generate")}
+        </Button>
+      </FormActions>
     </form>
   );
 }

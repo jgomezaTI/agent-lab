@@ -10,6 +10,7 @@ import { Input, Label, NativeSelect } from "../../../shared/components/form-fiel
 import { FORM_MESSAGES } from "../../../shared/i18n/form-messages";
 import { useRegisterKnowledgeServer, useServiceTokens } from "../api/knowledge-servers";
 import { useAnnounceCreated } from "../../../shared/hooks/use-create-section";
+import { FormActions } from "../../../shared/components/form-actions";
 
 const DEFAULTS: KnowledgeServerRegister = { customerId: "", clientId: "", baseUrl: "", bearerSecretRefId: "" };
 const KNOWLEDGE_PREFIX = "knowledgeMcp.validation.";
@@ -60,9 +61,11 @@ export function KnowledgeServerForm({ customers }: { readonly customers: readonl
       </NativeSelect>
       {hasFieldError ? <p role="alert">{t("form.invalid")}</p> : null}
       {rootMessage === undefined ? null : <p role="alert">{t(rootMessage)}</p>}
-      <Button type="submit" className="self-start" disabled={register.isPending}>
-        {register.isPending ? t("knowledgeMcp.probing") : t("knowledgeMcp.register")}
-      </Button>
+      <FormActions>
+        <Button type="submit" disabled={register.isPending}>
+          {register.isPending ? t("knowledgeMcp.probing") : t("knowledgeMcp.register")}
+        </Button>
+      </FormActions>
     </form>
   );
 }

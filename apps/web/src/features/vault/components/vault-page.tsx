@@ -24,6 +24,7 @@ import { ListBlock, PageNote, PageSection } from "../../../shared/components/pag
 import { FilteredEmptyState } from "../../../shared/components/filtered-empty-state";
 import { PageLayout } from "../../../shared/components/page-layout";
 import { ListState } from "../../../shared/components/list-state";
+import { FormActions } from "../../../shared/components/form-actions";
 
 const NEW_SECRET = { i18nKey: "actions.newSecret" } as const;
 
@@ -50,10 +51,9 @@ function RotateSection({ secret, onClose }: { readonly secret: SecretView; reado
       >
         <Label htmlFor={inputId}>{t("vault.fields.newValue")}</Label>
         <Input id={inputId} name="value" type="password" autoComplete="off" required />
-        <div className="mt-4 flex gap-2">
+        <FormActions onCancel={onClose}>
           <Button type="submit" disabled={rotate.isPending}>{t("vault.actions.rotate")}</Button>
-          <Button type="button" variant="outline" onClick={onClose}>{t("createSection.cancel")}</Button>
-        </div>
+        </FormActions>
       </form>
       {rotate.isError ? <p role="alert" className="text-sm text-danger">{t("vault.rotateFailed")}</p> : null}
     </section>

@@ -10,6 +10,7 @@ import { FORM_MESSAGES } from "../../../shared/i18n/form-messages";
 import { PROVIDER_LABELS } from "./labels";
 import { Input, Label, NativeSelect } from "../../../shared/components/form-fields";
 import { useAnnounceCreated } from "../../../shared/hooks/use-create-section";
+import { FormActions } from "../../../shared/components/form-actions";
 
 /** The value is write-only: the input is a password field, never echoed, and the form resets after saving. */
 export function SecretForm({ customers }: { readonly customers: readonly CustomerView[] }): ReactElement {
@@ -63,9 +64,11 @@ export function SecretForm({ customers }: { readonly customers: readonly Custome
       <Input id={ids.value} type="password" autoComplete="off" {...form.register("value")} />
       {hasFieldError ? <p role="alert">{t("form.invalid")}</p> : null}
       {errors.root?.message !== undefined ? <p role="alert">{t(errors.root.message)}</p> : null}
-      <Button type="submit" className="self-start">
-        {t("vault.actions.create")}
-      </Button>
+      <FormActions>
+        <Button type="submit">
+          {t("vault.actions.create")}
+        </Button>
+      </FormActions>
     </form>
   );
 }

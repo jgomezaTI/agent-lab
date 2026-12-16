@@ -11,6 +11,7 @@ import { useCreateConnection, useCustomerSecrets } from "../api/integrations";
 import { createSubmit } from "../hooks/create-submit";
 import { Choices, CustomerField, FormAlerts } from "./form-parts";
 import { useAnnounceCreated } from "../../../shared/hooks/use-create-section";
+import { FormActions } from "../../../shared/components/form-actions";
 
 const DEFAULTS: ConnectionCreate = { customerId: "", siteUrl: "", apiCredentialRefId: "", webhookSecretRefId: "" };
 
@@ -44,9 +45,11 @@ export function ConnectionForm({ customers }: { readonly customers: readonly Cus
         <Choices choices={secretChoices(secrets, "jira_webhook_secret")} />
       </NativeSelect>
       <FormAlerts errors={form.formState.errors} />
-      <Button type="submit" className="self-start">
-        {t("integrations.connections.create")}
-      </Button>
+      <FormActions>
+        <Button type="submit">
+          {t("integrations.connections.create")}
+        </Button>
+      </FormActions>
     </form>
   );
 }

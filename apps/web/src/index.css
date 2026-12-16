@@ -134,7 +134,8 @@
 
 /*
  * Form rhythm (spec 020 FR-005): 8 px between a label, its control and its error, 24 px (16 + 8) between fields,
- * so a label always reads as belonging to the control under it. Fixed scale 4, 8, 12, 16, 24, 32.
+ * so a label always reads as belonging to the control under it. Fixed scale 4, 8, 12, 16, 24, 32. The submit
+ * button and "Cancelar" sit together in `FormActions`, 24 px under the last field (review B3).
  */
 @utility form-stack {
   display: flex;
@@ -151,10 +152,6 @@
     color: var(--danger);
     font-size: 13px;
     line-height: 20px;
-  }
-  & > button[type="submit"] {
-    align-self: flex-start;
-    margin-top: 16px;
   }
 }
 
