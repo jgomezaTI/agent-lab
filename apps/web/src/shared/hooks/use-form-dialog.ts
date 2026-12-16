@@ -5,7 +5,7 @@ import { useAfterClose, type AfterClose } from "./use-after-close";
 const FALLBACK = "[data-form-dialog-fallback]";
 
 /** A browser Back/Forward held by the router blocker (spec 022 D-10): proceed navigates, reset restores the entry. */
-export interface HistoryMove {
+interface HistoryMove {
   readonly proceed: () => void;
   readonly reset: () => void;
 }
