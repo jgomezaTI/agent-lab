@@ -5,7 +5,7 @@ import { EMPTY_PAGES, setThemeCookie, VAULT_STATUS } from "../shell-fixtures.ts"
 
 // Spec 019 T071: approved by Javier 2026-12-14 09:54 (D-12); regenerated after the review fixes and re-approved 2026-12-14 11:04 ("re aprobadas chat").
 // Spec 020: table-light, create-section-light and approvals-master-detail-dark regenerated 2026-12-14 and approved by Javier 2026-12-15 21:47 ("Apruebo las 9 capturas de referencia").
-// Spec 020 review B3 (2026-12-15): create-section-light regenerated again (Cancelar next to the submit button); PENDING Javier approval.
+// Spec 020 review B3 (2026-12-15): create-section-light regenerated again (Cancelar next to the submit button); approved by Javier 2026-12-16 12:01 ("dale la apruebo").
 const PENDING = { ...PROPOSAL, status: "pending_approval" };
 const PENDING_DETAIL = { ...PROPOSAL_DETAIL, status: "pending_approval", report: { isPassed: true, findings: [], compliance: { ...COMPLIANCE, maxRecordsWithinLimit: true } } };
 const SHOT = { animations: "disabled", maxDiffPixelRatio: 0.01 } as const;

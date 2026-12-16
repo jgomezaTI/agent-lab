@@ -83,4 +83,4 @@ description: "Task list for Page Layout Polish"
 - [x] T084 B5: secrets store `dl` stacks below 640 px and never leaves its margins
 - [x] T085 `pnpm verify` with exit code 0 after the fixes
 - [x] T086 Regenerate only the baselines that change: `activity-mobile-dark`, `create-section-light`
-- [ ] T087 Javier approves the two regenerated baselines (**pending**; only he approves them)
+- [x] T087 Javier approves the two regenerated baselines: approved 2026-12-16 12:01 (UTC-3): "dale la apruebo, mergea nomas y pasaas a la 021"

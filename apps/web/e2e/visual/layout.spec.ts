@@ -5,7 +5,7 @@ import { CUSTOMERS } from "../api-mock.ts";
 
 // Spec 020 "Baselines visuales que cambian": the three new references Javier approved adding on 2026-12-14 16:18.
 // Their images were approved by Javier 2026-12-15 21:47 ("Apruebo las 9 capturas de referencia").
-// Spec 020 review B2 (2026-12-15): activity-mobile-dark regenerated again (the table fits 375 px); PENDING Javier approval.
+// Spec 020 review B2 (2026-12-15): activity-mobile-dark regenerated again (the table fits 375 px); approved by Javier 2026-12-16 12:01 ("dale la apruebo").
 const SHOT = { animations: "disabled", maxDiffPixelRatio: 0.01 } as const;
 const MOBILE = { width: 375, height: 812 } as const;
 const UNAUTHORIZED = { type: "about:blank", title: "Unauthorized", status: 401, instance: "/api/v1/auth/me", correlationId: "e2e" };
