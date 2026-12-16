@@ -2,7 +2,7 @@
 
 **Feature Branch**: `020-page-layout-polish`
 **Created**: 2026-12-14
-**Status**: Spec del Revisor Front **aprobada por Javier el 2026-12-14 16:18 (UTC-3)**, con las decisiones de la sección "Decisiones de Javier". Implementada en la rama; las **9 baselines que cambiaron (6 regeneradas + 3 nuevas) aprobadas por Javier el 2026-12-15 21:47 (UTC-3)**: "Sí, el plan es cerrar la 020. Apruebo las 9 capturas de referencia y que, después de la revisión, la mergee a master y pushee master y testing." `home-card` quedó idéntica y sigue aprobada. El merge a master espera la revisión del Revisor Front. Reemplaza entero el borrador del WIP `237a8bd`.
+**Status**: Spec del Revisor Front **aprobada por Javier el 2026-12-14 16:18 (UTC-3)**, con las decisiones de la sección "Decisiones de Javier". Implementada en la rama; las **9 baselines que cambiaron (6 regeneradas + 3 nuevas) aprobadas por Javier el 2026-12-15 21:47 (UTC-3)**: "Sí, el plan es cerrar la 020. Apruebo las 9 capturas de referencia y que, después de la revisión, la mergee a master y pushee master y testing." `home-card` quedó idéntica y sigue aprobada. Revisión del Revisor Front (2026-12-15): aprobada con condiciones; B1–B5 corregidos (sección "Correcciones de la revisión"), con `activity-mobile-dark` y `create-section-light` regeneradas y **pendientes de su aprobación**. El merge a master queda autorizado después de la revisión. Reemplaza entero el borrador del WIP `237a8bd`.
 **Stack**: `nestjs-react` (solo web: `apps/web` + `packages/ui`; sin cambios de API, contratos, base de datos, rutas ni permisos)
 **Depends On**: `018-linear-style-design-tokens-and-shell` (tokens, shell, `PageLayout`, `PageHeader`, primitivas), `019-linear-style-page-patterns` (DataTable, FilterBar, Pager, EmptyState, CreateSection, MasterDetail)
 **Input**: Queja de Javier (2026-12-14 15:40): la distribución de las vistas "se ve bastante mal... no se ve profesional". En Herramientas MCP las etiquetas Cliente, Estado y Contrato MAS van en línea a la izquierda de cada select, desalineadas y casi pegadas al select siguiente; el estado vacío es una caja punteada con una línea suelta. Base: auditoría de `master` `0c45dfe` (`audit.md`, 34 hallazgos: 5 M, 16 B, 13 N) con la pauta Refactoring UI, Nielsen y WCAG 2.2 AA.
@@ -320,6 +320,20 @@ D-2 y D-3 siguen con el default conservador de la spec (acción por fila para "N
 Textual, vía el agente principal:
 
 - **"Sí, el plan es cerrar la 020. Apruebo las 9 capturas de referencia y que, después de la revisión, la mergee a master y pushee master y testing."**: aprueba las 9 baselines que cambiaron: 6 regeneradas (shell-light, shell-dark, home-dashboard-light, table-light, create-section-light, approvals-master-detail-dark) y 3 nuevas (mcp-tools-empty-light, activity-mobile-dark, login-light). `home-card` se regeneró idéntica y sigue aprobada. El merge a master y el push de master y testing quedan autorizados **después de la revisión** del Revisor Front.
+
+## Correcciones de la revisión del Revisor Front (2026-12-15)
+
+La revisión de `118c256` dio **APROBADO CON CONDICIONES** con 5 hallazgos medios. Se corrigen en la rama; los 11 bajos (N1–N11) quedan para después.
+
+| Hallazgo | Corrección | Ajusta | Tests |
+| --- | --- | --- | --- |
+| B1 · acciones recortadas por scroll en escritorio | La columna `actions` de `DataTable` queda fija a la derecha (`sticky right-0`, `border-l`, fondo de fila); nueva prioridad `wide` (`hidden 2xl:table-cell`) para ramas y archivos escaneados de Repositorios, corpus de servidores de conocimiento y "Modo" de propuestas; URL de repositorio ≤ 240 px, ruta de herramienta ≤ 240 px; en Entregas la propuesta y la correlación van cortas (`ShortId`); "Probar escaneo estático" → "Escanear", "Sincronizar corpus" → "Sincronizar"; la celda de contrato de un servidor deja solo la insignia (los controles fallidos en su `title` y en texto para lector). A 1280 y 1440 px ninguna tabla con datos se desplaza. | FR-007, FR-008, FR-013, FR-014 | `e2e/layout-overflow.spec.ts` (AC-09), `data-table.test.tsx` (AC-09) |
+| B2 · columnas clave fuera de pantalla a 375 px | La tabla solo exige 720 px desde 768 px (`md:min-w-[720px]`) y bajo 768 px las celdas usan 12 px de padding; en Auditoría la fecha va corta (`15-12 21:34`) y el tipo se trunca a 120 px con `title`; en Clientes "Productos" y en Repositorios "Rol" pasan a `secondary`. Fecha, Tipo y Resultado caben en 343 px. | FR-007, FR-008, FR-018 | `e2e/layout-overflow.spec.ts` y `e2e/layout-lists.spec.ts` (AC-10), `format.spec.ts`, `short-id.test.tsx` (AC-10) |
+| B3 · "Cancelar" lejos del envío | `FormActions` compartido: el botón de envío y "Cancelar" (`outline`, 36 px) en una sola fila a 8 px, 24 px bajo el último campo, con el mensaje "Guardado" en la misma fila; `CreateSection` ya no pinta su pie. Lo usan los ocho formularios de creación y el de rotación de Bóveda. | FR-004, FR-017 | `create-section.test.tsx`, `form-actions.test.tsx` (AC-04) |
+| B4 · descripciones que repiten el título | Textos nuevos en `es-CL.json`: `integrations.connections.empty`, `integrations.rules.empty`, `integrations.deliveries.empty`, `repos.empty` (redacción de la revisión). | FR-006 | `integration-tables.test.tsx` |
+| B5 · almacén de secretos desborda a 375 px | El `dl` es de una columna bajo 640 px (etiqueta encima de su valor, 4 px) y `160px minmax(0,1fr)` desde 640 px; `dd` con `min-w-0 break-words`. | FR-016 | `e2e/layout-overflow.spec.ts` (AC-14) |
+
+Baselines que cambian por estas correcciones (**pendientes de la aprobación de Javier**; solo él las aprueba): `activity-mobile-dark` (B2) y `create-section-light` (B3). Las demás siguen dentro de su tolerancia y no se regeneraron.
 
 ## Fuera de alcance
 
