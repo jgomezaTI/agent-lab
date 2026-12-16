@@ -95,14 +95,22 @@ export async function fillProposal(dialog: Locator): Promise<Locator> {
 }
 
 
-/** Answers the form's POST after `delayMs` with `status` (registered after mockApi, so it runs first). */
-export async function delayPost(page: Page, path: string, response: { readonly status: number; readonly body: unknown; readonly delayMs?: number }): Promise<void> {
+/** A response held until the test opens it, so a "while saving" step never races the clock on a loaded machine. */
+export function gate(): { readonly opened: Promise<void>; readonly open: () => void } {
+  let open: () => void = () => undefined;
+  const opened = new Promise<void>((resolve) => { open = resolve; });
+  return { opened, open };
+}
+
+/** Answers the form's POST after `delayMs` (and after `until`, when given) with `status` (registered after mockApi, so it runs first). */
+export async function delayPost(page: Page, path: string, response: { readonly status: number; readonly body: unknown; readonly delayMs?: number; readonly until?: Promise<void> }): Promise<void> {
   await page.route("**" + path, async (route) => {
     if (route.request().method() !== "POST") {
       await route.fallback();
       return;
     }
     await new Promise((resolve) => { setTimeout(resolve, response.delayMs ?? 0); });
+    await response.until;
     await route.fulfill({ status: response.status, contentType: "application/json", body: JSON.stringify(response.body) });
   });
 }

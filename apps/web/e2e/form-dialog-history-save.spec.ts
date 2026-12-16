@@ -1,7 +1,7 @@
 import { expect, test, type Dialog, type Locator, type Page } from "@playwright/test";
 import { CUSTOMER_ID, STAMP } from "./api-mock.ts";
 import { DESKTOP } from "./layout-helpers.ts";
-import { delayPost, F8_DATA, fillProposal, formCase, historyMove, openForm, PROPOSALS, visit } from "./form-dialog-fixtures.ts";
+import { delayPost, F8_DATA, gate, fillProposal, formCase, historyMove, openForm, PROPOSALS, visit } from "./form-dialog-fixtures.ts";
 import { apiCalls, problemBody } from "./pattern-fixtures.ts";
 import { PROPOSAL } from "./proposal-fixtures.ts";
 
@@ -27,14 +27,16 @@ async function typeCustomer(dialog: Locator): Promise<void> {
   await dialog.getByLabel("Nombre", { exact: true }).fill("Habitat");
 }
 
-async function savingClients(page: Page, from: readonly string[], status: number): Promise<Locator> {
+/** Submits "Nuevo cliente" with a POST held until `release` is called (after an 800 ms floor), so each step runs while saving. */
+async function savingClients(page: Page, from: readonly string[], status: number): Promise<{ readonly dialog: Locator; readonly release: () => void }> {
   await visit(page, [...from, "/clients"]);
-  await delayPost(page, CLIENTS_API, { status, body: status === 201 ? CREATED : problemBody(status), delayMs: SAVE_MS });
+  const held = gate();
+  await delayPost(page, CLIENTS_API, { status, body: status === 201 ? CREATED : problemBody(status), delayMs: SAVE_MS, until: held.opened });
   const dialog = await openForm(page, F1);
   await typeCustomer(dialog);
   await dialog.getByRole("button", { name: "Crear cliente" }).click();
   await expect(dialog.getByRole("button", { name: BUSY })).toBeVisible();
-  return dialog;
+  return { dialog, release: held.open };
 }
 
 function prompts(page: Page): Dialog[] {
@@ -48,11 +50,12 @@ test.describe("022 T055 Back/Forward while saving and reload", () => {
 
   test("022 D-10 Back while saving waits; after the 201 the toast shows and it lands on /vault with one POST", async ({ page }) => {
     const calls = apiCalls(page, CLIENTS_API);
-    const dialog = await savingClients(page, ["/vault"], 201);
+    const { dialog, release } = await savingClients(page, ["/vault"], 201);
     await historyMove(page, "back");
     await expect(page.getByRole("alertdialog")).toHaveCount(0);
     await expect(dialog.getByRole("button", { name: BUSY })).toBeVisible();
     await expect(page.locator("main h1")).toHaveText(CLIENTS_TITLE);
+    release();
     await expect(page.locator(TOAST)).toContainText(CLIENT_CREATED);
     await expect(page).toHaveURL(/\/vault$/u);
     await expect(page.getByRole("heading", { level: 1, name: "Bóveda de Secretos" })).toBeVisible();
@@ -63,13 +66,16 @@ test.describe("022 T055 Back/Forward while saving and reload", () => {
   test("022 D-10 F8 Back while saving lands on the previous entry and pushes no ?proposalId entry", async ({ page }) => {
     const f8 = formCase("F8");
     await visit(page, ["/vault", "/mcp-factory"], F8_DATA);
-    await delayPost(page, PROPOSALS, { status: 202, body: PROPOSAL, delayMs: SAVE_MS });
+    const held = gate();
+    await delayPost(page, PROPOSALS, { status: 202, body: PROPOSAL, delayMs: SAVE_MS, until: held.opened });
     const dialog = await openForm(page, f8);
     await fillProposal(dialog);
     const entries = await page.evaluate(() => history.length);
     await dialog.getByRole("button", { name: "Generar propuesta" }).click();
     await expect(dialog.getByRole("button", { name: BUSY })).toBeVisible();
     await historyMove(page, "back");
+    await expect(dialog.getByRole("button", { name: BUSY })).toBeVisible();
+    held.open();
     await expect(page.locator(TOAST)).toContainText("Propuesta creada");
     await expect(page).toHaveURL(/\/vault$/u);
     expect(await page.evaluate(() => history.length)).toBe(entries);
@@ -78,8 +84,10 @@ test.describe("022 T055 Back/Forward while saving and reload", () => {
   });
 
   test("022 D-10 022 AC-10 Back while saving, failure: stays on /clients with the values, the inline error and no danger toast", async ({ page }) => {
-    const dialog = await savingClients(page, ["/vault"], 422);
+    const { dialog, release } = await savingClients(page, ["/vault"], 422);
     await historyMove(page, "back");
+    await expect(dialog.getByRole("button", { name: BUSY })).toBeVisible();
+    release();
     await expect(dialog.getByText("Revisa los datos ingresados.")).toBeVisible();
     await expect(page).toHaveURL(CLIENTS);
     await expect(dialog).toBeVisible();
@@ -90,9 +98,11 @@ test.describe("022 T055 Back/Forward while saving and reload", () => {
 
   for (const status of [201, 500] as const) {
     test("022 D-10 Back twice while saving, " + String(status) + ": " + (status === 201 ? "lands two entries back" : "stays on /clients"), async ({ page }) => {
-      const dialog = await savingClients(page, ["/integrations", "/vault"], status);
+      const { dialog, release } = await savingClients(page, ["/integrations", "/vault"], status);
       await historyMove(page, "back");
       await historyMove(page, "back");
+      await expect(dialog.getByRole("button", { name: BUSY })).toBeVisible();
+      release();
       if (status === 201) {
         await expect(page.locator(TOAST)).toContainText(CLIENT_CREATED);
         await expect(page).toHaveURL(/\/integrations$/u);
@@ -132,9 +142,10 @@ test.describe("022 T055 Back/Forward while saving and reload", () => {
 
   test("022 D-10 reload while saving shows the native prompt", async ({ page }) => {
     const seen = prompts(page);
-    const dialog = await savingClients(page, [], 201);
+    const { dialog, release } = await savingClients(page, [], 201);
     await page.evaluate(() => { location.reload(); });
     await expect.poll(() => seen.map((prompt) => prompt.type())).toEqual(["beforeunload"]);
+    release();
     await expect(page.locator(TOAST)).toContainText(CLIENT_CREATED);
     await expect(dialog).toHaveCount(0);
   });

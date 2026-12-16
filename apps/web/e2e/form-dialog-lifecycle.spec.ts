@@ -1,7 +1,7 @@
 import { expect, test, type Locator } from "@playwright/test";
 import { CUSTOMER_ID, STAMP } from "./api-mock.ts";
 import { DESKTOP } from "./layout-helpers.ts";
-import { delayPost, F8_DATA, fillProposal, formCase, openForm, openPage, triggerOf } from "./form-dialog-fixtures.ts";
+import { delayPost, F8_DATA, gate, fillProposal, formCase, openForm, openPage, triggerOf } from "./form-dialog-fixtures.ts";
 import { apiCalls, problemBody, REPOSITORY, SECRET, SECRETS } from "./pattern-fixtures.ts";
 import { PROPOSAL_ID } from "./proposal-fixtures.ts";
 
@@ -24,17 +24,19 @@ test.describe("022 T052 submit lifecycle", () => {
     const form = formCase("F1");
     const calls = apiCalls(page, CLIENTS_API);
     await openPage(page, form);
-    await delayPost(page, CLIENTS_API, { status: 201, body: CUSTOMER_BODY, delayMs: 800 });
+    const held = gate();
+    await delayPost(page, CLIENTS_API, { status: 201, body: CUSTOMER_BODY, delayMs: 800, until: held.opened });
     const dialog = await openForm(page, form);
     await fillCustomer(dialog);
     await dialog.getByRole("button", { name: CREATE_CLIENT }).click();
     const busy = dialog.getByRole("button", { name: "Guardando…" });
     await expect(busy).toHaveAttribute("aria-disabled", "true");
-    await busy.click();
+    await busy.click({ force: true });
     await dialog.getByLabel("Nombre", { exact: true }).press("Enter");
     await page.keyboard.press("Escape");
     await expect(dialog).toBeVisible();
     await expect(page.getByRole("alertdialog")).toHaveCount(0);
+    held.open();
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(page.getByRole("region", { name: TOASTS }).getByText("Cliente creado")).toBeVisible();
     await expect(triggerOf(page, form)).toBeFocused();
