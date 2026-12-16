@@ -64,7 +64,7 @@
   - `@media (forced-colors: active)` adds `border: 1px solid CanvasText` to `.shadow-card`, `.shadow-popover`, `.shadow-dialog`; focus ring does not depend on the shadow.
   - No blur above 32 px, no chroma above 0.03, no colour other than neutral grey/black/white in any shadow (checked by T020 once the gate exists).
 
-- [ ] **T013** Brand scale and accent tokens  
+- [x] **T013** Brand scale and accent tokens  
   **Tags**: FR-005, AC-05, AC-04 · **Depends on**: T011 · **Commit**: `feat(web): brand scale and accent tokens`  
   **Files**: `apps/web/src/index.css`, `apps/web/src/theme/contrast-021.spec.ts`  
   **Done when**:
@@ -521,3 +521,4 @@ Every FR-001…FR-027 and AC-01…AC-19 appears in at least one task (checked by
 ## Implementation notes and deviations (Developer, 2026-12-16)
 - T001: branch created from `master` at 6115993 (020 merged with `--no-ff`), not from 118c256. No tracked file changed, so there is no T001 commit; the baselines are in `~/.cache/agentlab-021/baseline.txt` (size-limit 309477 B of 500000 B, headroom 190523 B; typecheck green; web tests 62 files / 218 tests green).
 - T002: `.specify/` is in `.gitignore`, so the `.specify/feature.json` switch to 021 and the two `approved-libraries.md` rows (lucide-react, @radix-ui/react-toast, citing Javier 2026-12-15 22:08; Haru confirmed editing the preset copy is allowed) are local only and not part of any commit. The spec references `019 US3 AC-1` / `US2 AC-1` were reworded to `escenario 1` so the traceability gate does not require a `021 AC-1` test; 021's own AC-01..AC-19 are unchanged.
+- T013: `--sidebar-accent` is the literal value of `--selected` (not `var(--selected)`) in both themes, because the 018 contrast harness reads only literal oklch tokens and its pairs P08/P16/P30/P50 use `sidebar-accent`; a test asserts the two tokens are equal (the alias).

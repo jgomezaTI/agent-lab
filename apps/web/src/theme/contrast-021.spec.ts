@@ -42,6 +42,15 @@ const PAIRS: readonly Pair[] = [
   { fg: MUTED, bg: "popover", min: 4.5, themes: BOTH },
   { fg: MUTED, bg: "accent", min: 4.5, themes: BOTH },
   { fg: "input", bg: "card", min: 3, themes: BOTH },
+  { fg: MUTED, bg: "selected", min: 4.5, themes: BOTH },
+  { fg: "selected-foreground", bg: "selected", min: 4.5, themes: BOTH },
+  { fg: "primary-foreground", bg: "primary", min: 4.5, themes: BOTH },
+  { fg: "primary-foreground", bg: "primary-hover", min: 4.5, themes: BOTH },
+  { fg: "ring", bg: "card", min: 3, themes: BOTH },
+  { fg: "ring", bg: "background", min: 3, themes: BOTH },
+  { fg: "ring", bg: "sidebar", min: 3, themes: BOTH },
+  { fg: "brand-600", bg: "selected", min: 3, themes: ["light"] },
+  { fg: "brand-400", bg: "selected", min: 3, themes: ["dark"] },
 ];
 
 function failures(pairs: readonly Pair[]): string[] {
@@ -87,3 +96,23 @@ describe("021 AC-04 contrast pairs", () => {
   });
 });
 
+describe("021 AC-05 brand scale and accent tokens", () => {
+  it("021 AC-05 light primary and ring equal brand-600, primary-hover and selected-foreground equal brand-700", () => {
+    expect(token("light", "primary")).toEqual(token("light", "brand-600"));
+    expect(token("light", "ring")).toEqual(token("light", "brand-600"));
+    expect(token("light", "primary-hover")).toEqual(token("light", "brand-700"));
+    expect(token("light", "selected-foreground")).toEqual(token("light", "brand-700"));
+  });
+
+  it("021 AC-05 the sidebar active tint is the selected tint in both themes", () => {
+    for (const theme of BOTH) expect(token(theme, "sidebar-accent")).toEqual(token(theme, "selected"));
+  });
+
+  it("021 AC-05 the brand scale has eleven steps at hue 272, darker as the step grows", () => {
+    const steps = [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950].map((step) => token("light", "brand-" + String(step)));
+    for (const [, , hue] of steps) expect(hue).toBe(272);
+    for (let index = 1; index < steps.length; index += 1) {
+      expect(steps[index]?.[0] ?? 1).toBeLessThan(steps[index - 1]?.[0] ?? 0);
+    }
+  });
+});
