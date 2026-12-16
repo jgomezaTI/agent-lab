@@ -83,15 +83,21 @@ describe("019 AC-01 AC-02 data table", () => {
     expect(container.querySelector("tbody tr")?.className).toContain("group");
   });
 
-  it("021 AC-14 the open row uses the selected tint and a semibold main cell (021 AC-17 medium names elsewhere); hover stays on the neutral accent", async () => {
-    const { container } = renderWithSession(<DataTable columns={COLUMNS} data={ROWS} rowId={(row) => row.id} caption={CAPTION} selectedId={ROWS[0]?.id ?? ""} />);
+  it("021 AC-14 the open row uses the selected tint and a semibold main cell (021 AC-17 medium only on the isMain column, review B5); hover stays on the neutral accent", async () => {
+    const columns: readonly DataColumn<Item>[] = [
+      { id: "kind", header: () => KIND, cell: ({ row }) => row.original.kind },
+      { id: "name", header: () => NAME, meta: { isMain: true }, cell: ({ row }) => row.original.name },
+    ];
+    const { container } = renderWithSession(<DataTable columns={columns} data={ROWS} rowId={(row) => row.id} caption={CAPTION} selectedId={ROWS[0]?.id ?? ""} />);
     expect(await screen.findByText(NAME_VALUE)).toBeTruthy();
     const row = container.querySelector("tbody tr[aria-current='true']");
     expect(row?.className).toContain("aria-[current=true]:bg-selected");
     expect(row?.className).toContain("hover:bg-accent");
     expect(row?.className).not.toContain("aria-[current=true]:bg-muted");
-    expect(row?.querySelector("td")?.className).toContain("group-aria-[current=true]:font-semibold");
-    expect(row?.querySelector("td")?.className).toContain("font-medium text-foreground");
+    const [first, main] = Array.from(container.querySelectorAll("tbody tr[aria-current='true'] td"), (cell) => cell.className);
+    expect(String(main)).toContain("group-aria-[current=true]:font-semibold");
+    expect(String(main)).toContain("font-medium text-foreground");
+    expect(String(first)).not.toContain("font-medium");
   });
 
   it("019 AC-02 only whitelisted columns sort, with aria-sort and one change per click", async () => {

@@ -59,7 +59,7 @@ function useRepositoryColumns(): readonly DataColumn<RepositoryView>[] {
   const { t } = useTranslation();
   return useMemo(
     () => [
-      { id: "gitUrl", header: () => t("repos.fields.gitUrl"), cell: ({ row }) => <span className="block max-w-[160px] truncate md:max-w-[240px]" title={row.original.gitUrl}>{row.original.gitUrl}</span> },
+      { id: "gitUrl", header: () => t("repos.fields.gitUrl"), meta: { isMain: true }, cell: ({ row }) => <span className="block max-w-[160px] truncate md:max-w-[240px]" title={row.original.gitUrl}>{row.original.gitUrl}</span> },
       { id: "role", header: () => t("repos.fields.role"), meta: { priority: "secondary" }, cell: ({ row }) => t(ROLE_LABELS[row.original.repoRole].i18nKey) },
       { id: "productionBranch", header: () => t("repos.fields.productionBranch"), meta: { priority: "wide" }, cell: ({ row }) => row.original.productionBranch },
       { id: "integrationBranch", header: () => t("repos.fields.integrationBranch"), meta: { priority: "wide" }, cell: ({ row }) => row.original.integrationBranch },
@@ -89,7 +89,7 @@ function useCustomerColumns(openProduct: CreateSectionState["open"]): readonly D
   const { t } = useTranslation();
   return useMemo(
     () => [
-      { id: "displayName", header: () => t("clients.fields.displayName"), cell: ({ row }) => <AvatarName name={row.original.displayName} className="block max-w-[160px] truncate md:max-w-[320px]" /> },
+      { id: "displayName", header: () => t("clients.fields.displayName"), meta: { isMain: true }, cell: ({ row }) => <AvatarName name={row.original.displayName} className="block max-w-[160px] truncate md:max-w-[320px]" /> },
       { id: "slug", header: () => t("clients.fields.slug"), cell: ({ row }) => <code className="font-mono text-[13px]">{row.original.slug}</code> },
       { id: "products", header: () => t("clients.fields.products"), meta: { priority: "secondary" }, cell: ({ row }) => <ProductCount customerId={row.original.id} /> },
       { id: "actions", header: () => t("common.actions"), cell: ({ row }) => <CustomerActions customer={row.original} openProduct={openProduct} /> },

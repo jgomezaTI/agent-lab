@@ -12,7 +12,8 @@ import { useTranslation } from "react-i18next";
  */
 type ColumnPriority = "primary" | "secondary" | "wide";
 
-export type DataColumn<T extends RowData> = ColumnDef<StockFeatures, T> & { readonly meta?: { readonly priority?: ColumnPriority } };
+/** isMain marks the column that identifies a row (name, id, event type): only it gets the medium weight (021 review B5). */
+export type DataColumn<T extends RowData> = ColumnDef<StockFeatures, T> & { readonly meta?: { readonly priority?: ColumnPriority; readonly isMain?: boolean } };
 
 /** A scrolling region must be reachable by keyboard so its overflow can be scrolled without a mouse (WCAG 2.1.1, axe scrollable-region-focusable). */
 const SCROLL_REGION_TAB_STOP = 0;
@@ -46,7 +47,8 @@ const PRIORITY_CLASSES: Readonly<Record<ColumnPriority, string | undefined>> = {
 
 /** The row actions stay pinned to the right edge, so a table that scrolls never hides them (review B1). */
 const ACTIONS_COLUMN = "actions";
-/** First-column names are medium foreground (FR-024); the open row reads as selected by its tint and a stronger weight on that cell (FR-020). */
+/** The identifying column (meta.isMain) is medium foreground (FR-024); dates and other cells stay normal. The open row reads as
+ * selected by its tint and a stronger weight on that cell (FR-020). */
 const MAIN_CELL = "font-medium text-foreground group-aria-[current=true]:font-semibold";
 const STICKY_HEAD = "sticky right-0 border-l border-border bg-muted";
 const STICKY_CELL = "sticky right-0 border-l border-border bg-card group-hover:bg-accent group-aria-[current=true]:bg-selected";
@@ -90,6 +92,7 @@ export function DataTable<T extends RowData>({ columns, data, rowId, sort, selec
   const table = useTable({ features: stockFeatures, columns: [...columns], data, getRowId: rowId });
   const priorities = new Map(columns.map((column) => [column.id, PRIORITY_CLASSES[column.meta?.priority ?? "primary"]]));
   const placed = (column: { readonly id: string }, sticky: string): string | undefined => cn(priorities.get(column.id), column.id === ACTIONS_COLUMN && sticky);
+  const mains = new Set(columns.filter((column) => column.meta?.isMain === true).map((column) => column.id));
   return (
     <div role="region" aria-label={t("table.region", { name: caption })} tabIndex={SCROLL_REGION_TAB_STOP} className="overflow-x-auto rounded-lg bg-card shadow-card">
       <table className={isCompact ? "w-full caption-bottom text-sm" : "w-full caption-bottom text-sm md:min-w-[720px]"}>
@@ -117,8 +120,8 @@ export function DataTable<T extends RowData>({ columns, data, rowId, sort, selec
         <TableBody>
           {table.getRowModel().rows.map((row) => (
             <TableRow key={row.id} className="group h-10 aria-[current=true]:bg-selected" aria-current={row.id === selectedId ? "true" : undefined}>
-              {row.getAllCells().map((cell, index) => (
-                <TableCell key={cell.id} className={cn("h-10 px-3 py-0 align-middle whitespace-nowrap md:px-4", index === 0 && MAIN_CELL, placed(cell.column, STICKY_CELL))}>
+              {row.getAllCells().map((cell) => (
+                <TableCell key={cell.id} className={cn("h-10 px-3 py-0 align-middle whitespace-nowrap md:px-4", mains.has(cell.column.id) && MAIN_CELL, placed(cell.column, STICKY_CELL))}>
                   <FlexRender cell={cell} />
                 </TableCell>
               ))}

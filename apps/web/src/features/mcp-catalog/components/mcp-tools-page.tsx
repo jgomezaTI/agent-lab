@@ -20,7 +20,7 @@ function useToolColumns(): readonly DataColumn<McpToolView>[] {
   const { t } = useTranslation();
   return useMemo(
     () => [
-      { id: "toolName", header: () => t("mcpCatalog.fields.toolName"), cell: ({ row }) => row.original.toolName },
+      { id: "toolName", header: () => t("mcpCatalog.fields.toolName"), meta: { isMain: true }, cell: ({ row }) => row.original.toolName },
       { id: "category", header: () => t("mcpCatalog.fields.category"), cell: ({ row }) => t(CATEGORY_LABELS[row.original.category].i18nKey) },
       { id: "riskTier", header: () => t("mcpCatalog.fields.riskTier"), cell: ({ row }) => t(RISK_LABELS[row.original.riskTier].i18nKey) },
       { id: "status", header: () => t("mcpCatalog.fields.status"), cell: ({ row }) => <StatusBadge tone={LIFECYCLE_TONES[row.original.lifecycleStatus]} label={t(LIFECYCLE_LABELS[row.original.lifecycleStatus].i18nKey)} /> },

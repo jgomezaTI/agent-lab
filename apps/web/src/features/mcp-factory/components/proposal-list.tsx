@@ -38,6 +38,7 @@ function useColumns(onOpen: (id: string) => void, isCompact: boolean): readonly 
       {
         id: "tool",
         header: () => t("factory.fields.toolName"),
+        meta: { isMain: true },
         cell: ({ row }) => (isCompact ? (
           <Button type="button" variant="link" className="h-auto max-w-40 justify-start truncate p-0 font-medium text-foreground hover:underline group-aria-[current=true]:font-semibold" title={toolName(row.original)} onClick={() => { onOpen(row.original.id); }}>
             <span className="truncate">{toolName(row.original)}</span>
@@ -47,7 +48,7 @@ function useColumns(onOpen: (id: string) => void, isCompact: boolean): readonly 
       { id: "mode", header: () => t("factory.fields.mode"), meta: { priority: "wide" }, cell: ({ row }) => t(MODE_LABELS[row.original.mode].i18nKey) },
       { id: "risk", header: () => t("factory.fields.riskTier"), cell: ({ row }) => t(RISK_LABELS[row.original.riskTier].i18nKey) },
       { id: "status", header: () => t("factory.fields.status"), cell: ({ row }) => <StatusBadge tone={STATUS_TONES[row.original.status]} label={t(STATUS_LABELS[row.original.status].i18nKey)} /> },
-      { id: "createdAt", header: () => t("factory.fields.createdAt"), cell: ({ row }) => formatDateTime(row.original.createdAt, i18n.language) },
+      { id: "createdAt", header: () => t("factory.fields.createdAt"), cell: ({ row }) => <span className="tabular-nums">{formatDateTime(row.original.createdAt, i18n.language)}</span> },
       {
         id: "actions",
         header: () => t("common.actions"),

@@ -117,7 +117,7 @@ function useSecretColumns(onRotate: (secret: SecretView) => void): readonly Data
   const { t } = useTranslation();
   return useMemo(
     () => [
-      { id: "name", header: () => t("vault.fields.name"), cell: ({ row }) => <span className="block max-w-[320px] truncate" title={row.original.name}>{row.original.name}</span> },
+      { id: "name", header: () => t("vault.fields.name"), meta: { isMain: true }, cell: ({ row }) => <span className="block max-w-[320px] truncate" title={row.original.name}>{row.original.name}</span> },
       { id: "provider", header: () => t("vault.fields.provider"), cell: ({ row }) => t(PROVIDER_LABELS[row.original.providerType].i18nKey) },
       { id: "version", header: () => t("vault.fields.version"), cell: ({ row }) => row.original.version },
       { id: "status", header: () => t("vault.fields.status"), cell: ({ row }) => <StatusBadge tone={SECRET_STATUS_TONES[row.original.status]} label={t(SECRET_STATUS_LABELS[row.original.status].i18nKey)} /> },

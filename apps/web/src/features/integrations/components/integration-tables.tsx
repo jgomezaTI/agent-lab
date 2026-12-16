@@ -109,7 +109,7 @@ export function RulesTable({ rules, names }: { readonly rules: readonly RoutingR
   const columns = useMemo<readonly DataColumn<RoutingRuleView>[]>(
     () => [
       { id: "customer", header: () => t(CUSTOMER_HEADER), cell: ({ row }) => <AvatarName name={nameOf(names, row.original.customerId)} /> },
-      { id: "project", header: () => t("integrations.rules.project"), cell: ({ row }) => row.original.jiraProjectKey },
+      { id: "project", header: () => t("integrations.rules.project"), meta: { isMain: true }, cell: ({ row }) => row.original.jiraProjectKey },
       { id: "label", header: () => t("integrations.rules.label"), cell: ({ row }) => row.original.triggerLabel },
       { id: "mode", header: () => t("integrations.rules.mode"), meta: { priority: "secondary" }, cell: ({ row }) => t(MODE_LABELS[row.original.defaultMode].i18nKey) },
       ...(canConfigure ? [{ id: "actions", header: () => t("common.actions"), cell: ({ row }) => <DeleteRule rule={row.original} /> } satisfies DataColumn<RoutingRuleView>] : []),
@@ -127,7 +127,7 @@ export function DeliveriesTable({ deliveries, names }: { readonly deliveries: re
   const { t, i18n } = useTranslation();
   const columns = useMemo<readonly DataColumn<DeliveryView>[]>(
     () => [
-      { id: "createdAt", header: () => t("integrations.fields.createdAt"), cell: ({ row }) => formatDateTime(row.original.createdAt, i18n.language) },
+      { id: "createdAt", header: () => t("integrations.fields.createdAt"), cell: ({ row }) => <span className="tabular-nums">{formatDateTime(row.original.createdAt, i18n.language)}</span> },
       { id: "customer", header: () => t(CUSTOMER_HEADER), meta: { priority: "secondary" }, cell: ({ row }) => <AvatarName name={nameOf(names, row.original.customerId)} /> },
       { id: "issue", header: () => t("integrations.deliveries.issue"), cell: ({ row }) => row.original.jiraIssueKey },
       { id: "status", header: () => t("integrations.deliveries.status"), cell: ({ row }) => <StatusBadge tone={DELIVERY_TONES[row.original.status]} label={t(DELIVERY_STATUS_LABELS[row.original.status].i18nKey)} /> },

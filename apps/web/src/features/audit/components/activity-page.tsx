@@ -32,7 +32,7 @@ function DateCell({ value, locale }: { readonly value: string; readonly locale: 
       <span className="hidden md:inline">{formatDateTime(value, locale)}</span>
     </>
   );
-  return <RelativeTime value={value} within="day" fallback={absolute} />;
+  return <span className="tabular-nums"><RelativeTime value={value} within="day" fallback={absolute} /></span>;
 }
 
 function EventType({ label }: { readonly label: string }): ReactElement {
@@ -44,7 +44,7 @@ function useActivityColumns(): readonly DataColumn<AuditLogView>[] {
   return useMemo(
     () => [
       { id: "date", header: () => t("audit.fields.date"), cell: ({ row }) => <DateCell value={row.original.createdAt} locale={i18n.language} /> },
-      { id: "type", header: () => t("audit.fields.type"), cell: ({ row }) => <EventType label={t(eventLabelKey(row.original.eventKey))} /> },
+      { id: "type", header: () => t("audit.fields.type"), meta: { isMain: true }, cell: ({ row }) => <EventType label={t(eventLabelKey(row.original.eventKey))} /> },
       { id: "actor", header: () => t("audit.fields.actor"), meta: { priority: "secondary" }, cell: ({ row }) => <AvatarName name={row.original.actorId} /> },
       { id: "result", header: () => t("audit.fields.result"), cell: ({ row }) => <StatusBadge tone={RESULT_TONES[row.original.result]} label={t(RESULT_LABELS[row.original.result].i18nKey)} /> },
       {
