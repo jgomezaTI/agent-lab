@@ -1,3 +1,4 @@
+import { Skeleton } from "@agentlab/ui/components/skeleton";
 import type { CustomerView } from "@agentlab/contracts/clients";
 import type { VaultStatusView } from "@agentlab/contracts/integrations";
 import { useMemo, type ReactElement } from "react";
@@ -21,7 +22,15 @@ import { ListState } from "../../../shared/components/list-state";
 /** Secret store status as a two-column definition list (state, backend, environment); below 640 px each label sits above its value (spec 020 FR-016, review B5). */
 function VaultSummary({ status }: { readonly status: VaultStatusView | undefined }): ReactElement {
   const { t } = useTranslation();
-  if (status === undefined) return <p className="text-sm text-muted-foreground">{t("common.loading")}</p>;
+  if (status === undefined) {
+    return (
+      <div aria-busy="true" className="flex flex-col gap-2">
+        <span className="sr-only">{t("common.loading")}</span>
+        <Skeleton aria-hidden="true" className="h-5 w-48" />
+        <Skeleton aria-hidden="true" className="h-5 w-48" />
+      </div>
+    );
+  }
   const tone = status.backend === "local_dev_encrypted" ? "neutral" : "success";
   return (
     <dl className="grid max-w-[640px] grid-cols-1 gap-x-4 gap-y-1 text-sm sm:grid-cols-[160px_minmax(0,1fr)] sm:gap-y-2">

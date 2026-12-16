@@ -124,4 +124,14 @@ describe("AC-02 AC-03 integraciones page", () => {
     expect(screen.queryByRole("button", { name: "Agregar conexión" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Agregar regla de enrutamiento Jira" })).toBeNull();
   });
+
+  it("021 AC-15 while the vault status loads it shows two 20 px skeleton bars in a busy block with an sr-only label", async () => {
+    vi.stubGlobal("fetch", () => new Promise<Response>(() => undefined));
+    const { container } = renderWithSession(<IntegrationsPage />, undefined, ROUTE);
+    await screen.findAllByText("Cargando");
+    const busy = [...container.querySelectorAll("[aria-busy='true']")].find((element) => element.querySelectorAll(".h-5.w-48").length === 2);
+    expect(busy).toBeTruthy();
+    expect(busy?.querySelector(".sr-only")?.textContent).toBe("Cargando");
+    expect(container.textContent).not.toContain("Cargando…");
+  });
 });

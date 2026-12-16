@@ -1,3 +1,4 @@
+import { Skeleton } from "@agentlab/ui/components/skeleton";
 import { ProposalTimeline } from "./proposal-timeline";
 import { StatusBadge } from "../../../shared/components/status-badge";
 import { CONTRACT_CHECK_KEYS } from "@agentlab/contracts/catalog";
@@ -112,6 +113,20 @@ function Review({ report }: { readonly report: GateReport | null }): ReactElemen
   );
 }
 
+/** Placeholder in the shape of the detail: title, badges and the four sections (spec 021 FR-021). */
+function DetailSkeleton({ label }: { readonly label: string }): ReactElement {
+  return (
+    <div aria-busy="true" className="flex flex-col gap-3">
+      <span className="sr-only">{label}</span>
+      <Skeleton aria-hidden="true" className="h-6 w-40" />
+      <Skeleton aria-hidden="true" className="h-5 w-32" />
+      <Skeleton aria-hidden="true" className="h-20 w-full" />
+      <Skeleton aria-hidden="true" className="h-20 w-full" />
+      <Skeleton aria-hidden="true" className="h-20 w-full" />
+    </div>
+  );
+}
+
 /** Read-only view of one proposal in the 019 sections (unframed: the master-detail panel is its only frame, spec 021 FR-003): Resumen, Avance, Revisión automática, Cambios propuestos (+ Decisión). */
 export function ProposalDetail({ id, actions }: { readonly id: string; readonly actions?: (proposal: ProposalDetailView) => ReactNode }): ReactElement | null {
   const { t } = useTranslation();
@@ -119,7 +134,7 @@ export function ProposalDetail({ id, actions }: { readonly id: string; readonly 
   const proposal = query.data;
   if (isGone(query.error)) return <p role="status">{t("factory.detail.notFound")}</p>;
   if (query.isError) return <ProblemMessage error={query.error} onRetry={() => { void query.refetch(); }} />;
-  if (proposal === undefined) return <p>{t("common.loading")}</p>;
+  if (proposal === undefined) return <DetailSkeleton label={t("common.loading")} />;
   return (
     <div aria-label={t("factory.detail.crumb", { id: shortProposalId(id) })} className="text-card-foreground">
       <CardHeader>

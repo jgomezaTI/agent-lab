@@ -67,5 +67,14 @@ describe("015/AC-01 proposal detail", () => {
     expect(await screen.findByText("No tienes acceso a esta sección.")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Reintentar" })).toBeNull();
   });
-});
 
+  it("021 AC-15 while loading shows a busy skeleton of the sections with an sr-only label, not a visible Cargando…", async () => {
+    vi.stubGlobal("fetch", () => new Promise<Response>(() => undefined));
+    const { container } = renderWithSession(<ProposalDetail id={PROPOSAL_ID} />);
+    await screen.findByText("Cargando");
+    const busy = container.querySelector("[aria-busy='true']");
+    expect(busy?.querySelectorAll("[aria-hidden='true']").length).toBeGreaterThanOrEqual(4);
+    expect(screen.getByText("Cargando").className).toContain("sr-only");
+    expect(container.textContent).not.toContain("…");
+  });
+});

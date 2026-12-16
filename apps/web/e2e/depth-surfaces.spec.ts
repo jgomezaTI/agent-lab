@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
-import { list } from "./api-mock.ts";
+import { list, mockApi } from "./api-mock.ts";
 import { DESKTOP, open } from "./layout-helpers.ts";
+import { EMPTY_PAGES, VAULT_STATUS } from "./shell-fixtures.ts";
 import { SECRET, SECRETS } from "./pattern-fixtures.ts";
 
 /** Spec 021 FR-019 / FR-023: one 150 ms transition on the five paint properties, and none at all with reduced motion. */
@@ -41,4 +42,26 @@ test("021 AC-13 with reduced motion every transition is at most 0.01 ms and no p
   for (const [name, [duration]] of Object.entries(values)) expect(Number.parseFloat(duration) * 1000, name).toBeLessThanOrEqual(0.01);
   const running = await page.evaluate(() => document.getAnimations().filter((animation) => animation.playState === "running" && Number(animation.effect?.getTiming().duration ?? 0) > 0.01).length);
   expect(running).toBe(0);
+});
+
+test("021 AC-15 while the session loads the page shows a busy shell skeleton and never a visible Cargando…", async ({ page }) => {
+  await page.setViewportSize(DESKTOP);
+  await mockApi(page, [...EMPTY_PAGES, VAULT_STATUS]);
+  let release: () => void = () => undefined;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route("**/api/v1/auth/me", async (route) => {
+    await gate;
+    await route.fallback();
+  });
+  await page.goto(VAULT);
+  const skeleton = page.locator("[data-shell-skeleton][aria-busy='true']");
+  await expect(skeleton).toBeVisible();
+  await expect(skeleton.locator(".sr-only")).toHaveText("Cargando");
+  await expect(page.getByText("Cargando…")).toHaveCount(0);
+  release();
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(skeleton).toHaveCount(0);
+  await expect(page.getByText("Cargando…")).toHaveCount(0);
 });

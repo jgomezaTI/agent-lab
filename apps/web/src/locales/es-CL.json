@@ -17,7 +17,7 @@
     }
   },
   "common": {
-    "loading": "Cargando…",
+    "loading": "Cargando",
     "select": "Selecciona una opción",
     "all": "Todos",
     "actions": "Acciones",

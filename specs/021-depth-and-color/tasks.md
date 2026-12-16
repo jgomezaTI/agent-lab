@@ -314,7 +314,7 @@
   - `transition-ui` replaces the loose `transition-colors`/`transition-opacity` on Button, sidebar links, `TableRow`, link cards, Input/NativeSelect/Textarea, menu and select items; nothing animates width, height, margin or transform on hover; link-card hover is `hover:bg-accent`.
   - e2e (computed style): `transition-duration: 0.15s` and only the five properties; with `reducedMotion: "reduce"` the duration is ≤ 0.01 ms and no element has `animate-pulse` running.
 
-- [ ] **T081** Skeletons instead of "Cargando…"  
+- [x] **T081** Skeletons instead of "Cargando…"  
   **Tags**: FR-021, AC-15 · **Depends on**: T040 · **Commit**: `feat(web): skeleton loading states`  
   **Files**: `apps/web/src/features/auth/components/session-gate.tsx`, `apps/web/src/features/integrations/components/integrations-page.tsx`, `apps/web/src/features/mcp-factory/components/proposal-detail.tsx`, `apps/web/src/locales/es-CL.json`  
   **Done when**:
@@ -543,3 +543,4 @@ Every FR-001…FR-027 and AC-01…AC-19 appears in at least one task (checked by
 - T074: with numeric 'auto', Intl gives 'anteayer' for two days ago, but the task expects 'hace 2 días'. So 'auto' is used only for the under-a-minute case ('ahora'), and 'always' with style 'short' everywhere else ('hace 9 min', 'hace 3 h', 'hace 2 días'). The shared ticker is a class instance, because mas/no-module-state forbids module-level let/Set. No new locale keys were needed. RelativeTime also takes a fallback prop, which T075 uses for the Auditoría absolute date.
 - T075: the Auditoría date column keeps its responsive absolute date (short without year under 768 px) as the RelativeTime fallback after 24 h, and the full date sits in the time title. Recent-activity rows show the Avatar for the actorId; UUID actors keep the short 'Usuario xxxxxxxx' label and get the neutral avatar. e2e layout-lists, home-dashboard and avatars: 28 passed (e2e-t075.log). Relative times depend on the clock, so the visual specs get a fixed page clock in T120.
 - T080: Badge, the Dialog close button and the theme segmented control also moved from transition-colors/opacity to transition-ui, so no loose transition-colors is left anywhere. e2e depth-surfaces and primitives: 6 passed (e2e-t080.log).
+- T081: the 021 AC-15 e2e DOM check lives in e2e/depth-surfaces.spec.ts: it holds /me with a route gate, sees the busy shell skeleton and no 'Cargando…', then releases it (14 passed with shell.spec, e2e-t081.log). The new component test is session-gate.test.tsx; proposal-detail and integrations-page each gained a 021 AC-15 test.
