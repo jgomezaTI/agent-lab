@@ -37,7 +37,7 @@ function useColumns(onOpen: (id: string) => void, isCompact: boolean): readonly 
         id: "tool",
         header: () => t("factory.fields.toolName"),
         cell: ({ row }) => (isCompact ? (
-          <Button type="button" variant="link" className="h-auto max-w-40 justify-start truncate p-0" title={toolName(row.original)} onClick={() => { onOpen(row.original.id); }}>
+          <Button type="button" variant="link" className="h-auto max-w-40 justify-start truncate p-0 group-aria-[current=true]:text-selected-foreground" title={toolName(row.original)} onClick={() => { onOpen(row.original.id); }}>
             <span className="truncate">{toolName(row.original)}</span>
           </Button>
         ) : toolName(row.original)),
