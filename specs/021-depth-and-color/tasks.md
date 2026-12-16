@@ -128,7 +128,7 @@
   - `e2e/primitives.spec.ts` measures the region wrapper (the `<table>` itself still has `box-shadow: none`).
   - 020 AC-01 (table uses `border-border` between rows) still holds; horizontal scroll at 375 px still works (`overflow-hidden` must not clip the scrollable inner).
 
-- [ ] **T033** Overlays: menus, select and dialog on popover/dialog surfaces  
+- [x] **T033** Overlays: menus, select and dialog on popover/dialog surfaces  
   **Tags**: FR-003, AC-02 · **Depends on**: T012 · **Commit**: `feat(ui): popover and dialog elevation`  
   **Files**: `packages/ui/src/components/dropdown-menu.tsx`, `packages/ui/src/components/select.tsx`, `packages/ui/src/components/dialog.tsx`  
   **Done when**:
@@ -525,3 +525,4 @@ Every FR-001…FR-027 and AC-01…AC-19 appears in at least one task (checked by
 - T020: `shadow-allowlist` ignores `*.test.*`/`*.spec.*` files (a test names classes and the rule id itself without styling anything); `glow` also reads `--shadow-*` custom-property values in CSS, so the FR-002 token values in `index.css` are checked.
 - T031: `ProblemMessage` and the sticky decision panel in `approvals-page.tsx` keep their hairline border (they are not cards); to be listed in the PR as a choice.
 - T032: the elevated surface is the named scroll region itself (`overflow-x-auto rounded-lg bg-card shadow-card`) instead of an `overflow-hidden` wrapper: `overflow-x-auto` already clips the rounded corners, horizontal scroll at 375 px keeps working, and the region's own focus ring is not clipped by an `overflow-hidden` parent. The pinned actions column uses `bg-muted` (header) and `bg-card` (cells) to match the new surfaces.
+- T033: no unit tests existed for the overlay primitives, so `apps/web/src/shared/components/overlays.test.tsx` (new) asserts the Dialog and DropdownMenu classes (`021 AC-02`) and that the mobile navigation override (`rounded-none bg-sidebar`) still wins.
