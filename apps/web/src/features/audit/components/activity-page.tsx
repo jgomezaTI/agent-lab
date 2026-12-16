@@ -3,6 +3,7 @@ import { useMemo, type ReactElement } from "react";
 import { useTranslation } from "react-i18next";
 import { formatDateTime, formatShortDateTime } from "../../../format";
 import { AvatarName } from "../../../shared/components/avatar";
+import { RelativeTime } from "../../../shared/components/relative-time";
 import { Pager } from "../../../shared/components/pager";
 import { DataTable, type DataColumn } from "../../../shared/components/data-table";
 import { useAuditLogs } from "../api/audit";
@@ -23,14 +24,15 @@ function eventLabelKey(eventKey: string): string {
 }
 
 /** Below 768 px the date drops its year and the event type truncates, so Fecha, Tipo and Resultado fit 343 px (review B2). */
+/** Spec 021 FR-018 / D-3: relative under 24 h, then this absolute date; the full date is always in the time element's title. */
 function DateCell({ value, locale }: { readonly value: string; readonly locale: string }): ReactElement {
-  const full = formatDateTime(value, locale);
-  return (
-    <span title={full}>
+  const absolute = (
+    <>
       <span className="md:hidden">{formatShortDateTime(value, locale)}</span>
-      <span className="hidden md:inline">{full}</span>
-    </span>
+      <span className="hidden md:inline">{formatDateTime(value, locale)}</span>
+    </>
   );
+  return <RelativeTime value={value} within="day" fallback={absolute} />;
 }
 
 function EventType({ label }: { readonly label: string }): ReactElement {

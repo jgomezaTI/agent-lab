@@ -50,4 +50,19 @@ describe("018 AC-05 recent activity", () => {
     expect(container.textContent).toBe("");
     expect(calls).toHaveLength(0);
   });
+
+  it("021 AC-10 021 AC-12 a row shows the avatar, event and badge, then the actor and a relative time with the full date in title", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-10T15:09:00.000Z"));
+    stubApi([{ path: AUDIT, body: page([{ ...EVENT, actorId: "ana.rojas" }]) }]);
+    renderWithSession(<RecentActivity />);
+    const time = await screen.findByText("hace 9 min");
+    expect(time.tagName).toBe("TIME");
+    expect(time.getAttribute("dateTime")).toBe(STAMP);
+    expect(time.getAttribute("title")).toMatch(/diciembre/u);
+    const row = time.closest("li");
+    expect(row?.className).toContain("min-h-10");
+    expect(row?.querySelector("[data-avatar]")?.textContent).toBe("AR");
+    vi.useRealTimers();
+  });
 });

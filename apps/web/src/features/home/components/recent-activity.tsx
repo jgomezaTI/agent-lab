@@ -1,10 +1,11 @@
 import { AUDIT_CATALOG, isAuditEventKey, type AuditResult } from "@agentlab/contracts/audit";
+import { Avatar } from "../../../shared/components/avatar";
+import { RelativeTime } from "../../../shared/components/relative-time";
 import { StatusBadge, type Tone } from "../../../shared/components/status-badge";
 import { Skeleton } from "@agentlab/ui/components/skeleton";
 import { Link } from "@tanstack/react-router";
 import { useId, type ReactElement } from "react";
 import { useTranslation } from "react-i18next";
-import { formatDateTime } from "../../../format";
 import { usePermission } from "../../auth/index";
 import { useRecentActivity } from "../api/dashboard";
 import { UnavailableRetry } from "./unavailable-retry";
@@ -29,7 +30,7 @@ function eventLabelKey(eventKey: string): string {
 }
 
 function ActivityList(): ReactElement {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const events = useRecentActivity(true);
   if (events.isPending) return <Skeleton role="status" className="h-24 w-full" aria-label={t("dashboard.loading")} />;
   if (events.isError) return <UnavailableRetry onRetry={() => void events.refetch()} />;
@@ -39,11 +40,12 @@ function ActivityList(): ReactElement {
       {events.data.map((event) => (
         <li key={event.id} className="flex min-h-10 flex-wrap items-center justify-between gap-2 py-2">
           <span className="flex items-center gap-2 text-sm">
+            <Avatar name={event.actorId} />
             {t(eventLabelKey(event.eventKey))}
             <StatusBadge tone={RESULT_TONES[event.result]} label={t(RESULT_KEYS[event.result].i18nKey)} />
           </span>
           <span className="text-[13px] text-muted-foreground tabular-nums">
-            {actorLabel(event.actorId, t)} · {formatDateTime(event.createdAt, i18n.language)}
+            {actorLabel(event.actorId, t)} · <RelativeTime value={event.createdAt} />
           </span>
         </li>
       ))}
