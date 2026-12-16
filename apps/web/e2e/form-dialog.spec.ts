@@ -1,12 +1,19 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
+import { CUSTOMER_ID, list, STAMP, type MockRoute } from "./api-mock.ts";
 import { box, DESKTOP, MOBILE, near } from "./layout-helpers.ts";
 import { formCase, FORMS, openForm, openPage, settled, triggerOf } from "./form-dialog-fixtures.ts";
+import { apiCalls, REPOSITORY } from "./pattern-fixtures.ts";
+import { PROPOSAL, PROPOSAL_DETAIL, PROPOSAL_ID } from "./proposal-fixtures.ts";
 
 /** Spec 022 phase 5 (T050-T052, T054): the shared form dialog measured in the browser for the nine forms F1-F9. */
 const SMALL = { width: 1280, height: 720 } as const;
 const CLOSE = "Cerrar";
 const FOOTER = ".form-dialog-footer";
 const BODY = ".form-dialog-body";
+const DISCARD = "¿Descartar los cambios?";
+const KEEP = "Seguir editando";
+const PROPOSALS = "/api/v1/change-proposals";
+const PROMPT = "Describe el cambio";
 
 async function css(locator: Locator, property: string): Promise<string> {
   return locator.evaluate((node, name) => getComputedStyle(node).getPropertyValue(name), property);
@@ -126,4 +133,139 @@ test.describe("022 T050 reduced motion", () => {
     await expect(dialog).toBeVisible();
     expect(await dialog.evaluate((node) => node.getAnimations().length)).toBe(0);
   });
+});
+
+/** F8 with one eligible target, so the proposal can be sent (T051 Ctrl/Cmd+Enter, T052 detail). */
+const F8_DATA: readonly MockRoute[] = [
+  { method: "POST", path: PROPOSALS, status: 202, body: PROPOSAL },
+  { path: PROPOSALS + "/" + PROPOSAL_ID, body: PROPOSAL_DETAIL },
+  { path: "/api/v1/products", body: list([{ id: REPOSITORY.productId, customerId: CUSTOMER_ID, slug: "lms", displayName: "LMS Enaex", stackType: "moodle5-portal", createdAt: STAMP, deletedAt: null }]) },
+  { path: "/api/v1/repositories", body: list([REPOSITORY]) },
+];
+
+async function fillProposal(dialog: Locator): Promise<Locator> {
+  await dialog.getByLabel("Cliente", { exact: true }).selectOption(CUSTOMER_ID);
+  await dialog.getByLabel("Producto", { exact: true }).selectOption(REPOSITORY.productId);
+  await dialog.getByLabel("Repositorio", { exact: true }).selectOption(REPOSITORY.id);
+  await dialog.getByLabel("Nombre de la herramienta", { exact: true }).fill("moodle_usuarios_listar");
+  const prompt = dialog.getByLabel(PROMPT, { exact: true });
+  await prompt.fill("Listar usuarios del LMS paginados");
+  return prompt;
+}
+
+async function focusInside(dialog: Locator): Promise<boolean> {
+  return dialog.evaluate((node) => node.contains(document.activeElement));
+}
+
+test.describe("022 T051 focus, keyboard and discard", () => {
+  test.beforeEach(async ({ page }) => { await page.setViewportSize(DESKTOP); });
+
+  for (const form of FORMS) {
+    test("022 AC-05 " + form.id + " " + form.title + " hands focus back to the element that opened it", async ({ page }) => {
+      await openPage(page, form);
+      await openForm(page, form);
+      await page.keyboard.press("Escape");
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+      await expect(triggerOf(page, form)).toBeFocused();
+    });
+  }
+
+  test("022 AC-04 Tab and Shift+Tab stay inside the dialog; the page behind is unreachable", async ({ page }) => {
+    const form = formCase("F1");
+    await openPage(page, form);
+    const dialog = await openForm(page, form);
+    for (let step = 0; step < 8; step += 1) {
+      await page.keyboard.press("Tab");
+      expect(await focusInside(dialog)).toBe(true);
+    }
+    await dialog.getByLabel(form.first, { exact: true }).focus();
+    await page.keyboard.press("Shift+Tab");
+    expect(await focusInside(dialog)).toBe(true);
+    await expect(dialog.getByLabel(form.first, { exact: true })).not.toBeFocused();
+  });
+
+  const WAYS = [
+    { name: "Escape", close: async (page: Page): Promise<void> => { await page.keyboard.press("Escape"); } },
+    { name: "the overlay", close: async (page: Page): Promise<void> => { await page.mouse.click(8, 8); } },
+    { name: "the X", close: async (page: Page): Promise<void> => { await page.getByRole("dialog").getByRole("button", { name: CLOSE }).click(); } },
+    { name: "Cancelar", close: async (page: Page): Promise<void> => { await page.getByRole("dialog").locator(FOOTER).getByRole("button", { name: "Cancelar" }).click(); } },
+  ] as const;
+
+  for (const way of WAYS) {
+    test("022 AC-06 AC-07 " + way.name + " closes a clean dialog at once and asks first on a dirty one", async ({ page }) => {
+      const form = formCase("F1");
+      await openPage(page, form);
+      await openForm(page, form);
+      await way.close(page);
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+      await expect(page.getByRole("alertdialog")).toHaveCount(0);
+      const dialog = await openForm(page, form);
+      const field = dialog.getByLabel(form.typed, { exact: true });
+      await field.fill("habitat");
+      await way.close(page);
+      const confirm = page.getByRole("alertdialog", { name: DISCARD });
+      await expect(confirm).toBeVisible();
+      // The confirmation's own X carries the same label; the footer button comes first in the DOM.
+      const keep = confirm.getByRole("button", { name: KEEP }).first();
+      await expect(keep).toBeFocused();
+      await keep.click();
+      await expect(confirm).toHaveCount(0);
+      await expect(field).toHaveValue("habitat");
+      expect(await focusInside(dialog)).toBe(true);
+    });
+  }
+
+  test("022 AC-07 D-3 Escape in the confirmation keeps editing; Descartar closes and the next open is empty", async ({ page }) => {
+    const form = formCase("F1");
+    await openPage(page, form);
+    let dialog = await openForm(page, form);
+    await dialog.getByLabel(form.typed, { exact: true }).fill("habitat");
+    await page.keyboard.press("Escape");
+    const confirm = page.getByRole("alertdialog", { name: DISCARD });
+    await expect(confirm).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(confirm).toHaveCount(0);
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByLabel(form.typed, { exact: true })).toHaveValue("habitat");
+    await page.keyboard.press("Escape");
+    await page.getByRole("alertdialog", { name: DISCARD }).getByRole("button", { name: "Descartar" }).click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(triggerOf(page, form)).toBeFocused();
+    dialog = await openForm(page, form);
+    await expect(dialog.getByLabel(form.typed, { exact: true })).toHaveValue("");
+  });
+
+  for (const id of ["F2", "F5"]) {
+    const form = formCase(id);
+    test("022 AC-05 AC-17 AC-18 " + id + " " + form.title + " opens from the row menu by keyboard and focus returns to the row button", async ({ page }) => {
+      await openPage(page, form);
+      const trigger = triggerOf(page, form);
+      await trigger.focus();
+      await page.keyboard.press("Enter");
+      await expect(page.getByRole("menuitem", { name: form.menu?.item ?? "" })).toBeFocused();
+      await page.keyboard.press("Enter");
+      const dialog = page.getByRole("dialog", { name: form.title });
+      await expect(dialog.getByLabel(form.first, { exact: true })).toBeFocused();
+      await page.keyboard.press("Escape");
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+      await expect(trigger).toBeFocused();
+    });
+  }
+
+  for (const chord of ["Control+Enter", "Meta+Enter"]) {
+    test("022 AC-08 F8 " + chord + " in the prompt sends once; plain Enter adds a line", async ({ page }) => {
+      const calls = apiCalls(page, PROPOSALS);
+      const form = formCase("F8");
+      await openPage(page, form, { extra: F8_DATA });
+      const dialog = await openForm(page, form);
+      const prompt = await fillProposal(dialog);
+      await prompt.press("End");
+      await prompt.press("Enter");
+      await expect(prompt).toHaveValue(/\n$/u);
+      expect(calls.filter((call) => call.startsWith("POST"))).toHaveLength(0);
+      await prompt.press(chord);
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+      expect(calls.filter((call) => call.startsWith("POST"))).toHaveLength(1);
+    });
+  }
 });
