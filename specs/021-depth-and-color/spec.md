@@ -310,7 +310,7 @@ Ninguno nuevo.
 | `layout.spec.ts-snapshots/activity-mobile-dark-linux.png` | FR-001, FR-008 (insignias suaves), FR-014/015 (avatares), FR-018 (fecha relativa); 021, enmienda: baseline agregada por 020 | falla (1,83 %) · cambia |
 | `layout.spec.ts-snapshots/login-light-linux.png` | FR-001 (lienzo), FR-003 (card con sombra); 021, enmienda: baseline agregada por 020 | pasa (0,36 %) · cambia |
 
-(021, enmienda) El árbol tiene **10** baselines (020 agregó tres). Medición del 2026-12-16 (UTC-3) en `c2b8bdc`, tras las correcciones de la revisión, sin regenerar nada: con la tolerancia por defecto (umbral por píxel 0,2 y `maxDiffPixelRatio` 0,01) **fallan 5 de las 10**; las otras cinco pasan solo porque su cambio queda bajo el 1 % de los píxeles. Con umbral 0 **cambian 9 de las 10**; `home-card` es la única idéntica (su recorte no incluye nada que la 021 cambie). Ninguna se regenera sin la aprobación de Javier con sus propias palabras.
+(021, enmienda) El árbol tiene **10** baselines (020 agregó tres). Medición del 2026-12-16 (UTC-3) en `c2b8bdc`, tras las correcciones de la revisión, sin regenerar nada: con la tolerancia por defecto (umbral por píxel 0,2 y `maxDiffPixelRatio` 0,01) **fallan 5 de las 10**; las otras cinco pasan solo porque su cambio queda bajo el 1 % de los píxeles. Con umbral 0 **cambian 9 de las 10**; `home-card` es la única idéntica (su recorte no incluye nada que la 021 cambie). Ninguna se regenera sin la aprobación de Javier con sus propias palabras. (021, enmienda) **Aprobación:** el 2026-12-16 a las 15:42 (UTC-3) Javier respondió "Sí, regenera esas 9 y las 3 nuevas"; se regeneraron solo esas 9 existentes (todas menos `home-card`) y las 3 nuevas. `home-card`, `playwright.visual.config.ts` y los umbrales quedan sin cambios.
 
 Baselines **nuevas** (opt-in en `fidelity-map.json`), **aprobadas por Javier el 2026-12-15 22:08: "Sí, súmalas"**: `toast-light` (toast visible), `empty-state-light` (solo si DV-2), `activity-avatars-dark` (Auditoría con avatares y insignias suaves).
 
@@ -356,4 +356,4 @@ Baselines **nuevas** (opt-in en `fidelity-map.json`), **aprobadas por Javier el 
 | D-2 | DEP-1/DEP-2: ¿librería de íconos o de toasts? | **Resuelta: "Sí, lucide-react y una librería de toasts" (Javier, 2026-12-15 22:08)** | Resuelta |
 | D-3 | Auditoría: ¿tiempos relativos o siempre fecha absoluta? | Relativo < 24 h, absoluto después, `title` completo | No |
 | D-4 | ¿Los enlaces de texto en prosa siguen en color de marca? | Sí (excepción de FR-006) | No |
-| D-5 | Aprobación de baselines regeneradas y nuevas (una sola vez al cierre de 020+021) | Pendiente; solo Javier | Sí, antes del merge |
+| D-5 | Aprobación de baselines regeneradas y nuevas (una sola vez al cierre de 020+021) | Aprobada por Javier el 2026-12-16 15:42 (UTC-3): "Sí, regenera esas 9 y las 3 nuevas" (9 existentes que cambiaron y las 3 nuevas; home-card y los umbrales sin cambios) | Sí, antes del merge |

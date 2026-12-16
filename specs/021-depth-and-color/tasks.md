@@ -423,19 +423,21 @@
   - Three screens opted in: `toast-light` (success toast on screen; the page clock is frozen with `page.clock` so the 5 s timer cannot fire), `empty-state-light`, `activity-avatars-dark` (Auditoría with avatars and soft badges); the `fidelity-map.json` list and the 020 AC-18 list test grow by those three names.
   - Generated only with `--update-snapshots=missing` so no existing PNG is rewritten; `git status` afterwards shows exactly three new PNGs and no modified PNG (these three are the ones Javier approved: "Sí, súmalas").
 
-- [ ] **T121** Visual comparison of the ten existing baselines, then stop for approval  
+- [x] **T121** Visual comparison of the ten existing baselines, then stop for approval  
   **Tags**: AC-19 · **Depends on**: T120, T113 · **Commit**: `(no commit)`  
   **Files**: `~/.cache/agentlab-021/visual-diff.txt`  
   **Done when**:
   - Run the visual compare (no `--update-snapshots`) twice: at the committed tolerance (per-pixel threshold 0.2, `maxDiffPixelRatio` 0.01) and at threshold 0 (computed outside the repo, the config is not changed). Measured 2026-12-16 (UTC-3) at `c2b8bdc`, after the review fixes: at the default tolerance **5 of the 10 existing baselines fail** (`home-dashboard-light`, `approvals-master-detail-dark`, `create-section-light`, `mcp-tools-empty-light`, `activity-mobile-dark`) and the other five pass only because their change stays under 1 % of the pixels; at threshold 0 **9 of the 10 change** and only `home-card` is identical; the 3 new baselines pass at the default tolerance and differ by 0.4 % at threshold 0. Per-baseline counts in ``/.cache/agentlab-021/t121-r2/summary.md`. The list of failing screens and the cropped diffs (`scripts/visual-diff-for-agent.mjs`, at most two rounds) are saved; nothing is regenerated and no ad hoc screenshot is taken by the agent (constitution: no ad hoc screenshots).
   - Report to Haru for Javier: the ten screens, why each changed, and the three new baselines. This task ends here until Javier answers in his own words.
+  - Closed 2026-12-16 15:42 (UTC-3): Javier answered "Sí, regenera esas 9 y las 3 nuevas" (see T122).
 
-- [ ] **T122** Regenerate only the baselines Javier approves  
+- [x] **T122** Regenerate only the baselines Javier approves  
   **Tags**: AC-04, AC-19 · **Depends on**: T121 · **Commit**: `test(web): regenerate visual baselines approved by Javier`  
   **Files**: `apps/web/e2e/visual/*-snapshots/*.png (only the approved ones)`  
   **Done when**:
   - Only after Javier's explicit approval (SC-006, D-5), regenerate the approved screens with `--update-snapshots -g "<name>"` one by one; a screen he rejects is not regenerated and its test stays red until fixed.
   - Separate commit; its message and the PR body quote the approval.
+  - Closed 2026-12-16: Javier approved at 15:42 (UTC-3), answering the question card about regenerating the 9 existing baselines that changed and the 3 new ones, without touching the thresholds or home-card: "Sí, regenera esas 9 y las 3 nuevas". Regenerated exactly those 12 (`shell-light`, `shell-dark`, `home-dashboard-light`, `table-light`, `login-light`, `approvals-master-detail-dark`, `create-section-light`, `mcp-tools-empty-light`, `activity-mobile-dark`, `toast-light`, `empty-state-light`, `activity-avatars-dark`) in one run of the visual config that excluded home-card by grep (the listed run held exactly those 12 tests). `home-card-linux.png` is byte-identical (sha256 `d1a7a94c…`), and `playwright.visual.config.ts` and the tolerances are unchanged. The new PNGs are byte-identical to the T121 round 2 actuals, and a compare run afterwards passes 13 of 13.
 
 - [ ] **T123** Final verify and PR draft  
   **Tags**: AC-03, AC-19 · **Depends on**: T122 · **Commit**: `(PR)`  
