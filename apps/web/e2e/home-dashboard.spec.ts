@@ -59,7 +59,10 @@ for (const theme of ["light", "dark"] as const) {
     for (const value of ["12", "7", "3", "2", "0"]) await expect(page.locator(CARD).getByText(value, { exact: true })).toBeVisible();
     await expect(page.getByText("Todas las entregas se procesaron bien.")).toBeVisible();
     await expect(page.getByRole("region", { name: "Actividad reciente" }).getByRole("listitem")).toHaveCount(5);
-    await expect(page.locator(CARD + " svg")).toHaveCount(0);
+    // 021 FR-016 (DV-3): each card holds exactly its sparkline and no other icon.
+    await expect(page.locator(CARD + " svg")).toHaveCount(5);
+    await expect(page.locator(CARD + " svg[data-sparkline][aria-hidden='true']")).toHaveCount(5);
+    await expect(page.locator(CARD + " [data-trend]")).toHaveCount(5);
     expect([...new Set(calls.map(normalized))].sort()).toEqual(EXPECTED.map(normalized).sort());
     expect(calls.filter((call) => new URL(call, "http://e2e.local").searchParams.get("pageSize") === "1")).toEqual([]);
     await page.getByRole("link", { name: "Revisar aprobaciones" }).click();

@@ -600,7 +600,12 @@
     "retry": "Reintentar",
     "loading": "Cargando",
     "noActivity": "Todavía no hay actividad registrada.",
-    "actor": "Usuario {{id}}"
+    "actor": "Usuario {{id}}",
+    "trend": {
+      "new": "{{n}} esta semana",
+      "newPending": "{{n}} nuevas esta semana",
+      "none": "Sin cambios"
+    }
   },
   "pager": {
     "showing": "Mostrando {{first}}-{{last}} de {{total}}",
