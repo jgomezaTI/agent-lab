@@ -18,7 +18,8 @@ const log = {
 };
 
 const CLIENTS_ROUTE = { path: "/api/v1/clients", body: page([]) };
-const LOGS_ROUTE = { path: "/api/v1/audit-logs", body: page([log]) };
+const LOGS = "/api/v1/audit-logs";
+const LOGS_ROUTE = { path: LOGS, body: page([log]) };
 
 afterEach(() => {
   cleanup();
@@ -42,6 +43,17 @@ describe("AC-06 Actividad", () => {
     const csv = await screen.findByRole("menuitem", { name: "CSV" });
     expect(csv.getAttribute("href")).toBe("/api/v1/audit-logs/export?format=csv&eventKey=vault.secret_rotated");
     expect(screen.getByRole("menuitem", { name: "JSONL" }).getAttribute("href")).toBe("/api/v1/audit-logs/export?format=jsonl&eventKey=vault.secret_rotated");
+  });
+
+  it("021 AC-10 the actor column shows an avatar beside the actor text, neutral for an opaque UUID, and stays secondary", async () => {
+    stubApi([CLIENTS_ROUTE, { path: LOGS, body: page([{ ...log, actorId: "ana.rojas" }, { ...log, id: "a2", actorId: log.correlationId }]) }]);
+    renderWithSession(<ActivityPage />, undefined, "/activity");
+    const named = await screen.findByTitle("ana.rojas");
+    expect(named.textContent).toBe("ana.rojas");
+    expect(named.previousElementSibling?.textContent).toBe("AR");
+    const opaque = screen.getAllByTitle(log.correlationId).find((element) => element.previousElementSibling?.hasAttribute("data-avatar") === true);
+    expect(opaque?.previousElementSibling?.className).toContain("bg-muted");
+    expect(named.closest("td")?.className).toContain("hidden");
   });
 
   it("020 AC-15 one Exportar button opens a menu with CSV and JSONL, the same links as before", async () => {

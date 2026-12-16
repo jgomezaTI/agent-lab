@@ -251,7 +251,7 @@
   - Avatar (24 px) + the unchanged visible name in the Clientes list and in every "Cliente" column of knowledge servers, connections, rules, deliveries and secrets (confirm each column with `rg "customer" apps/web/src/features`; the vault table column, if it exists, is included).
   - Rows still measure 40 px (e2e assertion on a seeded table); the name text stays in the DOM.
 
-- [ ] **T063** Avatars beside the actor in Auditoría  
+- [x] **T063** Avatars beside the actor in Auditoría  
   **Tags**: FR-015, AC-10 · **Depends on**: T061, T032 · **Commit**: `feat(web): avatar beside the audit actor`  
   **Files**: `apps/web/src/features/audit/components/activity-page.tsx`, `apps/web/src/features/audit/components/activity-page.test.tsx`  
   **Done when**:

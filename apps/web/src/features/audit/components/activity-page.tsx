@@ -2,6 +2,7 @@ import { AUDIT_CATALOG, isAuditEventKey, type AuditLogView } from "@agentlab/con
 import { useMemo, type ReactElement } from "react";
 import { useTranslation } from "react-i18next";
 import { formatDateTime, formatShortDateTime } from "../../../format";
+import { AvatarName } from "../../../shared/components/avatar";
 import { Pager } from "../../../shared/components/pager";
 import { DataTable, type DataColumn } from "../../../shared/components/data-table";
 import { useAuditLogs } from "../api/audit";
@@ -42,7 +43,7 @@ function useActivityColumns(): readonly DataColumn<AuditLogView>[] {
     () => [
       { id: "date", header: () => t("audit.fields.date"), cell: ({ row }) => <DateCell value={row.original.createdAt} locale={i18n.language} /> },
       { id: "type", header: () => t("audit.fields.type"), cell: ({ row }) => <EventType label={t(eventLabelKey(row.original.eventKey))} /> },
-      { id: "actor", header: () => t("audit.fields.actor"), meta: { priority: "secondary" }, cell: ({ row }) => row.original.actorId },
+      { id: "actor", header: () => t("audit.fields.actor"), meta: { priority: "secondary" }, cell: ({ row }) => <AvatarName name={row.original.actorId} /> },
       { id: "result", header: () => t("audit.fields.result"), cell: ({ row }) => <StatusBadge tone={RESULT_TONES[row.original.result]} label={t(RESULT_LABELS[row.original.result].i18nKey)} /> },
       {
         id: "correlationId",
