@@ -229,7 +229,7 @@
 
 ## Phase 6 — Identity (FR-014, 015)
 
-- [ ] **T060** Avatar tokens and the pure avatar model  
+- [x] **T060** Avatar tokens and the pure avatar model  
   **Tags**: FR-014, AC-09, AC-04 · **Depends on**: T010, T011 · **Commit**: `feat(web): avatar tokens and deterministic initials`  
   **Files**: `apps/web/src/index.css`, `apps/web/src/shared/components/avatar-model.ts (new)`, `apps/web/src/shared/components/avatar-model.test.ts (new)`, `apps/web/src/theme/contrast-021.spec.ts`  
   **Done when**:
@@ -534,3 +534,4 @@ Every FR-001…FR-027 and AC-01…AC-19 appears in at least one task (checked by
 - T050: icons/index.ts keeps the .ts name that ui.icons.json and mas/icon-library point at, so Icon uses createElement instead of JSX. Both deep-import fixtures (apps/web and packages/ui) fail with mas/icon-library, so no extra no-restricted-imports pattern was needed. knip flagged contrast-math luminance as an unused export left by T011; it is now private (commit 42c4311).
 - T050/T052: tasks.md amends dependency-scope.spec.ts only at T090, but lucide-react lands in T050, so the web half (19 deps, with lucide-react pinned to 1.72.0) was amended in place right away (commit after T051). The ui half waits for T090. home-page.test 018 AC-05 'without icons' now ignores the decorative header pill ([data-page-icon]). page-header.test 020 AC-03 walks one more level because the h1 sits in the pill row.
 - T053: empty-state-svg-visible and empty-state-image stay; the new empty-state-icon-only rule is stricter (no literal svg or img at all). The ok fixture shows <Icon> is allowed. layout-lists.spec.ts also carries the 020 AC-09 header-band amendment: T032 made the header row bg-muted, and that e2e still expected transparent. layout.spec.ts 020 AC-11 now expects the pill at x=16 and the h1 at 60 (separate test commit).
+- T060: vitest only collects src/**/*.spec.ts and *.test.tsx, so the pure test is avatar-model.spec.ts, not avatar-model.test.ts.

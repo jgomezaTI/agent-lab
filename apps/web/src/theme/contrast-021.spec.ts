@@ -61,6 +61,9 @@ const PAIRS: readonly Pair[] = [
   { fg: "brand-400", bg: "selected", min: 3, themes: ["dark"] },
 ];
 
+const AVATAR_BUCKETS = [1, 2, 3, 4, 5, 6, 7, 8] as const;
+const AVATAR_PAIRS: readonly Pair[] = AVATAR_BUCKETS.map((bucket) => ({ fg: "avatar-" + String(bucket) + "-fg", bg: "avatar-" + String(bucket) + "-bg", min: 4.5, themes: BOTH }));
+
 function failures(pairs: readonly Pair[]): string[] {
   return pairs.flatMap((pair) =>
     pair.themes.flatMap((theme) => {
@@ -135,5 +138,17 @@ describe("021 AC-06 soft semantic tones", () => {
     const ratio = contrast(token("light", "pending"), token("light", "pending-soft"));
     expect(ratio).toBeGreaterThanOrEqual(3);
     expect(ratio).toBeLessThan(3.3);
+  });
+});
+
+describe("021 AC-09 avatar tokens", () => {
+  it("021 AC-04 021 AC-09 the eight avatar initials pass 4.5:1 on their circle in both themes", () => {
+    expect(failures(AVATAR_PAIRS)).toEqual([]);
+  });
+
+  it("021 AC-09 the worst avatar pair still clears 7:1 in light and 8:1 in dark", () => {
+    const worst = (theme: "light" | "dark"): number => Math.min(...AVATAR_PAIRS.map((pair) => contrast(token(theme, pair.fg), token(theme, pair.bg))));
+    expect(worst("light")).toBeGreaterThan(7);
+    expect(worst("dark")).toBeGreaterThan(8);
   });
 });

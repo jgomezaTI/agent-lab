@@ -55,6 +55,22 @@
   --color-neutral-ink: var(--neutral-ink);
   --color-merged-soft: var(--merged-soft);
   --color-merged-ink: var(--merged-ink);
+  --color-avatar-1: var(--avatar-1-bg);
+  --color-avatar-1-fg: var(--avatar-1-fg);
+  --color-avatar-2: var(--avatar-2-bg);
+  --color-avatar-2-fg: var(--avatar-2-fg);
+  --color-avatar-3: var(--avatar-3-bg);
+  --color-avatar-3-fg: var(--avatar-3-fg);
+  --color-avatar-4: var(--avatar-4-bg);
+  --color-avatar-4-fg: var(--avatar-4-fg);
+  --color-avatar-5: var(--avatar-5-bg);
+  --color-avatar-5-fg: var(--avatar-5-fg);
+  --color-avatar-6: var(--avatar-6-bg);
+  --color-avatar-6-fg: var(--avatar-6-fg);
+  --color-avatar-7: var(--avatar-7-bg);
+  --color-avatar-7-fg: var(--avatar-7-fg);
+  --color-avatar-8: var(--avatar-8-bg);
+  --color-avatar-8-fg: var(--avatar-8-fg);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
@@ -147,6 +163,22 @@
   --duration-fast: 150ms;
   color-scheme: light;
   accent-color: var(--primary);
+  --avatar-1-bg: oklch(0.92 0.05 272);
+  --avatar-1-fg: oklch(0.36 0.1 272);
+  --avatar-2-bg: oklch(0.92 0.05 155);
+  --avatar-2-fg: oklch(0.36 0.1 155);
+  --avatar-3-bg: oklch(0.92 0.05 27);
+  --avatar-3-fg: oklch(0.36 0.1 27);
+  --avatar-4-bg: oklch(0.92 0.05 235);
+  --avatar-4-fg: oklch(0.36 0.1 235);
+  --avatar-5-bg: oklch(0.92 0.05 75);
+  --avatar-5-fg: oklch(0.36 0.1 75);
+  --avatar-6-bg: oklch(0.92 0.05 330);
+  --avatar-6-fg: oklch(0.36 0.1 330);
+  --avatar-7-bg: oklch(0.92 0.05 195);
+  --avatar-7-fg: oklch(0.36 0.1 195);
+  --avatar-8-bg: oklch(0.92 0.05 305);
+  --avatar-8-fg: oklch(0.36 0.1 305);
 }
 
 .dark {
@@ -198,6 +230,22 @@
   --shadow-dialog-value: 0 0 0 1px oklch(1 0 0 / 0.1), 0 12px 32px oklch(0 0 0 / 0.6);
   --shadow-popover-value: 0 0 0 1px oklch(1 0 0 / 0.08), 0 4px 12px oklch(0 0 0 / 0.5);
   color-scheme: dark;
+  --avatar-1-bg: oklch(0.32 0.07 272);
+  --avatar-1-fg: oklch(0.9 0.07 272);
+  --avatar-2-bg: oklch(0.32 0.07 155);
+  --avatar-2-fg: oklch(0.9 0.07 155);
+  --avatar-3-bg: oklch(0.32 0.07 27);
+  --avatar-3-fg: oklch(0.9 0.07 27);
+  --avatar-4-bg: oklch(0.32 0.07 235);
+  --avatar-4-fg: oklch(0.9 0.07 235);
+  --avatar-5-bg: oklch(0.32 0.07 75);
+  --avatar-5-fg: oklch(0.9 0.07 75);
+  --avatar-6-bg: oklch(0.32 0.07 330);
+  --avatar-6-fg: oklch(0.9 0.07 330);
+  --avatar-7-bg: oklch(0.32 0.07 195);
+  --avatar-7-fg: oklch(0.9 0.07 195);
+  --avatar-8-bg: oklch(0.32 0.07 305);
+  --avatar-8-fg: oklch(0.9 0.07 305);
 }
 
 /* Borders default to the hairline token; without it Tailwind 4 draws currentColor (black) on every bare `border` of packages/ui. */
