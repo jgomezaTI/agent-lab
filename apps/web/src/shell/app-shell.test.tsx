@@ -45,3 +45,11 @@ describe("018 AC-06 one theme state for both shell footers", () => {
     expect(listeners).toHaveLength(0);
   });
 });
+
+describe("021 AC-16 toast host in the shell", () => {
+  it("021 AC-16 the signed-in shell mounts one toast region reachable with F8", async () => {
+    stubDarkOs();
+    renderWithSession(<AppShell items={[]}><p>{CONTENT}</p></AppShell>);
+    expect(await screen.findAllByRole("region", { name: "Avisos (F8)" })).toHaveLength(1);
+  });
+});

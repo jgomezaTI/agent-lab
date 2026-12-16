@@ -332,7 +332,7 @@
   - `toast.tsx` (shadcn-style wrappers, generic, no i18n, no app imports): `ToastProvider`, `ToastViewport` (`fixed bottom-6 right-6`, max 360 px, `left-4 right-4` under 640 px, `gap-2`, high z-index above the dialog overlay), `Toast` (`rounded-lg bg-popover p-3 shadow-popover`, fade in 150 ms; the slide is `motion-safe:` only), `ToastTitle` (`text-sm font-medium`), `ToastDescription` (`text-[13px] text-muted-foreground`), `ToastClose` (`size-8`).
   - `dependency-scope.spec.ts`: the 019 AC-12 and 020 AC-18 set assertions are rewritten as "previous set plus the two 021-approved packages" (web 19 deps, ui 11) with a comment quoting Javier's approval; the PR body lists the file under "Excepciones de gates".
 
-- [ ] **T091** Toast store, hook, Toaster and AppShell mount  
+- [x] **T091** Toast store, hook, Toaster and AppShell mount  
   **Tags**: FR-022, FR-023, AC-16, AC-18 · **Depends on**: T090, T050 · **Commit**: `feat(web): toast provider and useToast hook`  
   **Files**: `apps/web/src/shared/hooks/toast-store.ts (new)`, `apps/web/src/shared/hooks/use-toast.ts (new)`, `apps/web/src/shared/components/toast.tsx (new)`, `apps/web/src/shell/app-shell.tsx`, `apps/web/src/shell/app-shell.test.tsx`, `apps/web/src/locales/es-CL.json`  
   **Done when**:
@@ -545,3 +545,4 @@ Every FR-001…FR-027 and AC-01…AC-19 appears in at least one task (checked by
 - T080: Badge, the Dialog close button and the theme segmented control also moved from transition-colors/opacity to transition-ui, so no loose transition-colors is left anywhere. e2e depth-surfaces and primitives: 6 passed (e2e-t080.log).
 - T081: the 021 AC-15 e2e DOM check lives in e2e/depth-surfaces.spec.ts: it holds /me with a route gate, sees the busy shell skeleton and no 'Cargando…', then releases it (14 passed with shell.spec, e2e-t081.log). The new component test is session-gate.test.tsx; proposal-detail and integrations-page each gained a 021 AC-15 test.
 - T090: the lockfile adds only the @radix-ui/react-toast 1.3.1 pin; its Radix dependencies were already pinned. check-new-deps: 'check-new-deps ok (2 nuevos)'. ToastClose takes a label prop, like DialogContent's closeLabel, so the primitive carries no copy.
+- T091: the store is a ToastStore class, because mas/no-module-state forbids module-level state; ToastHost owns one instance per shell. Item flag is isOpen (naming-convention). Copy keys: toast.label 'Aviso' (Radix provider label), toast.region 'Avisos ({hotkey})' (the viewport region, F8), toast.dismiss 'Cerrar aviso'. The pure store test is toast-store.spec.ts. check-i18n also flagged the T073 trend keys as orphans, because they were chosen through a ternary; fixed with literal t() calls (separate fix commit).

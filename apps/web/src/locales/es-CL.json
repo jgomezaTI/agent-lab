@@ -655,5 +655,10 @@
   "empty": {
     "filteredTitle": "No hay resultados con estos filtros",
     "filtered": "Prueba con otros filtros o límpialos para ver todo."
+  },
+  "toast": {
+    "label": "Aviso",
+    "region": "Avisos ({hotkey})",
+    "dismiss": "Cerrar aviso"
   }
 }
