@@ -62,7 +62,7 @@
   },
   "repos": {
     "title": "Repositorios",
-    "empty": "Aún no hay repositorios registrados.",
+    "empty": "Registra el repositorio donde AgentLab creará las ramas y los Pull Requests.",
     "fields": {
       "customer": "Cliente",
       "product": "Producto",
@@ -428,7 +428,7 @@
       "apiCredential": "Credencial API de Jira",
       "webhookSecret": "Secreto del webhook",
       "webhookUrl": "URL del webhook",
-      "empty": "Aún no hay conexiones.",
+      "empty": "Crea una conexión para que los tickets de Jira etiquetados lleguen a AgentLab.",
       "delete": "Eliminar conexión",
       "deleteBlocked": "No se puede eliminar: la conexión tiene reglas activas.",
       "webhookHint": "Configura esta URL en Jira Automation con el encabezado X-AgentLab-Webhook-Secret.",
@@ -444,7 +444,7 @@
       "label": "Etiqueta",
       "mode": "Modo",
       "repository": "Repositorio",
-      "empty": "Aún no hay reglas.",
+      "empty": "Define a qué producto y repositorio va cada proyecto y etiqueta de Jira.",
       "delete": "Eliminar regla",
       "confirmDelete": {
         "title": "¿Eliminar esta regla?",
@@ -458,7 +458,7 @@
       "status": "Estado",
       "errorCode": "Código de error",
       "correlation": "Correlación",
-      "empty": "Aún no hay entregas.",
+      "empty": "Aquí verás cada ticket que llegue desde Jira y cómo respondió AgentLab.",
       "emptyTitle": "Aún no hay entregas"
     },
     "fields": {

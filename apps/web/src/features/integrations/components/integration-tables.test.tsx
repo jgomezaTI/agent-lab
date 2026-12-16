@@ -35,8 +35,8 @@ describe("AC-02 integration tables", () => {
         <DeliveriesTable deliveries={[]} names={customerNames()} />
       </>,
     );
-    expect(await screen.findByText("Aún no hay conexiones.")).toBeTruthy();
-    expect(screen.getByText("Aún no hay reglas.")).toBeTruthy();
-    expect(screen.getByText("Aún no hay entregas.")).toBeTruthy();
+    expect(await screen.findByText("Crea una conexión para que los tickets de Jira etiquetados lleguen a AgentLab.")).toBeTruthy();
+    expect(screen.getByText("Define a qué producto y repositorio va cada proyecto y etiqueta de Jira.")).toBeTruthy();
+    expect(screen.getByText("Aquí verás cada ticket que llegue desde Jira y cómo respondió AgentLab.")).toBeTruthy();
   });
 });
