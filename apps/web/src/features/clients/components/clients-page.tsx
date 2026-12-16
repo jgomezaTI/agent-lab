@@ -16,6 +16,9 @@ import { ROLE_LABELS, SCAN_LABELS } from "./labels";
 import { PageLayout } from "../../../shared/components/page-layout";
 import { CreateSection, CreateTrigger } from "../../../shared/components/create-section";
 import { useCreateSection, type CreateSectionState } from "../../../shared/hooks/use-create-section";
+import { FormDialog } from "../../../shared/components/form-dialog";
+import { FormDialogTrigger } from "../../../shared/components/form-dialog-trigger";
+import { useFormDialog } from "../../../shared/hooks/use-form-dialog";
 import { useDebouncedValue } from "../../../shared/hooks/use-debounced-value";
 import { EmptyState } from "../../../shared/components/empty-state";
 import { FilterBar } from "../../../shared/components/filter-bar";
@@ -135,13 +138,13 @@ export function ClientsPage(): ReactElement {
   const customers = useCustomers();
   const repositories = useRepositories(page);
   const customerItems = customers.data?.items ?? [];
-  const customer = useCreateSection("create-customer");
+  const customer = useFormDialog("customer");
   const product = useCreateSection("create-product");
   const repository = useCreateSection("create-repository");
   return (
-    <PageLayout icon="folder" title={t("nav.clientsRepos")} description={t("pages.clients.description")} actions={<Can I="clients:crear" a="all"><CreateTrigger section={customer} label={t(NEW_CLIENT.i18nKey)} /></Can>}>
+    <PageLayout icon="folder" title={t("nav.clientsRepos")} description={t("pages.clients.description")} actions={<Can I="clients:crear" a="all"><FormDialogTrigger dialog={customer} isFallback>{t(NEW_CLIENT.i18nKey)}</FormDialogTrigger></Can>}>
       <Can I="clients:crear" a="all">
-        <CreateSection section={customer} title={t(NEW_CLIENT.i18nKey)} entity="customer"><CustomerForm /></CreateSection>
+        <FormDialog dialog={customer} title={t(NEW_CLIENT.i18nKey)} size="sm" entity="customer"><CustomerForm /></FormDialog>
       </Can>
       <Can I="productos:crear" a="all">
         <CreateSection section={product} title={t(NEW_PRODUCT.i18nKey)} entity="product"><ProductForm customers={customerItems} /></CreateSection>

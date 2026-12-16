@@ -2,7 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { CUSTOMER_ID, CUSTOMERS, list, mockApi, STAMP, type MockRoute } from "./api-mock.ts";
 import { DESKTOP, MOBILE, THEMES } from "./layout-helpers.ts";
-import { problemBody } from "./pattern-fixtures.ts";
+import { problemBody, SECRET, SECRET_NAME, SECRETS } from "./pattern-fixtures.ts";
 import { COMPLIANCE, PROPOSAL, PROPOSAL_DETAIL, PROPOSAL_ID } from "./proposal-fixtures.ts";
 import { EMPTY_PAGES, setThemeCookie, VAULT_STATUS } from "./shell-fixtures.ts";
 
@@ -36,25 +36,42 @@ async function openPaused(page: Page, path: string, routes: readonly MockRoute[]
   await page.clock.pauseAt(new Date(T0.getTime() + AUTO_CLOSE_MS * 2));
 }
 
-async function openClientForm(page: Page, status = 201): Promise<Locator> {
-  const routes: readonly MockRoute[] = [{ method: "POST", path: "/api/v1/clients", status, body: status === 201 ? CUSTOMER : problemBody(status) }, ...BASE];
-  await openPaused(page, CLIENTS, routes);
-  await page.locator("main header").getByRole("button", { name: "Nuevo cliente" }).click();
-  return page.getByRole("form", { name: CREATE });
+async function openClients(page: Page): Promise<void> {
+  await openPaused(page, CLIENTS, [{ method: "POST", path: "/api/v1/clients", status: 201, body: CUSTOMER }, ...BASE]);
 }
 
-async function createClient(form: Locator, slug: string): Promise<void> {
+function clientTrigger(page: Page): Locator {
+  return page.locator("main header").getByRole("button", { name: "Nuevo cliente" });
+}
+
+/** Spec 022: every creation re-opens the "Nuevo cliente" dialog; a save closes it and the toast follows the close. */
+async function createClient(page: Page, slug: string): Promise<void> {
+  await clientTrigger(page).click();
+  const form = page.getByRole("dialog").getByRole("form", { name: CREATE });
   await form.getByLabel("Identificador").fill(slug);
   await form.getByLabel("Nombre").fill(slug);
   await form.getByRole("button", { name: CREATE }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
 }
 
-async function raiseCreated(page: Page, form: Locator, slug: string): Promise<Locator> {
+async function raiseCreated(page: Page, slug: string): Promise<Locator> {
   const count = await page.locator(SUCCESS).count();
-  await createClient(form, slug);
+  await createClient(page, slug);
   await expect(page.locator(SUCCESS)).toHaveCount(count + 1);
   await tick(page);
   return page.locator(SUCCESS).last();
+}
+
+/** 021 AC-16 danger toasts now come from a failing action outside a modal (spec 022 DV-4): revoking a secret answers 500. */
+async function revokeFails(page: Page): Promise<void> {
+  await openPaused(page, "/vault", [
+    { method: "DELETE", path: SECRETS + "/" + SECRET.id, status: 500, body: problemBody(500) },
+    { path: SECRETS, body: list([SECRET]) },
+    ...BASE,
+  ]);
+  await page.getByRole("button", { name: "Acciones para " + SECRET_NAME }).click();
+  await page.getByRole("menuitem", { name: "Revocar" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Revocar" }).click();
 }
 
 test("021 AC-16 approving a proposal raises a polite success toast with the popover shadow that closes at 5 s", async ({ page }) => {
@@ -83,8 +100,8 @@ test("021 AC-16 approving a proposal raises a polite success toast with the popo
 
 test("021 AC-16 creating a client raises its toast; hovering or keyboard focus pauses the 5 s timer", async ({ page }) => {
   await page.setViewportSize(DESKTOP);
-  const form = await openClientForm(page);
-  const hovered = await raiseCreated(page, form, "enaex-a");
+  await openClients(page);
+  const hovered = await raiseCreated(page, "enaex-a");
   await expect(hovered).toContainText(CREATED);
   await hovered.hover();
   await tick(page, AUTO_CLOSE_MS * 2);
@@ -92,15 +109,14 @@ test("021 AC-16 creating a client raises its toast; hovering or keyboard focus p
   await page.mouse.move(0, 0);
   await tick(page, AUTO_CLOSE_MS + FRAME_MS * 4);
   await expect(page.locator(SUCCESS)).toHaveCount(0);
-  const focused = await raiseCreated(page, form, "enaex-b");
+  const focused = await raiseCreated(page, "enaex-b");
   await focused.getByRole("button", { name: "Cerrar aviso" }).focus();
   await tick(page, AUTO_CLOSE_MS * 2);
   await expect(focused).toBeVisible();
 });
 
-test("021 AC-16 a 500 on save keeps a danger toast that is announced assertively and does not auto-close", async ({ page }) => {
-  const form = await openClientForm(page, 500);
-  await createClient(form, "enaex-x");
+test("021 AC-16 a 500 on a non-modal action keeps a danger toast that is announced assertively and does not auto-close", async ({ page }) => {
+  await revokeFails(page);
   const toast = page.locator(DANGER);
   await expect(toast).toContainText(FAILED);
   await expect(toast).toContainText("Ocurrió un problema en el servidor. Intenta de nuevo.");
@@ -112,25 +128,25 @@ test("021 AC-16 a 500 on save keeps a danger toast that is announced assertively
 
 test("021 AC-16 AC-18 four toasts leave three, the close button is at least 32 px and focus never moves to a toast", async ({ page }) => {
   await page.setViewportSize(DESKTOP);
-  const form = await openClientForm(page);
+  await openClients(page);
   for (const slug of ["t-1", "t-2", "t-3", "t-4"]) {
-    await createClient(form, slug);
+    await createClient(page, slug);
     await tick(page);
-    await expect(form.getByRole("button", { name: CREATE })).toBeFocused();
+    await expect(clientTrigger(page)).toBeFocused();
   }
   await expect(page.locator(SUCCESS + "[data-state='open']")).toHaveCount(MAX_OPEN);
   const close = await page.locator(SUCCESS).last().getByRole("button", { name: "Cerrar aviso" }).boundingBox();
   expect(close?.width ?? 0).toBeGreaterThanOrEqual(CLOSE_MIN);
   expect(close?.height ?? 0).toBeGreaterThanOrEqual(CLOSE_MIN);
   await page.keyboard.press("Tab");
-  await expect(form.getByRole("button", { name: "Cancelar" })).toBeFocused();
+  expect(await page.evaluate(() => document.activeElement?.closest("li[data-tone]") ?? null)).toBeNull();
 });
 
 test("021 AC-02 AC-16 with reduced motion the toast does not slide, and at 375 px it spans the viewport minus 32 px", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.setViewportSize(MOBILE);
-  const form = await openClientForm(page);
-  const toast = await raiseCreated(page, form, "enaex-m");
+  await openClients(page);
+  const toast = await raiseCreated(page, "enaex-m");
   const translate = await toast.evaluate((element) => getComputedStyle(element).getPropertyValue("--tw-enter-translate-y").trim());
   expect(["", "0", "0px"]).toContain(translate);
   const rect = await toast.boundingBox();
@@ -141,8 +157,7 @@ for (const theme of THEMES) {
   test("021 AC-16 AC-18 no axe violations with a danger toast on screen, " + theme, async ({ page }) => {
     await setThemeCookie(page, theme);
     await page.setViewportSize(DESKTOP);
-    const form = await openClientForm(page, 500);
-    await createClient(form, "enaex-" + theme);
+    await revokeFails(page);
     await expect(page.locator(DANGER)).toBeVisible();
     await tick(page);
     await page.clock.resume();

@@ -64,7 +64,7 @@ test("018 AC-04 the header action appears only with the create ability and is vi
 });
 
 const HEADER_ACTIONS = [
-  { path: "/clients", label: "Nuevo cliente", target: "#create-customer" },
+  { path: "/clients", label: "Nuevo cliente", target: "[role='dialog']" },
   { path: "/vault", label: "Nuevo secreto", target: "#create-secret" },
   { path: "/integrations", label: "Nueva conexión Jira", target: "#create-jira-connection" },
   { path: "/mcp-factory", label: "Nueva propuesta", target: "#create-proposal" },

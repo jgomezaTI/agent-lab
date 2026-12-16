@@ -5,12 +5,14 @@ import { apiCalls, CONNECTION, problemBody, RULE, SECRET, SECRET_NAME, SECRETS }
 import { COMPLIANCE, PROPOSAL, PROPOSAL_DETAIL, PROPOSAL_ID } from "./proposal-fixtures.ts";
 import { EMPTY_PAGES, VAULT_STATUS } from "./shell-fixtures.ts";
 
-/** Spec 019 T044: the eight inline creation sections, vault form errors, 409 and refresh, four confirmations. */
+/**
+ * Spec 019 T044 and spec 022: creation forms open in a modal dialog ("DIALOG_FORMS"); the ones not migrated yet are
+ * still inline sections ("SECTION_FORMS"). Vault form errors, 409 and refresh, four confirmations.
+ */
 const CLIENTS = "/clients";
 const INTEGRATIONS = "/integrations";
 const REJECT = "Rechazar propuesta";
-const FORMS = [
-  { path: CLIENTS, label: "Nuevo cliente", id: "create-customer" },
+const SECTION_FORMS = [
   { path: CLIENTS, label: "Nuevo repositorio", id: "create-repository" },
   { path: "/vault", label: "Nuevo secreto", id: "create-secret" },
   { path: INTEGRATIONS, label: "Nueva conexión Jira", id: "create-jira-connection" },
@@ -23,7 +25,7 @@ const HIDE = "Ocultar";
 const SAVE = "Guardar secreto";
 const BASE: readonly MockRoute[] = [CUSTOMERS, ...EMPTY_PAGES, VAULT_STATUS];
 
-for (const form of FORMS) {
+for (const form of SECTION_FORMS) {
   test("019 AC-08 " + form.label + " expands inline from every trigger, focuses its first field and collapses", async ({ page }) => {
     await mockApi(page, BASE);
     await page.goto(form.path);
@@ -44,6 +46,67 @@ for (const form of FORMS) {
       await expect(section).toBeHidden();
       await expect(trigger).toBeFocused();
     }
+  });
+}
+
+interface DialogForm {
+  readonly path: string;
+  readonly label: string;
+  readonly submit: string;
+  readonly post: string;
+  readonly body: unknown;
+  readonly toast: string;
+  readonly fill: readonly (readonly [string, string])[];
+}
+
+const DIALOG_FORMS: readonly DialogForm[] = [
+  {
+    path: CLIENTS,
+    label: "Nuevo cliente",
+    submit: "Crear cliente",
+    post: "/api/v1/clients",
+    body: { id: CUSTOMER_ID, slug: "habitat", displayName: "Habitat", status: "active", createdAt: "2026-12-10T15:00:00.000Z", deletedAt: null },
+    toast: "Cliente creado",
+    fill: [["Identificador", "habitat"], ["Nombre", "Habitat"]],
+  },
+];
+
+for (const form of DIALOG_FORMS) {
+  test("022 AC-01 AC-05 AC-12 " + form.label + " opens a modal from every trigger, focuses its first field and gives focus back on close", async ({ page }) => {
+    await mockApi(page, BASE);
+    await page.goto(form.path);
+    await page.waitForLoadState("networkidle");
+    const triggers = page.locator("main").getByRole("button", { name: form.label, exact: true });
+    const count = await triggers.count();
+    expect(count).toBeGreaterThan(0);
+    for (let index = 0; index < count; index += 1) {
+      const trigger = triggers.nth(index);
+      await expect(trigger).toHaveAttribute("aria-haspopup", "dialog");
+      await expect(trigger).not.toHaveAttribute("aria-expanded", /.*/u);
+      await trigger.click();
+      const dialog = page.getByRole("dialog", { name: form.label });
+      await expect(dialog).toHaveAttribute("aria-modal", "true");
+      await expect(dialog.locator(FIELD).first()).toBeFocused();
+      await page.keyboard.press("Escape");
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+      await expect(triggers.nth(index)).toBeFocused();
+    }
+  });
+
+  test("022 AC-16 " + form.label + " saves from the modal: one request, the dialog closes, the toast follows and focus returns", async ({ page }) => {
+    const calls = apiCalls(page, form.post);
+    await mockApi(page, [{ method: "POST", path: form.post, status: 201, body: form.body }, ...BASE]);
+    await page.goto(form.path);
+    await page.waitForLoadState("networkidle");
+    const trigger = page.locator("main").getByRole("button", { name: form.label, exact: true }).first();
+    await trigger.click();
+    const dialog = page.getByRole("dialog", { name: form.label });
+    for (const [label, value] of form.fill) await dialog.getByLabel(label, { exact: true }).fill(value);
+    await dialog.getByRole("button", { name: form.submit }).click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(page.getByRole("region", { name: /^Avisos/u }).getByText(form.toast)).toBeVisible();
+    await expect(page.locator("main").getByRole("button", { name: form.label, exact: true }).first()).toBeFocused();
+    expect(calls.filter((call) => call.startsWith("POST"))).toHaveLength(1);
   });
 }
 

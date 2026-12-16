@@ -1,11 +1,13 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { expectCleanClose, expectDirtyCloseAsks, expectFocusOn, expectTypeEraseClean, openFormDialog, typeInto } from "../../../shared/testing/form-dialog-cases";
 import { page, renderWithSession, stubApi, VIEWER_SESSION, type StubRoute } from "../../../shared/testing/render";
 import { ClientsPage } from "./clients-page";
 
 const CLIENTS_ROUTE = "/clients";
 const REPOS_PATH = "/api/v1/repositories";
+const CLIENTS_PATH = "/api/v1/clients";
 const CREATED_AT = "2026-12-10T00:00:00Z";
 const MASTER = "master";
 const GIT_URL = "https://github.com/MAS-Consultores/enaex-mcp.git";
@@ -40,7 +42,7 @@ const snapshot = {
   createdAt: CREATED_AT,
 };
 const routes: readonly StubRoute[] = [
-  { path: "/api/v1/clients", body: page([{ id: C1, slug: "enaex", displayName: "Enaex", status: "active", createdAt: CREATED_AT, deletedAt: null }]) },
+  { path: CLIENTS_PATH, body: page([{ id: C1, slug: "enaex", displayName: "Enaex", status: "active", createdAt: CREATED_AT, deletedAt: null }]) },
   { path: REPOS_PATH, body: page([repository]) },
   { method: "POST", path: `/api/v1/repositories/${repository.id}/scans`, status: 201, body: snapshot },
 ];
@@ -63,7 +65,7 @@ describe("AC-02 clients and repositories page", () => {
   });
 
   it("021 review N4 the empty client list does not repeat its title in the description", async () => {
-    stubApi([{ path: "/api/v1/clients", body: page([]) }, { path: REPOS_PATH, body: page([]) }]);
+    stubApi([{ path: CLIENTS_PATH, body: page([]) }, { path: REPOS_PATH, body: page([]) }]);
     renderWithSession(<ClientsPage />, undefined, CLIENTS_ROUTE);
     expect(await screen.findByText("Aún no hay clientes")).toBeTruthy();
     expect(screen.getByText("Crea el primero para empezar.").textContent).toBe("Crea el primero para empezar.");
@@ -88,5 +90,43 @@ describe("AC-02 clients and repositories page", () => {
     expect(screen.queryByRole("button", { name: "Escanear" })).toBeNull();
     expect(screen.queryByRole("form", { name: "Registrar repositorio" })).toBeNull();
     expect(screen.queryByRole("form", { name: "Crear cliente" })).toBeNull();
+    expect(screen.queryByRole("button", { name: NEW_CLIENT })).toBeNull();
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+});
+
+const NEW_CLIENT = "Nuevo cliente";
+const SLUG = "Identificador";
+const customerRoutes: readonly StubRoute[] = [
+  { method: "POST", path: CLIENTS_PATH, status: 201, body: { id: "c2", slug: "habitat", displayName: "Habitat", status: "active", createdAt: CREATED_AT, deletedAt: null } },
+  ...routes,
+];
+
+describe("022 F1 Nuevo cliente in a modal", () => {
+  it("022 AC-01 AC-12 opens a modal named Nuevo cliente from a trigger with aria-haspopup, focus on the first field", async () => {
+    stubApi(routes);
+    renderWithSession(<ClientsPage />, undefined, CLIENTS_ROUTE);
+    expect((await screen.findByRole("button", { name: NEW_CLIENT })).getAttribute("aria-haspopup")).toBe("dialog");
+    await expectFocusOn(await openFormDialog(NEW_CLIENT, NEW_CLIENT), SLUG);
+  });
+
+  it("022 AC-16 a save sends one request, closes the dialog and returns focus to the trigger", async () => {
+    const calls = stubApi(customerRoutes);
+    renderWithSession(<ClientsPage />, undefined, CLIENTS_ROUTE);
+    const dialog = await openFormDialog(NEW_CLIENT, NEW_CLIENT);
+    await typeInto(dialog, SLUG, "habitat");
+    await typeInto(dialog, "Nombre", "Habitat");
+    fireEvent.click(screen.getByRole("button", { name: "Crear cliente" }));
+    await waitFor(() => { expect(screen.queryByRole("dialog")).toBeNull(); });
+    expect(calls.filter((call) => call.method === "POST" && call.path === CLIENTS_PATH)).toHaveLength(1);
+    await waitFor(() => { expect(document.activeElement).toBe(screen.getByRole("button", { name: NEW_CLIENT })); });
+  });
+
+  it("022 AC-06 a clean close and a type-then-erase close do not ask; a dirty close asks (AC-07)", async () => {
+    stubApi(routes);
+    renderWithSession(<ClientsPage />, undefined, CLIENTS_ROUTE);
+    await expectCleanClose(await openFormDialog(NEW_CLIENT, NEW_CLIENT));
+    await expectTypeEraseClean(await openFormDialog(NEW_CLIENT, NEW_CLIENT), SLUG);
+    await expectDirtyCloseAsks(await openFormDialog(NEW_CLIENT, NEW_CLIENT), SLUG);
   });
 });
