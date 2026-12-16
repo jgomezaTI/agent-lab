@@ -9,6 +9,7 @@ import { useTranslation } from "react-i18next";
 import { Input, Label, NativeSelect } from "../../../shared/components/form-fields";
 import { useCreateConnection, useCustomerSecrets } from "../api/integrations";
 import { createSubmit } from "../hooks/create-submit";
+import { useFailureToast } from "../../../shared/hooks/use-failure-toast";
 import { Choices, CustomerField, FormAlerts } from "./form-parts";
 import { useAnnounceCreated } from "../../../shared/hooks/use-create-section";
 import { FormActions } from "../../../shared/components/form-actions";
@@ -30,7 +31,7 @@ export function ConnectionForm({ customers }: { readonly customers: readonly Cus
   const ids = { site: useId(), api: useId(), hook: useId() };
   const form = useForm<ConnectionCreate>({ resolver: zodResolver(connectionCreateSchema), defaultValues: DEFAULTS });
   const secrets = useCustomerSecrets(form.watch("customerId")).data?.items ?? [];
-  const onSubmit = createSubmit(form, (values) => create.mutateAsync(values), { defaults: DEFAULTS, announce: useAnnounceCreated() });
+  const onSubmit = createSubmit(form, (values) => create.mutateAsync(values), { defaults: DEFAULTS, announce: useAnnounceCreated(), failed: useFailureToast() });
   return (
     <form aria-label={t("integrations.connections.create")} className="form-stack" onSubmit={(event) => void onSubmit(event)} noValidate>
       <CustomerField customers={customers} field={form.register("customerId")} />

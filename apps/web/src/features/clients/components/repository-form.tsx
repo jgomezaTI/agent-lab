@@ -12,6 +12,7 @@ import { FORM_MESSAGES } from "../../../shared/i18n/form-messages";
 import { ROLE_LABELS } from "./labels";
 import { Input, Label, NativeSelect } from "../../../shared/components/form-fields";
 import { useAnnounceCreated } from "../../../shared/hooks/use-create-section";
+import { useFailureToast } from "../../../shared/hooks/use-failure-toast";
 import { FormActions } from "../../../shared/components/form-actions";
 
 /** "secrets, vendor/private" -> ["secrets", "vendor/private"]. */
@@ -42,6 +43,7 @@ export function RepositoryForm({ customers }: { readonly customers: readonly Cus
   const ids = { role: useId(), url: useId(), prod: useId(), integ: useId(), forbidden: useId() };
   const form = useForm<RepositoryCreateInput, unknown, RepositoryCreate>({ resolver: zodResolver(repositoryCreateSchema), defaultValues: DEFAULTS });
   const announce = useAnnounceCreated();
+  const failed = useFailureToast();
   const onSubmit = form.handleSubmit(async (values) => {
     await register
       .mutateAsync(values)
@@ -49,8 +51,9 @@ export function RepositoryForm({ customers }: { readonly customers: readonly Cus
         form.reset(DEFAULTS);
         announce();
       })
-      .catch(() => {
+      .catch((error: unknown) => {
         form.setError("root", { message: FORM_MESSAGES.saveFailed.i18nKey });
+        failed(error);
       });
   });
   const { errors } = form.formState;

@@ -659,6 +659,7 @@
     "label": "Aviso",
     "region": "Avisos ({hotkey})",
     "dismiss": "Cerrar aviso",
+    "saveFailed": "No se pudo guardar",
     "created": {
       "customer": "Cliente creado",
       "product": "Producto creado",

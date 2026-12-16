@@ -10,6 +10,7 @@ import { Input, Label, NativeSelect } from "../../../shared/components/form-fiel
 import { FORM_MESSAGES } from "../../../shared/i18n/form-messages";
 import { useRegisterKnowledgeServer, useServiceTokens } from "../api/knowledge-servers";
 import { useAnnounceCreated } from "../../../shared/hooks/use-create-section";
+import { useFailureToast } from "../../../shared/hooks/use-failure-toast";
 import { FormActions } from "../../../shared/components/form-actions";
 
 const DEFAULTS: KnowledgeServerRegister = { customerId: "", clientId: "", baseUrl: "", bearerSecretRefId: "" };
@@ -34,13 +35,17 @@ export function KnowledgeServerForm({ customers }: { readonly customers: readonl
   const form = useForm<KnowledgeServerRegister>({ resolver: zodResolver(knowledgeServerRegisterSchema), defaultValues: DEFAULTS });
   const tokens = useServiceTokens(form.watch("customerId")).data ?? [];
   const announce = useAnnounceCreated();
+  const failed = useFailureToast();
   const onSubmit = form.handleSubmit((values) =>
     register.mutateAsync(values).then(
       () => {
         form.reset(DEFAULTS);
         announce();
       },
-      (error: unknown) => { form.setError("root", { message: failureKey(error) }); },
+      (error: unknown) => {
+        form.setError("root", { message: failureKey(error) });
+        failed(error);
+      },
     ),
   );
   const hasFieldError = Object.keys(form.formState.errors).some((key) => key !== "root");

@@ -10,6 +10,7 @@ import { FORM_MESSAGES } from "../../../shared/i18n/form-messages";
 import { PROVIDER_LABELS } from "./labels";
 import { Input, Label, NativeSelect } from "../../../shared/components/form-fields";
 import { useAnnounceCreated } from "../../../shared/hooks/use-create-section";
+import { useFailureToast } from "../../../shared/hooks/use-failure-toast";
 import { FormActions } from "../../../shared/components/form-actions";
 
 /** The value is write-only: the input is a password field, never echoed, and the form resets after saving. */
@@ -20,6 +21,7 @@ export function SecretForm({ customers }: { readonly customers: readonly Custome
   const defaults: SecretCreate = { customerId: "", name: "", providerType: "github_pat", value: "" };
   const form = useForm<SecretCreate>({ resolver: zodResolver(secretCreateSchema), defaultValues: defaults });
   const announce = useAnnounceCreated();
+  const failed = useFailureToast();
   const onSubmit = form.handleSubmit(async (values) => {
     await create
       .mutateAsync(values)
@@ -27,8 +29,9 @@ export function SecretForm({ customers }: { readonly customers: readonly Custome
         form.reset(defaults);
         announce();
       })
-      .catch(() => {
+      .catch((error: unknown) => {
         form.setError("root", { message: FORM_MESSAGES.saveFailed.i18nKey });
+        failed(error);
       });
   });
   const { errors } = form.formState;

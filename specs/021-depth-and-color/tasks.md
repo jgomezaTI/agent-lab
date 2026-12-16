@@ -350,7 +350,7 @@
   - Copy is one key per entity so gender agrees ("Cliente creado", "Conexión creada", "Regla creada", …); see plan.md `11 Q5.
   - `patterns-forms.spec.ts`:100 (019 AC-08) now expects the toast; both ids are cited.
 
-- [ ] **T093** Save-failure toasts  
+- [x] **T093** Save-failure toasts  
   **Tags**: FR-022, AC-16 · **Depends on**: T092 · **Commit**: `feat(web): danger toast on failed saves`  
   **Files**: `apps/web/src/features/clients/hooks/use-create-submit.ts`, `apps/web/src/features/integrations/hooks/create-submit.ts`, `apps/web/src/features/vault/components/secret-form.tsx`, `apps/web/src/features/mcp-factory/components/proposal-form.tsx`, `apps/web/src/features/mcp-catalog/components/knowledge-server-form.tsx`, `apps/web/src/features/clients/components/repository-form.tsx`, `apps/web/src/shared/components/problem-message.tsx`, `apps/web/src/locales/es-CL.json`  
   **Done when**:
@@ -547,3 +547,4 @@ Every FR-001…FR-027 and AC-01…AC-19 appears in at least one task (checked by
 - T090: the lockfile adds only the @radix-ui/react-toast 1.3.1 pin; its Radix dependencies were already pinned. check-new-deps: 'check-new-deps ok (2 nuevos)'. ToastClose takes a label prop, like DialogContent's closeLabel, so the primitive carries no copy.
 - T091: the store is a ToastStore class, because mas/no-module-state forbids module-level state; ToastHost owns one instance per shell. Item flag is isOpen (naming-convention). Copy keys: toast.label 'Aviso' (Radix provider label), toast.region 'Avisos ({hotkey})' (the viewport region, F8), toast.dismiss 'Cerrar aviso'. The pure store test is toast-store.spec.ts. check-i18n also flagged the T073 trend keys as orphans, because they were chosen through a ternary; fixed with literal t() calls (separate fix commit).
 - T092: CreateSection takes a required entity prop; created copy lives in toast.created.<entity> through a literal i18nKey map (check-i18n needs literal keys). The saved status line and createSection.saved are gone; create-section.test wraps the harness in ToastHost; patterns-forms 019 AC-08 now also cites 021 AC-16 and expects 'Secreto creado' in the Avisos region and no status inside the section.
+- T093: new shared hook use-failure-toast.ts (useFailureToast) raises toast.saveFailed 'No se pudo guardar' with t(problemKey(error)) as description; problem-message.tsx itself unchanged. createSubmit takes a failed callback, so rule-form.tsx and connection-form.tsx (not in the task's file list) pass useFailureToast(). Component tests: use-create-submit.test.tsx (500) and create-submit.test.tsx (409).
