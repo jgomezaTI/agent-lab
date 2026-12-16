@@ -18,10 +18,10 @@ describe("020 AC-01 base border layer", () => {
 });
 
 describe("020 AC-04 020 AC-07 layout rules of the design policy gate", () => {
-  it("020 AC-04 the self-test fires layout-scale, dashed-border and the empty-state svg and image rules", () => {
+  it("020 AC-04 021 AC-03 the self-test fires layout-scale, dashed-border and the empty-state svg, image and icon-only rules", () => {
     expect(run([SELF_TEST])).toContain(SELF_TEST_OK);
     const script = readFileSync(new URL("../../../scripts/check-design-policy.mjs", import.meta.url), "utf8");
-    for (const id of ["layout-scale", "dashed-border", "empty-state-image", "empty-state-svg-visible"]) {
+    for (const id of ["layout-scale", "dashed-border", "empty-state-image", "empty-state-svg-visible", "empty-state-icon-only"]) {
       expect(script).toContain(`id: "${id}"`);
     }
   });

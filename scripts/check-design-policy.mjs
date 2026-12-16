@@ -99,6 +99,8 @@ export const RULES = [
   { id: "empty-state-art", file: /(?:list-state|problem-message)[^/]*\.tsx$/, pattern: /<(?:svg|img)\b/ },
   // Spec 020 FR-006: the empty state's glyph is an svg hidden from assistive technology (written on one line), never an image.
   { id: "empty-state-image", file: /empty-state[^/]*\.tsx$/, pattern: /<img\b/ },
+  // Spec 021 FR-012: the empty state draws its art only through the central <Icon>; no literal svg or img at all.
+  { id: "empty-state-icon-only", file: /empty-state[^/]*\.tsx$/, pattern: /<(?:svg|img)\b/ },
   { id: "empty-state-svg-visible", file: /empty-state[^/]*\.tsx$/, pattern: /<svg\b(?![^>]*\baria-hidden="true")/ },
   { id: "dashed-border", pattern: /(?<![\w-])border-(?:dashed|dotted)(?![\w-])|border(?:-\w+)?-style\s*:\s*(?:dashed|dotted)/ },
   // Spec 020 FR-020: one fixed scale. Spacing 4/8/12/16/24/32/48 px (Tailwind 1, 2, 3, 4, 6, 8, 12), text 12/13/14/16/24 px

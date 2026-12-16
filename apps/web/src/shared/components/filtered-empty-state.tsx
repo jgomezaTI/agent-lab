@@ -8,6 +8,7 @@ export function FilteredEmptyState({ onClear }: { readonly onClear: () => void }
   const { t } = useTranslation();
   return (
     <EmptyState
+      icon="search"
       title={t("empty.filteredTitle")}
       description={t("empty.filtered")}
       action={<Button type="button" variant="outline" onClick={onClear}>{t("filters.clear")}</Button>}
