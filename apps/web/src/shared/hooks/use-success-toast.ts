@@ -26,7 +26,7 @@ export interface SaveOutcome {
 /**
  * Spec 022 FR-014 and D-10. Success: arm the entity's toast and close; the toast is flushed by an effect once the dialog
  * is closed (not a timer, so paused-clock tests still see it, plan 5.2 R3). Success with a held Back/Forward: toast now,
- * then proceed, then close (Javier 2026-12-16 16:56). Failure with a held move: reset it (conservative, not yet confirmed).
+ * then proceed, then close (Javier 2026-12-16 16:56). Failure with a held move: reset it (Javier 2026-12-16 18:04).
  */
 export function useSaveOutcome(dialog: FormDialogState, entity: SavedEntity): SaveOutcome {
   const { t } = useTranslation();

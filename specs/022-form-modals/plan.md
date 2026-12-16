@@ -317,7 +317,7 @@ Mapped task by task in `tasks.md` (coverage tables at the end). Measurable ones:
 | Q7 | `autoComplete="off"` on the secret value is ignored by Chrome for password fields. The spec keeps "off". Keep, and check by hand in Chrome and Firefox at the close? | Keep; manual check at the close. |
 | Q8 | The 019/020/021 spec texts get "Superseded by 022 (DV-n)" notes (no AC id changes), as 021 did for 018-020. OK, or leave them untouched? | Notes added (T002). |
 | Q9 | (D-10) Reload or closing the tab with a dirty modal: show the browser's native "leave site?" prompt too? | **Changed by Javier, 2026-12-16 16:56:** yes. `enableBeforeUnload = () => isOpen && (isDirty || isBusy)`: the native prompt appears only with the modal open and unsaved changes, or while saving. It also covers closing the tab and typing a URL (the browser cannot tell them apart). |
-| Q10 | (D-10) Back/Forward while the modal is saving: ignore it until the save ends? | **Changed by Javier, 2026-12-16 16:56:** no. The move waits for the save: success → toast, then navigate (F8's `?proposalId` navigation is skipped); failure → stay, entry restored, inline error kept. |
+| Q10 | (D-10) Back/Forward while the modal is saving: ignore it until the save ends? | **Changed by Javier, 2026-12-16 16:56:** no. The move waits for the save: success → toast, then navigate (F8's `?proposalId` navigation is skipped); failure → stay, entry restored, inline error kept (failure branch confirmed by Javier 2026-12-16 18:04: "si dale, que quede en el modal"). |
 
 ## 13. Not verified
 
