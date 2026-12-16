@@ -34,23 +34,24 @@ describe("019 AC-01 AC-02 data table", () => {
     expect(container.querySelector("tbody tr")?.className).toContain("h-10");
   });
 
-  it("020 AC-09 header 36 px and body 40 px with 16 px of horizontal padding, a muted 13 px header and no header background", async () => {
+  it("020 AC-09 021 AC-01 header 36 px and body 40 px with 16 px of horizontal padding, a muted 13 px header on the bg-muted header row", async () => {
     const { container } = renderWithSession(<DataTable columns={COLUMNS} data={ROWS} rowId={(row) => row.id} caption={CAPTION} />);
     expect(await screen.findByText(NAME_VALUE)).toBeTruthy();
     const header = container.querySelector("th");
     expect(header?.className).toContain("h-9 px-3 text-[13px]");
     expect(header?.className).toContain("md:px-4");
     expect(header?.className).toContain("text-muted-foreground");
-    expect(container.querySelector("thead tr")?.className).not.toMatch(/(^|\s)bg-/u);
+    expect(container.querySelector("thead tr")?.className).toContain("bg-muted");
     expect(container.querySelector("td")?.className).toContain("h-10 px-3 py-0");
     expect(container.querySelector("td")?.className).toContain("md:px-4");
   });
 
-  it("020 AC-10 the table sits in a focusable, named scroll region and keeps 720 px from 768 px up, none on a phone", async () => {
+  it("020 AC-10 021 AC-01 the table sits in a focusable, named, elevated scroll region and keeps 720 px from 768 px up, none on a phone", async () => {
     const { container } = renderWithSession(<DataTable columns={COLUMNS} data={ROWS} rowId={(row) => row.id} caption={CAPTION} />);
     const region = await screen.findByRole("region", { name: `Tabla de ${CAPTION}` });
     expect(region.getAttribute("tabindex")).toBe("0");
     expect(region.className).toContain("overflow-x-auto");
+    expect(region.className).toContain("rounded-lg bg-card shadow-card");
     expect(container.querySelector("table")?.className).toContain("md:min-w-[720px]");
     expect(container.querySelector("table")?.className).not.toMatch(/(^|\s)min-w-/u);
     expect(container.querySelector("td")?.className).toContain("whitespace-nowrap");
@@ -76,7 +77,7 @@ describe("019 AC-01 AC-02 data table", () => {
     const heads = container.querySelectorAll("th");
     expect(heads[1]?.className).toContain("hidden 2xl:table-cell");
     expect(heads[2]?.className).toContain("sticky right-0");
-    expect(heads[2]?.className).toContain("bg-background");
+    expect(heads[2]?.className).toContain("bg-muted");
     expect(container.querySelectorAll("td")[2]?.className).toContain("sticky right-0");
     expect(heads[0]?.className).not.toContain("sticky");
     expect(container.querySelector("tbody tr")?.className).toContain("group");

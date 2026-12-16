@@ -41,11 +41,6 @@ for (const theme of ["light", "dark"] as const) {
     expect(await input.evaluate((element) => [element.getBoundingClientRect().height, getComputedStyle(element).borderTopWidth])).toEqual([36, "1px"]);
     await page.unrouteAll();
     await mockApi(page, [{ path: "/api/v1/repositories", body: list([REPOSITORY]) }, ...EMPTY_PAGES, VAULT_STATUS]);
-    await page.goto("/clients");
-    expect(await page.locator("table").first().evaluate((element) => getComputedStyle(element).boxShadow)).toBe("none");
-    await page.goto("/");
-    const card = page.locator("a[data-card]").first();
-    await expect(card).toBeVisible();
     const cardShadow = await page.evaluate(() => {
       const probe = document.createElement("div");
       probe.className = "shadow-card";
@@ -55,6 +50,13 @@ for (const theme of ["light", "dark"] as const) {
       return value;
     });
     expect(cardShadow).not.toBe("none");
+    await page.goto("/clients");
+    expect(await page.locator("table").first().evaluate((element) => getComputedStyle(element).boxShadow)).toBe("none");
+    const region = page.locator("[role=region]:has(> table)").first();
+    expect(await region.evaluate((element) => [getComputedStyle(element).boxShadow, getComputedStyle(element).borderTopLeftRadius])).toEqual([cardShadow, "8px"]);
+    await page.goto("/");
+    const card = page.locator("a[data-card]").first();
+    await expect(card).toBeVisible();
     expect(await card.evaluate((element) => [getComputedStyle(element).boxShadow, getComputedStyle(element).borderTopWidth, getComputedStyle(element).borderTopLeftRadius])).toEqual([cardShadow, "0px", "8px"]);
     await page.setViewportSize({ width: 1023, height: 800 });
     await page.getByRole("button", { name: "Menú" }).click();

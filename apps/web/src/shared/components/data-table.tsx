@@ -46,8 +46,8 @@ const PRIORITY_CLASSES: Readonly<Record<ColumnPriority, string | undefined>> = {
 
 /** The row actions stay pinned to the right edge, so a table that scrolls never hides them (review B1). */
 const ACTIONS_COLUMN = "actions";
-const STICKY_HEAD = "sticky right-0 border-l border-border bg-background";
-const STICKY_CELL = "sticky right-0 border-l border-border bg-background group-hover:bg-accent group-aria-[current=true]:bg-muted";
+const STICKY_HEAD = "sticky right-0 border-l border-border bg-muted";
+const STICKY_CELL = "sticky right-0 border-l border-border bg-card group-hover:bg-accent group-aria-[current=true]:bg-muted";
 
 type AriaSort = "ascending" | "descending" | "none";
 
@@ -79,18 +79,21 @@ function SortIndicator({ state, label }: { readonly state: "ascending" | "descen
   );
 }
 
-/** Server-paginated list (TanStack Table v9): 36 px header, 40 px rows, scrolls inside a named region on narrow screens (spec 019 AC-01, spec 020 FR-007, FR-008). */
+/**
+ * Server-paginated list (TanStack Table v9): 36 px header, 40 px rows, scrolls inside a named region on narrow screens (spec 019 AC-01, spec 020 FR-007, FR-008).
+ * The region is the elevated level-1 surface (spec 021 FR-003): it clips its own corners and still scrolls horizontally, and its focus ring is not clipped by a parent.
+ */
 export function DataTable<T extends RowData>({ columns, data, rowId, sort, selectedId, caption, isCompact = false }: DataTableProps<T>): ReactElement {
   const { t } = useTranslation();
   const table = useTable({ features: stockFeatures, columns: [...columns], data, getRowId: rowId });
   const priorities = new Map(columns.map((column) => [column.id, PRIORITY_CLASSES[column.meta?.priority ?? "primary"]]));
   const placed = (column: { readonly id: string }, sticky: string): string | undefined => cn(priorities.get(column.id), column.id === ACTIONS_COLUMN && sticky);
   return (
-    <div role="region" aria-label={t("table.region", { name: caption })} tabIndex={SCROLL_REGION_TAB_STOP} className="overflow-x-auto rounded-sm">
+    <div role="region" aria-label={t("table.region", { name: caption })} tabIndex={SCROLL_REGION_TAB_STOP} className="overflow-x-auto rounded-lg bg-card shadow-card">
       <table className={isCompact ? "w-full caption-bottom text-sm" : "w-full caption-bottom text-sm md:min-w-[720px]"}>
         <TableHeader>
           {table.getHeaderGroups().map((group) => (
-            <TableRow key={group.id} className="h-9 hover:bg-transparent">
+            <TableRow key={group.id} className="h-9 bg-muted hover:bg-muted">
               {group.headers.map((header) => {
                 const state = ariaSort(sort, header.column.id);
                 return (

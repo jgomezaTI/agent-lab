@@ -120,7 +120,7 @@
   - `ProblemMessage` and the sticky decision panel in `approvals-page.tsx` keep their hairline (they are not cards); this is listed in the PR as a choice.
   - Existing component tests that assert the old classes are updated, same ids, none skipped.
 
-- [ ] **T032** DataTable container on shadow-card, header bg-muted, hairlines between rows  
+- [x] **T032** DataTable container on shadow-card, header bg-muted, hairlines between rows  
   **Tags**: FR-003, AC-01 · **Depends on**: T030 · **Commit**: `feat(web): elevated data table container`  
   **Files**: `apps/web/src/shared/components/data-table.tsx`, `packages/ui/src/components/table.tsx`, `apps/web/src/shared/components/borders.test.tsx`, `apps/web/src/shared/components/data-table.test.tsx`, `apps/web/e2e/primitives.spec.ts`  
   **Done when**:
@@ -524,3 +524,4 @@ Every FR-001…FR-027 and AC-01…AC-19 appears in at least one task (checked by
 - T013: `--sidebar-accent` is the literal value of `--selected` (not `var(--selected)`) in both themes, because the 018 contrast harness reads only literal oklch tokens and its pairs P08/P16/P30/P50 use `sidebar-accent`; a test asserts the two tokens are equal (the alias).
 - T020: `shadow-allowlist` ignores `*.test.*`/`*.spec.*` files (a test names classes and the rule id itself without styling anything); `glow` also reads `--shadow-*` custom-property values in CSS, so the FR-002 token values in `index.css` are checked.
 - T031: `ProblemMessage` and the sticky decision panel in `approvals-page.tsx` keep their hairline border (they are not cards); to be listed in the PR as a choice.
+- T032: the elevated surface is the named scroll region itself (`overflow-x-auto rounded-lg bg-card shadow-card`) instead of an `overflow-hidden` wrapper: `overflow-x-auto` already clips the rounded corners, horizontal scroll at 375 px keeps working, and the region's own focus ring is not clipped by an `overflow-hidden` parent. The pinned actions column uses `bg-muted` (header) and `bg-card` (cells) to match the new surfaces.
