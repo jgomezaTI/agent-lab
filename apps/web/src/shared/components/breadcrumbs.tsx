@@ -13,7 +13,7 @@ export function Breadcrumbs({ current, detail }: { readonly current: string | nu
           {trail.length === 0 ? (
             <span aria-current="page">{t("title")}</span>
           ) : (
-            <Link to="/" className="hover:text-foreground hover:underline">
+            <Link to="/" className="transition-ui hover:text-foreground hover:underline">
               {t("title")}
             </Link>
           )}
