@@ -23,7 +23,8 @@ function eventLabelKey(eventKey: string): string {
   return isAuditEventKey(eventKey) ? AUDIT_CATALOG[eventKey].i18nKey : eventKey;
 }
 
-/** Below 768 px the date drops its year and the event type truncates, so Fecha, Tipo and Resultado fit 343 px (review B2). */
+/** Below 768 px the date drops its year and the event type truncates at 7 rem, so Fecha, Tipo and Resultado fit 343 px
+ * (review B2, 021 review B3: with Tipo now medium weight the date stays normal and Tipo narrows to keep 020 AC-10). */
 /** Spec 021 FR-018 / D-3: relative under 24 h, then this absolute date; the full date is always in the time element's title. */
 function DateCell({ value, locale }: { readonly value: string; readonly locale: string }): ReactElement {
   const absolute = (
@@ -32,11 +33,11 @@ function DateCell({ value, locale }: { readonly value: string; readonly locale: 
       <span className="hidden md:inline">{formatDateTime(value, locale)}</span>
     </>
   );
-  return <span className="tabular-nums"><RelativeTime value={value} within="day" fallback={absolute} /></span>;
+  return <span className="font-normal tabular-nums"><RelativeTime value={value} within="day" fallback={absolute} /></span>;
 }
 
 function EventType({ label }: { readonly label: string }): ReactElement {
-  return <span className="block max-w-[120px] truncate md:max-w-none" title={label}>{label}</span>;
+  return <span className="block max-w-28 truncate md:max-w-none" title={label}>{label}</span>;
 }
 
 function useActivityColumns(): readonly DataColumn<AuditLogView>[] {
