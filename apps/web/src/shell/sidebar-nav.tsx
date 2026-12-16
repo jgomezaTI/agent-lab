@@ -25,7 +25,7 @@ export function groupItems(items: readonly NavItem[]): readonly NavGroup[] {
  * selected tint, a stronger weight and the selected ink (spec 020 FR-011, spec 021 FR-006/FR-020).
  */
 const LINK_CLASS =
-  "group flex h-9 items-center gap-2 rounded-md px-3 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-sidebar-foreground aria-[current=page]:bg-selected aria-[current=page]:font-medium aria-[current=page]:text-selected-foreground";
+  "group flex h-9 items-center gap-2 rounded-md px-3 text-sm text-muted-foreground transition-ui hover:bg-accent hover:text-sidebar-foreground aria-[current=page]:bg-selected aria-[current=page]:font-medium aria-[current=page]:text-selected-foreground";
 
 /** The current item's icon is the brand step that passes 3:1 on the selected tint: 600 in light, 400 in dark (spec 021 FR-011). */
 const ICON_CLASS = "inline-flex shrink-0 group-aria-[current=page]:text-brand-600 dark:group-aria-[current=page]:text-brand-400";

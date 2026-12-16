@@ -63,7 +63,7 @@ export function SummaryCard({ card }: { readonly card: CountCard }): ReactElemen
   }
   const trend = count.isSuccess ? trendOf(t, card, count.data) : null;
   return (
-    <Link to={card.linkTo} className={`${CARD_CLASS} transition-colors hover:bg-accent`} data-card={card.id}>
+    <Link to={card.linkTo} className={`${CARD_CLASS} transition-ui hover:bg-accent`} data-card={card.id}>
       <CardLabel card={card} />
       {count.isSuccess && trend !== null ? <CardPulse card={card} data={count.data} trend={trend} /> : <Skeleton role="status" className="h-8 w-16" aria-label={t("dashboard.loading")} />}
     </Link>

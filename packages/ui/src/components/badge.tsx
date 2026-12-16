@@ -7,7 +7,7 @@ import { cn } from "../lib/utils"
 const NEUTRAL_SOFT = "bg-neutral-soft text-neutral-ink"
 
 const badgeVariants = cva(
-  "inline-flex items-center rounded-full border border-transparent px-2 py-0.5 text-xs font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2",
+  "inline-flex items-center rounded-full border border-transparent px-2 py-0.5 text-xs font-medium transition-ui focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2",
   {
     variants: {
       variant: {
