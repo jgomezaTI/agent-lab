@@ -92,7 +92,7 @@
 
 ## Phase 2 — Gates that cannot fail the current code (FR-025)
 
-- [ ] **T020** Design-policy gates: shadow-allowlist and glow  
+- [x] **T020** Design-policy gates: shadow-allowlist and glow  
   **Tags**: FR-025, AC-03 · **Depends on**: T012 · **Commit**: `test(web): add shadow-allowlist and glow design-policy rules`  
   **Files**: `scripts/check-design-policy.mjs`, `scripts/fixtures/design-policy/bad/*`, `scripts/fixtures/design-policy/ok/*`, `apps/web/src/design-policy.spec.ts`  
   **Done when**:
@@ -522,3 +522,4 @@ Every FR-001…FR-027 and AC-01…AC-19 appears in at least one task (checked by
 - T001: branch created from `master` at 6115993 (020 merged with `--no-ff`), not from 118c256. No tracked file changed, so there is no T001 commit; the baselines are in `~/.cache/agentlab-021/baseline.txt` (size-limit 309477 B of 500000 B, headroom 190523 B; typecheck green; web tests 62 files / 218 tests green).
 - T002: `.specify/` is in `.gitignore`, so the `.specify/feature.json` switch to 021 and the two `approved-libraries.md` rows (lucide-react, @radix-ui/react-toast, citing Javier 2026-12-15 22:08; Haru confirmed editing the preset copy is allowed) are local only and not part of any commit. The spec references `019 US3 AC-1` / `US2 AC-1` were reworded to `escenario 1` so the traceability gate does not require a `021 AC-1` test; 021's own AC-01..AC-19 are unchanged.
 - T013: `--sidebar-accent` is the literal value of `--selected` (not `var(--selected)`) in both themes, because the 018 contrast harness reads only literal oklch tokens and its pairs P08/P16/P30/P50 use `sidebar-accent`; a test asserts the two tokens are equal (the alias).
+- T020: `shadow-allowlist` ignores `*.test.*`/`*.spec.*` files (a test names classes and the rule id itself without styling anything); `glow` also reads `--shadow-*` custom-property values in CSS, so the FR-002 token values in `index.css` are checked.
