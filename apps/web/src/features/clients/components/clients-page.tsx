@@ -3,6 +3,7 @@ import type { ScanSnapshotView } from "@agentlab/contracts/scanner";
 import { Button } from "@agentlab/ui/components/button";
 import { useMemo, useState, type ReactElement } from "react";
 import { useTranslation } from "react-i18next";
+import { AvatarName } from "../../../shared/components/avatar";
 import { DataTable, type DataColumn } from "../../../shared/components/data-table";
 import { Pager } from "../../../shared/components/pager";
 import { Can, usePermission } from "../../auth/index";
@@ -58,7 +59,7 @@ function useRepositoryColumns(): readonly DataColumn<RepositoryView>[] {
   const { t } = useTranslation();
   return useMemo(
     () => [
-      { id: "gitUrl", header: () => t("repos.fields.gitUrl"), cell: ({ row }) => <span className="block max-w-[160px] truncate md:max-w-[240px]" title={row.original.gitUrl}>{row.original.gitUrl}</span> },
+      { id: "gitUrl", header: () => t("repos.fields.gitUrl"), meta: { isMain: true }, cell: ({ row }) => <span className="block max-w-[160px] truncate md:max-w-[240px]" title={row.original.gitUrl}>{row.original.gitUrl}</span> },
       { id: "role", header: () => t("repos.fields.role"), meta: { priority: "secondary" }, cell: ({ row }) => t(ROLE_LABELS[row.original.repoRole].i18nKey) },
       { id: "productionBranch", header: () => t("repos.fields.productionBranch"), meta: { priority: "wide" }, cell: ({ row }) => row.original.productionBranch },
       { id: "integrationBranch", header: () => t("repos.fields.integrationBranch"), meta: { priority: "wide" }, cell: ({ row }) => row.original.integrationBranch },
@@ -88,7 +89,7 @@ function useCustomerColumns(openProduct: CreateSectionState["open"]): readonly D
   const { t } = useTranslation();
   return useMemo(
     () => [
-      { id: "displayName", header: () => t("clients.fields.displayName"), cell: ({ row }) => <span className="block max-w-[160px] truncate md:max-w-[320px]" title={row.original.displayName}>{row.original.displayName}</span> },
+      { id: "displayName", header: () => t("clients.fields.displayName"), meta: { isMain: true }, cell: ({ row }) => <AvatarName name={row.original.displayName} className="block max-w-[160px] truncate md:max-w-[320px]" /> },
       { id: "slug", header: () => t("clients.fields.slug"), cell: ({ row }) => <code className="font-mono text-[13px]">{row.original.slug}</code> },
       { id: "products", header: () => t("clients.fields.products"), meta: { priority: "secondary" }, cell: ({ row }) => <ProductCount customerId={row.original.id} /> },
       { id: "actions", header: () => t("common.actions"), cell: ({ row }) => <CustomerActions customer={row.original} openProduct={openProduct} /> },
@@ -138,17 +139,17 @@ export function ClientsPage(): ReactElement {
   const product = useCreateSection("create-product");
   const repository = useCreateSection("create-repository");
   return (
-    <PageLayout title={t("nav.clientsRepos")} description={t("pages.clients.description")} actions={<Can I="clients:crear" a="all"><CreateTrigger section={customer} label={t(NEW_CLIENT.i18nKey)} /></Can>}>
+    <PageLayout icon="folder" title={t("nav.clientsRepos")} description={t("pages.clients.description")} actions={<Can I="clients:crear" a="all"><CreateTrigger section={customer} label={t(NEW_CLIENT.i18nKey)} /></Can>}>
       <Can I="clients:crear" a="all">
-        <CreateSection section={customer} title={t(NEW_CLIENT.i18nKey)}><CustomerForm /></CreateSection>
+        <CreateSection section={customer} title={t(NEW_CLIENT.i18nKey)} entity="customer"><CustomerForm /></CreateSection>
       </Can>
       <Can I="productos:crear" a="all">
-        <CreateSection section={product} title={t(NEW_PRODUCT.i18nKey)}><ProductForm customers={customerItems} /></CreateSection>
+        <CreateSection section={product} title={t(NEW_PRODUCT.i18nKey)} entity="product"><ProductForm customers={customerItems} /></CreateSection>
       </Can>
       <CustomersSection product={product} />
       <PageSection title={t("repos.title")} actions={<Can I="repositorios:crear" a="all"><CreateTrigger section={repository} label={t(NEW_REPOSITORY.i18nKey)} variant="outline" /></Can>}>
         <Can I="repositorios:crear" a="all">
-          <CreateSection section={repository} title={t(NEW_REPOSITORY.i18nKey)}><RepositoryForm customers={customerItems} /></CreateSection>
+          <CreateSection section={repository} title={t(NEW_REPOSITORY.i18nKey)} entity="repository"><RepositoryForm customers={customerItems} /></CreateSection>
         </Can>
         <ListBlock>
           <ListState query={repositories}><RepositoriesTable repositories={repositories.data?.items ?? []} /></ListState>

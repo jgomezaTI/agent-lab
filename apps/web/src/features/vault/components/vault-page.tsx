@@ -25,18 +25,25 @@ import { FilteredEmptyState } from "../../../shared/components/filtered-empty-st
 import { PageLayout } from "../../../shared/components/page-layout";
 import { ListState } from "../../../shared/components/list-state";
 import { FormActions } from "../../../shared/components/form-actions";
+import { useAfterClose } from "../../../shared/hooks/use-after-close";
+import { useFailureToast } from "../../../shared/hooks/use-failure-toast";
+import { useToast } from "../../../shared/hooks/use-toast";
 
 const NEW_SECRET = { i18nKey: "actions.newSecret" } as const;
+const ROTATED = { i18nKey: "toast.rotated" } as const;
+const REVOKED = { i18nKey: "toast.revoked" } as const;
 
 /** Rotation opens from the row menu as an inline section with the label above the field (019 review fix). */
 function RotateSection({ secret, onClose }: { readonly secret: SecretView; readonly onClose: () => void }): ReactElement {
   const { t } = useTranslation();
   const rotate = useRotateSecret();
+  const toast = useToast();
+  const failed = useFailureToast();
   const inputId = useId();
   const headingId = useId();
   return (
-    <section aria-labelledby={headingId} className="flex max-w-[640px] flex-col gap-4 rounded-lg border border-border bg-card p-6">
-      <h2 id={headingId} className="text-base font-semibold">
+    <section aria-labelledby={headingId} className="flex max-w-[640px] flex-col gap-4 rounded-lg bg-card shadow-card p-6">
+      <h2 id={headingId} className="text-base font-semibold leading-6 tracking-title">
         {t("vault.rotateTitle", { name: secret.name })}
       </h2>
       <form
@@ -45,7 +52,11 @@ function RotateSection({ secret, onClose }: { readonly secret: SecretView; reado
           event.preventDefault();
           const input = event.currentTarget.elements.namedItem("value");
           if (!(input instanceof HTMLInputElement) || input.value === "") return;
-          rotate.mutate({ id: secret.id, value: input.value }, { onSuccess: onClose });
+          const onSuccess = (): void => {
+            toast.success(t(ROTATED.i18nKey));
+            onClose();
+          };
+          rotate.mutate({ id: secret.id, value: input.value }, { onSuccess, onError: failed });
           input.value = "";
         }}
       >
@@ -67,7 +78,15 @@ function SecretActions({ secret, onRotate }: { readonly secret: SecretView; read
   const canRevoke = usePermission("secretos:revocar");
   const test = useTestSecret();
   const revoke = useRevokeSecret();
+  const toast = useToast();
+  const failed = useFailureToast();
+  const afterClose = useAfterClose();
   const [isConfirming, setIsConfirming] = useState(false);
+  const confirmRevoke = (): Promise<void> =>
+    revoke.mutateAsync(secret.id).then(
+      () => { afterClose.arm(() => { toast.success(t(REVOKED.i18nKey)); }); },
+      (error: unknown) => { afterClose.arm(() => { failed(error); }); },
+    );
   const isActive = secret.status === "active";
   const actions: RowAction[] = [];
   if (isActive && canRotate) actions.push({ id: "rotate", label: t("vault.actions.rotate"), onSelect: () => { onRotate(secret); } });
@@ -78,12 +97,15 @@ function SecretActions({ secret, onRotate }: { readonly secret: SecretView; read
       <RowActions name={secret.name} actions={actions} />
       <ConfirmDialog
         isOpen={isConfirming}
-        onOpenChange={setIsConfirming}
+        onOpenChange={(isOpen) => {
+          setIsConfirming(isOpen);
+          if (!isOpen) afterClose.flush();
+        }}
         title={t("vault.confirmRevoke.title", { name: secret.name })}
         description={t("vault.confirmRevoke.description")}
         confirmLabel={t("vault.actions.revoke")}
         isPending={revoke.isPending}
-        onConfirm={() => revoke.mutateAsync(secret.id).catch(() => undefined)}
+        onConfirm={confirmRevoke}
       />
       {test.data ? <span role="status">{test.data.isOk ? t("vault.test.ok") : t("vault.test.failed")}</span> : null}
       {revoke.isError ? <span role="alert">{t("vault.revokeBlocked")}</span> : null}
@@ -95,7 +117,7 @@ function useSecretColumns(onRotate: (secret: SecretView) => void): readonly Data
   const { t } = useTranslation();
   return useMemo(
     () => [
-      { id: "name", header: () => t("vault.fields.name"), cell: ({ row }) => <span className="block max-w-[320px] truncate" title={row.original.name}>{row.original.name}</span> },
+      { id: "name", header: () => t("vault.fields.name"), meta: { isMain: true }, cell: ({ row }) => <span className="block max-w-[320px] truncate" title={row.original.name}>{row.original.name}</span> },
       { id: "provider", header: () => t("vault.fields.provider"), cell: ({ row }) => t(PROVIDER_LABELS[row.original.providerType].i18nKey) },
       { id: "version", header: () => t("vault.fields.version"), cell: ({ row }) => row.original.version },
       { id: "status", header: () => t("vault.fields.status"), cell: ({ row }) => <StatusBadge tone={SECRET_STATUS_TONES[row.original.status]} label={t(SECRET_STATUS_LABELS[row.original.status].i18nKey)} /> },
@@ -165,10 +187,10 @@ export function VaultPage(): ReactElement {
   const secrets = secretsQuery.data;
   const customerList = customers.data?.items ?? [];
   return (
-    <PageLayout title={t("nav.vault")} description={t("pages.vault.description")} actions={<Can I="secretos:crear" a="all"><CreateTrigger section={section} label={t(NEW_SECRET.i18nKey)} /></Can>}>
+    <PageLayout icon="lock" title={t("nav.vault")} description={t("pages.vault.description")} actions={<Can I="secretos:crear" a="all"><CreateTrigger section={section} label={t(NEW_SECRET.i18nKey)} /></Can>}>
       <PageNote>{t("vault.writeOnly")}</PageNote>
       <Can I="secretos:crear" a="all">
-        <CreateSection section={section} title={t(NEW_SECRET.i18nKey)}>
+        <CreateSection section={section} title={t(NEW_SECRET.i18nKey)} entity="secret">
           <SecretForm customers={customerList} />
         </CreateSection>
       </Can>

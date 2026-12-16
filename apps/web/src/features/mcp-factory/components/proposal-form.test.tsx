@@ -79,7 +79,7 @@ describe("015/AC-01 request a generated change", () => {
     fireEvent.change(screen.getByLabelText(TOOL_LABEL), { target: { value: "moodle_usuarios_listar" } });
     fireEvent.change(screen.getByLabelText("Describe el cambio"), { target: { value: PROMPT } });
     fireEvent.click(screen.getByRole("button", { name: GENERATE }));
-    expect(await screen.findByText("No se pudo guardar. Revisa los datos o tus permisos.")).toBeTruthy();
+    expect(await screen.findByText("Revisa los datos ingresados.")).toBeTruthy();
   });
 
   it("AC-03 hides the tool name for a product change", async () => {

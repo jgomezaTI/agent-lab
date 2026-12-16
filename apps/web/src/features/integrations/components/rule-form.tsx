@@ -10,6 +10,7 @@ import { Input, Label, NativeSelect } from "../../../shared/components/form-fiel
 import { useProducts } from "../../clients/index";
 import { useCreateRule, useProductRepositories } from "../api/integrations";
 import { createSubmit } from "../hooks/create-submit";
+import { useFailureToast } from "../../../shared/hooks/use-failure-toast";
 import { Choices, CustomerField, FormAlerts } from "./form-parts";
 import { MODE_LABELS } from "./labels";
 import { useAnnounceCreated } from "../../../shared/hooks/use-create-section";
@@ -34,7 +35,7 @@ export function RuleForm({ customers }: { readonly customers: readonly CustomerV
   const customerId = form.watch("customerId");
   const products = useProducts(customerId).data?.items ?? [];
   const repositories = useProductRepositories(customerId, form.watch("productId")).data?.items ?? [];
-  const onSubmit = createSubmit(form, (values) => create.mutateAsync(values), { defaults: DEFAULTS, announce: useAnnounceCreated() });
+  const onSubmit = createSubmit(form, (values) => create.mutateAsync(values), { defaults: DEFAULTS, announce: useAnnounceCreated(), failed: useFailureToast() });
   return (
     <form aria-label={t("integrations.jira.addRule")} className="form-stack" onSubmit={(event) => void onSubmit(event)} noValidate>
       <CustomerField customers={customers} field={form.register("customerId")} />

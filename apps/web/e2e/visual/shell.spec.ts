@@ -1,6 +1,10 @@
 import { expect, test } from "@playwright/test";
 import { list, mockApi, STAMP } from "../api-mock.ts";
 import { EMPTY_PAGES, setThemeCookie, VAULT_STATUS } from "../shell-fixtures.ts";
+import { fixVisualClock } from "./visual-clock.ts";
+
+// Spec 021 T120: every visual screen renders at one fixed moment (relative times, seven-day series).
+test.beforeEach(async ({ page }) => { await fixVisualClock(page); });
 
 const total = (count: number): unknown => ({ items: [], page: 1, pageSize: 1, total: count });
 const EVENT = { id: "e1", eventKey: "auth.login_succeeded", entityType: "user", recordId: "u1", actorId: "ana", customerId: null, result: "success", correlationId: null, metadata: {}, createdAt: STAMP };

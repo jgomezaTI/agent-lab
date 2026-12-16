@@ -91,14 +91,18 @@ test("020 AC-04 sections are 32 px apart, their 16 px semibold title is 12 px fr
   }
 });
 
-test("020 AC-11 the mobile bar is 56 px with the brand at 16 px and a 32 px Menú; in the sidebar groups are 16 px apart and Salir is a ghost button", async ({ page }) => {
+test("020 AC-11 021 AC-07 the mobile bar is 56 px with the brand at 16 px and a 32 px Menú; in the sidebar groups are 16 px apart and Salir is a ghost button", async ({ page }) => {
   await page.setViewportSize(MOBILE);
   await open(page, VAULT);
   const bar = await box(page.locator("body > div > div > header, header.lg\\:hidden").first());
   expect(bar.height).toBe(56);
   const brand = await box(page.locator("header.lg\\:hidden p").first());
   expect(brand.x).toBe(16);
-  expect((await box(page.getByRole("heading", { level: 1 }))).x).toBe(16);
+  // 021 FR-011: the 32 px icon pill now starts the title row at 16 px; the h1 follows 12 px later.
+  expect((await box(page.locator("[data-page-icon]"))).x).toBe(16);
+  expect((await box(page.getByRole("heading", { level: 1 }))).x).toBe(16 + 32 + 12);
+  // 021 review B6: the description starts under the title, not under the icon.
+  expect((await box(page.locator("header h1 + p").first())).x).toBe(16 + 32 + 12);
   expect((await box(page.getByRole("button", { name: "Menú" }))).height).toBe(32);
   await page.setViewportSize(DESKTOP);
   const nav = page.getByRole("navigation", { name: "Navegación principal" });

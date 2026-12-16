@@ -60,7 +60,7 @@ export function LoginPage(): ReactElement {
   return (
     <main className="flex min-h-screen flex-col items-center justify-center bg-background p-4">
       <p className="mb-6 text-center text-base font-semibold">{t("shell.brand")}</p>
-      <div className="w-full max-w-100 rounded-lg border border-border bg-card p-6">
+      <div className="w-full max-w-100 rounded-lg bg-card shadow-card p-6">
         <h1 className="text-base font-semibold leading-6">{t("auth.title")}</h1>
         <form className="mt-4 flex flex-col gap-4" onSubmit={(event) => void onSubmit(event)} noValidate>
           <EmailField form={form} />

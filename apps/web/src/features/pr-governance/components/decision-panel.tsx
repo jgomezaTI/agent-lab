@@ -7,9 +7,25 @@ import { useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { ConfirmDialog } from "../../../shared/components/confirm-action";
 import { Input, Label } from "../../../shared/components/form-fields";
-import { FORM_MESSAGES } from "../../../shared/i18n/form-messages";
+import { problemKey } from "../../../shared/components/problem-message";
+import { useAfterClose } from "../../../shared/hooks/use-after-close";
+import { useFailureToast } from "../../../shared/hooks/use-failure-toast";
+import { useToast } from "../../../shared/hooks/use-toast";
 import { usePermission, useSession } from "../../auth/index";
 import { useDecide, usePublish, type DecisionOutcome } from "../api/pr-governance";
+
+const APPROVED = { i18nKey: "toast.approved" } as const;
+const REJECTED = { i18nKey: "toast.rejected" } as const;
+
+/** Success or danger toast for a settled decision (spec 021 FR-022). */
+function useDecisionToast(): (error: unknown, title: string) => void {
+  const toast = useToast();
+  const failed = useFailureToast();
+  return (error, title) => {
+    if (error === null) toast.success(title);
+    else failed(error);
+  };
+}
 
 function DecisionForm({ proposalId }: { readonly proposalId: string }): ReactElement {
   const { t } = useTranslation();
@@ -17,12 +33,20 @@ function DecisionForm({ proposalId }: { readonly proposalId: string }): ReactEle
   const decide = useDecide();
   const [rejection, setRejection] = useState<Decision | null>(null);
   const form = useForm<Decision>({ resolver: zodResolver(decisionSchema), defaultValues: { reason: "" } });
-  const send = async (outcome: DecisionOutcome, decision: Decision): Promise<void> => {
-    await decide.mutateAsync({ id: proposalId, outcome, decision }).catch(() => {
-      form.setError("root", { message: FORM_MESSAGES.saveFailed.i18nKey });
-    });
-  };
-  const approve = form.handleSubmit((decision) => send("approve", decision));
+  const report = useDecisionToast();
+  const afterClose = useAfterClose();
+  /** Resolves with null on success, the error otherwise. */
+  const send = (outcome: DecisionOutcome, decision: Decision): Promise<unknown> =>
+    decide.mutateAsync({ id: proposalId, outcome, decision }).then(
+      () => null,
+      (error: unknown) => {
+        form.setError("root", { message: problemKey(error) });
+        return error;
+      },
+    );
+  const approve = form.handleSubmit(async (decision) => { report(await send("approve", decision), t(APPROVED.i18nKey)); });
+  const reject = (decision: Decision): Promise<void> =>
+    send("reject", decision).then((error) => { afterClose.arm(() => { report(error, t(REJECTED.i18nKey)); }); });
   const askReject = form.handleSubmit((decision) => { setRejection(decision); });
   const { errors } = form.formState;
   return (
@@ -37,12 +61,16 @@ function DecisionForm({ proposalId }: { readonly proposalId: string }): ReactEle
       </div>
       <ConfirmDialog
         isOpen={rejection !== null}
-        onOpenChange={(isOpen) => { if (!isOpen) setRejection(null); }}
+        onOpenChange={(isOpen) => {
+          if (isOpen) return;
+          setRejection(null);
+          afterClose.flush();
+        }}
         title={t("prGovernance.confirmReject.title")}
         description={t("prGovernance.confirmReject.description")}
         confirmLabel={t("prGovernance.confirmReject.confirm")}
         isPending={decide.isPending}
-        onConfirm={() => (rejection === null ? Promise.resolve() : send("reject", rejection))}
+        onConfirm={() => (rejection === null ? Promise.resolve() : reject(rejection))}
       />
     </form>
   );
@@ -56,7 +84,7 @@ function PublishButton({ proposalId }: { readonly proposalId: string }): ReactEl
       <Button type="button" disabled={publish.isPending} onClick={() => { publish.mutate(proposalId); }}>
         {t("prGovernance.actions.openPr")}
       </Button>
-      {publish.isError ? <p role="alert">{t(FORM_MESSAGES.saveFailed.i18nKey)}</p> : null}
+      {publish.isError ? <p role="alert">{t(problemKey(publish.error))}</p> : null}
     </div>
   );
 }

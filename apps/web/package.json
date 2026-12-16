@@ -22,6 +22,7 @@
     "@tanstack/react-table": "9.3.1",
     "@tanstack/table-core": "9.3.1",
     "i18next": "27.1.1",
+    "lucide-react": "1.72.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-hook-form": "7.91.0",

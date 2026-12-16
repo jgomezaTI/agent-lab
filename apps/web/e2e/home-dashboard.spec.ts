@@ -28,12 +28,18 @@ const COUNTS: readonly MockRoute[] = [
 ];
 const EXPECTED = [
   "/api/v1/audit-logs?pageSize=5",
-  "/api/v1/change-proposals?status=pending_approval&pageSize=1",
-  "/api/v1/clients?status=active&pageSize=1",
-  "/api/v1/integrations/jira/connections?pageSize=1",
-  "/api/v1/integrations/jira/deliveries?status=failed&pageSize=1",
-  "/api/v1/secrets?status=active&pageSize=1",
+  "/api/v1/change-proposals?status=pending_approval&sort=createdAt&order=desc&pageSize=100",
+  "/api/v1/clients?status=active&sort=createdAt&order=desc&pageSize=100",
+  "/api/v1/integrations/jira/connections?sort=createdAt&order=desc&pageSize=100",
+  "/api/v1/integrations/jira/deliveries?status=failed&sort=createdAt&order=desc&pageSize=100",
+  "/api/v1/secrets?status=active&sort=createdAt&order=desc&pageSize=100",
 ] as const;
+
+/** Path plus its query parameters in a fixed order, so assertions compare URLSearchParams and not string order (spec 021 T071). */
+function normalized(call: string): string {
+  const url = new URL(call, "http://e2e.local");
+  return url.pathname + "?" + [...url.searchParams].map(([key, value]) => key + "=" + value).sort().join("&");
+}
 
 function apiCalls(page: Page): string[] {
   const calls: string[] = [];
@@ -45,7 +51,7 @@ function apiCalls(page: Page): string[] {
 }
 
 for (const theme of ["light", "dark"] as const) {
-  test(`018 AC-05 the dashboard shows totals from existing endpoints in ${theme}`, async ({ page }) => {
+  test(`018 AC-05 021 AC-11 the dashboard shows totals from existing endpoints in ${theme}`, async ({ page }) => {
     await setThemeCookie(page, theme);
     const calls = apiCalls(page);
     await mockApi(page, COUNTS);
@@ -53,8 +59,12 @@ for (const theme of ["light", "dark"] as const) {
     for (const value of ["12", "7", "3", "2", "0"]) await expect(page.locator(CARD).getByText(value, { exact: true })).toBeVisible();
     await expect(page.getByText("Todas las entregas se procesaron bien.")).toBeVisible();
     await expect(page.getByRole("region", { name: "Actividad reciente" }).getByRole("listitem")).toHaveCount(5);
-    await expect(page.locator(CARD + " svg")).toHaveCount(0);
-    expect([...new Set(calls)].sort()).toEqual([...EXPECTED]);
+    // 021 FR-016 (DV-3): each card holds exactly its sparkline and no other icon.
+    await expect(page.locator(CARD + " svg")).toHaveCount(5);
+    await expect(page.locator(CARD + " svg[data-sparkline][aria-hidden='true']")).toHaveCount(5);
+    await expect(page.locator(CARD + " [data-trend]")).toHaveCount(5);
+    expect([...new Set(calls.map(normalized))].sort()).toEqual(EXPECTED.map(normalized).sort());
+    expect(calls.filter((call) => new URL(call, "http://e2e.local").searchParams.get("pageSize") === "1")).toEqual([]);
     await page.getByRole("link", { name: "Revisar aprobaciones" }).click();
     await expect(page).toHaveURL(/\/approvals/);
     await page.goto("/");
@@ -82,5 +92,5 @@ test("018 AC-05 a card without read ability is absent and its endpoint is not ca
   await page.goto("/");
   await expect(page.locator(CARD)).toHaveCount(1);
   await expect(page.getByText("12", { exact: true })).toBeVisible();
-  expect([...new Set(calls)]).toEqual(["/api/v1/clients?status=active&pageSize=1"]);
+  expect([...new Set(calls.map(normalized))]).toEqual([normalized("/api/v1/clients?status=active&sort=createdAt&order=desc&pageSize=100")]);
 });

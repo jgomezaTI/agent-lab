@@ -25,7 +25,7 @@ export function PageSection({ title, level = "h2", actions, isTitleHidden = fals
     <section aria-labelledby={title === undefined ? undefined : headingId} className="flex flex-col gap-3">
       {title === undefined ? null : (
         <div className={isTitleHidden ? "sr-only" : "flex min-h-9 flex-wrap items-center justify-between gap-x-4 gap-y-2"}>
-          {createElement(level, { id: headingId, className: level === "h2" ? "text-base font-semibold leading-6" : "text-sm font-semibold leading-5" }, title)}
+          {createElement(level, { id: headingId, className: level === "h2" ? "text-base font-semibold leading-6 tracking-title" : "text-sm font-semibold leading-5" }, title)}
           {isTitleHidden ? null : actions}
         </div>
       )}

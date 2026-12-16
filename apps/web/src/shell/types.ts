@@ -1,7 +1,9 @@
 import type { ReactNode } from "react";
+import type { IconName } from "../icons";
 
 export interface NavItem {
   readonly to: string;
+  readonly icon: IconName;
   readonly labelKey: string;
   readonly descriptionKey: string;
   readonly group: { readonly labelKey: string } | null;

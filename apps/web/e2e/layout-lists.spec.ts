@@ -85,7 +85,7 @@ const EMPTY_MATRIX = [
 ] as const;
 
 for (const entry of EMPTY_MATRIX) {
-  test(`020 AC-07 AC-08 the empty list "${entry.title}" is a borderless muted panel with a title, a sentence and one hidden 20 px icon, and no pager or table`, async ({ page }) => {
+  test(`020 AC-07 AC-08 021 AC-08 the empty list "${entry.title}" is a borderless muted panel with a title, a sentence and one hidden 16 px icon in a 32 px pill, and no pager or table`, async ({ page }) => {
     await page.setViewportSize(DESKTOP);
     await open(page, entry.path);
     const title = page.getByText(entry.title, { exact: true });
@@ -101,6 +101,7 @@ for (const entry of EMPTY_MATRIX) {
         sentenceSize: sentence === null ? "" : getComputedStyle(sentence).fontSize, sentenceWidth: sentence === null ? 0 : sentence.getBoundingClientRect().width,
         icons: Array.from(element.querySelectorAll("svg")).map((icon) => [icon.getAttribute("aria-hidden"), icon.getBoundingClientRect().width, icon.getBoundingClientRect().height]),
         images: element.querySelectorAll("img").length,
+        pill: Array.from(element.querySelectorAll("[data-empty-icon]")).map((pill) => [pill.getBoundingClientRect().width, pill.getBoundingClientRect().height, getComputedStyle(pill).borderTopWidth]),
       };
     });
     expect(style.borderWidth).toBe("0px");
@@ -108,7 +109,8 @@ for (const entry of EMPTY_MATRIX) {
     expect(style.background).not.toBe(TRANSPARENT);
     expect([style.titleSize, style.titleWeight, style.sentenceSize]).toEqual(["14px", "600", "14px"]);
     expect(style.sentenceWidth).toBeLessThanOrEqual(14 * 52);
-    expect(style.icons).toEqual([["true", 20, 20]]);
+    expect(style.icons).toEqual([["true", 16, 16]]);
+    expect(style.pill).toEqual([[32, 32, "0px"]]);
     expect(style.images).toBe(0);
     await expect(page.getByText(/^Mostrando/u)).toHaveCount(0);
     for (const button of await panel.getByRole("button").all()) expect((await box(button)).height).toBe(CONTROL);
@@ -146,7 +148,7 @@ test("020 AC-08 the empty repository, connection, rule and delivery sections hol
 });
 
 for (const theme of THEMES) {
-  test(`020 AC-09 tables have 36 px headers, 40 px rows, 16 px cell padding and a muted 13 px header in ${theme}`, async ({ page }) => {
+  test(`020 AC-09 021 AC-02 tables have 36 px headers, 40 px rows, 16 px cell padding and a muted 13 px header on the muted header band in ${theme}`, async ({ page }) => {
     await page.setViewportSize(DESKTOP);
     await open(page, VAULT, { theme: theme, extra: [{ path: SECRETS, body: list([SECRET]) }] });
     const header = await box(page.locator("thead tr"));
@@ -158,7 +160,8 @@ for (const theme of THEMES) {
     const head = await page.locator("th").first().evaluate((element) => [getComputedStyle(element).fontSize, getComputedStyle(element).color, getComputedStyle(element.parentElement as Element).backgroundColor]);
     expect(head[0]).toBe("13px");
     expect(head[1]).toBe(await token(page, "--muted-foreground", "color"));
-    expect(head[2]).toBe(TRANSPARENT);
+    // 021 FR-004: the elevated table container gives its header row the muted band instead of a transparent one.
+    expect(head[2]).toBe(await token(page, "--muted", "color"));
   });
 }
 

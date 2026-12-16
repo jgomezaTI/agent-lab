@@ -6,6 +6,7 @@ import { readBrowserLocale, readLocaleCookie, useApplyLocale } from "../i18n/loc
 import { MobileNav, Sidebar } from "./sidebar";
 import { ThemeSelect } from "./theme-select";
 import type { AppShellProps } from "./types";
+import { ToastHost } from "../shared/components/toast";
 import { useTheme } from "../shared/hooks/use-theme";
 import type { Theme } from "../shared/theme/ui-preferences";
 
@@ -59,19 +60,21 @@ export function AppShell({ items, children, onLogout }: AppShellProps): ReactEle
   const footer = <ShellFooter theme={theme} onTheme={setTheme} onLogout={onLogout} />;
   return (
     <SessionGate>
-      <a
-        href="#main-content"
-        className="sr-only rounded-md bg-background px-3 py-2 text-sm focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50"
-      >
-        {t("shell.skipToContent")}
-      </a>
-      <div className="flex min-h-screen bg-background text-foreground">
-        <Sidebar items={items} footer={footer} />
-        <div className="flex min-w-0 flex-1 flex-col">
-          <MobileNav items={items} footer={footer} />
-          {children}
+      <ToastHost>
+        <a
+          href="#main-content"
+          className="sr-only rounded-md bg-background px-3 py-2 text-sm focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50"
+        >
+          {t("shell.skipToContent")}
+        </a>
+        <div className="flex min-h-screen bg-background text-foreground">
+          <Sidebar items={items} footer={footer} />
+          <div className="flex min-w-0 flex-1 flex-col">
+            <MobileNav items={items} footer={footer} />
+            {children}
+          </div>
         </div>
-      </div>
+      </ToastHost>
     </SessionGate>
   );
 }

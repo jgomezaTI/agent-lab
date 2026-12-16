@@ -65,7 +65,7 @@ for (const { target, theme, width } of CASES) {
     await expect(page.getByRole("cell", { name: "Bloqueada por controles" })).toBeVisible({ visible: isWide });
     if (isWide) await expect(page.locator("tbody tr[aria-current='true']")).toHaveCount(1);
     if (!isWide) await expect(panel).toBeFocused();
-    if (isWide) await expect(page.getByRole("columnheader")).toHaveText(["Nombre de la herramienta", "Estado", "Creada"]);
+    if (isWide) await expect(page.getByRole("columnheader")).toHaveText(["Nombre de la herramienta", "Estado"]);
     await expect(page.locator("main header nav").getByText("Propuesta " + ID.slice(0, 8))).toBeVisible();
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
     await panel.getByRole("button", { name: isWide ? "Cerrar detalle" : "Volver a la lista" }).click();

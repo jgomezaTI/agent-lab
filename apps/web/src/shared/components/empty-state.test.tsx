@@ -28,14 +28,23 @@ describe("020 AC-07 empty state", () => {
     expect(container.firstElementChild?.className).toContain("py-8");
   });
 
-  it("020 AC-07 holds exactly one 20 px SVG hidden from assistive technology and no image", () => {
+  it("020 AC-07 021 AC-08 holds exactly one 16 px icon hidden from assistive technology in a 32 px borderless card pill, and no image", () => {
     const { container } = render(<EmptyState title={TITLE} description={DESCRIPTION} />);
     const icons = container.querySelectorAll("svg");
     expect(icons).toHaveLength(1);
     expect(icons[0]?.getAttribute("aria-hidden")).toBe("true");
-    expect(icons[0]?.getAttribute("width")).toBe("20");
-    expect(icons[0]?.getAttribute("height")).toBe("20");
+    expect(icons[0]?.getAttribute("width")).toBe("16");
+    expect(icons[0]?.getAttribute("height")).toBe("16");
     expect(container.querySelector("img")).toBeNull();
+  });
+
+  it("021 AC-08 the icon sits in a 32 px borderless card pill above the title", () => {
+    const { container } = render(<EmptyState title={TITLE} description={DESCRIPTION} />);
+    const pill = container.querySelector("[data-empty-icon]");
+    expect(pill?.getAttribute("aria-hidden")).toBe("true");
+    for (const token of ["size-8", "rounded-lg", "bg-card", "shadow-card", "text-muted-foreground"]) expect(pill?.className).toContain(token);
+    expect(pill?.className).not.toMatch(/\bborder/u);
+    expect(pill?.nextElementSibling?.textContent).toContain(TITLE);
   });
 
   it("020 AC-07 the title is 14 px semibold and the sentence is 14 px muted, both capped at 52 characters", () => {

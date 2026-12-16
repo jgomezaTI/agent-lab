@@ -51,7 +51,12 @@ describe("015/AC-01 proposal detail", () => {
   it("019 AC-10 the panel heading is Propuesta <id corto>", async () => {
     stubApi([{ path: DETAIL, body: proposalDetail }]);
     renderWithSession(<ProposalDetail id={PROPOSAL_ID} />);
-    expect(await screen.findByRole("heading", { level: 2, name: "Propuesta " + PROPOSAL_ID.slice(0, 8) })).toBeTruthy();
+    const heading = await screen.findByRole("heading", { level: 2, name: "Propuesta " + PROPOSAL_ID.slice(0, 8) });
+    // 021 review N6: the panel's p-4 is the only padding level; the header and the sections add none of their own.
+    const header = heading.closest("h2")?.parentElement?.parentElement;
+    expect(header?.className).toContain("p-0");
+    expect(header?.nextElementSibling?.className).toContain("p-0");
+    expect(header?.className).not.toContain("p-6");
   });
 
   it("019 AC-07 AC-10 a 500 shows the es-CL problem with Reintentar; a 403 without it", async () => {
@@ -67,5 +72,14 @@ describe("015/AC-01 proposal detail", () => {
     expect(await screen.findByText("No tienes acceso a esta sección.")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Reintentar" })).toBeNull();
   });
-});
 
+  it("021 AC-15 while loading shows a busy skeleton of the sections with an sr-only label, not a visible Cargando…", async () => {
+    vi.stubGlobal("fetch", () => new Promise<Response>(() => undefined));
+    const { container } = renderWithSession(<ProposalDetail id={PROPOSAL_ID} />);
+    await screen.findByText("Cargando");
+    const busy = container.querySelector("[aria-busy='true']");
+    expect(busy?.querySelectorAll("[aria-hidden='true']").length).toBeGreaterThanOrEqual(4);
+    expect(screen.getByText("Cargando").className).toContain("sr-only");
+    expect(container.textContent).not.toContain("…");
+  });
+});

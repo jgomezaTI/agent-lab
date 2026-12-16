@@ -54,10 +54,11 @@ describe("017/AC-06 knowledge server registration form", () => {
     expect(calls.some((call) => call.method === "POST")).toBe(false);
   });
 
-  it("maps only knowledgeMcp.validation keys from the problem; anything else is a generic save error", () => {
+  it("maps only knowledgeMcp.validation keys from the problem; anything else is the shared problem text the toast also shows (021 review B7)", () => {
     const withKey = new ApiError(422, { type: "t", title: "x", status: 422, instance: "/", correlationId: "c", errors: [{ path: "baseUrl", code: "custom", message: "knowledgeMcp.validation.hostNotAllowed" }] });
     expect(failureKey(withKey)).toBe("knowledgeMcp.validation.hostNotAllowed");
-    expect(failureKey(new ApiError(500, null))).toBe("form.saveFailed");
-    expect(failureKey(new Error("network"))).toBe("form.saveFailed");
+    expect(failureKey(new ApiError(500, null))).toBe("problem.server");
+    expect(failureKey(new TypeError("network"))).toBe("problem.network");
+    expect(failureKey(new Error("unknown"))).toBe("problem.unavailable");
   });
 });

@@ -63,3 +63,7 @@ Un cambio de exports en un `index.ts` actualiza el snapshot y deja aquí el arch
 - apps/api/src/modules/knowledge-mcp/index.ts: new module, knowledge server registry with the Slide 10 compliance probe behind the `KNOWLEDGE_PROBE` port (AC-06).
 - packages/contracts/src/index.ts: 017 routes, `API_VERSION` 0.17.0.
 - packages/contracts/src/audit/index.ts: `knowledge_mcp.server_registered` and `knowledge_mcp.corpus_reindexed` audit events.
+
+## 021 Depth and color (specs/021-depth-and-color)
+
+- apps/web/src/icons/index.ts: central icon module on lucide-react (68dc9da, FR-010/FR-013), now exports `ICON_NAMES`, `Icon` and `IconProps`; the committed snapshot had stayed `[]` since 014.

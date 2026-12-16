@@ -56,4 +56,12 @@ describe("MasterDetail", () => {
     expect(document.activeElement).toBe(screen.getByRole("region", { name: PANEL }));
     Object.defineProperty(window, "innerWidth", { value: 1024, configurable: true });
   });
+
+  it("021 AC-02 the detail panel is the level-2 surface: rounded card background, popover shadow and 16 px padding", async () => {
+    renderWithSession(<Harness />);
+    fireEvent.click(await screen.findByRole("button", { name: "Ver dos" }));
+    const panel = screen.getByRole("region", { name: PANEL });
+    for (const name of ["rounded-lg", "bg-card", "shadow-popover", "p-4", "lg:sticky"]) expect(panel.className).toContain(name);
+    expect(panel.className).not.toMatch(/(^|\s)border(\s|$)/u);
+  });
 });

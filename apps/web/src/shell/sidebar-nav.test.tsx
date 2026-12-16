@@ -6,11 +6,19 @@ import "../i18n";
 import { featureRoutes } from "../feature-routes";
 import { groupItems, SidebarNav } from "./sidebar-nav";
 
+const NAV_NAME = "Navegación principal";
+const VAULT_PATH = "/vault";
+const VAULT_LABEL = "Bóveda de Secretos";
+
 afterEach(() => {
   cleanup();
 });
 
 describe("018 AC-03 sidebar navigation", () => {
+  it("021 AC-07 every route names an icon from the central module", () => {
+    expect(featureRoutes.map((item) => item.icon)).toEqual(["home", "folder", "lock", "link", "grid", "box", "git-branch", "pulse"]);
+  });
+
   it("018 AC-03 groups the eight entries in order under Inicio and three groups", () => {
     const groups = groupItems(featureRoutes);
     expect(groups.map((group) => group.key)).toEqual([null, "nav.groups.admin", "nav.groups.automation", "nav.groups.audit"]);
@@ -21,7 +29,7 @@ describe("018 AC-03 sidebar navigation", () => {
     const rootRoute = createRootRoute({ component: () => <SidebarNav items={featureRoutes} /> });
     const router = createRouter({ routeTree: rootRoute, history: createMemoryHistory({ initialEntries: ["/"] }) });
     render(<RouterProvider router={router} />);
-    const nav = await screen.findByRole("navigation", { name: "Navegación principal" });
+    const nav = await screen.findByRole("navigation", { name: NAV_NAME });
     expect(nav.className).toContain("gap-4");
     const title = within(nav).getByText("Administración");
     expect(title.className).toContain("h-6");
@@ -31,21 +39,40 @@ describe("018 AC-03 sidebar navigation", () => {
 
   it("018 AC-03 renders every label visible and marks only the current page", async () => {
     const rootRoute = createRootRoute({ component: () => <SidebarNav items={featureRoutes} /> });
-    const router = createRouter({ routeTree: rootRoute, history: createMemoryHistory({ initialEntries: ["/vault"] }) });
+    const router = createRouter({ routeTree: rootRoute, history: createMemoryHistory({ initialEntries: [VAULT_PATH] }) });
     render(<RouterProvider router={router} />);
-    const nav = await screen.findByRole("navigation", { name: "Navegación principal" });
+    const nav = await screen.findByRole("navigation", { name: NAV_NAME });
     const links = within(nav).getAllByRole("link");
     expect(links.map((link) => link.textContent)).toEqual([
       "Inicio",
       "Clientes y Repositorios",
-      "Bóveda de Secretos",
+      VAULT_LABEL,
       "Integraciones",
       "Herramientas MCP",
       "Fábrica MCP",
       "Aprobaciones y PR",
       "Actividad",
     ]);
-    expect(links.filter((link) => link.getAttribute("aria-current") === "page").map((link) => link.textContent)).toEqual(["Bóveda de Secretos"]);
+    expect(links.filter((link) => link.getAttribute("aria-current") === "page").map((link) => link.textContent)).toEqual([VAULT_LABEL]);
     expect(within(nav).getByText("Administración")).toBeTruthy();
+  });
+
+  it("021 AC-05 021 AC-14 the current item uses the selected tint and ink, hover the neutral accent, and its icon the brand step", async () => {
+    const rootRoute = createRootRoute({ component: () => <SidebarNav items={featureRoutes} /> });
+    const router = createRouter({ routeTree: rootRoute, history: createMemoryHistory({ initialEntries: [VAULT_PATH] }) });
+    render(<RouterProvider router={router} />);
+    const nav = await screen.findByRole("navigation", { name: NAV_NAME });
+    const current = within(nav).getByRole("link", { name: VAULT_LABEL });
+    for (const name of ["aria-[current=page]:bg-selected", "aria-[current=page]:text-selected-foreground", "aria-[current=page]:font-medium", "hover:bg-accent", "text-muted-foreground"]) {
+      expect(current.className).toContain(name);
+    }
+    expect(current.className).not.toContain("bg-sidebar-accent");
+    const icon = current.querySelector("[data-nav-icon]");
+    expect(icon?.className).toContain("group-aria-[current=page]:text-brand-600");
+    expect(icon?.className).toContain("dark:group-aria-[current=page]:text-brand-400");
+    for (const link of within(nav).getAllByRole("link")) {
+      const svg = link.querySelector("svg");
+      expect([svg?.getAttribute("width"), svg?.getAttribute("stroke-width"), svg?.getAttribute("aria-hidden")]).toEqual(["16", "1.5", "true"]);
+    }
   });
 });

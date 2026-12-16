@@ -1,9 +1,10 @@
+import { Skeleton } from "@agentlab/ui/components/skeleton";
 import { ProposalTimeline } from "./proposal-timeline";
 import { StatusBadge } from "../../../shared/components/status-badge";
 import { CONTRACT_CHECK_KEYS } from "@agentlab/contracts/catalog";
 import type { GateReport, ProposalDetailView } from "@agentlab/contracts/mcp-factory";
 import { Badge } from "@agentlab/ui/components/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@agentlab/ui/components/card";
+import { CardContent, CardHeader, CardTitle } from "@agentlab/ui/components/card";
 import { useId, type ReactElement, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useProposal } from "../api/mcp-factory";
@@ -91,7 +92,7 @@ function DetailSection({ title, children }: { readonly title: string; readonly c
   const headingId = useId();
   return (
     <section aria-labelledby={headingId} className="flex flex-col gap-2">
-      <h3 id={headingId} className="font-semibold">
+      <h3 id={headingId} className="text-sm font-semibold">
         {title}
       </h3>
       {children}
@@ -112,26 +113,40 @@ function Review({ report }: { readonly report: GateReport | null }): ReactElemen
   );
 }
 
-/** Read-only view of one proposal in the 019 sections: Resumen, Avance, Revisión automática, Cambios propuestos (+ Decisión). */
+/** Placeholder in the shape of the detail: title, badges and the four sections (spec 021 FR-021). */
+function DetailSkeleton({ label }: { readonly label: string }): ReactElement {
+  return (
+    <div aria-busy="true" className="flex flex-col gap-3">
+      <span className="sr-only">{label}</span>
+      <Skeleton aria-hidden="true" className="h-6 w-40" />
+      <Skeleton aria-hidden="true" className="h-5 w-32" />
+      <Skeleton aria-hidden="true" className="h-20 w-full" />
+      <Skeleton aria-hidden="true" className="h-20 w-full" />
+      <Skeleton aria-hidden="true" className="h-20 w-full" />
+    </div>
+  );
+}
+
+/** Read-only view of one proposal in the 019 sections (unframed: the master-detail panel is its only frame and its only padding, spec 021 FR-003 and review N6): Resumen, Avance, Revisión automática, Cambios propuestos (+ Decisión). */
 export function ProposalDetail({ id, actions }: { readonly id: string; readonly actions?: (proposal: ProposalDetailView) => ReactNode }): ReactElement | null {
   const { t } = useTranslation();
   const query = useProposal(id);
   const proposal = query.data;
   if (isGone(query.error)) return <p role="status">{t("factory.detail.notFound")}</p>;
   if (query.isError) return <ProblemMessage error={query.error} onRetry={() => { void query.refetch(); }} />;
-  if (proposal === undefined) return <p>{t("common.loading")}</p>;
+  if (proposal === undefined) return <DetailSkeleton label={t("common.loading")} />;
   return (
-    <Card aria-label={t("factory.detail.crumb", { id: shortProposalId(id) })}>
-      <CardHeader>
+    <div aria-label={t("factory.detail.crumb", { id: shortProposalId(id) })} className="text-card-foreground">
+      <CardHeader className="p-0 pb-3">
         <CardTitle>
-          <h2>{t("factory.detail.crumb", { id: shortProposalId(id) })}</h2>
+          <h2 className="text-base font-semibold leading-6 tracking-title">{t("factory.detail.crumb", { id: shortProposalId(id) })}</h2>
         </CardTitle>
         <div className="flex gap-2">
           <StatusBadge tone={STATUS_TONES[proposal.status]} label={t(STATUS_LABELS[proposal.status].i18nKey)} />
           <Badge variant={proposal.report?.isPassed === false ? "destructive" : "secondary"}>{t(contractKey(proposal.report))}</Badge>
         </div>
       </CardHeader>
-      <CardContent className="flex flex-col gap-3">
+      <CardContent className="flex flex-col gap-3 p-0">
         <DetailSection title={t("factory.sections.summary")}>
           <Summary proposal={proposal} />
           {proposal.prUrl === null ? null : <a href={proposal.prUrl} target="_blank" rel="noreferrer noopener">{t("prGovernance.viewPr")}</a>}
@@ -147,6 +162,6 @@ export function ProposalDetail({ id, actions }: { readonly id: string; readonly 
         </DetailSection>
         {actions?.(proposal)}
       </CardContent>
-    </Card>
+    </div>
   );
 }

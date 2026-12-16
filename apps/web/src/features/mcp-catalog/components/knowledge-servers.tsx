@@ -3,6 +3,7 @@ import { Badge } from "@agentlab/ui/components/badge";
 import { Button } from "@agentlab/ui/components/button";
 import { useMemo, type ReactElement } from "react";
 import { useTranslation } from "react-i18next";
+import { AvatarName } from "../../../shared/components/avatar";
 import { DataTable, type DataColumn } from "../../../shared/components/data-table";
 import { formatDateTime } from "../../../format";
 import { Can, usePermission } from "../../auth/index";
@@ -15,12 +16,19 @@ import type { CreateSectionState } from "../../../shared/hooks/use-create-sectio
 import { ListState } from "../../../shared/components/list-state";
 import { EmptyState } from "../../../shared/components/empty-state";
 import { PageNote, PageSection } from "../../../shared/components/page-section";
+import { useFailureToast } from "../../../shared/hooks/use-failure-toast";
+import { useToast } from "../../../shared/hooks/use-toast";
+
+const SYNC_STARTED = { i18nKey: "toast.syncStarted" } as const;
 
 function SyncButton({ id }: { readonly id: string }): ReactElement {
   const { t } = useTranslation();
   const sync = useSyncKnowledgeServer();
+  const toast = useToast();
+  const failed = useFailureToast();
+  const onSuccess = (): void => { toast.success(t(SYNC_STARTED.i18nKey)); };
   return (
-    <Button type="button" size="sm" variant="outline" disabled={sync.isPending} onClick={() => { sync.mutate(id); }}>
+    <Button type="button" size="sm" variant="outline" disabled={sync.isPending} onClick={() => { sync.mutate(id, { onSuccess, onError: failed }); }}>
       {t("knowledgeMcp.syncAction")}
     </Button>
   );
@@ -45,7 +53,7 @@ function useServerColumns(names: ReadonlyMap<string, string>): readonly DataColu
   const canSync = usePermission("servidores_mcp:sincronizar");
   return useMemo(
     () => [
-      { id: "customer", header: () => t("knowledgeMcp.fields.customer"), cell: ({ row }) => names.get(row.original.customerId) ?? row.original.customerId },
+      { id: "customer", header: () => t("knowledgeMcp.fields.customer"), cell: ({ row }) => <AvatarName name={names.get(row.original.customerId) ?? row.original.customerId} /> },
       { id: "clientId", header: () => t("knowledgeMcp.fields.clientId"), meta: { priority: "secondary" }, cell: ({ row }) => <code>{row.original.clientId}</code> },
       { id: "status", header: () => t("knowledgeMcp.fields.status"), cell: ({ row }) => <StatusCell server={row.original} /> },
       {
@@ -79,7 +87,7 @@ export function KnowledgeServersPanel({ section }: { readonly section: CreateSec
         </p>
       </div>
       <Can I="servidores_mcp:registrar" a="all">
-        <CreateSection section={section} title={t("actions.registerKnowledgeServer")}>
+        <CreateSection section={section} title={t("actions.registerKnowledgeServer")} entity="knowledgeServer">
           <KnowledgeServerForm customers={customers} />
         </CreateSection>
       </Can>

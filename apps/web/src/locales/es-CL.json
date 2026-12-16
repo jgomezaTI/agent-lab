@@ -17,7 +17,7 @@
     }
   },
   "common": {
-    "loading": "Cargando…",
+    "loading": "Cargando",
     "select": "Selecciona una opción",
     "all": "Todos",
     "actions": "Acciones",
@@ -26,8 +26,7 @@
     "none": "Sin dato"
   },
   "form": {
-    "invalid": "Revisa los campos marcados.",
-    "saveFailed": "No se pudo guardar. Revisa los datos o tus permisos."
+    "invalid": "Revisa los campos marcados."
   },
   "auth": {
     "title": "Ingresar",
@@ -49,7 +48,7 @@
       "create": "Crear cliente"
     },
     "search": "Buscar cliente",
-    "empty": "Aún no hay clientes. Crea el primero para empezar.",
+    "empty": "Crea el primero para empezar.",
     "emptyTitle": "Aún no hay clientes"
   },
   "products": {
@@ -600,7 +599,12 @@
     "retry": "Reintentar",
     "loading": "Cargando",
     "noActivity": "Todavía no hay actividad registrada.",
-    "actor": "Usuario {{id}}"
+    "actor": "Usuario {{id}}",
+    "trend": {
+      "new": "{{n}} esta semana",
+      "newPending": "{{n}} nuevas esta semana",
+      "none": "Sin cambios"
+    }
   },
   "pager": {
     "showing": "Mostrando {{first}}-{{last}} de {{total}}",
@@ -627,8 +631,7 @@
   },
   "createSection": {
     "hide": "Ocultar",
-    "cancel": "Cancelar",
-    "saved": "Guardado. El nuevo registro ya aparece en la lista."
+    "cancel": "Cancelar"
   },
   "table": {
     "ascending": "ascendente",
@@ -650,5 +653,26 @@
   "empty": {
     "filteredTitle": "No hay resultados con estos filtros",
     "filtered": "Prueba con otros filtros o límpialos para ver todo."
+  },
+  "toast": {
+    "label": "Aviso",
+    "region": "Avisos ({hotkey})",
+    "dismiss": "Cerrar aviso",
+    "saveFailed": "No se pudo guardar",
+    "approved": "Propuesta aprobada",
+    "rejected": "Propuesta rechazada",
+    "rotated": "Secreto rotado",
+    "revoked": "Secreto revocado",
+    "syncStarted": "Sincronización iniciada",
+    "created": {
+      "customer": "Cliente creado",
+      "product": "Producto creado",
+      "repository": "Repositorio creado",
+      "secret": "Secreto creado",
+      "connection": "Conexión creada",
+      "rule": "Regla creada",
+      "proposal": "Propuesta creada",
+      "knowledgeServer": "Servidor de conocimiento registrado"
+    }
   }
 }

@@ -22,6 +22,8 @@ describe("018 AC-04 breadcrumbs", () => {
   it("018 AC-04 links Inicio and marks the page as current", async () => {
     renderWithSession(<Breadcrumbs current={PAGE} />);
     expect((await screen.findByRole("link", { name: HOME })).getAttribute("href")).toBe("/");
+    // 021 review N1: the link eases its hover color like every other control.
+    expect(screen.getByRole("link", { name: HOME }).className).toContain("transition-ui");
     expect(screen.getByText(PAGE).getAttribute(CURRENT)).toBe("page");
   });
 

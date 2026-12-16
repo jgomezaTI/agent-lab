@@ -26,6 +26,7 @@
   --color-sidebar-accent: var(--sidebar-accent);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
+  --color-primary-hover: var(--primary-hover);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
@@ -33,92 +34,218 @@
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-selected: var(--selected);
+  --color-selected-foreground: var(--selected-foreground);
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
   --color-danger: var(--danger);
   --color-success: var(--success);
   --color-pending: var(--pending);
   --color-merged: var(--merged);
+  --color-info: var(--info);
+  --color-neutral: var(--neutral);
+  --color-success-soft: var(--success-soft);
+  --color-success-ink: var(--success-ink);
+  --color-pending-soft: var(--pending-soft);
+  --color-pending-ink: var(--pending-ink);
+  --color-danger-soft: var(--danger-soft);
+  --color-danger-ink: var(--danger-ink);
+  --color-info-soft: var(--info-soft);
+  --color-info-ink: var(--info-ink);
+  --color-neutral-soft: var(--neutral-soft);
+  --color-neutral-ink: var(--neutral-ink);
+  --color-merged-soft: var(--merged-soft);
+  --color-merged-ink: var(--merged-ink);
+  --color-avatar-1: var(--avatar-1-bg);
+  --color-avatar-1-fg: var(--avatar-1-fg);
+  --color-avatar-2: var(--avatar-2-bg);
+  --color-avatar-2-fg: var(--avatar-2-fg);
+  --color-avatar-3: var(--avatar-3-bg);
+  --color-avatar-3-fg: var(--avatar-3-fg);
+  --color-avatar-4: var(--avatar-4-bg);
+  --color-avatar-4-fg: var(--avatar-4-fg);
+  --color-avatar-5: var(--avatar-5-bg);
+  --color-avatar-5-fg: var(--avatar-5-fg);
+  --color-avatar-6: var(--avatar-6-bg);
+  --color-avatar-6-fg: var(--avatar-6-fg);
+  --color-avatar-7: var(--avatar-7-bg);
+  --color-avatar-7-fg: var(--avatar-7-fg);
+  --color-avatar-8: var(--avatar-8-bg);
+  --color-avatar-8-fg: var(--avatar-8-fg);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
   --color-overlay: var(--overlay);
+  --color-brand-50: var(--brand-50);
+  --color-brand-100: var(--brand-100);
+  --color-brand-200: var(--brand-200);
+  --color-brand-300: var(--brand-300);
+  --color-brand-400: var(--brand-400);
+  --color-brand-500: var(--brand-500);
+  --color-brand-600: var(--brand-600);
+  --color-brand-700: var(--brand-700);
+  --color-brand-800: var(--brand-800);
+  --color-brand-900: var(--brand-900);
+  --color-brand-950: var(--brand-950);
   --font-sans: "Inter Variable", system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
   --radius-sm: 4px;
   --radius-md: 6px;
   --radius-lg: 8px;
+  --shadow-card: var(--shadow-card-value);
   --shadow-popover: var(--shadow-popover-value);
+  --shadow-dialog: var(--shadow-dialog-value);
+  --tracking-title: -0.02em;
 }
 
 :root {
-  --background: oklch(0.985 0.002 265);
+  --background: oklch(0.965 0.005 265);
   --foreground: oklch(0.2 0.01 265);
   --card: oklch(1 0 0);
   --card-foreground: oklch(0.2 0.01 265);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.2 0.01 265);
-  --sidebar: oklch(0.962 0.003 265);
+  --sidebar: oklch(0.94 0.006 265);
   --sidebar-foreground: oklch(0.2 0.01 265);
-  --sidebar-accent: oklch(0.93 0.004 265);
+  --sidebar-accent: oklch(0.93 0.03 272);
   --primary: oklch(0.5 0.15 272);
   --primary-foreground: oklch(0.99 0 0);
+  --brand-50: oklch(0.97 0.014 272);
+  --brand-100: oklch(0.94 0.022 272);
+  --brand-200: oklch(0.88 0.05 272);
+  --brand-300: oklch(0.8 0.1 272);
+  --brand-400: oklch(0.71 0.14 272);
+  --brand-500: oklch(0.6 0.17 272);
+  --brand-600: oklch(0.5 0.15 272);
+  --brand-700: oklch(0.43 0.15 272);
+  --brand-800: oklch(0.36 0.12 272);
+  --brand-900: oklch(0.29 0.09 272);
+  --brand-950: oklch(0.22 0.06 272);
+  --primary-hover: oklch(0.43 0.15 272);
+  --selected-foreground: oklch(0.43 0.15 272);
   --secondary: oklch(0.96 0.003 265);
   --secondary-foreground: oklch(0.2 0.01 265);
-  --muted: oklch(0.96 0.003 265);
+  --muted: oklch(0.945 0.005 265);
   --muted-foreground: oklch(0.45 0.012 265);
-  --accent: oklch(0.955 0.003 265);
+  --accent: oklch(0.935 0.006 265);
   --accent-foreground: oklch(0.2 0.01 265);
-  --selected: oklch(0.94 0.02 272);
+  --selected: oklch(0.93 0.03 272);
   --destructive: oklch(0.5 0.19 27);
   --destructive-foreground: oklch(0.99 0 0);
   --danger: oklch(0.55 0.19 27);
   --success: oklch(0.52 0.12 155);
   --pending: oklch(0.62 0.13 75);
   --merged: oklch(0.52 0.15 295);
-  --border: oklch(0.9 0.004 265);
+  --success-soft: oklch(0.95 0.045 155);
+  --success-ink: oklch(0.36 0.09 155);
+  --pending-soft: oklch(0.95 0.039 75);
+  --pending-ink: oklch(0.36 0.078 75);
+  --danger-soft: oklch(0.95 0.025 27);
+  --danger-ink: oklch(0.36 0.13 27);
+  --info: oklch(0.55 0.116 235);
+  --info-soft: oklch(0.95 0.027 235);
+  --info-ink: oklch(0.36 0.078 235);
+  --neutral: oklch(0.55 0.01 265);
+  --neutral-soft: oklch(0.95 0.005 265);
+  --neutral-ink: oklch(0.36 0.01 265);
+  --merged-soft: oklch(0.95 0.03 295);
+  --merged-ink: oklch(0.36 0.1 295);
+  --border: oklch(0.9 0.005 265);
   --input: oklch(0.6 0.008 265);
   --ring: oklch(0.5 0.15 272);
   --overlay: oklch(0 0 0 / 0.5);
-  --shadow-popover-value: 0 4px 12px oklch(0 0 0 / 0.08);
+  --shadow-card-value: 0 0 0 1px oklch(0.2 0.02 265 / 0.06), 0 1px 2px oklch(0.2 0.02 265 / 0.06);
+  --shadow-dialog-value: 0 0 0 1px oklch(0.2 0.02 265 / 0.08), 0 12px 32px oklch(0.2 0.02 265 / 0.16);
+  --shadow-popover-value: 0 0 0 1px oklch(0.2 0.02 265 / 0.06), 0 4px 12px oklch(0.2 0.02 265 / 0.10);
   --control-sm: 32px;
   --control-md: 36px;
   --control-lg: 40px;
   --sidebar-width: 240px;
+  --duration-fast: 150ms;
   color-scheme: light;
+  accent-color: var(--primary);
+  --avatar-1-bg: oklch(0.92 0.05 272);
+  --avatar-1-fg: oklch(0.36 0.1 272);
+  --avatar-2-bg: oklch(0.92 0.05 155);
+  --avatar-2-fg: oklch(0.36 0.1 155);
+  --avatar-3-bg: oklch(0.92 0.05 27);
+  --avatar-3-fg: oklch(0.36 0.1 27);
+  --avatar-4-bg: oklch(0.92 0.05 235);
+  --avatar-4-fg: oklch(0.36 0.1 235);
+  --avatar-5-bg: oklch(0.92 0.05 75);
+  --avatar-5-fg: oklch(0.36 0.1 75);
+  --avatar-6-bg: oklch(0.92 0.05 330);
+  --avatar-6-fg: oklch(0.36 0.1 330);
+  --avatar-7-bg: oklch(0.92 0.05 195);
+  --avatar-7-fg: oklch(0.36 0.1 195);
+  --avatar-8-bg: oklch(0.92 0.05 305);
+  --avatar-8-fg: oklch(0.36 0.1 305);
 }
 
 .dark {
-  --background: oklch(0.17 0.005 265);
+  --background: oklch(0.16 0.006 265);
   --foreground: oklch(0.95 0.004 265);
-  --card: oklch(0.2 0.006 265);
+  --card: oklch(0.21 0.007 265);
   --card-foreground: oklch(0.95 0.004 265);
-  --popover: oklch(0.23 0.007 265);
+  --popover: oklch(0.25 0.008 265);
   --popover-foreground: oklch(0.95 0.004 265);
-  --sidebar: oklch(0.145 0.005 265);
+  --sidebar: oklch(0.13 0.006 265);
   --sidebar-foreground: oklch(0.95 0.004 265);
-  --sidebar-accent: oklch(0.22 0.006 265);
+  --sidebar-accent: oklch(0.28 0.05 272);
   --primary: oklch(0.64 0.15 272);
   --primary-foreground: oklch(0.14 0.01 265);
+  --primary-hover: oklch(0.7 0.15 272);
+  --selected-foreground: oklch(0.9 0.05 272);
   --secondary: oklch(0.24 0.006 265);
   --secondary-foreground: oklch(0.95 0.004 265);
   --muted: oklch(0.24 0.006 265);
   --muted-foreground: oklch(0.72 0.01 265);
-  --accent: oklch(0.22 0.006 265);
+  --accent: oklch(0.26 0.008 265);
   --accent-foreground: oklch(0.95 0.004 265);
-  --selected: oklch(0.27 0.04 272);
+  --selected: oklch(0.28 0.05 272);
   --destructive: oklch(0.56 0.19 27);
   --destructive-foreground: oklch(0.98 0 0);
   --danger: oklch(0.68 0.17 25);
   --success: oklch(0.7 0.15 155);
   --pending: oklch(0.8 0.13 80);
   --merged: oklch(0.7 0.14 295);
+  --success-soft: oklch(0.28 0.05 155);
+  --success-ink: oklch(0.88 0.09 155);
+  --pending-soft: oklch(0.28 0.05 75);
+  --pending-ink: oklch(0.88 0.09 75);
+  --danger-soft: oklch(0.28 0.05 27);
+  --danger-ink: oklch(0.88 0.062 27);
+  --info: oklch(0.72 0.15 235);
+  --info-soft: oklch(0.28 0.05 235);
+  --info-ink: oklch(0.88 0.068 235);
+  --neutral: oklch(0.72 0.01 265);
+  --neutral-soft: oklch(0.28 0.01 265);
+  --neutral-ink: oklch(0.88 0.01 265);
+  --merged-soft: oklch(0.28 0.05 295);
+  --merged-ink: oklch(0.88 0.09 295);
   --border: oklch(0.28 0.007 265);
   --input: oklch(0.56 0.01 265);
   --ring: oklch(0.7 0.14 272);
   --overlay: oklch(0 0 0 / 0.6);
-  --shadow-popover-value: 0 4px 12px oklch(0 0 0 / 0.4);
+  --shadow-card-value: 0 0 0 1px oklch(1 0 0 / 0.07), 0 1px 2px oklch(0 0 0 / 0.4);
+  --shadow-dialog-value: 0 0 0 1px oklch(1 0 0 / 0.1), 0 12px 32px oklch(0 0 0 / 0.6);
+  --shadow-popover-value: 0 0 0 1px oklch(1 0 0 / 0.08), 0 4px 12px oklch(0 0 0 / 0.5);
   color-scheme: dark;
+  --avatar-1-bg: oklch(0.32 0.07 272);
+  --avatar-1-fg: oklch(0.9 0.07 272);
+  --avatar-2-bg: oklch(0.32 0.07 155);
+  --avatar-2-fg: oklch(0.9 0.07 155);
+  --avatar-3-bg: oklch(0.32 0.07 27);
+  --avatar-3-fg: oklch(0.9 0.07 27);
+  --avatar-4-bg: oklch(0.32 0.07 235);
+  --avatar-4-fg: oklch(0.9 0.07 235);
+  --avatar-5-bg: oklch(0.32 0.07 75);
+  --avatar-5-fg: oklch(0.9 0.07 75);
+  --avatar-6-bg: oklch(0.32 0.07 330);
+  --avatar-6-fg: oklch(0.9 0.07 330);
+  --avatar-7-bg: oklch(0.32 0.07 195);
+  --avatar-7-fg: oklch(0.9 0.07 195);
+  --avatar-8-bg: oklch(0.32 0.07 305);
+  --avatar-8-fg: oklch(0.9 0.07 305);
 }
 
 /* Borders default to the hairline token; without it Tailwind 4 draws currentColor (black) on every bare `border` of packages/ui. */
@@ -130,6 +257,13 @@
   ::file-selector-button {
     border-color: var(--color-border);
   }
+}
+
+/* Spec 021 FR-019: one short transition for hover and focus; never width, height, margin or transform. */
+@utility transition-ui {
+  transition-property: color, background-color, border-color, box-shadow, opacity;
+  transition-duration: var(--duration-fast);
+  transition-timing-function: ease-out;
 }
 
 /*
@@ -153,6 +287,12 @@
     font-size: 13px;
     line-height: 20px;
   }
+}
+
+/* Spec 021 FR-006: text selection uses the selected tint, never a stronger accent. */
+::selection {
+  background-color: var(--selected);
+  color: var(--selected-foreground);
 }
 
 body {
@@ -182,6 +322,12 @@ body {
 }
 
 @media (forced-colors: active) {
+  /* Spec 021 FR-004: shadows are not drawn in forced colors, so the elevated surfaces get a 1 px border back. */
+  .shadow-card,
+  .shadow-popover,
+  .shadow-dialog {
+    border: 1px solid CanvasText;
+  }
   [aria-current="page"] {
     outline: 2px solid CanvasText;
     outline-offset: -2px;

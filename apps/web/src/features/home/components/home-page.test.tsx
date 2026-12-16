@@ -35,14 +35,15 @@ describe("018 AC-05 home dashboard", () => {
     expect(await screen.findByText("Inicio de sesión")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Nuevo cliente" }).getAttribute("href")).toBe("/clients");
     expect(screen.getByRole("link", { name: "Ver toda la actividad" }).getAttribute("href")).toBe("/activity");
-    expect(document.querySelector("svg")).toBeNull();
+    // 021 FR-011 adds the decorative header icon pill and FR-016 (DV-3) the card sparklines; the dashboard has no other icons.
+    expect([...document.querySelectorAll("svg")].filter((svg) => svg.closest("[data-page-icon]") === null && !svg.hasAttribute("data-sparkline"))).toEqual([]);
     expect(calls.map((call) => call.path).sort()).toEqual([
       "/api/v1/audit-logs?pageSize=5",
-      "/api/v1/change-proposals?status=pending_approval&pageSize=1",
-      "/api/v1/clients?status=active&pageSize=1",
-      "/api/v1/integrations/jira/connections?pageSize=1",
-      "/api/v1/integrations/jira/deliveries?status=failed&pageSize=1",
-      "/api/v1/secrets?status=active&pageSize=1",
+      "/api/v1/change-proposals?status=pending_approval&sort=createdAt&order=desc&pageSize=100",
+      "/api/v1/clients?status=active&sort=createdAt&order=desc&pageSize=100",
+      "/api/v1/integrations/jira/connections?sort=createdAt&order=desc&pageSize=100",
+      "/api/v1/integrations/jira/deliveries?status=failed&sort=createdAt&order=desc&pageSize=100",
+      "/api/v1/secrets?status=active&sort=createdAt&order=desc&pageSize=100",
     ]);
   });
 
@@ -74,6 +75,6 @@ describe("018 AC-05 home dashboard", () => {
     expect(screen.queryByText("Secretos activos")).toBeNull();
     expect(screen.queryByText("Actividad reciente")).toBeNull();
     expect(screen.queryByText("Tareas frecuentes")).toBeNull();
-    expect(calls.map((call) => call.path)).toEqual(["/api/v1/clients?status=active&pageSize=1"]);
+    expect(calls.map((call) => call.path)).toEqual(["/api/v1/clients?status=active&sort=createdAt&order=desc&pageSize=100"]);
   });
 });

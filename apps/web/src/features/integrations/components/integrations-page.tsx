@@ -1,3 +1,4 @@
+import { Skeleton } from "@agentlab/ui/components/skeleton";
 import type { CustomerView } from "@agentlab/contracts/clients";
 import type { VaultStatusView } from "@agentlab/contracts/integrations";
 import { useMemo, type ReactElement } from "react";
@@ -21,7 +22,15 @@ import { ListState } from "../../../shared/components/list-state";
 /** Secret store status as a two-column definition list (state, backend, environment); below 640 px each label sits above its value (spec 020 FR-016, review B5). */
 function VaultSummary({ status }: { readonly status: VaultStatusView | undefined }): ReactElement {
   const { t } = useTranslation();
-  if (status === undefined) return <p className="text-sm text-muted-foreground">{t("common.loading")}</p>;
+  if (status === undefined) {
+    return (
+      <div aria-busy="true" className="flex flex-col gap-2">
+        <span className="sr-only">{t("common.loading")}</span>
+        <Skeleton aria-hidden="true" className="h-5 w-48" />
+        <Skeleton aria-hidden="true" className="h-5 w-48" />
+      </div>
+    );
+  }
   const tone = status.backend === "local_dev_encrypted" ? "neutral" : "success";
   return (
     <dl className="grid max-w-[640px] grid-cols-1 gap-x-4 gap-y-1 text-sm sm:grid-cols-[160px_minmax(0,1fr)] sm:gap-y-2">
@@ -49,7 +58,7 @@ function ConnectionsSection({ customers, names, section }: { readonly customers:
     <PageSection title={t("integrations.connections.title")}>
       <JiraGuide />
       <Can I="integraciones:configurar" a="all">
-        <CreateSection section={section} title={t(NEW_CONNECTION.i18nKey)}><ConnectionForm customers={customers} /></CreateSection>
+        <CreateSection section={section} title={t(NEW_CONNECTION.i18nKey)} entity="connection"><ConnectionForm customers={customers} /></CreateSection>
       </Can>
       <ListState query={connections}><ConnectionsTable connections={connections.data?.items ?? []} names={names} /></ListState>
     </PageSection>
@@ -64,7 +73,7 @@ function RulesSection({ customers, names, search }: { readonly customers: readon
   return (
     <PageSection title={t("integrations.rules.title")}  actions={<Can I="integraciones:configurar" a="all"><CreateTrigger section={section} label={t(NEW_RULE.i18nKey)} variant="outline" /></Can>}>
       <Can I="integraciones:configurar" a="all">
-        <CreateSection section={section} title={t(NEW_RULE.i18nKey)}><RuleForm customers={customers} /></CreateSection>
+        <CreateSection section={section} title={t(NEW_RULE.i18nKey)} entity="rule"><RuleForm customers={customers} /></CreateSection>
       </Can>
       <ListBlock>
         <ListState query={rules}><RulesTable rules={rules.data?.items ?? []} names={names} /></ListState>
@@ -120,7 +129,7 @@ export function IntegrationsPage(): ReactElement {
   const customerItems = useMemo(() => customers.data?.items ?? [], [customers.data]);
   const names = useMemo(() => new Map(customerItems.map((customer) => [customer.id, customer.displayName])), [customerItems]);
   return (
-    <PageLayout title={t("integrations.title")} description={t("pages.integrations.description")} actions={<Can I="integraciones:configurar" a="all"><CreateTrigger section={connection} label={t(NEW_CONNECTION.i18nKey)} /></Can>}>
+    <PageLayout icon="link" title={t("integrations.title")} description={t("pages.integrations.description")} actions={<Can I="integraciones:configurar" a="all"><CreateTrigger section={connection} label={t(NEW_CONNECTION.i18nKey)} /></Can>}>
       <PageNote>{t("integrations.intro")}</PageNote>
       <PageSection title={t("integrations.vault.sectionTitle")}>
         <VaultSummary status={vault.data} />

@@ -74,6 +74,6 @@ describe("AC-01 jira connection form", () => {
     fireEvent.change(screen.getByLabelText(API_LABEL), { target: { value: API_SECRET } });
     fireEvent.change(screen.getByLabelText(HOOK_LABEL), { target: { value: HOOK_SECRET } });
     fireEvent.click(screen.getByRole("button", { name: CREATE }));
-    expect(await screen.findByText("No se pudo guardar. Revisa los datos o tus permisos.")).toBeTruthy();
+    expect(await screen.findByText("Ya existe un registro con esos datos.")).toBeTruthy();
   });
 });

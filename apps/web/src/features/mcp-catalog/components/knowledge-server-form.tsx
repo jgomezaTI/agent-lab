@@ -7,18 +7,20 @@ import { useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { ApiError } from "../../../shared/api/http";
 import { Input, Label, NativeSelect } from "../../../shared/components/form-fields";
-import { FORM_MESSAGES } from "../../../shared/i18n/form-messages";
+import { problemKey } from "../../../shared/components/problem-message";
 import { useRegisterKnowledgeServer, useServiceTokens } from "../api/knowledge-servers";
 import { useAnnounceCreated } from "../../../shared/hooks/use-create-section";
+import { useFailureToast } from "../../../shared/hooks/use-failure-toast";
 import { FormActions } from "../../../shared/components/form-actions";
 
 const DEFAULTS: KnowledgeServerRegister = { customerId: "", clientId: "", baseUrl: "", bearerSecretRefId: "" };
 const KNOWLEDGE_PREFIX = "knowledgeMcp.validation.";
 
-/** The API answers 422 with a `knowledgeMcp.validation.*` key (host not allowed, probe failed...); anything else is a generic save error. */
+/** The API answers 422 with a `knowledgeMcp.validation.*` key (host not allowed, probe failed...); anything else is the same
+ * shared problem text the danger toast shows (021 review B7). */
 export function failureKey(error: unknown): string {
   const message = error instanceof ApiError ? error.problem?.errors?.[0]?.message : undefined;
-  return message?.startsWith(KNOWLEDGE_PREFIX) === true ? message : FORM_MESSAGES.saveFailed.i18nKey;
+  return message?.startsWith(KNOWLEDGE_PREFIX) === true ? message : problemKey(error);
 }
 
 /** Placeholder first, then one option per choice (the placeholder keeps the empty value the schema rejects). */
@@ -34,13 +36,17 @@ export function KnowledgeServerForm({ customers }: { readonly customers: readonl
   const form = useForm<KnowledgeServerRegister>({ resolver: zodResolver(knowledgeServerRegisterSchema), defaultValues: DEFAULTS });
   const tokens = useServiceTokens(form.watch("customerId")).data ?? [];
   const announce = useAnnounceCreated();
+  const failed = useFailureToast();
   const onSubmit = form.handleSubmit((values) =>
     register.mutateAsync(values).then(
       () => {
         form.reset(DEFAULTS);
         announce();
       },
-      (error: unknown) => { form.setError("root", { message: failureKey(error) }); },
+      (error: unknown) => {
+        form.setError("root", { message: failureKey(error) });
+        failed(error);
+      },
     ),
   );
   const hasFieldError = Object.keys(form.formState.errors).some((key) => key !== "root");
