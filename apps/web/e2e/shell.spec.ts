@@ -81,7 +81,8 @@ for (const action of HEADER_ACTIONS) {
     const button = header.getByRole("button", { name: action.label });
     await expect(button).toBeInViewport();
     expect(await header.locator("button.bg-primary").count()).toBeLessThanOrEqual(1);
-    const description = (await header.locator("h1 + p").textContent()) ?? "";
+    // 021 FR-011: the h1 shares its row with the icon pill, so the description follows that row.
+    const description = (await header.locator("div:has(> h1) + p").textContent()) ?? "";
     expect(description.length).toBeGreaterThan(0);
     expect(description.length).toBeLessThanOrEqual(MAX_DESCRIPTION);
     await button.click();
