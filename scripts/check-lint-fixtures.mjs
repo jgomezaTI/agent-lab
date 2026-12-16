@@ -112,6 +112,14 @@ const cases = [
     expects: [{ ruleId: "mas/icon-library", includes: "central module" }],
   },
   {
+    file: "apps/web/lint-fixtures/icons/deep-import.tsx",
+    expects: [{ ruleId: "mas/icon-library", includes: "central module" }],
+  },
+  {
+    file: "packages/ui/lint-fixtures/icons/deep-import.tsx",
+    expects: [{ ruleId: "mas/icon-library", includes: "central module" }],
+  },
+  {
     file: "apps/web/lint-fixtures/icons/literal-color.tsx",
     expects: [{ ruleId: "mas/no-literal-color", includes: "text-[#fff]" }],
   },

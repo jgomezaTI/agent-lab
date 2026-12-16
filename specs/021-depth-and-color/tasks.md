@@ -194,7 +194,7 @@
 
 ## Phase 5 — Icons (FR-010..013)
 
-- [ ] **T050** Central icon module on lucide-react (dependency and first import together)  
+- [x] **T050** Central icon module on lucide-react (dependency and first import together)  
   **Tags**: FR-010, FR-013, AC-07 · **Depends on**: T001 · **Commit**: `feat(web): central icon module on lucide-react`  
   **Files**: `apps/web/src/icons/index.ts`, `apps/web/src/icons/icons.test.tsx (new)`, `apps/web/package.json`, `pnpm-lock.yaml`, `apps/web/lint-fixtures/icons/deep-import.tsx (new)`, `scripts/check-lint-fixtures.mjs`  
   **Done when**:
@@ -531,3 +531,4 @@ Every FR-001…FR-027 and AC-01…AC-19 appears in at least one task (checked by
 - T042: the theme segmented control's track moved from `bg-sidebar-accent` (now the brand selected tint) to `bg-background`, and its checked option uses `bg-selected text-selected-foreground`. The current nav item's icon colour is set on a wrapper `span` (`group-aria-[current=page]:text-brand-600 dark:...:text-brand-400`). Sidebar hover is `bg-accent`.
 - T043: confirmed with `rg` that frequent-task links and the summary cards already used `text-foreground`/`hover:bg-accent`; only "Ver toda la actividad" changed.
 - T045: the sweep found the theme-select checked option using selected-foreground (brand-700, chroma 0.15) in light; it now uses text-foreground on bg-selected (chroma 0.03), so the accent stays in its four roles. Avatars are exempt through [aria-hidden=true][data-avatar], so T061 adds data-avatar. Also fixed a typecheck error left by T042 in data-table.test.tsx (separate commit e4f1adf).
+- T050: icons/index.ts keeps the .ts name that ui.icons.json and mas/icon-library point at, so Icon uses createElement instead of JSX. Both deep-import fixtures (apps/web and packages/ui) fail with mas/icon-library, so no extra no-restricted-imports pattern was needed. knip flagged contrast-math luminance as an unused export left by T011; it is now private (commit 42c4311).
