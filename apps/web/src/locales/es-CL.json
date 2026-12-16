@@ -78,7 +78,7 @@
       "product_app": "Aplicación de producto"
     },
     "actions": {
-      "scan": "Probar escaneo estático",
+      "scan": "Escanear",
       "register": "Registrar repositorio"
     },
     "scan": {
@@ -488,7 +488,7 @@
     "empty": "Registra uno para que los agentes consulten manuales y PRD del cliente.",
     "register": "Registrar servidor de conocimiento",
     "probing": "Verificando contrato…",
-    "syncAction": "Sincronizar corpus",
+    "syncAction": "Sincronizar",
     "failingChecks": "Controles fallidos: {{checks}}",
     "corpusSummary": "{{documents}} documentos, {{quarantined}} en cuarentena",
     "quarantine": {

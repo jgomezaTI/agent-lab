@@ -28,7 +28,7 @@ test("AC-02 AC-03 clients and repositories: list, static scan summary, no axe vi
   await page.goto("/clients");
   await expect(page.getByRole("heading", { level: 1, name: "Clientes y Repositorios" })).toBeVisible();
   await expect(page.getByText(repository.gitUrl)).toBeVisible();
-  await page.getByRole("button", { name: "Probar escaneo estático" }).click();
+  await page.getByRole("button", { name: "Escanear" }).click();
   await expect(page.getByRole("status")).toContainText("12 archivos, 1 endpoints y 2 herramientas MCP");
   const results = await new AxeBuilder({ page }).analyze();
   expect(results.violations).toEqual([]);

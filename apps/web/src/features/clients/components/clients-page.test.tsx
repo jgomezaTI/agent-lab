@@ -57,7 +57,7 @@ describe("AC-02 clients and repositories page", () => {
     expect(await screen.findByText(GIT_URL)).toBeTruthy();
     expect(screen.getByRole("cell", { name: "Enaex" })).toBeTruthy();
     expect(screen.getByRole("cell", { name: "enaex" })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Probar escaneo estático" }));
+    fireEvent.click(screen.getByRole("button", { name: "Escanear" }));
     expect(await screen.findByText("Escaneo completo: 12 archivos, 1 endpoints y 2 herramientas MCP.")).toBeTruthy();
     expect(calls.some((call) => call.method === "POST" && call.path.endsWith("/scans"))).toBe(true);
   });
@@ -78,7 +78,7 @@ describe("AC-02 clients and repositories page", () => {
     stubApi(routes);
     renderWithSession(<ClientsPage />, VIEWER_SESSION, CLIENTS_ROUTE);
     expect(await screen.findByText(GIT_URL)).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Probar escaneo estático" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Escanear" })).toBeNull();
     expect(screen.queryByRole("form", { name: "Registrar repositorio" })).toBeNull();
     expect(screen.queryByRole("form", { name: "Crear cliente" })).toBeNull();
   });

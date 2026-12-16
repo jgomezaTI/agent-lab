@@ -29,13 +29,14 @@ function SyncButton({ id }: { readonly id: string }): ReactElement {
 function StatusCell({ server }: { readonly server: KnowledgeServerView }): ReactElement {
   const { t } = useTranslation();
   const failing = server.checks.filter((check) => !check.isPassing).map((check) => t(KNOWLEDGE_CHECK_LABELS[check.check].i18nKey));
+  const detail = failing.length > 0 ? t("knowledgeMcp.failingChecks", { checks: failing.join(", ") }) : undefined;
   return (
-    <div className="flex flex-col gap-1">
+    <span className="flex items-center gap-2" title={detail}>
       <Badge variant={server.status === "compliant" ? "secondary" : "destructive"} className="w-fit">
         {t(KNOWLEDGE_STATUS_LABELS[server.status].i18nKey)}
       </Badge>
-      {failing.length > 0 ? <span className="block max-w-[320px] truncate" title={failing.join(", ")}>{t("knowledgeMcp.failingChecks", { checks: failing.join(", ") })}</span> : null}
-    </div>
+      {detail === undefined ? null : <span className="sr-only">{detail}</span>}
+    </span>
   );
 }
 
@@ -50,7 +51,7 @@ function useServerColumns(names: ReadonlyMap<string, string>): readonly DataColu
       {
         id: "corpus",
         header: () => t("knowledgeMcp.fields.corpus"),
-        meta: { priority: "secondary" },
+        meta: { priority: "wide" },
         cell: ({ row }) => t("knowledgeMcp.corpusSummary", { documents: row.original.documentCount, quarantined: row.original.quarantinedCount }),
       },
       { id: "sync", header: () => t("knowledgeMcp.fields.lastSync"), meta: { priority: "secondary" }, cell: ({ row }) => `${t(KNOWLEDGE_SYNC_LABELS[row.original.lastSyncStatus].i18nKey)} · ${row.original.lastSyncedAt === null ? t("common.none") : formatDateTime(row.original.lastSyncedAt, i18n.language)}` },

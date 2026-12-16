@@ -29,7 +29,7 @@ function useToolColumns(): readonly DataColumn<McpToolView>[] {
         header: () => t("mcpCatalog.fields.compliance"),
         cell: ({ row }) => t(row.original.contractCompliance.isCompliant ? "mcpCatalog.compliance.yes" : "mcpCatalog.compliance.no"),
       },
-      { id: "source", header: () => t("mcpCatalog.fields.source"), meta: { priority: "secondary" }, cell: ({ row }) => <span className="block max-w-[320px] truncate" title={row.original.sourceFilePath}>{row.original.sourceFilePath}</span> },
+      { id: "source", header: () => t("mcpCatalog.fields.source"), meta: { priority: "secondary" }, cell: ({ row }) => <span className="block max-w-[240px] truncate" title={row.original.sourceFilePath}>{row.original.sourceFilePath}</span> },
     ],
     [t],
   );

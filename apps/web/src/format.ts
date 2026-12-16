@@ -17,6 +17,13 @@ export function formatNumber(value: number, locale: string): string {
   return new Intl.NumberFormat(locale).format(value);
 }
 
+/** Day, month and time without year or seconds, for a 375 px table column (spec 020 review B2). */
+export function formatShortDateTime(value: string, locale: string): string {
+  const parts = new Intl.DateTimeFormat(locale, { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "America/Santiago" }).formatToParts(new Date(value));
+  const part = (type: Intl.DateTimeFormatPartTypes): string => parts.find((item) => item.type === type)?.value ?? "";
+  return `${part("day")}-${part("month")} ${part("hour")}:${part("minute")}`;
+}
+
 export function formatDateTime(value: string, locale: string): string {
   return new Intl.DateTimeFormat(locale, { dateStyle: "short", timeStyle: "short", timeZone: "America/Santiago" }).format(new Date(value));
 }

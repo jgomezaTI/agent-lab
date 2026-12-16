@@ -162,7 +162,7 @@ for (const theme of THEMES) {
   });
 }
 
-test("020 AC-10 at 375 px Auditoría shows only the primary columns, 40 px rows and scrolls inside a named region; at 1440 px the id is monospace with its full title", async ({ page }) => {
+test("020 AC-10 at 375 px Auditoría shows only the primary columns, 40 px rows and fits its named region without a page scroll; at 1440 px the id is monospace with its full title", async ({ page }) => {
   await page.setViewportSize(MOBILE);
   await open(page, "/activity", { theme: "dark", extra: [{ path: AUDIT, body: list(EVENTS) }] });
   await expect(page.getByRole("columnheader", { name: "Actor" })).toHaveCount(0);
@@ -171,7 +171,7 @@ test("020 AC-10 at 375 px Auditoría shows only the primary columns, 40 px rows 
   const region = page.getByRole("region", { name: "Tabla de Actividad" });
   await expect(region).toHaveAttribute("tabindex", "0");
   const scroll = await region.evaluate((element) => ({ scroll: element.scrollWidth, client: element.clientWidth }));
-  expect(scroll.scroll).toBeGreaterThan(scroll.client);
+  expect(scroll.scroll).toBeLessThanOrEqual(scroll.client + 1);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(MOBILE.width);
   for (const row of await page.locator("tbody tr").all()) expect((await box(row)).height).toBe(40);
   await page.setViewportSize(DESKTOP);

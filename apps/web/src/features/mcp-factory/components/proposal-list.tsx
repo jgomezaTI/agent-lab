@@ -42,7 +42,7 @@ function useColumns(onOpen: (id: string) => void, isCompact: boolean): readonly 
           </Button>
         ) : toolName(row.original)),
       },
-      { id: "mode", header: () => t("factory.fields.mode"), cell: ({ row }) => t(MODE_LABELS[row.original.mode].i18nKey) },
+      { id: "mode", header: () => t("factory.fields.mode"), meta: { priority: "wide" }, cell: ({ row }) => t(MODE_LABELS[row.original.mode].i18nKey) },
       { id: "risk", header: () => t("factory.fields.riskTier"), cell: ({ row }) => t(RISK_LABELS[row.original.riskTier].i18nKey) },
       { id: "status", header: () => t("factory.fields.status"), cell: ({ row }) => <StatusBadge tone={STATUS_TONES[row.original.status]} label={t(STATUS_LABELS[row.original.status].i18nKey)} /> },
       { id: "createdAt", header: () => t("factory.fields.createdAt"), cell: ({ row }) => (isCompact ? formatDate(new Date(row.original.createdAt), i18n.language) : formatDateTime(row.original.createdAt, i18n.language)) },
