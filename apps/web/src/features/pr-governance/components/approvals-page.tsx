@@ -11,7 +11,7 @@ function DecisionBar({ proposal }: { readonly proposal: ProposalDetailView }): R
   const { t } = useTranslation();
   return (
     <section aria-label={t("prGovernance.decisionTitle")} className="sticky bottom-0 flex flex-col gap-2 border-t border-border bg-card py-3">
-      <h3 className="font-semibold">{t("prGovernance.decisionTitle")}</h3>
+      <h3 className="text-sm font-semibold">{t("prGovernance.decisionTitle")}</h3>
       <DecisionPanel proposal={proposal} />
     </section>
   );

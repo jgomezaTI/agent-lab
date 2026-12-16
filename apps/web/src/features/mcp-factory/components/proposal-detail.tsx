@@ -92,7 +92,7 @@ function DetailSection({ title, children }: { readonly title: string; readonly c
   const headingId = useId();
   return (
     <section aria-labelledby={headingId} className="flex flex-col gap-2">
-      <h3 id={headingId} className="font-semibold">
+      <h3 id={headingId} className="text-sm font-semibold">
         {title}
       </h3>
       {children}
@@ -139,7 +139,7 @@ export function ProposalDetail({ id, actions }: { readonly id: string; readonly 
     <div aria-label={t("factory.detail.crumb", { id: shortProposalId(id) })} className="text-card-foreground">
       <CardHeader>
         <CardTitle>
-          <h2>{t("factory.detail.crumb", { id: shortProposalId(id) })}</h2>
+          <h2 className="text-base font-semibold leading-6 tracking-title">{t("factory.detail.crumb", { id: shortProposalId(id) })}</h2>
         </CardTitle>
         <div className="flex gap-2">
           <StatusBadge tone={STATUS_TONES[proposal.status]} label={t(STATUS_LABELS[proposal.status].i18nKey)} />

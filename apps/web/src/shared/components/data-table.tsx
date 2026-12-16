@@ -46,8 +46,8 @@ const PRIORITY_CLASSES: Readonly<Record<ColumnPriority, string | undefined>> = {
 
 /** The row actions stay pinned to the right edge, so a table that scrolls never hides them (review B1). */
 const ACTIONS_COLUMN = "actions";
-/** The open row reads as selected by its tint and by a stronger weight on its main cell (spec 021 FR-020). */
-const MAIN_CELL = "group-aria-[current=true]:font-medium";
+/** First-column names are medium foreground (FR-024); the open row reads as selected by its tint and a stronger weight on that cell (FR-020). */
+const MAIN_CELL = "font-medium text-foreground group-aria-[current=true]:font-semibold";
 const STICKY_HEAD = "sticky right-0 border-l border-border bg-muted";
 const STICKY_CELL = "sticky right-0 border-l border-border bg-card group-hover:bg-accent group-aria-[current=true]:bg-selected";
 

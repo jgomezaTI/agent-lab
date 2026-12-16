@@ -24,7 +24,7 @@ export function PageHeader({ title, icon, description, isHome = false, actions, 
             <span aria-hidden="true" data-page-icon="" className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-card text-muted-foreground shadow-card">
               <Icon name={icon} />
             </span>
-            <h1 className="text-2xl font-semibold leading-8">{title}</h1>
+            <h1 className="text-2xl font-semibold leading-8 tracking-title">{title}</h1>
           </div>
           <p className="max-w-[65ch] text-sm leading-5 text-muted-foreground">{description}</p>
         </div>

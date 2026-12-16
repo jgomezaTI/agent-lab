@@ -63,7 +63,7 @@ export function CreateSection({ section, title, entity, children }: CreateSectio
   return (
     <section id={section.id} aria-labelledby={headingId} hidden={!section.isOpen} className="flex max-w-[640px] flex-col gap-6 rounded-lg bg-card shadow-card p-6">
       <div className="flex items-center justify-between gap-2">
-        <h2 id={headingId} className="text-base font-semibold">
+        <h2 id={headingId} className="text-base font-semibold leading-6 tracking-title">
           {title}
         </h2>
         <Button type="button" variant="ghost" size="sm" onClick={section.close}>

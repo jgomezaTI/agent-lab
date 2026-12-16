@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { list, mockApi } from "./api-mock.ts";
 import { DESKTOP, open } from "./layout-helpers.ts";
-import { EMPTY_PAGES, VAULT_STATUS } from "./shell-fixtures.ts";
+import { EMPTY_PAGES, ROUTES, VAULT_STATUS } from "./shell-fixtures.ts";
 import { SECRET, SECRETS } from "./pattern-fixtures.ts";
 
 /** Spec 021 FR-019 / FR-023: one 150 ms transition on the five paint properties, and none at all with reduced motion. */
@@ -65,3 +65,37 @@ test("021 AC-15 while the session loads the page shows a busy shell skeleton and
   await expect(skeleton).toHaveCount(0);
   await expect(page.getByText("Cargando…")).toHaveCount(0);
 });
+
+interface TypeSample { readonly tag: string; readonly size: number; readonly weight: string; readonly tracking: string; readonly isSemibold: boolean }
+
+/** Every visible element that renders its own text, with its computed type (spec 021 FR-024). */
+async function typeSamples(page: Page): Promise<readonly TypeSample[]> {
+  return page.evaluate(() =>
+    [...document.querySelectorAll<HTMLElement>("body *")]
+      .filter((element) => element.checkVisibility() && [...element.childNodes].some((node) => node.nodeType === Node.TEXT_NODE && (node.textContent ?? "").trim() !== ""))
+      .map((element) => {
+        const style = getComputedStyle(element);
+        return { tag: element.tagName, size: Number.parseFloat(style.fontSize), weight: style.fontWeight, tracking: style.letterSpacing, isSemibold: style.fontWeight === "600" };
+      }),
+  );
+}
+
+const WEIGHTS: readonly string[] = ["400", "500", "600"];
+const SIZES: readonly number[] = [12, 13, 14, 16, 24];
+const BODY_MAX = 14;
+
+for (const route of ROUTES) {
+  test("021 AC-17 " + route.path + " uses weights 400/500/600, sizes 12/13/14/16/24 px, titles with -0.02em tracking and none on small text", async ({ page }) => {
+    await page.setViewportSize(DESKTOP);
+    await open(page, route.path);
+    const samples = await typeSamples(page);
+    expect(samples.length).toBeGreaterThan(0);
+    expect([...new Set(samples.map((sample) => sample.weight))].filter((weight) => !WEIGHTS.includes(weight))).toEqual([]);
+    expect([...new Set(samples.map((sample) => sample.size))].filter((size) => !SIZES.includes(size))).toEqual([]);
+    expect(samples.filter((sample) => sample.size <= BODY_MAX && sample.tracking !== "normal")).toEqual([]);
+    const h1 = samples.filter((sample) => sample.tag === "H1");
+    expect(h1.map((sample) => [sample.size, sample.tracking])).toEqual([[24, "-0.48px"]]);
+    const sectionTitles = samples.filter((sample) => sample.tag === "H2" && sample.isSemibold);
+    for (const title of sectionTitles) expect([title.size, title.tracking]).toEqual([16, "-0.32px"]);
+  });
+}
