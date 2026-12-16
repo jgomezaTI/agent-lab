@@ -237,7 +237,7 @@
   - `initials(name)`, `avatarBucket(name)` (FNV-1a 32-bit over the lower-cased, space-stripped name, modulo 8, with named constants for the offset basis and prime because `no-magic-numbers` is an error) and `isOpaqueActor(value)` (empty, UUID, `anonymous`) are pure.
   - Tests cite `021 AC-09`: "Enaex"→EN, "Banco Internacional"→BI, "ana.rojas"→AR, "javier.gomez"→JG, "", a UUID and "anonymous"→neutral; 100 repeats give the same bucket; 1 000 generated names use all 8 buckets and none exceeds 25 % (the planner pre-ran `cliente-N`, `user.N`, `Empresa N` generators: every bucket 12.2-12.9 %).
 
-- [ ] **T061** Avatar component  
+- [x] **T061** Avatar component  
   **Tags**: FR-014, AC-09, AC-10 · **Depends on**: T060, T050 · **Commit**: `feat(web): avatar component`  
   **Files**: `apps/web/src/shared/components/avatar.tsx (new)`, `apps/web/src/shared/components/avatar.test.tsx (new)`  
   **Done when**:
@@ -535,3 +535,4 @@ Every FR-001…FR-027 and AC-01…AC-19 appears in at least one task (checked by
 - T050/T052: tasks.md amends dependency-scope.spec.ts only at T090, but lucide-react lands in T050, so the web half (19 deps, with lucide-react pinned to 1.72.0) was amended in place right away (commit after T051). The ui half waits for T090. home-page.test 018 AC-05 'without icons' now ignores the decorative header pill ([data-page-icon]). page-header.test 020 AC-03 walks one more level because the h1 sits in the pill row.
 - T053: empty-state-svg-visible and empty-state-image stay; the new empty-state-icon-only rule is stricter (no literal svg or img at all). The ok fixture shows <Icon> is allowed. layout-lists.spec.ts also carries the 020 AC-09 header-band amendment: T032 made the header row bg-muted, and that e2e still expected transparent. layout.spec.ts 020 AC-11 now expects the pill at x=16 and the h1 at 60 (separate test commit).
 - T060: vitest only collects src/**/*.spec.ts and *.test.tsx, so the pure test is avatar-model.spec.ts, not avatar-model.test.ts.
+- T061: Avatar carries data-avatar, which the T045 sweep uses to exempt decorative avatars (bucket 1 is hue 272).
