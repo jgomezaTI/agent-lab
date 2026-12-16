@@ -84,7 +84,7 @@ describe("019 AC-01 AC-02 data table", () => {
   });
 
   it("021 AC-14 the open row uses the selected tint and a medium main cell; hover stays on the neutral accent", async () => {
-    const { container } = renderWithSession(<DataTable columns={COLUMNS} data={ROWS} rowId={(row) => row.id} caption={CAPTION} selectedId={ROWS[0]?.id} />);
+    const { container } = renderWithSession(<DataTable columns={COLUMNS} data={ROWS} rowId={(row) => row.id} caption={CAPTION} selectedId={ROWS[0]?.id ?? ""} />);
     expect(await screen.findByText(NAME_VALUE)).toBeTruthy();
     const row = container.querySelector("tbody tr[aria-current='true']");
     expect(row?.className).toContain("aria-[current=true]:bg-selected");
