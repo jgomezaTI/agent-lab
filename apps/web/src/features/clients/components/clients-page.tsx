@@ -141,15 +141,15 @@ export function ClientsPage(): ReactElement {
   return (
     <PageLayout icon="folder" title={t("nav.clientsRepos")} description={t("pages.clients.description")} actions={<Can I="clients:crear" a="all"><CreateTrigger section={customer} label={t(NEW_CLIENT.i18nKey)} /></Can>}>
       <Can I="clients:crear" a="all">
-        <CreateSection section={customer} title={t(NEW_CLIENT.i18nKey)}><CustomerForm /></CreateSection>
+        <CreateSection section={customer} title={t(NEW_CLIENT.i18nKey)} entity="customer"><CustomerForm /></CreateSection>
       </Can>
       <Can I="productos:crear" a="all">
-        <CreateSection section={product} title={t(NEW_PRODUCT.i18nKey)}><ProductForm customers={customerItems} /></CreateSection>
+        <CreateSection section={product} title={t(NEW_PRODUCT.i18nKey)} entity="product"><ProductForm customers={customerItems} /></CreateSection>
       </Can>
       <CustomersSection product={product} />
       <PageSection title={t("repos.title")} actions={<Can I="repositorios:crear" a="all"><CreateTrigger section={repository} label={t(NEW_REPOSITORY.i18nKey)} variant="outline" /></Can>}>
         <Can I="repositorios:crear" a="all">
-          <CreateSection section={repository} title={t(NEW_REPOSITORY.i18nKey)}><RepositoryForm customers={customerItems} /></CreateSection>
+          <CreateSection section={repository} title={t(NEW_REPOSITORY.i18nKey)} entity="repository"><RepositoryForm customers={customerItems} /></CreateSection>
         </Can>
         <ListBlock>
           <ListState query={repositories}><RepositoriesTable repositories={repositories.data?.items ?? []} /></ListState>

@@ -5,8 +5,8 @@ import { useCreateSectionControls } from "../hooks/use-create-section";
 
 /**
  * A form's action row: the submit button, then "Cancelar" 8 px to its right, both 36 px (review B3).
- * Inside a `CreateSection` "Cancelar" clears and closes the section and the saved message follows on the
- * same row; elsewhere pass `onCancel` to get the button.
+ * Inside a CreateSection "Cancelar" clears and closes the section (the save is announced by a toast, spec 021
+ * FR-022); elsewhere pass `onCancel` to get the button.
  */
 export function FormActions({ children, onCancel }: { readonly children: ReactNode; readonly onCancel?: () => void }): ReactElement {
   const { t } = useTranslation();
@@ -19,11 +19,6 @@ export function FormActions({ children, onCancel }: { readonly children: ReactNo
         <Button type="button" variant="outline" onClick={cancel}>
           {t("createSection.cancel")}
         </Button>
-      )}
-      {section === null ? null : (
-        <p role="status" className="text-sm text-muted-foreground sm:ml-2">
-          {section.isSaved ? t("createSection.saved") : ""}
-        </p>
       )}
     </div>
   );

@@ -632,8 +632,7 @@
   },
   "createSection": {
     "hide": "Ocultar",
-    "cancel": "Cancelar",
-    "saved": "Guardado. El nuevo registro ya aparece en la lista."
+    "cancel": "Cancelar"
   },
   "table": {
     "ascending": "ascendente",
@@ -659,6 +658,16 @@
   "toast": {
     "label": "Aviso",
     "region": "Avisos ({hotkey})",
-    "dismiss": "Cerrar aviso"
+    "dismiss": "Cerrar aviso",
+    "created": {
+      "customer": "Cliente creado",
+      "product": "Producto creado",
+      "repository": "Repositorio creado",
+      "secret": "Secreto creado",
+      "connection": "Conexión creada",
+      "rule": "Regla creada",
+      "proposal": "Propuesta creada",
+      "knowledgeServer": "Servidor de conocimiento registrado"
+    }
   }
 }

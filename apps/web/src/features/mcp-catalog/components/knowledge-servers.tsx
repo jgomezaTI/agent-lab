@@ -80,7 +80,7 @@ export function KnowledgeServersPanel({ section }: { readonly section: CreateSec
         </p>
       </div>
       <Can I="servidores_mcp:registrar" a="all">
-        <CreateSection section={section} title={t("actions.registerKnowledgeServer")}>
+        <CreateSection section={section} title={t("actions.registerKnowledgeServer")} entity="knowledgeServer">
           <KnowledgeServerForm customers={customers} />
         </CreateSection>
       </Can>

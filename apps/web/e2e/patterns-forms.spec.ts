@@ -90,14 +90,15 @@ test("019 AC-08 the secret form shows es-CL errors inline, focuses the first inv
   await expect(page.getByText("Conflict", { exact: true })).toHaveCount(0);
 });
 
-test("019 AC-08 a saved secret is announced and the list refreshes", async ({ page }) => {
+test("019 AC-08 021 AC-16 a saved secret raises the success toast and the list refreshes", async ({ page }) => {
   const calls = apiCalls(page, SECRETS);
   await mockApi(page, [{ method: "POST", path: SECRETS, status: 201, body: SECRET }, ...BASE]);
   const section = await openSecretForm(page);
   const listed = calls.filter((call) => call.startsWith("GET")).length;
   await fillSecret(section);
   await section.getByRole("button", { name: SAVE }).click();
-  await expect(section.getByRole("status").last()).toHaveText("Guardado. El nuevo registro ya aparece en la lista.");
+  await expect(page.getByRole("region", { name: /^Avisos/ }).getByText("Secreto creado")).toBeVisible();
+  await expect(section.getByRole("status")).toHaveCount(0);
   await expect.poll(() => calls.filter((call) => call.startsWith("GET")).length).toBeGreaterThan(listed);
   expect(calls.filter((call) => call.startsWith("POST"))).toHaveLength(1);
 });

@@ -58,7 +58,7 @@ function ConnectionsSection({ customers, names, section }: { readonly customers:
     <PageSection title={t("integrations.connections.title")}>
       <JiraGuide />
       <Can I="integraciones:configurar" a="all">
-        <CreateSection section={section} title={t(NEW_CONNECTION.i18nKey)}><ConnectionForm customers={customers} /></CreateSection>
+        <CreateSection section={section} title={t(NEW_CONNECTION.i18nKey)} entity="connection"><ConnectionForm customers={customers} /></CreateSection>
       </Can>
       <ListState query={connections}><ConnectionsTable connections={connections.data?.items ?? []} names={names} /></ListState>
     </PageSection>
@@ -73,7 +73,7 @@ function RulesSection({ customers, names, search }: { readonly customers: readon
   return (
     <PageSection title={t("integrations.rules.title")}  actions={<Can I="integraciones:configurar" a="all"><CreateTrigger section={section} label={t(NEW_RULE.i18nKey)} variant="outline" /></Can>}>
       <Can I="integraciones:configurar" a="all">
-        <CreateSection section={section} title={t(NEW_RULE.i18nKey)}><RuleForm customers={customers} /></CreateSection>
+        <CreateSection section={section} title={t(NEW_RULE.i18nKey)} entity="rule"><RuleForm customers={customers} /></CreateSection>
       </Can>
       <ListBlock>
         <ListState query={rules}><RulesTable rules={rules.data?.items ?? []} names={names} /></ListState>

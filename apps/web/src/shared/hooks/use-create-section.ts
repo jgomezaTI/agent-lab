@@ -36,10 +36,9 @@ export function useCreateSection(id: string): CreateSectionState {
   return useMemo(() => ({ id, isOpen, open, close }), [id, isOpen, open, close]);
 }
 
-/** What a form inside `CreateSection` needs for its action row: Cancelar (clean values, close) and the saved message (review B3). */
+/** What a form inside `CreateSection` needs for its action row: Cancelar (clean values, close) (review B3); saves are announced by a toast (spec 021 FR-022). */
 interface CreateSectionControls {
   readonly cancel: () => void;
-  readonly isSaved: boolean;
 }
 
 export const CreateSectionContext = createContext<CreateSectionControls | null>(null);
@@ -48,7 +47,7 @@ export function useCreateSectionControls(): CreateSectionControls | null {
   return useContext(CreateSectionContext);
 }
 
-/** Set by `CreateSection`: a form inside calls it after a successful save to announce it politely. */
+/** Set by `CreateSection`: a form inside calls it after a successful save; the section raises the success toast (spec 021 FR-022). */
 export const CreatedAnnouncer = createContext<() => void>(() => undefined);
 
 export function useAnnounceCreated(): () => void {
