@@ -27,11 +27,11 @@ describe("020 AC-04 020 AC-07 layout rules of the design policy gate", () => {
   });
 });
 
-describe("021 AC-03 elevation rules of the design policy gate", () => {
-  it("021 AC-03 the self-test fires shadow-allowlist and glow, and the live sources pass them", () => {
+describe("021 AC-03 021 AC-05 elevation and accent rules of the design policy gate", () => {
+  it("021 AC-03 021 AC-05 the self-test fires shadow-allowlist, glow and accent-scope, and the live sources pass them", () => {
     expect(run([SELF_TEST])).toContain(SELF_TEST_OK);
     const script = readFileSync(new URL("../../../scripts/check-design-policy.mjs", import.meta.url), "utf8");
-    for (const id of ["large-shadow", "shadow-allowlist", "glow"]) {
+    for (const id of ["large-shadow", "shadow-allowlist", "glow", "accent-scope"]) {
       expect(script).toContain(`id: "${id}"`);
     }
     expect(run([])).toContain("check-design-policy ok");

@@ -177,7 +177,7 @@
   - "Ver toda la actividad" is `text-foreground underline-offset-4 hover:underline` (the only remaining `text-primary` outside the button); frequent-task links and summary cards already use `text-foreground` / `hover:bg-accent` at 118c256, confirm with `rg`.
   - No prose link exists in the app today, so D-4 has no occurrence; the accent-scope allowlist therefore names only `button.tsx` and `sidebar-nav.tsx` (plus tests).
 
-- [ ] **T044** Gate accent-scope  
+- [x] **T044** Gate accent-scope  
   **Tags**: FR-025, FR-006, AC-03, AC-05 · **Depends on**: T040, T042, T043 · **Commit**: `test(web): add accent-scope design-policy rule`  
   **Files**: `scripts/check-design-policy.mjs`, `scripts/fixtures/design-policy/bad/*`, `scripts/fixtures/design-policy/ok/*`, `apps/web/src/design-policy.spec.ts`  
   **Done when**:

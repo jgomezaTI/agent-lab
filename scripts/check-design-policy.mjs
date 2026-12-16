@@ -86,6 +86,12 @@ export const RULES = [
   // Spec 021 FR-025: elevation only through the three shadow tokens (shadow-md/lg/xl/2xl stay "large-shadow").
   { id: "shadow-allowlist", file: /(?<!\.(?:test|spec))\.(?:tsx?|css|html|js|mjs)$/, pattern: /(?<![\w-])shadow-(?!(?:none|card|popover|dialog|md|lg|xl|2xl)(?![\w-]))[\w[]/ },
   { id: "glow", test: hasGlow },
+  // Spec 021 FR-006: the brand accent only on the primary button and the current nav item (focus ring and selection use tokens, not classes).
+  {
+    id: "accent-scope",
+    file: /^(?!.*(?:packages\/ui\/src\/components\/button\.tsx|apps\/web\/src\/shell\/sidebar-nav\.tsx|\.(?:test|spec)\.tsx?)$).*\.(?:tsx?|html|js|mjs)$/,
+    pattern: /(?<![\w-])(?:bg|text|border|ring|fill|stroke|outline)-(?:primary-hover|primary|brand-\d+)(?![\w-])/,
+  },
   { id: "pictograph", pattern: /\p{Extended_Pictographic}/u },
   // Spec 019 FR-006: loading and error states are text only. Spec 020 FR-006 (decision D-4) replaces 019 FR-008 for the empty state: one quiet in-house glyph.
   // Spec 018 FR-014 (019 improvement): no decorative imagery, i.e. an img with empty alt or anything marked presentation/none.
