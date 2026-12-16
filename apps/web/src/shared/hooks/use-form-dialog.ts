@@ -4,7 +4,13 @@ import { useAfterClose, type AfterClose } from "./use-after-close";
 
 const FALLBACK = "[data-form-dialog-fallback]";
 
-/** State behind one form dialog (spec 022 FR-002, FR-009, FR-010). */
+/** A browser Back/Forward held by the router blocker (spec 022 D-10): proceed navigates, reset restores the entry. */
+export interface HistoryMove {
+  readonly proceed: () => void;
+  readonly reset: () => void;
+}
+
+/** State behind one form dialog (spec 022 FR-002, FR-009, FR-010, D-10). */
 export interface FormDialogState {
   readonly id: string;
   readonly isOpen: boolean;
@@ -17,8 +23,14 @@ export interface FormDialogState {
   readonly requestClose: () => void;
   /** Closes without asking (after a save or "Descartar"); the form unmounts and its values are gone. */
   readonly close: () => void;
-  /** "Seguir editando": closes only the discard confirmation. */
+  /** "Seguir editando" (or Escape in the confirmation): closes only the confirmation; a held history move is reset. */
   readonly keepEditing: () => void;
+  /** "Descartar": a held history move proceeds first, then the dialog closes (D-10). */
+  readonly discard: () => void;
+  /** A blocked Back/Forward (D-10): held; asks with the discard confirmation unless a save is running (then it waits). */
+  readonly holdHistoryMove: (move: HistoryMove) => void;
+  /** Hands the held move to whoever settles it (the save outcome); null when none. */
+  readonly takeHistoryMove: () => HistoryMove | null;
   readonly setDirty: (isDirty: boolean) => void;
   readonly setBusy: (isBusy: boolean) => void;
   /** Focus chain on close: the trigger if still connected, then the view's fallback trigger, then the h1. */
@@ -48,6 +60,18 @@ export function focusReturnTarget(trigger: HTMLElement | null): HTMLElement | nu
   return heading;
 }
 
+/** Only the latest blocked move is kept: an older one is dropped, never resolved (resolving it would move history twice). */
+function useHeldMove(): { readonly hold: (move: HistoryMove) => void; readonly take: () => HistoryMove | null } {
+  const ref = useRef<HistoryMove | null>(null);
+  const hold = useCallback((move: HistoryMove): void => { ref.current = move; }, []);
+  const take = useCallback((): HistoryMove | null => {
+    const move = ref.current;
+    ref.current = null;
+    return move;
+  }, []);
+  return useMemo(() => ({ hold, take }), [hold, take]);
+}
+
 /** Replaces useCreateSection (spec 022 FR-002): one instance per form, shared by all of its triggers (FR-016). */
 export function useFormDialog(id: string): FormDialogState {
   const [isOpen, openRef, setOpen] = useFlag();
@@ -56,6 +80,8 @@ export function useFormDialog(id: string): FormDialogState {
   const [isDiscardOpen, , setDiscardOpen] = useFlag();
   const triggerRef = useRef<HTMLElement | null>(null);
   const afterClose = useAfterClose();
+  const held = useHeldMove();
+  const { hold, take } = held;
   const open = useCallback((trigger: HTMLElement | null): void => {
     triggerRef.current = trigger;
     setDirty(false);
@@ -63,22 +89,34 @@ export function useFormDialog(id: string): FormDialogState {
     setOpen(true);
   }, [setBusy, setDirty, setOpen]);
   const close = useCallback((): void => {
+    take()?.reset();
     setDiscardOpen(false);
     setDirty(false);
     setBusy(false);
     setOpen(false);
-  }, [setBusy, setDirty, setDiscardOpen, setOpen]);
+  }, [setBusy, setDirty, setDiscardOpen, setOpen, take]);
   const requestClose = useCallback((): void => {
     if (busyRef.current) return;
     if (dirtyRef.current) setDiscardOpen(true);
     else close();
   }, [busyRef, close, dirtyRef, setDiscardOpen]);
-  const keepEditing = useCallback((): void => { setDiscardOpen(false); }, [setDiscardOpen]);
+  const keepEditing = useCallback((): void => {
+    setDiscardOpen(false);
+    take()?.reset();
+  }, [setDiscardOpen, take]);
+  const discard = useCallback((): void => {
+    take()?.proceed();
+    close();
+  }, [close, take]);
+  const holdHistoryMove = useCallback((move: HistoryMove): void => {
+    hold(move);
+    if (!busyRef.current) setDiscardOpen(true);
+  }, [busyRef, hold, setDiscardOpen]);
   const returnFocus = useCallback((): void => { focusReturnTarget(triggerRef.current)?.focus(); }, []);
   const refs = useMemo(() => ({ isOpen: openRef, isDirty: dirtyRef, isBusy: busyRef }), [openRef, dirtyRef, busyRef]);
   return useMemo(
-    () => ({ id, isOpen, isDirty, isBusy, isDiscardOpen, open, requestClose, close, keepEditing, setDirty, setBusy, returnFocus, afterClose, refs }),
-    [id, isOpen, isDirty, isBusy, isDiscardOpen, open, requestClose, close, keepEditing, setDirty, setBusy, returnFocus, afterClose, refs],
+    () => ({ id, isOpen, isDirty, isBusy, isDiscardOpen, open, requestClose, close, keepEditing, discard, holdHistoryMove, takeHistoryMove: take, setDirty, setBusy, returnFocus, afterClose, refs }),
+    [id, isOpen, isDirty, isBusy, isDiscardOpen, open, requestClose, close, keepEditing, discard, holdHistoryMove, take, setDirty, setBusy, returnFocus, afterClose, refs],
   );
 }
 
@@ -88,8 +126,13 @@ export interface FormDialogControls {
   readonly requestClose: () => void;
   readonly setDirty: (isDirty: boolean) => void;
   readonly setBusy: (isBusy: boolean) => void;
-  /** After a successful save: arms the success toast for after the close, then closes. */
-  readonly saved: () => void;
+  /**
+   * After a successful save: arms the success toast for after the close, then closes. With a held Back/Forward (D-10)
+   * the toast is raised at once, the move proceeds, then the dialog closes; returns true then (the caller skips onSaved).
+   */
+  readonly saved: () => boolean;
+  /** After a failed save: a held Back/Forward is reset, so the dialog stays with its values and error (D-10). */
+  readonly failed: () => void;
 }
 
 export const FormDialogContext = createContext<FormDialogControls | null>(null);

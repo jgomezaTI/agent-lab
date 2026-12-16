@@ -31,11 +31,13 @@ export function useModalSubmit<T extends FieldValues, R>(
     await save(values)
       .then((result) => {
         form.reset(defaults);
-        controls?.saved();
-        onSaved?.(result);
+        // With a Back/Forward held during the save (D-10) the dialog navigates away instead: onSaved is skipped.
+        const isNavigating = controls?.saved() === true;
+        if (!isNavigating) onSaved?.(result);
       })
       .catch((error: unknown) => {
         form.setError("root", { message: failureKey?.(error) ?? problemKey(error) });
+        controls?.failed();
       })
       .finally(() => {
         controls?.setBusy(false);

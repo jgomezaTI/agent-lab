@@ -1,4 +1,4 @@
-import { useCallback, useEffect } from "react";
+import { useCallback, useEffect, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import type { FormDialogState } from "./use-form-dialog";
 import { useToast } from "./use-toast";
@@ -18,18 +18,36 @@ const SAVED: Readonly<Record<SavedEntity, { readonly i18nKey: string }>> = {
   knowledgeServer: { i18nKey: "toast.created.knowledgeServer" },
 };
 
-/** Arms the entity's success toast and closes; the toast is flushed once the dialog is closed (spec 022 FR-014). */
-export function useSuccessToast(dialog: FormDialogState, entity: SavedEntity): () => void {
+export interface SaveOutcome {
+  readonly saved: () => boolean;
+  readonly failed: () => void;
+}
+
+/**
+ * Spec 022 FR-014 and D-10. Success: arm the entity's toast and close; the toast is flushed by an effect once the dialog
+ * is closed (not a timer, so paused-clock tests still see it, plan 5.2 R3). Success with a held Back/Forward: toast now,
+ * then proceed, then close (Javier 2026-12-16 16:56). Failure with a held move: reset it (conservative, not yet confirmed).
+ */
+export function useSaveOutcome(dialog: FormDialogState, entity: SavedEntity): SaveOutcome {
   const { t } = useTranslation();
   const toast = useToast();
   const message = t(SAVED[entity].i18nKey);
-  const { afterClose, close, isOpen } = dialog;
-  // The toast is raised after the close by an effect, not a timer, so paused-clock tests still see it (plan 5.2, R3).
+  const { afterClose, close, isOpen, takeHistoryMove } = dialog;
   useEffect(() => {
     if (!isOpen) afterClose.flush();
   }, [isOpen, afterClose]);
-  return useCallback((): void => {
-    afterClose.arm(() => { toast.success(message); });
+  const saved = useCallback((): boolean => {
+    const move = takeHistoryMove();
+    if (move === null) {
+      afterClose.arm(() => { toast.success(message); });
+      close();
+      return false;
+    }
+    toast.success(message);
+    move.proceed();
     close();
-  }, [afterClose, close, toast, message]);
+    return true;
+  }, [afterClose, close, toast, message, takeHistoryMove]);
+  const failed = useCallback((): void => { takeHistoryMove()?.reset(); }, [takeHistoryMove]);
+  return useMemo(() => ({ saved, failed }), [saved, failed]);
 }

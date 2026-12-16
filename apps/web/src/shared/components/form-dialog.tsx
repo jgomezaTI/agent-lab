@@ -3,7 +3,8 @@ import { useCallback, useMemo, useRef, type ReactElement, type ReactNode } from 
 import { useTranslation } from "react-i18next";
 import { FormDialogContext, type FormDialogControls, type FormDialogState } from "../hooks/use-form-dialog";
 import { ConfirmDialog } from "./confirm-action";
-import { useSuccessToast, type SavedEntity } from "../hooks/use-success-toast";
+import { useHistoryGuard } from "../hooks/use-history-guard";
+import { useSaveOutcome, type SavedEntity } from "../hooks/use-success-toast";
 
 const FIELD = "input:not([type='hidden']):not(:disabled), select:not(:disabled), textarea:not(:disabled)";
 
@@ -30,13 +31,14 @@ export interface FormDialogProps {
 export function FormDialog({ dialog, title, description, size, entity, children }: FormDialogProps): ReactElement {
   const { t } = useTranslation();
   const contentRef = useRef<HTMLDivElement>(null);
-  const saved = useSuccessToast(dialog, entity);
-  const { isOpen, isBusy, isDiscardOpen, requestClose, close, keepEditing, setDirty, setBusy, returnFocus } = dialog;
-  const controls = useMemo<FormDialogControls>(() => ({ isBusy, requestClose, setDirty, setBusy, saved }), [isBusy, requestClose, setDirty, setBusy, saved]);
+  const { saved, failed } = useSaveOutcome(dialog, entity);
+  useHistoryGuard(dialog);
+  const { isOpen, isBusy, isDiscardOpen, requestClose, discard: discardNow, keepEditing, setDirty, setBusy, returnFocus } = dialog;
+  const controls = useMemo<FormDialogControls>(() => ({ isBusy, requestClose, setDirty, setBusy, saved, failed }), [isBusy, requestClose, setDirty, setBusy, saved, failed]);
   const discard = useCallback((): Promise<void> => {
-    close();
+    discardNow();
     return Promise.resolve();
-  }, [close]);
+  }, [discardNow]);
   const described = description === undefined ? { "aria-describedby": undefined } : {};
   return (
     <Dialog open={isOpen} onOpenChange={(isNextOpen) => { if (!isNextOpen) requestClose(); }}>
