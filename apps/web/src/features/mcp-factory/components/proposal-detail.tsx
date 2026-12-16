@@ -127,7 +127,7 @@ function DetailSkeleton({ label }: { readonly label: string }): ReactElement {
   );
 }
 
-/** Read-only view of one proposal in the 019 sections (unframed: the master-detail panel is its only frame, spec 021 FR-003): Resumen, Avance, Revisión automática, Cambios propuestos (+ Decisión). */
+/** Read-only view of one proposal in the 019 sections (unframed: the master-detail panel is its only frame and its only padding, spec 021 FR-003 and review N6): Resumen, Avance, Revisión automática, Cambios propuestos (+ Decisión). */
 export function ProposalDetail({ id, actions }: { readonly id: string; readonly actions?: (proposal: ProposalDetailView) => ReactNode }): ReactElement | null {
   const { t } = useTranslation();
   const query = useProposal(id);
@@ -137,7 +137,7 @@ export function ProposalDetail({ id, actions }: { readonly id: string; readonly 
   if (proposal === undefined) return <DetailSkeleton label={t("common.loading")} />;
   return (
     <div aria-label={t("factory.detail.crumb", { id: shortProposalId(id) })} className="text-card-foreground">
-      <CardHeader>
+      <CardHeader className="p-0 pb-3">
         <CardTitle>
           <h2 className="text-base font-semibold leading-6 tracking-title">{t("factory.detail.crumb", { id: shortProposalId(id) })}</h2>
         </CardTitle>
@@ -146,7 +146,7 @@ export function ProposalDetail({ id, actions }: { readonly id: string; readonly 
           <Badge variant={proposal.report?.isPassed === false ? "destructive" : "secondary"}>{t(contractKey(proposal.report))}</Badge>
         </div>
       </CardHeader>
-      <CardContent className="flex flex-col gap-3">
+      <CardContent className="flex flex-col gap-3 p-0">
         <DetailSection title={t("factory.sections.summary")}>
           <Summary proposal={proposal} />
           {proposal.prUrl === null ? null : <a href={proposal.prUrl} target="_blank" rel="noreferrer noopener">{t("prGovernance.viewPr")}</a>}

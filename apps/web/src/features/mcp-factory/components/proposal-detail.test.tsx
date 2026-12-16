@@ -51,7 +51,12 @@ describe("015/AC-01 proposal detail", () => {
   it("019 AC-10 the panel heading is Propuesta <id corto>", async () => {
     stubApi([{ path: DETAIL, body: proposalDetail }]);
     renderWithSession(<ProposalDetail id={PROPOSAL_ID} />);
-    expect(await screen.findByRole("heading", { level: 2, name: "Propuesta " + PROPOSAL_ID.slice(0, 8) })).toBeTruthy();
+    const heading = await screen.findByRole("heading", { level: 2, name: "Propuesta " + PROPOSAL_ID.slice(0, 8) });
+    // 021 review N6: the panel's p-4 is the only padding level; the header and the sections add none of their own.
+    const header = heading.closest("h2")?.parentElement?.parentElement;
+    expect(header?.className).toContain("p-0");
+    expect(header?.nextElementSibling?.className).toContain("p-0");
+    expect(header?.className).not.toContain("p-6");
   });
 
   it("019 AC-07 AC-10 a 500 shows the es-CL problem with Reintentar; a 403 without it", async () => {
