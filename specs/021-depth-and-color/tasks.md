@@ -170,7 +170,7 @@
   - DataTable row `aria-[current=true]:bg-selected` plus `font-medium` on the main cell; `TableRow` `data-[state=selected]:bg-selected`; hover stays `bg-accent` and is visibly different from selected (AC-14 asserts the two computed colours differ).
   - Selected option of the theme segmented control uses `bg-selected`.
 
-- [ ] **T043** Neutral Home links  
+- [x] **T043** Neutral Home links  
   **Tags**: FR-006, AC-05 · **Depends on**: T013 · **Commit**: `feat(web): neutral links on Inicio`  
   **Files**: `apps/web/src/features/home/components/recent-activity.tsx`, `apps/web/src/features/home/components/frequent-tasks.tsx`, `apps/web/src/features/home/components/summary-card.tsx`  
   **Done when**:
@@ -529,3 +529,4 @@ Every FR-001…FR-027 and AC-01…AC-19 appears in at least one task (checked by
 - T034: `rg border` found no bordered inner block in `proposal-detail.tsx`, but its outer `Card` now draws `shadow-card`, which would frame the content a second time inside the level-2 panel; the outer wrapper became a plain `div` (same `aria-label`, same `CardHeader`/`CardContent` spacing) so the panel is the only frame.
 - T041: `tone-maps.spec.ts` needed no change (tone maps are unchanged); the colour checks of the e2e use a new shared helper `apps/web/e2e/color-helpers.ts` (oklch/rgb to WCAG luminance on the Node side) because canvas pixel reads trip `mas/no-handmade-charts`.
 - T042: the theme segmented control's track moved from `bg-sidebar-accent` (now the brand selected tint) to `bg-background`, and its checked option uses `bg-selected text-selected-foreground`. The current nav item's icon colour is set on a wrapper `span` (`group-aria-[current=page]:text-brand-600 dark:...:text-brand-400`). Sidebar hover is `bg-accent`.
+- T043: confirmed with `rg` that frequent-task links and the summary cards already used `text-foreground`/`hover:bg-accent`; only "Ver toda la actividad" changed.

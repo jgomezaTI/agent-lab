@@ -61,7 +61,7 @@ export function RecentActivity(): ReactElement | null {
         {t("dashboard.recentActivity")}
       </h2>
       <ActivityList />
-      <Link to="/activity" className="text-sm text-primary underline-offset-4 hover:underline">
+      <Link to="/activity" className="text-sm text-foreground underline-offset-4 hover:underline">
         {t("dashboard.allActivity")}
       </Link>
     </section>
