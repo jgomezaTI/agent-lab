@@ -427,7 +427,7 @@
   **Tags**: AC-19 · **Depends on**: T120, T113 · **Commit**: `(no commit)`  
   **Files**: `~/.cache/agentlab-021/visual-diff.txt`  
   **Done when**:
-  - Run the visual compare (no `--update-snapshots`): the ten existing screens fail by design; the list of failing screens and the cropped diffs (`scripts/visual-diff-for-agent.mjs`, at most two rounds) are saved; nothing is regenerated and no ad hoc screenshot is taken by the agent (constitution: no ad hoc screenshots).
+  - Run the visual compare (no `--update-snapshots`) twice: at the committed tolerance (per-pixel threshold 0.2, `maxDiffPixelRatio` 0.01) and at threshold 0 (computed outside the repo, the config is not changed). Measured 2026-12-16 (UTC-3) at `c2b8bdc`, after the review fixes: at the default tolerance **5 of the 10 existing baselines fail** (`home-dashboard-light`, `approvals-master-detail-dark`, `create-section-light`, `mcp-tools-empty-light`, `activity-mobile-dark`) and the other five pass only because their change stays under 1 % of the pixels; at threshold 0 **9 of the 10 change** and only `home-card` is identical; the 3 new baselines pass at the default tolerance and differ by 0.4 % at threshold 0. Per-baseline counts in ``/.cache/agentlab-021/t121-r2/summary.md`. The list of failing screens and the cropped diffs (`scripts/visual-diff-for-agent.mjs`, at most two rounds) are saved; nothing is regenerated and no ad hoc screenshot is taken by the agent (constitution: no ad hoc screenshots).
   - Report to Haru for Javier: the ten screens, why each changed, and the three new baselines. This task ends here until Javier answers in his own words.
 
 - [ ] **T122** Regenerate only the baselines Javier approves  

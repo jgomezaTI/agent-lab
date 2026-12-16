@@ -297,20 +297,20 @@ Ninguno nuevo.
 
 **Solo Javier aprueba baselines.** La aprobación de otro agente (incluido este revisor) no las reemplaza. Las baselines de 020 todavía están pendientes de su aprobación al escribir esta spec; recomendación: si Javier acepta 020 y 021 como un solo lanzamiento, regenerar y aprobar **una vez** al final de 021 para no aprobar dos veces las mismas pantallas.
 
-| Archivo (`apps/web/e2e/visual/…`) | Por qué cambia |
-| --- | --- |
-| `shell.spec.ts-snapshots/shell-light-linux.png` | FR-001 (lienzo/sidebar/card), 002, 006, 011, 024 |
-| `shell.spec.ts-snapshots/shell-dark-linux.png` | ídem en oscuro |
-| `shell.spec.ts-snapshots/home-dashboard-light-linux.png` | FR-016/017/018 (sparkline, insignias, avatares, tiempos relativos) |
-| `home-card.spec.ts-snapshots/home-card-linux.png` | FR-016 |
-| `patterns.spec.ts-snapshots/table-light-linux.png` | FR-003 (sombra, encabezado), 006, 008, 014 |
-| `patterns.spec.ts-snapshots/approvals-master-detail-dark-linux.png` | FR-002/003 (panel nivel 2), 006 (fila seleccionada) |
-| `patterns.spec.ts-snapshots/create-section-light-linux.png` | FR-003 (sin borde, sombra), 022 |
-| `layout.spec.ts-snapshots/mcp-tools-empty-light-linux.png` | FR-001 (lienzo), FR-011 (pastilla del PageHeader), FR-012 (pastilla del estado vacío); 021, enmienda: baseline agregada por 020 |
-| `layout.spec.ts-snapshots/activity-mobile-dark-linux.png` | FR-001, FR-008 (insignias suaves), FR-014/015 (avatares), FR-018 (fecha relativa); 021, enmienda: baseline agregada por 020 |
-| `layout.spec.ts-snapshots/login-light-linux.png` | FR-001 (lienzo), FR-003 (card con sombra); 021, enmienda: baseline agregada por 020 |
+| Archivo (`apps/web/e2e/visual/…`) | Por qué cambia | Medido 2026-12-16 (tolerancia por defecto · umbral 0) |
+| --- | --- | --- |
+| `shell.spec.ts-snapshots/shell-light-linux.png` | FR-001 (lienzo/sidebar/card), 002, 006, 011, 024 | pasa (0,96 %) · cambia |
+| `shell.spec.ts-snapshots/shell-dark-linux.png` | ídem en oscuro | pasa (0,94 %) · cambia |
+| `shell.spec.ts-snapshots/home-dashboard-light-linux.png` | FR-016/017/018 (sparkline, insignias, avatares, tiempos relativos) | falla (1,56 %) · cambia |
+| `home-card.spec.ts-snapshots/home-card-linux.png` | FR-016 | pasa (0 %) · idéntica |
+| `patterns.spec.ts-snapshots/table-light-linux.png` | FR-003 (sombra, encabezado), 006, 008, 014 | pasa (0,70 %) · cambia |
+| `patterns.spec.ts-snapshots/approvals-master-detail-dark-linux.png` | FR-002/003 (panel nivel 2), 006 (fila seleccionada) | falla (3,38 %) · cambia |
+| `patterns.spec.ts-snapshots/create-section-light-linux.png` | FR-003 (sin borde, sombra), 022 | falla (2,06 %) · cambia |
+| `layout.spec.ts-snapshots/mcp-tools-empty-light-linux.png` | FR-001 (lienzo), FR-011 (pastilla del PageHeader), FR-012 (pastilla del estado vacío); 021, enmienda: baseline agregada por 020 | falla (2,56 %) · cambia |
+| `layout.spec.ts-snapshots/activity-mobile-dark-linux.png` | FR-001, FR-008 (insignias suaves), FR-014/015 (avatares), FR-018 (fecha relativa); 021, enmienda: baseline agregada por 020 | falla (1,83 %) · cambia |
+| `layout.spec.ts-snapshots/login-light-linux.png` | FR-001 (lienzo), FR-003 (card con sombra); 021, enmienda: baseline agregada por 020 | pasa (0,36 %) · cambia |
 
-(021, enmienda) El árbol tiene **10** baselines (020 agregó tres); las 10 cambian y ninguna se regenera sin la aprobación de Javier con sus propias palabras.
+(021, enmienda) El árbol tiene **10** baselines (020 agregó tres). Medición del 2026-12-16 (UTC-3) en `c2b8bdc`, tras las correcciones de la revisión, sin regenerar nada: con la tolerancia por defecto (umbral por píxel 0,2 y `maxDiffPixelRatio` 0,01) **fallan 5 de las 10**; las otras cinco pasan solo porque su cambio queda bajo el 1 % de los píxeles. Con umbral 0 **cambian 9 de las 10**; `home-card` es la única idéntica (su recorte no incluye nada que la 021 cambie). Ninguna se regenera sin la aprobación de Javier con sus propias palabras.
 
 Baselines **nuevas** (opt-in en `fidelity-map.json`), **aprobadas por Javier el 2026-12-15 22:08: "Sí, súmalas"**: `toast-light` (toast visible), `empty-state-light` (solo si DV-2), `activity-avatars-dark` (Auditoría con avatares y insignias suaves).
 
