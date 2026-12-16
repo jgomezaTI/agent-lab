@@ -56,7 +56,7 @@
   - `contrast-021.spec.ts` asserts the lightness steps (light: sidebar < canvas < card; dark: sidebar < canvas < card < popover) and SC-001 (canvas→card ≥ 0.035 light, ≥ 0.05 dark), citing `021 AC-01` and `021 AC-04`.
   - The 51 existing 018 pairs still pass with the new values (pre-checked by the planner against the FR-001/005 values: 0 failures in both themes); if one fails, STOP and report: do not edit the pair table.
 
-- [ ] **T012** Elevation tokens, utilities and forced-colors border  
+- [x] **T012** Elevation tokens, utilities and forced-colors border  
   **Tags**: FR-002, FR-004, AC-02, AC-01 · **Depends on**: T011 · **Commit**: `feat(web): three-level elevation tokens`  
   **Files**: `apps/web/src/index.css`  
   **Done when**:
