@@ -406,7 +406,7 @@
   - `dependency-scope.spec.ts` has a 021 block asserting the exact dependency delta (`lucide-react` in web, `@radix-ui/react-toast` in ui, versions exact).
   - Diff audit (command in plan.md `10): nothing changed under `apps/api`, `packages/contracts`, `prisma`, `routeTree.gen.ts` or CASL.
 
-- [ ] **T113** Size and dependency gates  
+- [x] **T113** Size and dependency gates  
   **Tags**: FR-027, AC-19 · **Depends on**: T090, T050, T073, T112 · **Commit**: `chore(web): record size and dependency gates`  
   **Files**: `~/.cache/agentlab-021/size-after.txt`  
   **Done when**:
@@ -554,3 +554,4 @@ Every FR-001…FR-027 and AC-01…AC-19 appears in at least one task (checked by
 - T110: depth-surfaces gains AC-01 (Inicio, Herramientas MCP, Auditoría × light/dark) and AC-02 (row menu, revoke dialog, master-detail panel per theme, plus forced colors). Expected colours and shadows are resolved by the browser on a probe element from the FR-001 literals and the --shadow-*-value tokens. Tailwind v4 prepends four transparent ring/inset layers to every box-shadow, so they are dropped before comparing. On Herramientas MCP with empty data the 'card' sampled is the first main .shadow-card (the page-header icon pill). e2e-t110b.log 9 passed.
 - T111: new e2e/depth-a11y.spec.ts with 38 tests: axe on the 8 views (with mocked data) plus login × light/dark × 1440/375; Tab order filters → table → pager with a 2 px solid outline in the browser-resolved --ring colour; and Escape closes a toast only with focus inside it. e2e-t111.log 38 passed.
 - T112: check-spec-traceability passes (spec-traceability ok). dependency-scope.spec.ts gains a 021 AC-19 block: exact pins, each package in only its own manifest, and in no dev or api manifest; the ui path is now a UI_PACKAGE constant (sonarjs). Scope audit is empty: ~/.cache/agentlab-021/scope-audit.txt. Open item for T123, not fixed here: check-gate-gaming exits 1 on spec prose that names the forbidden tokens as prohibitions (5 lines in specs/021-depth-and-color/{plan,spec,tasks}.md). The gate's own mechanism is the PR body's '## Excepciones de gates'; the spec docs were not edited to dodge it.
+- T113: size 319880 B vs baseline 309477 B (+10.4 kB, limit 500 kB untouched); check-new-deps ok (2 nuevos). pnpm audit --prod exits 1 on one LOW advisory (minimatch via shadcn>ts-morph), which predates 021: the lockfile diff only adds the two pins. Recorded in ~/.cache/agentlab-021/size-after.txt. No commit file in the repo besides tasks.md.
