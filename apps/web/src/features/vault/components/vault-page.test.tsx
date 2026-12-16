@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { openFormDialog } from "../../../shared/testing/form-dialog-cases";
+import { expectDirtyCloseAsks, openFormDialog, typeInto } from "../../../shared/testing/form-dialog-cases";
 import { page, renderWithSession, stubApi, VIEWER_SESSION, type StubRoute } from "../../../shared/testing/render";
 import { VaultPage } from "./vault-page";
 
@@ -33,6 +33,8 @@ const routes: readonly StubRoute[] = [
 const NEW_SECRET = "Nuevo secreto";
 const SAVE = "Guardar secreto";
 const VALUE = "Valor";
+const NEW_VALUE = "Nuevo valor";
+const ROTATE = "Rotar";
 
 async function fillSecret(dialog: HTMLElement): Promise<void> {
   await within(dialog).findAllByRole("option", { name: "Enaex" });
@@ -122,22 +124,47 @@ describe("AC-04 secret vault page", () => {
     expect(screen.queryByRole("button", { name: "Guardar secreto" })).toBeNull();
   });
 
-  it("019 review rotation lives in the row menu and opens a section with the label above the field", async () => {
+  it("022 AC-16 D-6 Rotar opens a modal titled with the secret's name; one request, the dialog closes and the value is gone", async () => {
     const calls = stubApi(routes);
-    const view = renderWithSession(<VaultPage />, undefined, VAULT_ROUTE);
+    renderWithSession(<VaultPage />, undefined, VAULT_ROUTE);
     expect(await screen.findByText(SECRET_NAME)).toBeTruthy();
-    expect(screen.queryByLabelText("Nuevo valor")).toBeNull();
-    fireEvent.pointerDown(screen.getByRole("button", { name: "Acciones para " + SECRET_NAME }), { button: 0, ctrlKey: false, pointerType: "mouse" });
-    fireEvent.click(await screen.findByRole("menuitem", { name: "Rotar" }));
-    const region = await screen.findByRole("region", { name: "Rotar " + SECRET_NAME });
-    fireEvent.input(within(region).getByLabelText("Nuevo valor"), { target: { value: RAW } });
-    fireEvent.click(within(region).getByRole("button", { name: "Rotar" }));
-    await waitFor(() => {
-      expect(calls.some((call) => call.method === "POST" && call.path.endsWith("/rotate"))).toBe(true);
-    });
-    await waitFor(() => {
-      expect(screen.queryByRole("region", { name: "Rotar " + SECRET_NAME })).toBeNull();
-    });
-    expect(view.container.innerHTML).not.toContain(RAW);
+    expect(screen.queryByLabelText(NEW_VALUE)).toBeNull();
+    const dialog = await openRotate();
+    expect(within(dialog).getByLabelText<HTMLInputElement>(NEW_VALUE).value).toBe("");
+    expect(within(dialog).getByLabelText(NEW_VALUE).getAttribute("type")).toBe("password");
+    await typeInto(dialog, NEW_VALUE, RAW);
+    fireEvent.click(within(dialog).getByRole("button", { name: ROTATE }));
+    await waitFor(() => { expect(screen.queryByRole("dialog")).toBeNull(); });
+    expect(calls.filter((call) => call.method === "POST" && call.path.endsWith("/rotate"))).toHaveLength(1);
+    expect(document.body.innerHTML).not.toContain(RAW);
+  });
+
+  it("022 AC-07 a typed value asks before discarding; after Descartar the next open starts empty", async () => {
+    stubApi(routes);
+    renderWithSession(<VaultPage />, undefined, VAULT_ROUTE);
+    expect(await screen.findByText(SECRET_NAME)).toBeTruthy();
+    await expectDirtyCloseAsks(await openRotate(), NEW_VALUE);
+    fireEvent.click(screen.getByRole("button", { name: "Descartar" }));
+    await waitFor(() => { expect(screen.queryByRole("dialog")).toBeNull(); });
+    const again = await openRotate();
+    expect(within(again).getByLabelText<HTMLInputElement>(NEW_VALUE).value).toBe("");
+  });
+
+  it("022 AC-10 Q4 a failed rotation shows the shared problem copy inline and keeps the dialog open", async () => {
+    stubApi([{ method: "POST", path: SECRETS_PATH + "/" + secret.id + "/rotate", status: 500, body: { type: "about:blank", title: "Error", status: 500, instance: "x", correlationId: "c" } }, ...routes]);
+    renderWithSession(<VaultPage />, undefined, VAULT_ROUTE);
+    expect(await screen.findByText(SECRET_NAME)).toBeTruthy();
+    const dialog = await openRotate();
+    await typeInto(dialog, NEW_VALUE, RAW);
+    fireEvent.click(within(dialog).getByRole("button", { name: ROTATE }));
+    expect(await within(dialog).findByRole("alert")).toBeTruthy();
+    expect(screen.queryByText("No se pudo rotar el secreto. Intenta de nuevo.")).toBeNull();
+    expect(within(dialog).getByLabelText<HTMLInputElement>(NEW_VALUE).value).toBe(RAW);
   });
 });
+
+async function openRotate(): Promise<HTMLElement> {
+  fireEvent.pointerDown(screen.getByRole("button", { name: "Acciones para " + SECRET_NAME }), { button: 0, ctrlKey: false, pointerType: "mouse" });
+  fireEvent.click(await screen.findByRole("menuitem", { name: ROTATE }));
+  return screen.findByRole("dialog", { name: "Rotar " + SECRET_NAME });
+}

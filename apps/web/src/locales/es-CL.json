@@ -169,7 +169,6 @@
       "description": "Las integraciones que lo usan dejarán de funcionar. Esta acción no se puede deshacer."
     },
     "rotateTitle": "Rotar {{name}}",
-    "rotateFailed": "No se pudo rotar el secreto. Intenta de nuevo.",
     "emptyTitle": "Aún no hay secretos"
   },
   "audit": {
