@@ -110,18 +110,17 @@ for (const form of DIALOG_FORMS) {
   });
 }
 
-test("019 AC-08 020 AC-13 Nuevo producto opens from the client's row menu, focuses its first field and hands focus back to the row button", async ({ page }) => {
+test("020 AC-13 022 AC-17 Nuevo producto opens a modal from the client's row menu with that client chosen and hands focus back to the row button", async ({ page }) => {
   await mockApi(page, BASE);
   await page.goto(CLIENTS);
-  const section = page.locator("#create-product");
-  await expect(section).toBeHidden();
   const trigger = page.getByRole("button", { name: "Acciones para Enaex" });
   await trigger.click();
   await page.getByRole("menuitem", { name: "Nuevo producto" }).click();
-  await expect(section).toBeVisible();
-  await expect(section.locator(FIELD).first()).toBeFocused();
-  await section.getByRole("button", { name: HIDE }).click();
-  await expect(section).toBeHidden();
+  const dialog = page.getByRole("dialog", { name: "Nuevo producto" });
+  await expect(dialog.getByLabel("Cliente")).toHaveValue(CUSTOMER_ID);
+  await expect(dialog.getByLabel("Identificador")).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(trigger).toBeFocused();
 });
 
