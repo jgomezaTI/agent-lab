@@ -1,7 +1,8 @@
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@agentlab/ui/components/dialog";
-import { useMemo, useRef, type ReactElement, type ReactNode } from "react";
+import { useCallback, useMemo, useRef, type ReactElement, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { FormDialogContext, type FormDialogControls, type FormDialogState } from "../hooks/use-form-dialog";
+import { ConfirmDialog } from "./confirm-action";
 import { useSuccessToast, type SavedEntity } from "../hooks/use-success-toast";
 
 const FIELD = "input:not([type='hidden']):not(:disabled), select:not(:disabled), textarea:not(:disabled)";
@@ -23,14 +24,19 @@ export interface FormDialogProps {
 
 /**
  * Shared form dialog (spec 022 FR-001): controlled Radix dialog with a header, the form (ModalForm/FormBody/FormActions)
- * and, when the form is dirty, a nested discard confirmation (FR-010). No business logic inside.
+ * and, when the form is dirty, a nested discard confirmation (FR-010): rendered inside the content, so Radix stacks it
+ * above and Escape closes only the confirmation. "Seguir editando" restores focus; "Descartar" closes both. No business logic inside.
  */
 export function FormDialog({ dialog, title, description, size, entity, children }: FormDialogProps): ReactElement {
   const { t } = useTranslation();
   const contentRef = useRef<HTMLDivElement>(null);
   const saved = useSuccessToast(dialog, entity);
-  const { isOpen, isBusy, requestClose, setDirty, setBusy, returnFocus } = dialog;
+  const { isOpen, isBusy, isDiscardOpen, requestClose, close, keepEditing, setDirty, setBusy, returnFocus } = dialog;
   const controls = useMemo<FormDialogControls>(() => ({ isBusy, requestClose, setDirty, setBusy, saved }), [isBusy, requestClose, setDirty, setBusy, saved]);
+  const discard = useCallback((): Promise<void> => {
+    close();
+    return Promise.resolve();
+  }, [close]);
   const described = description === undefined ? { "aria-describedby": undefined } : {};
   return (
     <Dialog open={isOpen} onOpenChange={(isNextOpen) => { if (!isNextOpen) requestClose(); }}>
@@ -55,6 +61,15 @@ export function FormDialog({ dialog, title, description, size, entity, children 
           {description === undefined ? null : <DialogDescription>{description}</DialogDescription>}
         </div>
         <FormDialogContext.Provider value={controls}>{children}</FormDialogContext.Provider>
+        <ConfirmDialog
+          isOpen={isDiscardOpen}
+          onOpenChange={(isNextOpen) => { if (!isNextOpen) keepEditing(); }}
+          title={t("formDialog.discard.title")}
+          description={t("formDialog.discard.description")}
+          cancelLabel={t("formDialog.discard.keep")}
+          confirmLabel={t("formDialog.discard.confirm")}
+          onConfirm={discard}
+        />
       </DialogContent>
     </Dialog>
   );

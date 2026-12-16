@@ -675,6 +675,12 @@
     }
   },
   "formDialog": {
-    "close": "Cerrar"
+    "close": "Cerrar",
+    "discard": {
+      "title": "¿Descartar los cambios?",
+      "description": "Lo que escribiste no se guardará.",
+      "keep": "Seguir editando",
+      "confirm": "Descartar"
+    }
   }
 }

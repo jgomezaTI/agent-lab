@@ -16,6 +16,11 @@ const VALUE = "Valor";
 const SAVE = "Guardar";
 const CREATED = "Secreto creado";
 const CLOSE = "Cerrar";
+const DISCARD_TITLE = "¿Descartar los cambios?";
+const KEEP = "Seguir editando";
+const DISCARD = "Descartar";
+const BUSY = "Ocupado";
+const TYPED = "enaex";
 
 function Fields({ isValueAutofocus }: { readonly isValueAutofocus: boolean }): ReactElement {
   const form = useForm({ defaultValues: { name: "", value: "" } });
@@ -28,6 +33,7 @@ function Fields({ isValueAutofocus }: { readonly isValueAutofocus: boolean }): R
       <label htmlFor="value">{VALUE}</label>
       <input id="value" {...form.register("value")} {...(isValueAutofocus ? { "data-autofocus": "" } : {})} />
       <button type="button" onClick={() => { controls?.saved(); }}>{SAVE}</button>
+      <button type="button" onClick={() => { controls?.setBusy(true); }}>{BUSY}</button>
     </form>
   );
 }
@@ -126,5 +132,82 @@ describe("022 FR-001 form dialog shell", () => {
     act(() => { fireEvent.click(screen.getByRole("button", { name: SAVE })); });
     await waitFor(() => { expect(screen.queryByRole("dialog")).toBeNull(); });
     expect(await screen.findAllByText(CREATED)).toHaveLength(1);
+  });
+});
+
+async function typeName(): Promise<HTMLInputElement> {
+  const input = screen.getByLabelText<HTMLInputElement>(NAME);
+  fireEvent.input(input, { target: { value: TYPED } });
+  await waitFor(() => { expect(input.value).toBe(TYPED); });
+  return input;
+}
+
+function closeButton(): HTMLElement {
+  const buttons = screen.getAllByRole("button", { name: CLOSE });
+  const button = buttons.at(0);
+  if (button === undefined) throw new Error("missing close");
+  return button;
+}
+
+const PATHS: readonly (readonly [string, (dialog: HTMLElement) => void])[] = [
+  ["Escape", (dialog) => { fireEvent.keyDown(dialog, { key: "Escape" }); }],
+  ["X", () => { fireEvent.click(closeButton()); }],
+];
+
+describe("022 FR-010 discard flow", () => {
+  it.each(PATHS)("022 AC-06 a clean form closes on %s with no confirmation", async (_name, act) => {
+    const dialog = await openDialog();
+    act(dialog);
+    await waitFor(() => { expect(screen.queryByRole("dialog")).toBeNull(); });
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+  });
+
+  it.each(PATHS)("022 AC-07 a dirty form asks on %s; Seguir editando keeps the values and the focus", async (_name, act) => {
+    const dialog = await openDialog();
+    const input = await typeName();
+    input.focus();
+    act(dialog);
+    await screen.findByRole("alertdialog", { name: DISCARD_TITLE });
+    expect(screen.getByText("Lo que escribiste no se guardará.")).toBeTruthy();
+    await waitFor(() => { expect(document.activeElement?.textContent).toBe(KEEP); });
+    fireEvent.click(screen.getByText(KEEP, { selector: "button" }));
+    await waitFor(() => { expect(screen.queryByRole("alertdialog")).toBeNull(); });
+    expect(screen.getByRole("dialog", { name: OPEN })).toBeTruthy();
+    expect(screen.getByLabelText<HTMLInputElement>(NAME).value).toBe(TYPED);
+    if (_name === "Escape") await waitFor(() => { expect(document.activeElement).toBe(input); });
+  });
+
+  it("022 AC-07 Escape inside the confirmation closes only the confirmation", async () => {
+    const dialog = await openDialog();
+    await typeName();
+    fireEvent.keyDown(dialog, { key: "Escape" });
+    const confirm = await screen.findByRole("alertdialog");
+    fireEvent.keyDown(confirm, { key: "Escape" });
+    await waitFor(() => { expect(screen.queryByRole("alertdialog")).toBeNull(); });
+    expect(screen.getByRole("dialog", { name: OPEN })).toBeTruthy();
+  });
+
+  it("022 AC-07 Descartar closes both, returns focus to the trigger and reopening shows empty fields", async () => {
+    const dialog = await openDialog();
+    await typeName();
+    fireEvent.keyDown(dialog, { key: "Escape" });
+    await screen.findByRole("alertdialog");
+    fireEvent.click(screen.getByRole("button", { name: DISCARD }));
+    await waitFor(() => { expect(screen.queryByRole("dialog")).toBeNull(); });
+    const trigger = screen.getByText(OPEN, { selector: "button" });
+    await waitFor(() => { expect(document.activeElement).toBe(trigger); });
+    fireEvent.click(trigger);
+    await screen.findByRole("dialog", { name: OPEN });
+    expect(screen.getByLabelText<HTMLInputElement>(NAME).value).toBe("");
+  });
+
+  it("022 AC-09 while busy Escape and X do nothing", async () => {
+    const dialog = await openDialog();
+    await typeName();
+    fireEvent.click(screen.getByRole("button", { name: BUSY }));
+    fireEvent.keyDown(dialog, { key: "Escape" });
+    fireEvent.click(closeButton());
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(screen.getByRole("dialog", { name: OPEN })).toBeTruthy();
   });
 });
