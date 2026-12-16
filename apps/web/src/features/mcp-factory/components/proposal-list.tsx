@@ -25,7 +25,8 @@ export interface ProposalListProps {
 
 const FACTORY_EMPTY = { i18nKey: "factory.list.empty", title: { i18nKey: "factory.emptyTitle" } } as const;
 
-/** With the detail open the list narrows to Herramienta, Estado y Fecha (spec 019 FR-012); the name opens a row. */
+/** With the detail open the list narrows to Herramienta, Estado y Fecha (spec 019 FR-012); the name opens a row.
+ * The name is table text, not an accent link (spec 021 FR-006): neutral foreground, underline on hover, semibold when open. */
 const COMPACT_COLUMNS: readonly string[] = ["tool", "status", "createdAt"];
 
 function useColumns(onOpen: (id: string) => void, isCompact: boolean): readonly DataColumn<ProposalView>[] {
@@ -37,7 +38,7 @@ function useColumns(onOpen: (id: string) => void, isCompact: boolean): readonly 
         id: "tool",
         header: () => t("factory.fields.toolName"),
         cell: ({ row }) => (isCompact ? (
-          <Button type="button" variant="link" className="h-auto max-w-40 justify-start truncate p-0 group-aria-[current=true]:text-selected-foreground" title={toolName(row.original)} onClick={() => { onOpen(row.original.id); }}>
+          <Button type="button" variant="link" className="h-auto max-w-40 justify-start truncate p-0 font-medium text-foreground hover:underline group-aria-[current=true]:font-semibold" title={toolName(row.original)} onClick={() => { onOpen(row.original.id); }}>
             <span className="truncate">{toolName(row.original)}</span>
           </Button>
         ) : toolName(row.original)),
