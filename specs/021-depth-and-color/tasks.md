@@ -81,7 +81,7 @@
   - Pairs added: ink on soft (6 tones × 2 themes, min 4.5) and dot on soft (6 × 2, min 3). The planner re-computed the table: all pass; the tightest is the light pending dot on soft at 3.21.
   - No `Tone` value is added to `StatusBadge` in this task (see plan.md `11 Q4).
 
-- [ ] **T015** Motion and typography tokens  
+- [x] **T015** Motion and typography tokens  
   **Tags**: FR-019, FR-024, AC-13, AC-17 · **Depends on**: T011 · **Commit**: `feat(web): transition and tracking utilities`  
   **Files**: `apps/web/src/index.css`  
   **Done when**:

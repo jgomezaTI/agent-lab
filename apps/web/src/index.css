@@ -78,6 +78,7 @@
   --shadow-card: var(--shadow-card-value);
   --shadow-popover: var(--shadow-popover-value);
   --shadow-dialog: var(--shadow-dialog-value);
+  --tracking-title: -0.02em;
 }
 
 :root {
@@ -143,6 +144,7 @@
   --control-md: 36px;
   --control-lg: 40px;
   --sidebar-width: 240px;
+  --duration-fast: 150ms;
   color-scheme: light;
   accent-color: var(--primary);
 }
@@ -207,6 +209,13 @@
   ::file-selector-button {
     border-color: var(--color-border);
   }
+}
+
+/* Spec 021 FR-019: one short transition for hover and focus; never width, height, margin or transform. */
+@utility transition-ui {
+  transition-property: color, background-color, border-color, box-shadow, opacity;
+  transition-duration: var(--duration-fast);
+  transition-timing-function: ease-out;
 }
 
 /*
