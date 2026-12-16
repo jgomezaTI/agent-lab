@@ -13,6 +13,11 @@ const TOOL = {
   templateVersion: "1.0.0", sourceFilePath: "tools/core/moodle/users/list-enrolled-users-by-course.ts", contractCompliance: { ...FLAGS, isCompliant: false },
   prUrl: null, featureBranch: null, approvedById: null, createdAt: STAMP,
 };
+/** Review B4 of spec 021: the longest risk and lifecycle labels are what pushed Herramientas MCP past 1280 px. */
+const RISKY_TOOLS = [
+  { ...TOOL, id: "t2", toolName: "sso_session_revoke", category: "custom", riskTier: "write_high_risk", lifecycleStatus: "deprecated" },
+  { ...TOOL, id: "t3", toolName: "jira_ticket_create", category: "custom", riskTier: "write_reversible", lifecycleStatus: "pr_open" },
+] as const;
 const SERVER = {
   id: "k-enaex", customerId: CUSTOMER_ID, clientId: "sgdhabitat-produccion", baseUrl: "http://knowledge-mcp-enaex:8080", bearerSecretRefId: UUID, status: "non_compliant",
   lastSyncStatus: "failed", lastErrorCode: "contract_failed", corpusVersionHash: null, documentCount: 6, quarantinedCount: 4,
@@ -23,7 +28,7 @@ const LONG_REPOSITORY = { ...REPOSITORY, gitUrl: "https://github.com/MAS-Consult
 
 const ROWS: readonly MockRoute[] = [
   { path: "/api/v1/repositories", body: list([LONG_REPOSITORY]) },
-  { path: "/api/v1/mcp-tools", body: list([TOOL]) },
+  { path: "/api/v1/mcp-tools", body: list([TOOL, ...RISKY_TOOLS]) },
   { path: "/api/v1/knowledge-mcp-servers", body: list([SERVER]) },
   { path: "/api/v1/change-proposals", body: list([PROPOSAL]) },
   { path: CONNECTIONS, body: list([CONNECTION]) },
