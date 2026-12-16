@@ -16,12 +16,19 @@ import type { CreateSectionState } from "../../../shared/hooks/use-create-sectio
 import { ListState } from "../../../shared/components/list-state";
 import { EmptyState } from "../../../shared/components/empty-state";
 import { PageNote, PageSection } from "../../../shared/components/page-section";
+import { useFailureToast } from "../../../shared/hooks/use-failure-toast";
+import { useToast } from "../../../shared/hooks/use-toast";
+
+const SYNC_STARTED = { i18nKey: "toast.syncStarted" } as const;
 
 function SyncButton({ id }: { readonly id: string }): ReactElement {
   const { t } = useTranslation();
   const sync = useSyncKnowledgeServer();
+  const toast = useToast();
+  const failed = useFailureToast();
+  const onSuccess = (): void => { toast.success(t(SYNC_STARTED.i18nKey)); };
   return (
-    <Button type="button" size="sm" variant="outline" disabled={sync.isPending} onClick={() => { sync.mutate(id); }}>
+    <Button type="button" size="sm" variant="outline" disabled={sync.isPending} onClick={() => { sync.mutate(id, { onSuccess, onError: failed }); }}>
       {t("knowledgeMcp.syncAction")}
     </Button>
   );

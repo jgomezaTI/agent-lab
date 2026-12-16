@@ -660,6 +660,11 @@
     "region": "Avisos ({hotkey})",
     "dismiss": "Cerrar aviso",
     "saveFailed": "No se pudo guardar",
+    "approved": "Propuesta aprobada",
+    "rejected": "Propuesta rechazada",
+    "rotated": "Secreto rotado",
+    "revoked": "Secreto revocado",
+    "syncStarted": "Sincronización iniciada",
     "created": {
       "customer": "Cliente creado",
       "product": "Producto creado",
