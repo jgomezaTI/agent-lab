@@ -154,7 +154,7 @@
   - `Badge`: every variant is a soft pill with no accent fill (`default` and `outline` → `bg-neutral-soft text-neutral-ink border-transparent`, `secondary` → neutral soft, `destructive` → `bg-danger-soft text-danger-ink border-transparent`); `bg-primary` no longer appears in `badge.tsx` (the two variants in use are `secondary` and `destructive`).
   - `borders.test.tsx` Badge expectations moved to `border-transparent` with the same AC ids.
 
-- [ ] **T041** StatusBadge as soft pill that keeps its shape dot  
+- [x] **T041** StatusBadge as soft pill that keeps its shape dot  
   **Tags**: FR-008, AC-06 · **Depends on**: T014 · **Commit**: `feat(web): soft status badge pill`  
   **Files**: `apps/web/src/shared/components/status-badge.tsx`, `apps/web/src/shared/components/status-badge.test.tsx`, `apps/web/src/tone-maps.spec.ts`, `apps/web/e2e/patterns-status.spec.ts`  
   **Done when**:
@@ -527,3 +527,4 @@ Every FR-001…FR-027 and AC-01…AC-19 appears in at least one task (checked by
 - T032: the elevated surface is the named scroll region itself (`overflow-x-auto rounded-lg bg-card shadow-card`) instead of an `overflow-hidden` wrapper: `overflow-x-auto` already clips the rounded corners, horizontal scroll at 375 px keeps working, and the region's own focus ring is not clipped by an `overflow-hidden` parent. The pinned actions column uses `bg-muted` (header) and `bg-card` (cells) to match the new surfaces.
 - T033: no unit tests existed for the overlay primitives, so `apps/web/src/shared/components/overlays.test.tsx` (new) asserts the Dialog and DropdownMenu classes (`021 AC-02`) and that the mobile navigation override (`rounded-none bg-sidebar`) still wins.
 - T034: `rg border` found no bordered inner block in `proposal-detail.tsx`, but its outer `Card` now draws `shadow-card`, which would frame the content a second time inside the level-2 panel; the outer wrapper became a plain `div` (same `aria-label`, same `CardHeader`/`CardContent` spacing) so the panel is the only frame.
+- T041: `tone-maps.spec.ts` needed no change (tone maps are unchanged); the colour checks of the e2e use a new shared helper `apps/web/e2e/color-helpers.ts` (oklch/rgb to WCAG luminance on the Node side) because canvas pixel reads trip `mas/no-handmade-charts`.
