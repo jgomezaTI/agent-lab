@@ -260,7 +260,7 @@
 
 ## Phase 7 — Inicio with pulse (FR-016..018)
 
-- [ ] **T070** Daily series helper in America/Santiago  
+- [x] **T070** Daily series helper in America/Santiago  
   **Tags**: FR-017, AC-11 · **Depends on**: T001 · **Commit**: `feat(web): seven-day series helper`  
   **Files**: `apps/web/src/features/home/day-series.ts (new)`, `apps/web/src/features/home/day-series.test.ts (new)`  
   **Done when**:
@@ -537,3 +537,4 @@ Every FR-001…FR-027 and AC-01…AC-19 appears in at least one task (checked by
 - T060: vitest only collects src/**/*.spec.ts and *.test.tsx, so the pure test is avatar-model.spec.ts, not avatar-model.test.ts.
 - T061: Avatar carries data-avatar, which the T045 sweep uses to exempt decorative avatars (bucket 1 is hue 272).
 - T062: no secrets (vault) table has a Cliente column (the customer is only a filter), so only the Clientes list, knowledge servers, connections, rules and deliveries got the avatar. A small AvatarName helper (avatar plus the visible name with its title) lives in avatar.tsx. The e2e/avatars.spec.ts row-height check (40 px) passed together with layout-lists and layout (29 passed, e2e-avatars.log). Also: oxlint --deny-warnings flagged complexity/max-params in accent-scope.spec.ts, color-helpers.ts and empty-state.test.tsx, fixed in a separate test commit.
+- T070: the test is day-series.spec.ts (vitest collects only *.spec.ts for .ts). mas/no-fixed-locale forbids a pinned locale such as en-CA, so the day key is built from formatToParts on a locale-less Intl.DateTimeFormat. weekTotal() is the +99 cap helper.
