@@ -71,6 +71,14 @@ export function FormDialog({ dialog, title, description, size, entity, children 
           cancelLabel={t("formDialog.discard.keep")}
           confirmLabel={t("formDialog.discard.confirm")}
           onConfirm={discard}
+          onReturnFocus={(opener) => {
+            // "Seguir editando" puts focus back where it was in the form; after a click on the overlay or a held
+            // Back/Forward nothing in the form had focus, so the first field takes it (AC-07).
+            const content = contentRef.current;
+            if (content === null) return;
+            if (opener !== null && content.contains(opener)) opener.focus();
+            else focusFirstField(content);
+          }}
         />
       </DialogContent>
     </Dialog>

@@ -16,13 +16,15 @@ export interface ConfirmDialogProps {
   readonly cancelLabel?: string | undefined;
   /** Label of the confirm button while the action runs; defaults to the shared pending text. */
   readonly pendingLabel?: string | undefined;
+  /** Where focus goes on close; defaults to the element focused when it opened. The discard flow sends it back into the form (spec 022 AC-07). */
+  readonly onReturnFocus?: ((opener: HTMLElement | null) => void) | undefined;
 }
 
 /**
  * ConfirmDialog (spec 019 AC-09): role alertdialog, focus starts on "Cancelar", confirming sends
  * exactly one request, and Radix returns focus to the element that opened it.
  */
-export function ConfirmDialog({ isOpen, onOpenChange, title, description, confirmLabel, onConfirm, isPending = false, cancelLabel, pendingLabel }: ConfirmDialogProps): ReactElement {
+export function ConfirmDialog({ isOpen, onOpenChange, title, description, confirmLabel, onConfirm, isPending = false, cancelLabel, pendingLabel, onReturnFocus }: ConfirmDialogProps): ReactElement {
   const { t } = useTranslation();
   const cancelText = cancelLabel ?? t("confirm.cancel");
   const pendingText = pendingLabel ?? t("confirm.pending");
@@ -43,7 +45,8 @@ export function ConfirmDialog({ isOpen, onOpenChange, title, description, confir
         }}
         onCloseAutoFocus={(event) => {
           event.preventDefault();
-          openerRef.current?.focus();
+          if (onReturnFocus === undefined) openerRef.current?.focus();
+          else onReturnFocus(openerRef.current);
         }}
       >
         <DialogTitle>{title}</DialogTitle>

@@ -115,4 +115,23 @@ describe("022 FR-010 confirm dialog labels", () => {
     });
     expect(onConfirm).not.toHaveBeenCalled();
   });
+
+  it("022 AC-07 onReturnFocus decides where focus goes on close and receives the element focused at open", async () => {
+    const onReturnFocus = vi.fn();
+    function Custom(): ReactElement {
+      const [isOpen, setIsOpen] = useState(false);
+      return (
+        <>
+          <button type="button" onClick={() => { setIsOpen(true); }}>{TRIGGER}</button>
+          <ConfirmDialog isOpen={isOpen} onOpenChange={setIsOpen} title={TITLE} description={DESCRIPTION} confirmLabel={CONFIRM} onConfirm={() => Promise.resolve()} onReturnFocus={onReturnFocus} />
+        </>
+      );
+    }
+    renderWithSession(<Custom />);
+    const trigger = await screen.findByRole("button", { name: TRIGGER });
+    trigger.focus();
+    fireEvent.click(trigger);
+    fireEvent.click(cancelIn(await screen.findByRole("alertdialog")));
+    await waitFor(() => { expect(onReturnFocus).toHaveBeenCalledWith(trigger); });
+  });
 });
