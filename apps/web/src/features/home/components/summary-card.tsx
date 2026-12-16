@@ -4,7 +4,7 @@ import type { ReactElement } from "react";
 import { useTranslation } from "react-i18next";
 import { formatNumber } from "../../../format";
 import { usePermission } from "../../auth/index";
-import { useCount, type CountCard } from "../api/dashboard";
+import { useCardSeries, type CountCard } from "../api/dashboard";
 import { UnavailableRetry } from "./unavailable-retry";
 
 const CARD_CLASS = "flex flex-col gap-2 rounded-lg bg-card shadow-card p-4";
@@ -22,7 +22,7 @@ function CardLabel({ card }: { readonly card: CountCard }): ReactElement {
 export function SummaryCard({ card }: { readonly card: CountCard }): ReactElement | null {
   const { t, i18n } = useTranslation();
   const isAllowed = usePermission(card.ability);
-  const count = useCount(card, isAllowed);
+  const count = useCardSeries(card, isAllowed);
   if (!isAllowed) return null;
   if (count.isError) {
     return (
@@ -39,8 +39,8 @@ export function SummaryCard({ card }: { readonly card: CountCard }): ReactElemen
         <Skeleton role="status" className="h-8 w-16" aria-label={t("dashboard.loading")} />
       ) : (
         <>
-          <p className="text-2xl font-semibold leading-8 tabular-nums">{formatNumber(count.data, i18n.language)}</p>
-          {count.data === 0 ? <p className="hidden text-[13px] leading-5 text-muted-foreground sm:block">{t(card.hint.i18nKey)}</p> : null}
+          <p className="text-2xl font-semibold leading-8 tabular-nums">{formatNumber(count.data.total, i18n.language)}</p>
+          {count.data.total === 0 ? <p className="hidden text-[13px] leading-5 text-muted-foreground sm:block">{t(card.hint.i18nKey)}</p> : null}
         </>
       )}
     </Link>

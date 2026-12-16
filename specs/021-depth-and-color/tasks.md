@@ -267,7 +267,7 @@
   - `buildSeries(createdAts, now)` returns 7 counts, oldest to newest, bucketed by the Santiago calendar day with `Intl.DateTimeFormat` only (no new date library, no `getTime()`±day arithmetic: `mas/no-manual-date-math` stays silent).
   - Tests with a fixed clock cover: empty input, items older than 7 days ignored, a Chile DST-change week (no duplicated or skipped day), midnight boundaries, and the 100-item cap behaviour (+99 cap helper).
 
-- [ ] **T071** One list query per Home card  
+- [x] **T071** One list query per Home card  
   **Tags**: FR-017, AC-11 · **Depends on**: T070 · **Commit**: `feat(web): derive weekly series from existing list endpoints`  
   **Files**: `apps/web/src/features/home/api/dashboard.ts`, `apps/web/e2e/home-dashboard.spec.ts`, `apps/web/e2e/visual/shell.spec.ts`, `apps/web/e2e/layout-views.spec.ts`  
   **Done when**:
@@ -538,3 +538,4 @@ Every FR-001…FR-027 and AC-01…AC-19 appears in at least one task (checked by
 - T061: Avatar carries data-avatar, which the T045 sweep uses to exempt decorative avatars (bucket 1 is hue 272).
 - T062: no secrets (vault) table has a Cliente column (the customer is only a filter), so only the Clientes list, knowledge servers, connections, rules and deliveries got the avatar. A small AvatarName helper (avatar plus the visible name with its title) lives in avatar.tsx. The e2e/avatars.spec.ts row-height check (40 px) passed together with layout-lists and layout (29 passed, e2e-avatars.log). Also: oxlint --deny-warnings flagged complexity/max-params in accent-scope.spec.ts, color-helpers.ts and empty-state.test.tsx, fixed in a separate test commit.
 - T070: the test is day-series.spec.ts (vitest collects only *.spec.ts for .ts). mas/no-fixed-locale forbids a pinned locale such as en-CA, so the day key is built from formatToParts on a locale-less Intl.DateTimeFormat. weekTotal() is the +99 cap helper.
+- T071: the visual shell.spec.ts and layout-views.spec.ts mocks match by path prefix and already answer with total and items [], so they needed no edit; the series is all zeros there, which keeps the visual references deterministic. The tone lives on each CountCard as trend (success/pending/danger). e2e home-dashboard and layout-views: 13 passed (e2e-t071.log).

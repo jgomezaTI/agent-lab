@@ -39,11 +39,11 @@ describe("018 AC-05 home dashboard", () => {
     expect([...document.querySelectorAll("svg")].filter((svg) => svg.closest("[data-page-icon]") === null)).toEqual([]);
     expect(calls.map((call) => call.path).sort()).toEqual([
       "/api/v1/audit-logs?pageSize=5",
-      "/api/v1/change-proposals?status=pending_approval&pageSize=1",
-      "/api/v1/clients?status=active&pageSize=1",
-      "/api/v1/integrations/jira/connections?pageSize=1",
-      "/api/v1/integrations/jira/deliveries?status=failed&pageSize=1",
-      "/api/v1/secrets?status=active&pageSize=1",
+      "/api/v1/change-proposals?status=pending_approval&sort=createdAt&order=desc&pageSize=100",
+      "/api/v1/clients?status=active&sort=createdAt&order=desc&pageSize=100",
+      "/api/v1/integrations/jira/connections?sort=createdAt&order=desc&pageSize=100",
+      "/api/v1/integrations/jira/deliveries?status=failed&sort=createdAt&order=desc&pageSize=100",
+      "/api/v1/secrets?status=active&sort=createdAt&order=desc&pageSize=100",
     ]);
   });
 
@@ -75,6 +75,6 @@ describe("018 AC-05 home dashboard", () => {
     expect(screen.queryByText("Secretos activos")).toBeNull();
     expect(screen.queryByText("Actividad reciente")).toBeNull();
     expect(screen.queryByText("Tareas frecuentes")).toBeNull();
-    expect(calls.map((call) => call.path)).toEqual(["/api/v1/clients?status=active&pageSize=1"]);
+    expect(calls.map((call) => call.path)).toEqual(["/api/v1/clients?status=active&sort=createdAt&order=desc&pageSize=100"]);
   });
 });
