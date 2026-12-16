@@ -275,7 +275,7 @@
   - Each `CountCard` gains its trend tone: clients success, secrets success, connections success, approvals pending ("nuevas"), failed deliveries danger; zero → neutral "Sin cambios".
   - `home-dashboard.spec.ts` asserts the new query by `URLSearchParams` (not by string order) and that no request has `pageSize=1`; the visual and layout mocks keep answering with `total`.
 
-- [ ] **T072** Sparkline component  
+- [x] **T072** Sparkline component  
   **Tags**: FR-016, AC-11 · **Depends on**: T070 · **Commit**: `feat(web): seven-point sparkline`  
   **Files**: `apps/web/src/features/home/components/sparkline.tsx (new)`, `apps/web/src/features/home/components/sparkline.test.tsx (new)`  
   **Done when**:
