@@ -83,6 +83,16 @@ describe("019 AC-01 AC-02 data table", () => {
     expect(container.querySelector("tbody tr")?.className).toContain("group");
   });
 
+  it("021 AC-14 the open row uses the selected tint and a medium main cell; hover stays on the neutral accent", async () => {
+    const { container } = renderWithSession(<DataTable columns={COLUMNS} data={ROWS} rowId={(row) => row.id} caption={CAPTION} selectedId={ROWS[0]?.id} />);
+    expect(await screen.findByText(NAME_VALUE)).toBeTruthy();
+    const row = container.querySelector("tbody tr[aria-current='true']");
+    expect(row?.className).toContain("aria-[current=true]:bg-selected");
+    expect(row?.className).toContain("hover:bg-accent");
+    expect(row?.className).not.toContain("aria-[current=true]:bg-muted");
+    expect(row?.querySelector("td")?.className).toContain("group-aria-[current=true]:font-medium");
+  });
+
   it("019 AC-02 only whitelisted columns sort, with aria-sort and one change per click", async () => {
     const onChange = vi.fn();
     renderWithSession(<DataTable columns={COLUMNS} data={ROWS} rowId={(row) => row.id} caption={CAPTION} sort={{ fields: ["name"], value: { sort: "name", order: "asc" }, onChange }} />);

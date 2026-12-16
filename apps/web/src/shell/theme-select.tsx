@@ -9,7 +9,7 @@ const THEME_LABELS: Readonly<Record<Theme, { readonly i18nKey: string }>> = {
 };
 
 const OPTION_CLASS =
-  "flex h-8 cursor-pointer items-center justify-center rounded-[5px] text-[13px] text-muted-foreground transition-colors peer-checked:bg-background peer-checked:font-medium peer-checked:text-foreground peer-focus-visible:outline-2 peer-focus-visible:outline-offset-1 peer-focus-visible:outline-ring";
+  "flex h-8 cursor-pointer items-center justify-center rounded-[5px] text-[13px] text-muted-foreground transition-colors peer-checked:bg-selected peer-checked:font-medium peer-checked:text-selected-foreground peer-focus-visible:outline-2 peer-focus-visible:outline-offset-1 peer-focus-visible:outline-ring";
 
 /**
  * Segmented control built on native radios (a radiogroup): arrow keys move and select, Tab enters and
@@ -21,7 +21,7 @@ export function ThemeSelect({ theme, onChange }: { readonly theme: Theme; readon
   return (
     <fieldset className="min-w-0">
       <legend className="mb-1 text-[13px] text-muted-foreground">{t("shell.theme.label")}</legend>
-      <div className="grid grid-cols-3 gap-1 rounded-md bg-sidebar-accent p-1">
+      <div className="grid grid-cols-3 gap-1 rounded-md bg-background p-1">
         {THEMES.map((value) => (
           <div key={value}>
             <input

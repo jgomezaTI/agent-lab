@@ -46,8 +46,10 @@ const PRIORITY_CLASSES: Readonly<Record<ColumnPriority, string | undefined>> = {
 
 /** The row actions stay pinned to the right edge, so a table that scrolls never hides them (review B1). */
 const ACTIONS_COLUMN = "actions";
+/** The open row reads as selected by its tint and by a stronger weight on its main cell (spec 021 FR-020). */
+const MAIN_CELL = "group-aria-[current=true]:font-medium";
 const STICKY_HEAD = "sticky right-0 border-l border-border bg-muted";
-const STICKY_CELL = "sticky right-0 border-l border-border bg-card group-hover:bg-accent group-aria-[current=true]:bg-muted";
+const STICKY_CELL = "sticky right-0 border-l border-border bg-card group-hover:bg-accent group-aria-[current=true]:bg-selected";
 
 type AriaSort = "ascending" | "descending" | "none";
 
@@ -114,9 +116,9 @@ export function DataTable<T extends RowData>({ columns, data, rowId, sort, selec
         </TableHeader>
         <TableBody>
           {table.getRowModel().rows.map((row) => (
-            <TableRow key={row.id} className="group h-10 aria-[current=true]:bg-muted" aria-current={row.id === selectedId ? "true" : undefined}>
-              {row.getAllCells().map((cell) => (
-                <TableCell key={cell.id} className={cn("h-10 px-3 py-0 align-middle whitespace-nowrap md:px-4", placed(cell.column, STICKY_CELL))}>
+            <TableRow key={row.id} className="group h-10 aria-[current=true]:bg-selected" aria-current={row.id === selectedId ? "true" : undefined}>
+              {row.getAllCells().map((cell, index) => (
+                <TableCell key={cell.id} className={cn("h-10 px-3 py-0 align-middle whitespace-nowrap md:px-4", index === 0 && MAIN_CELL, placed(cell.column, STICKY_CELL))}>
                   <FlexRender cell={cell} />
                 </TableCell>
               ))}

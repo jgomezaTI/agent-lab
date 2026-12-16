@@ -20,9 +20,15 @@ export function groupItems(items: readonly NavItem[]): readonly NavGroup[] {
   return groups;
 }
 
-/** 36 px rows; inactive items are secondary text, the current page gets the accent tile, a stronger weight and primary text (spec 020 FR-011). */
+/**
+ * 36 px rows; inactive items are secondary text and hover to the neutral accent; the current page gets the brand
+ * selected tint, a stronger weight and the selected ink (spec 020 FR-011, spec 021 FR-006/FR-020).
+ */
 const LINK_CLASS =
-  "flex h-9 items-center gap-2 rounded-md px-3 text-sm text-muted-foreground transition-colors hover:bg-sidebar-accent/60 hover:text-sidebar-foreground aria-[current=page]:bg-sidebar-accent aria-[current=page]:font-medium aria-[current=page]:text-sidebar-foreground";
+  "group flex h-9 items-center gap-2 rounded-md px-3 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-sidebar-foreground aria-[current=page]:bg-selected aria-[current=page]:font-medium aria-[current=page]:text-selected-foreground";
+
+/** The current item's icon is the brand step that passes 3:1 on the selected tint: 600 in light, 400 in dark (spec 021 FR-011). */
+const ICON_CLASS = "inline-flex shrink-0 group-aria-[current=page]:text-brand-600 dark:group-aria-[current=page]:text-brand-400";
 
 function GroupList({ group, onNavigate }: { readonly group: NavGroup; readonly onNavigate: (() => void) | undefined }): ReactElement {
   const { t } = useTranslation();
@@ -38,7 +44,9 @@ function GroupList({ group, onNavigate }: { readonly group: NavGroup; readonly o
         {group.items.map((item) => (
           <li key={item.to}>
             <Link to={item.to} className={LINK_CLASS} activeOptions={{ exact: item.to === "/" }} onClick={onNavigate}>
-              <NavIcon to={item.to} />
+              <span className={ICON_CLASS} data-nav-icon="">
+                <NavIcon to={item.to} />
+              </span>
               {t(item.labelKey)}
             </Link>
           </li>

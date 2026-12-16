@@ -162,7 +162,7 @@
   - The forced-colors rules in `index.css` still apply (shape keeps its border/background).
   - Component test and e2e assert height 24 px, soft background and ink colour equal to the tokens in light and dark (AC-06), and ink/soft ≥ 4.5.
 
-- [ ] **T042** Selected and active states use the selected tint  
+- [x] **T042** Selected and active states use the selected tint  
   **Tags**: FR-006, FR-020, AC-05, AC-14 · **Depends on**: T013, T015 · **Commit**: `feat(web): selected tint for active nav item and rows`  
   **Files**: `apps/web/src/shell/sidebar-nav.tsx`, `apps/web/src/shared/components/data-table.tsx`, `packages/ui/src/components/table.tsx`, `apps/web/src/shell/theme-select.tsx`, `apps/web/src/shell/sidebar-nav.test.tsx`, `apps/web/src/shared/components/data-table.test.tsx`  
   **Done when**:
@@ -528,3 +528,4 @@ Every FR-001…FR-027 and AC-01…AC-19 appears in at least one task (checked by
 - T033: no unit tests existed for the overlay primitives, so `apps/web/src/shared/components/overlays.test.tsx` (new) asserts the Dialog and DropdownMenu classes (`021 AC-02`) and that the mobile navigation override (`rounded-none bg-sidebar`) still wins.
 - T034: `rg border` found no bordered inner block in `proposal-detail.tsx`, but its outer `Card` now draws `shadow-card`, which would frame the content a second time inside the level-2 panel; the outer wrapper became a plain `div` (same `aria-label`, same `CardHeader`/`CardContent` spacing) so the panel is the only frame.
 - T041: `tone-maps.spec.ts` needed no change (tone maps are unchanged); the colour checks of the e2e use a new shared helper `apps/web/e2e/color-helpers.ts` (oklch/rgb to WCAG luminance on the Node side) because canvas pixel reads trip `mas/no-handmade-charts`.
+- T042: the theme segmented control's track moved from `bg-sidebar-accent` (now the brand selected tint) to `bg-background`, and its checked option uses `bg-selected text-selected-foreground`. The current nav item's icon colour is set on a wrapper `span` (`group-aria-[current=page]:text-brand-600 dark:...:text-brand-400`). Sidebar hover is `bg-accent`.
