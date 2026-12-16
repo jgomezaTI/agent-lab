@@ -324,7 +324,7 @@
 
 ## Phase 9 — Toasts (FR-022, 023)
 
-- [ ] **T090** Toast primitive in packages/ui (dependency and first import together)  
+- [x] **T090** Toast primitive in packages/ui (dependency and first import together)  
   **Tags**: FR-022, AC-02, AC-16 · **Depends on**: T012, T015 · **Commit**: `feat(ui): toast primitive on @radix-ui/react-toast`  
   **Files**: `packages/ui/src/components/toast.tsx (new)`, `packages/ui/package.json`, `pnpm-lock.yaml`, `apps/web/src/dependency-scope.spec.ts`  
   **Done when**:
@@ -544,3 +544,4 @@ Every FR-001…FR-027 and AC-01…AC-19 appears in at least one task (checked by
 - T075: the Auditoría date column keeps its responsive absolute date (short without year under 768 px) as the RelativeTime fallback after 24 h, and the full date sits in the time title. Recent-activity rows show the Avatar for the actorId; UUID actors keep the short 'Usuario xxxxxxxx' label and get the neutral avatar. e2e layout-lists, home-dashboard and avatars: 28 passed (e2e-t075.log). Relative times depend on the clock, so the visual specs get a fixed page clock in T120.
 - T080: Badge, the Dialog close button and the theme segmented control also moved from transition-colors/opacity to transition-ui, so no loose transition-colors is left anywhere. e2e depth-surfaces and primitives: 6 passed (e2e-t080.log).
 - T081: the 021 AC-15 e2e DOM check lives in e2e/depth-surfaces.spec.ts: it holds /me with a route gate, sees the busy shell skeleton and no 'Cargando…', then releases it (14 passed with shell.spec, e2e-t081.log). The new component test is session-gate.test.tsx; proposal-detail and integrations-page each gained a 021 AC-15 test.
+- T090: the lockfile adds only the @radix-ui/react-toast 1.3.1 pin; its Radix dependencies were already pinned. check-new-deps: 'check-new-deps ok (2 nuevos)'. ToastClose takes a label prop, like DialogContent's closeLabel, so the primitive carries no copy.

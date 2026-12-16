@@ -24,7 +24,8 @@ describe("020 AC-18 layout polish adds no dependency and changes no baseline-fre
     const ui = read("../../../packages/ui/package.json") as { dependencies: Readonly<Record<string, string>> };
     // 021: Javier approved lucide-react on 2026-12-15 22:08 ("Sí, lucide-react y una librería de toasts"); spec 019 set plus one.
     expect(Object.keys(web.dependencies)).toHaveLength(19);
-    expect(Object.keys(ui.dependencies)).toHaveLength(10);
+    // 021: @radix-ui/react-toast approved by Javier on 2026-12-15 22:08 ("Sí, lucide-react y una librería de toasts").
+    expect(Object.keys(ui.dependencies)).toHaveLength(11);
   });
 
   it("020 AC-18 the ten visual references are listed: the seven that change and the three new ones", () => {
@@ -49,11 +50,13 @@ describe("019 AC-12 page patterns add no runtime dependency", () => {
     ]);
   });
 
-  it("019 AC-12 the ui package reuses the existing Radix primitives only", () => {
+  it("019 AC-12 021 AC-19 the ui package reuses the existing Radix primitives plus the 021-approved toast primitive", () => {
     const ui = read("../../../packages/ui/package.json") as { dependencies: Readonly<Record<string, string>> };
+    // 021: @radix-ui/react-toast approved by Javier on 2026-12-15 22:08, pinned exactly.
+    expect(ui.dependencies["@radix-ui/react-toast"]).toBe("1.3.1");
     expect(Object.keys(ui.dependencies).sort()).toEqual([
       "@radix-ui/react-dialog", "@radix-ui/react-dropdown-menu", "@radix-ui/react-label", "@radix-ui/react-select",
-      "@radix-ui/react-slot", "class-variance-authority", "clsx", "react-hook-form", "tailwind-merge", "zod",
+      "@radix-ui/react-slot", "@radix-ui/react-toast", "class-variance-authority", "clsx", "react-hook-form", "tailwind-merge", "zod",
     ]);
   });
 });
