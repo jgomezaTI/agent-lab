@@ -18,9 +18,9 @@ export interface ModalSubmitOptions<T extends FieldValues, R> {
  * close and raise the success toast after the close; on failure keep the dialog open with the values and an inline
  * error, and no failure toast (DV-4).
  */
-export function useModalSubmit<T extends FieldValues, R>(
-  form: UseFormReturn<T>,
-  save: (values: T) => Promise<R>,
+export function useModalSubmit<T extends FieldValues, R, O extends FieldValues = T>(
+  form: UseFormReturn<T, unknown, O>,
+  save: (values: O) => Promise<R>,
   options: ModalSubmitOptions<T, R> = {},
 ): (event?: BaseSyntheticEvent) => Promise<void> {
   const controls = useFormDialogControls();

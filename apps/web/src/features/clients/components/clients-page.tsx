@@ -14,8 +14,6 @@ import { ProductForm } from "./product-form";
 import { RepositoryForm } from "./repository-form";
 import { ROLE_LABELS, SCAN_LABELS } from "./labels";
 import { PageLayout } from "../../../shared/components/page-layout";
-import { CreateSection, CreateTrigger } from "../../../shared/components/create-section";
-import { useCreateSection } from "../../../shared/hooks/use-create-section";
 import { FormDialog } from "../../../shared/components/form-dialog";
 import { FormDialogTrigger } from "../../../shared/components/form-dialog-trigger";
 import { useFormDialog } from "../../../shared/hooks/use-form-dialog";
@@ -151,7 +149,7 @@ export function ClientsPage(): ReactElement {
     setProductCustomerId(customerId);
     openProductDialog(trigger);
   }, [openProductDialog]);
-  const repository = useCreateSection("create-repository");
+  const repository = useFormDialog("repository");
   return (
     <PageLayout icon="folder" title={t("nav.clientsRepos")} description={t("pages.clients.description")} actions={<Can I="clients:crear" a="all"><FormDialogTrigger dialog={customer} isFallback>{t(NEW_CLIENT.i18nKey)}</FormDialogTrigger></Can>}>
       <Can I="clients:crear" a="all">
@@ -161,9 +159,9 @@ export function ClientsPage(): ReactElement {
         <FormDialog dialog={product} title={t(NEW_PRODUCT.i18nKey)} size="sm" entity="product"><ProductForm customers={customerItems} defaultCustomerId={productCustomerId} /></FormDialog>
       </Can>
       <CustomersSection openProduct={openProduct} />
-      <PageSection title={t("repos.title")} actions={<Can I="repositorios:crear" a="all"><CreateTrigger section={repository} label={t(NEW_REPOSITORY.i18nKey)} variant="outline" /></Can>}>
+      <PageSection title={t("repos.title")} actions={<Can I="repositorios:crear" a="all"><FormDialogTrigger dialog={repository} variant="outline">{t(NEW_REPOSITORY.i18nKey)}</FormDialogTrigger></Can>}>
         <Can I="repositorios:crear" a="all">
-          <CreateSection section={repository} title={t(NEW_REPOSITORY.i18nKey)} entity="repository"><RepositoryForm customers={customerItems} /></CreateSection>
+          <FormDialog dialog={repository} title={t(NEW_REPOSITORY.i18nKey)} size="md" entity="repository"><RepositoryForm customers={customerItems} /></FormDialog>
         </Can>
         <ListBlock>
           <ListState query={repositories}><RepositoriesTable repositories={repositories.data?.items ?? []} /></ListState>

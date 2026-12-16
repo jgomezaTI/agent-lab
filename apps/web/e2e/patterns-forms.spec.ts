@@ -13,7 +13,6 @@ const CLIENTS = "/clients";
 const INTEGRATIONS = "/integrations";
 const REJECT = "Rechazar propuesta";
 const SECTION_FORMS = [
-  { path: CLIENTS, label: "Nuevo repositorio", id: "create-repository" },
   { path: "/vault", label: "Nuevo secreto", id: "create-secret" },
   { path: INTEGRATIONS, label: "Nueva conexión Jira", id: "create-jira-connection" },
   { path: INTEGRATIONS, label: "Nueva regla de enrutamiento", id: "create-routing-rule" },
@@ -21,6 +20,7 @@ const SECTION_FORMS = [
   { path: "/mcp-factory", label: "Nueva propuesta", id: "create-proposal" },
 ] as const;
 const FIELD = "input, select, textarea";
+const NEW_REPOSITORY = "Nuevo repositorio";
 const HIDE = "Ocultar";
 const SAVE = "Guardar secreto";
 const BASE: readonly MockRoute[] = [CUSTOMERS, ...EMPTY_PAGES, VAULT_STATUS];
@@ -59,6 +59,9 @@ interface DialogForm {
   readonly fill: readonly (readonly [string, string])[];
 }
 
+/** Opened and closed from every trigger; saving is covered by the unit tests (the selects need product mocks). */
+const OPEN_ONLY_DIALOGS: readonly Pick<DialogForm, "path" | "label">[] = [{ path: CLIENTS, label: NEW_REPOSITORY }];
+
 const DIALOG_FORMS: readonly DialogForm[] = [
   {
     path: CLIENTS,
@@ -71,7 +74,7 @@ const DIALOG_FORMS: readonly DialogForm[] = [
   },
 ];
 
-for (const form of DIALOG_FORMS) {
+for (const form of [...DIALOG_FORMS, ...OPEN_ONLY_DIALOGS]) {
   test("022 AC-01 AC-05 AC-12 " + form.label + " opens a modal from every trigger, focuses its first field and gives focus back on close", async ({ page }) => {
     await mockApi(page, BASE);
     await page.goto(form.path);
@@ -92,7 +95,9 @@ for (const form of DIALOG_FORMS) {
       await expect(triggers.nth(index)).toBeFocused();
     }
   });
+}
 
+for (const form of DIALOG_FORMS) {
   test("022 AC-16 " + form.label + " saves from the modal: one request, the dialog closes, the toast follows and focus returns", async ({ page }) => {
     const calls = apiCalls(page, form.post);
     await mockApi(page, [{ method: "POST", path: form.post, status: 201, body: form.body }, ...BASE]);
@@ -109,6 +114,26 @@ for (const form of DIALOG_FORMS) {
     expect(calls.filter((call) => call.startsWith("POST"))).toHaveLength(1);
   });
 }
+
+test("022 AC-02 Nuevo repositorio scrolls its body at 1280x800 with the footer in view and the last field reachable by keyboard", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await mockApi(page, BASE);
+  await page.goto(CLIENTS);
+  await page.waitForLoadState("networkidle");
+  await page.locator("main").getByRole("button", { name: NEW_REPOSITORY, exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: NEW_REPOSITORY });
+  const body = dialog.locator(".form-dialog-body");
+  const sizes = await body.evaluate((node) => ({ scroll: node.scrollHeight, client: node.clientHeight }));
+  expect(sizes.scroll).toBeGreaterThan(sizes.client);
+  const submit = dialog.getByRole("button", { name: "Registrar repositorio" });
+  await expect(submit).toBeInViewport();
+  const last = dialog.getByLabel("Rutas prohibidas (separadas por coma)");
+  await dialog.getByLabel("Rama de integración").focus();
+  await page.keyboard.press("Tab");
+  await expect(last).toBeFocused();
+  await expect(last).toBeInViewport();
+  await expect(submit).toBeInViewport();
+});
 
 test("020 AC-13 022 AC-17 Nuevo producto opens a modal from the client's row menu with that client chosen and hands focus back to the row button", async ({ page }) => {
   await mockApi(page, BASE);

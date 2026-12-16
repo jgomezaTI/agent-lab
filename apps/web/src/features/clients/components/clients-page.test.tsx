@@ -179,3 +179,30 @@ describe("022 F2 Nuevo producto from the row menu", () => {
     await waitFor(() => { expect(document.activeElement).toBe(screen.getByRole("button", { name: "Acciones para Habitat" })); });
   });
 });
+
+describe("022 F3 Nuevo repositorio", () => {
+  const NEW_REPOSITORY = "Nuevo repositorio";
+  const FORBIDDEN = "Rutas prohibidas (separadas por coma)";
+
+  it("022 AC-12 opens a modal focused on Cliente; type then erase in the split paths field stays clean", async () => {
+    stubApi(routes);
+    renderWithSession(<ClientsPage />, undefined, CLIENTS_ROUTE);
+    const dialog = await openFormDialog(NEW_REPOSITORY, NEW_REPOSITORY);
+    await expectFocusOn(dialog, "Cliente");
+    await expectTypeEraseClean(dialog, FORBIDDEN);
+  });
+
+  it("022 AC-07 a typed Git URL makes Escape ask before discarding", async () => {
+    stubApi(routes);
+    renderWithSession(<ClientsPage />, undefined, CLIENTS_ROUTE);
+    await expectDirtyCloseAsks(await openFormDialog(NEW_REPOSITORY, NEW_REPOSITORY), "URL Git (https)");
+  });
+
+  it("022 AC-12 the header trigger is a dialog trigger without aria-expanded", async () => {
+    stubApi(routes);
+    renderWithSession(<ClientsPage />, undefined, CLIENTS_ROUTE);
+    const trigger = await screen.findByRole("button", { name: NEW_REPOSITORY });
+    expect(trigger.getAttribute("aria-haspopup")).toBe("dialog");
+    expect(trigger.hasAttribute("aria-expanded")).toBe(false);
+  });
+});
