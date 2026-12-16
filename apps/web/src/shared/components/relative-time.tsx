@@ -38,7 +38,7 @@ class MinuteTicker {
 const ticker = new MinuteTicker();
 
 /** "ahora", "hace 9 min", "hace 3 h", "hace 2 días"; null when the value is older than the relative window. */
-export function relativeLabel({ value, now, locale, windowMs = WEEK_MS }: { readonly value: string; readonly now: number; readonly locale: string; readonly windowMs?: number }): string | null {
+function relativeLabel({ value, now, locale, windowMs = WEEK_MS }: { readonly value: string; readonly now: number; readonly locale: string; readonly windowMs?: number }): string | null {
   const elapsed = Math.max(0, now - new Date(value).valueOf());
   if (Number.isNaN(elapsed) || elapsed >= windowMs) return null;
   if (elapsed < MINUTE_MS) return new Intl.RelativeTimeFormat(locale, { numeric: "auto", style: "short" }).format(0, "second");

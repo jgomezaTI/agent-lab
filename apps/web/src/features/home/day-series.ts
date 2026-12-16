@@ -4,7 +4,7 @@
  * arithmetic on the Santiago date (Date.UTC with a day offset), so a DST change never skips or repeats a day.
  */
 
-export const SERIES_DAYS = 7;
+const SERIES_DAYS = 7;
 /** Largest number a trend badge shows; above it the badge reads "+99" (lists return at most 100 items). */
 export const MAX_BADGE_COUNT = 99;
 

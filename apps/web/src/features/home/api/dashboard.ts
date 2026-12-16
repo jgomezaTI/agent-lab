@@ -15,7 +15,7 @@ const RECENT_EVENTS = 5;
 type DashboardLink = "/clients" | "/vault" | "/approvals" | "/integrations";
 
 /** Soft tone of a card's trend badge when its week count is above zero (spec 021 FR-016); zero is always neutral. */
-export type TrendTone = "success" | "pending" | "danger";
+type TrendTone = "success" | "pending" | "danger";
 
 /**
  * One summary card: an existing list endpoint read once, newest first, 100 items (spec 021 FR-017): `total` is the number and

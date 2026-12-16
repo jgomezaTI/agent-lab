@@ -21,7 +21,7 @@ export function CreateTrigger({ section, label, variant = "default" }: { readonl
 }
 
 /** What a section creates; one copy key each so the toast agrees in gender ("Cliente creado", "Conexión creada"). */
-export type CreatedEntity = "customer" | "product" | "repository" | "secret" | "connection" | "rule" | "proposal" | "knowledgeServer";
+type CreatedEntity = "customer" | "product" | "repository" | "secret" | "connection" | "rule" | "proposal" | "knowledgeServer";
 
 const CREATED: Readonly<Record<CreatedEntity, { readonly i18nKey: string }>> = {
   customer: { i18nKey: "toast.created.customer" },
