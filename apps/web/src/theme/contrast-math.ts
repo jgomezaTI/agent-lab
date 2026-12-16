@@ -59,7 +59,7 @@ function clamp(value: number): number {
   return Math.min(1, Math.max(0, value));
 }
 
-export function luminance([lightness, chroma, hue]: Triplet): number {
+function luminance([lightness, chroma, hue]: Triplet): number {
   const radians = (hue * Math.PI) / DEGREES_PER_HALF_TURN;
   const a = chroma * Math.cos(radians);
   const b = chroma * Math.sin(radians);
