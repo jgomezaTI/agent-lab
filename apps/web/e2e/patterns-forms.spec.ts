@@ -13,7 +13,6 @@ const CLIENTS = "/clients";
 const INTEGRATIONS = "/integrations";
 const REJECT = "Rechazar propuesta";
 const SECTION_FORMS = [
-  { path: "/vault", label: "Nuevo secreto", id: "create-secret" },
   { path: INTEGRATIONS, label: "Nueva conexión Jira", id: "create-jira-connection" },
   { path: INTEGRATIONS, label: "Nueva regla de enrutamiento", id: "create-routing-rule" },
   { path: "/mcp-tools", label: "Registrar servidor de conocimiento", id: "create-knowledge-server" },
@@ -21,6 +20,7 @@ const SECTION_FORMS = [
 ] as const;
 const FIELD = "input, select, textarea";
 const NEW_REPOSITORY = "Nuevo repositorio";
+const NEW_SECRET = "Nuevo secreto";
 const HIDE = "Ocultar";
 const SAVE = "Guardar secreto";
 const BASE: readonly MockRoute[] = [CUSTOMERS, ...EMPTY_PAGES, VAULT_STATUS];
@@ -60,7 +60,7 @@ interface DialogForm {
 }
 
 /** Opened and closed from every trigger; saving is covered by the unit tests (the selects need product mocks). */
-const OPEN_ONLY_DIALOGS: readonly Pick<DialogForm, "path" | "label">[] = [{ path: CLIENTS, label: NEW_REPOSITORY }];
+const OPEN_ONLY_DIALOGS: readonly Pick<DialogForm, "path" | "label">[] = [{ path: CLIENTS, label: NEW_REPOSITORY }, { path: "/vault", label: NEW_SECRET }];
 
 const DIALOG_FORMS: readonly DialogForm[] = [
   {
@@ -151,10 +151,10 @@ test("020 AC-13 022 AC-17 Nuevo producto opens a modal from the client's row men
 
 async function openSecretForm(page: Page): Promise<ReturnType<Page["locator"]>> {
   await page.goto("/vault");
-  await page.locator("main header").getByRole("button", { name: "Nuevo secreto" }).click();
-  const section = page.locator("#create-secret");
-  await expect(section).toBeVisible();
-  return section;
+  await page.locator("main header").getByRole("button", { name: NEW_SECRET }).click();
+  const dialog = page.getByRole("dialog", { name: NEW_SECRET });
+  await expect(dialog).toBeVisible();
+  return dialog;
 }
 
 async function fillSecret(section: ReturnType<Page["locator"]>): Promise<void> {
@@ -163,29 +163,30 @@ async function fillSecret(section: ReturnType<Page["locator"]>): Promise<void> {
   await section.getByLabel("Valor", { exact: true }).fill("ghp_value_for_e2e");
 }
 
-test("019 AC-08 the secret form shows es-CL errors inline, focuses the first invalid field and reports a 409", async ({ page }) => {
+test("019 AC-08 022 AC-10 the secret dialog shows es-CL errors inline, focuses the first invalid field and reports a 409 without closing", async ({ page }) => {
   await mockApi(page, [{ method: "POST", path: SECRETS, status: 409, body: problemBody(409) }, ...BASE]);
   const section = await openSecretForm(page);
   await section.getByRole("button", { name: SAVE }).click();
   await expect(section.getByRole("alert")).toHaveText("Revisa los campos marcados.");
   await expect(section.getByLabel("Cliente")).toBeFocused();
-  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.getByRole("alertdialog")).toHaveCount(0);
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   await fillSecret(section);
   await section.getByRole("button", { name: SAVE }).click();
   await expect(section.getByRole("alert")).toHaveText("Ya existe un registro con esos datos.");
+  await expect(section.getByLabel("Valor", { exact: true })).toHaveValue("ghp_value_for_e2e");
   await expect(page.getByText("Conflict", { exact: true })).toHaveCount(0);
 });
 
-test("019 AC-08 021 AC-16 a saved secret raises the success toast and the list refreshes", async ({ page }) => {
+test("019 AC-08 021 AC-16 022 AC-16 a saved secret closes the dialog, raises the success toast and the list refreshes", async ({ page }) => {
   const calls = apiCalls(page, SECRETS);
   await mockApi(page, [{ method: "POST", path: SECRETS, status: 201, body: SECRET }, ...BASE]);
   const section = await openSecretForm(page);
   const listed = calls.filter((call) => call.startsWith("GET")).length;
   await fillSecret(section);
   await section.getByRole("button", { name: SAVE }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.getByRole("region", { name: /^Avisos/ }).getByText("Secreto creado")).toBeVisible();
-  await expect(section.getByRole("status")).toHaveCount(0);
   await expect.poll(() => calls.filter((call) => call.startsWith("GET")).length).toBeGreaterThan(listed);
   expect(calls.filter((call) => call.startsWith("POST"))).toHaveLength(1);
 });

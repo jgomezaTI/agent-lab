@@ -1,43 +1,34 @@
 import type { CustomerView } from "@agentlab/contracts/clients";
 import { PROVIDER_TYPES, secretCreateSchema, type SecretCreate } from "@agentlab/contracts/vault";
-import { Button } from "@agentlab/ui/components/button";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useId, type ReactElement } from "react";
 import { useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { useCreateSecret } from "../api/vault";
-import { problemKey } from "../../../shared/components/problem-message";
 import { PROVIDER_LABELS } from "./labels";
 import { Input, Label, NativeSelect } from "../../../shared/components/form-fields";
-import { useAnnounceCreated } from "../../../shared/hooks/use-create-section";
-import { useFailureToast } from "../../../shared/hooks/use-failure-toast";
-import { FormActions } from "../../../shared/components/form-actions";
+import { FormActions, SubmitButton } from "../../../shared/components/form-actions";
+import { FormBody, ModalForm } from "../../../shared/components/form-body";
+import { useFormDialogBinding } from "../../../shared/hooks/use-form-dialog";
+import { useModalSubmit } from "../../../shared/hooks/use-modal-submit";
 
-/** The value is write-only: the input is a password field, never echoed, and the form resets after saving. */
+/**
+ * F4 "Nuevo secreto" (spec 022 FR-022). The value is write-only: the input is a password field, never echoed, and the
+ * form resets to empty values after saving; on failure the dialog keeps every value, the secret included (AC-10).
+ */
 export function SecretForm({ customers }: { readonly customers: readonly CustomerView[] }): ReactElement {
   const { t } = useTranslation();
   const create = useCreateSecret();
   const ids = { customer: useId(), name: useId(), provider: useId(), host: useId(), value: useId() };
   const defaults: SecretCreate = { customerId: "", name: "", providerType: "github_pat", value: "" };
   const form = useForm<SecretCreate>({ resolver: zodResolver(secretCreateSchema), defaultValues: defaults });
-  const announce = useAnnounceCreated();
-  const failed = useFailureToast();
-  const onSubmit = form.handleSubmit(async (values) => {
-    await create
-      .mutateAsync(values)
-      .then(() => {
-        form.reset(defaults);
-        announce();
-      })
-      .catch((error: unknown) => {
-        form.setError("root", { message: problemKey(error) });
-        failed(error);
-      });
-  });
+  useFormDialogBinding(form);
+  const onSubmit = useModalSubmit(form, create.mutateAsync, { defaults });
   const { errors } = form.formState;
   const hasFieldError = Object.keys(errors).some((key) => key !== "root");
   return (
-    <form aria-label={t("vault.actions.create")} className="form-stack" onSubmit={(event) => void onSubmit(event)} noValidate>
+    <ModalForm aria-label={t("vault.actions.create")} onSubmit={onSubmit}>
+      <FormBody>
       <Label htmlFor={ids.customer}>{t("repos.fields.customer")}</Label>
       <NativeSelect id={ids.customer} {...form.register("customerId")}>
         <option value="">{t("common.select")}</option>
@@ -60,18 +51,16 @@ export function SecretForm({ customers }: { readonly customers: readonly Custome
       <Label htmlFor={ids.host}>{t("vault.fields.allowedHost")}</Label>
       <Input
         id={ids.host}
-       
         {...form.register("allowedHost", { setValueAs: (value: string) => (value === "" ? undefined : value) })}
       />
       <Label htmlFor={ids.value}>{t("vault.fields.value")}</Label>
       <Input id={ids.value} type="password" autoComplete="off" {...form.register("value")} />
       {hasFieldError ? <p role="alert">{t("form.invalid")}</p> : null}
       {errors.root?.message !== undefined ? <p role="alert">{t(errors.root.message)}</p> : null}
+      </FormBody>
       <FormActions>
-        <Button type="submit">
-          {t("vault.actions.create")}
-        </Button>
+        <SubmitButton>{t("vault.actions.create")}</SubmitButton>
       </FormActions>
-    </form>
+    </ModalForm>
   );
 }

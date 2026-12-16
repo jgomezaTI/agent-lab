@@ -55,7 +55,7 @@ test("018 AC-04 the header action appears only with the create ability and is vi
   const action = page.locator("main header").getByRole("button", { name: NEW_SECRET });
   await expect(action).toBeInViewport();
   await action.click();
-  await expect(page.locator("#create-secret").locator("input, select, textarea").first()).toBeFocused();
+  await expect(page.getByRole("dialog", { name: NEW_SECRET }).locator("input, select, textarea").first()).toBeFocused();
   await page.unrouteAll();
   await mockApi(page, [{ path: "/api/v1/auth/me", body: { sub: "u2", isGlobal: false, customerIds: [], permissions: ["secretos:ver"] } }, ...EMPTY_PAGES, VAULT_STATUS]);
   await page.goto("/vault");
@@ -65,7 +65,7 @@ test("018 AC-04 the header action appears only with the create ability and is vi
 
 const HEADER_ACTIONS = [
   { path: "/clients", label: "Nuevo cliente", target: "[role='dialog']" },
-  { path: "/vault", label: "Nuevo secreto", target: "#create-secret" },
+  { path: "/vault", label: "Nuevo secreto", target: "[role='dialog']" },
   { path: "/integrations", label: "Nueva conexión Jira", target: "#create-jira-connection" },
   { path: "/mcp-factory", label: "Nueva propuesta", target: "#create-proposal" },
 ] as const;

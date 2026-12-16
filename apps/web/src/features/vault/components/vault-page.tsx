@@ -16,8 +16,9 @@ import { PROVIDER_LABELS, SECRET_STATUS_LABELS, SECRET_STATUS_TONES } from "./la
 import { StatusBadge } from "../../../shared/components/status-badge";
 import { ConfirmDialog } from "../../../shared/components/confirm-action";
 import { EmptyState } from "../../../shared/components/empty-state";
-import { CreateSection, CreateTrigger } from "../../../shared/components/create-section";
-import { useCreateSection, type CreateSectionState } from "../../../shared/hooks/use-create-section";
+import { FormDialog } from "../../../shared/components/form-dialog";
+import { FormDialogTrigger } from "../../../shared/components/form-dialog-trigger";
+import { useFormDialog, type FormDialogState } from "../../../shared/hooks/use-form-dialog";
 import { useVaultPage } from "../hooks/use-vault-page";
 import { Input, Label } from "../../../shared/components/form-fields";
 import { ListBlock, PageNote, PageSection } from "../../../shared/components/page-section";
@@ -127,7 +128,7 @@ function useSecretColumns(onRotate: (secret: SecretView) => void): readonly Data
   );
 }
 
-function SecretsTable({ secrets, section, options, onOptions }: { readonly secrets: readonly SecretView[]; readonly section: CreateSectionState; readonly options: SecretListOptions; readonly onOptions: (next: SecretListOptions) => void }): ReactElement {
+function SecretsTable({ secrets, create, options, onOptions }: { readonly secrets: readonly SecretView[]; readonly create: FormDialogState; readonly options: SecretListOptions; readonly onOptions: (next: SecretListOptions) => void }): ReactElement {
   const { t } = useTranslation();
   const [rotating, setRotating] = useState<SecretView | null>(null);
   const columns = useSecretColumns(setRotating);
@@ -136,7 +137,7 @@ function SecretsTable({ secrets, section, options, onOptions }: { readonly secre
     return <FilteredEmptyState onClear={() => { onOptions({ ...options, status: "", customerId: "" }); }} />;
   }
   if (secrets.length === 0) {
-    return <EmptyState title={t("vault.emptyTitle")} description={t("vault.empty")} action={<Can I="secretos:crear" a="all"><CreateTrigger section={section} label={t(NEW_SECRET.i18nKey)} /></Can>} />;
+    return <EmptyState title={t("vault.emptyTitle")} description={t("vault.empty")} action={<Can I="secretos:crear" a="all"><FormDialogTrigger dialog={create}>{t(NEW_SECRET.i18nKey)}</FormDialogTrigger></Can>} />;
   }
   return (
     <>
@@ -177,7 +178,7 @@ export function VaultPage(): ReactElement {
   const { t } = useTranslation();
   const [page, setPage] = useVaultPage();
   const customers = useCustomers();
-  const section = useCreateSection("create-secret");
+  const create = useFormDialog("secret");
   const [options, setOptions] = useState<SecretListOptions>(DEFAULT_SECRET_LIST);
   const changeOptions = (next: SecretListOptions): void => {
     setOptions(next);
@@ -187,17 +188,17 @@ export function VaultPage(): ReactElement {
   const secrets = secretsQuery.data;
   const customerList = customers.data?.items ?? [];
   return (
-    <PageLayout icon="lock" title={t("nav.vault")} description={t("pages.vault.description")} actions={<Can I="secretos:crear" a="all"><CreateTrigger section={section} label={t(NEW_SECRET.i18nKey)} /></Can>}>
+    <PageLayout icon="lock" title={t("nav.vault")} description={t("pages.vault.description")} actions={<Can I="secretos:crear" a="all"><FormDialogTrigger dialog={create} isFallback>{t(NEW_SECRET.i18nKey)}</FormDialogTrigger></Can>}>
       <PageNote>{t("vault.writeOnly")}</PageNote>
       <Can I="secretos:crear" a="all">
-        <CreateSection section={section} title={t(NEW_SECRET.i18nKey)} entity="secret">
+        <FormDialog dialog={create} title={t(NEW_SECRET.i18nKey)} size="sm" entity="secret">
           <SecretForm customers={customerList} />
-        </CreateSection>
+        </FormDialog>
       </Can>
       <PageSection>
         <ListBlock toolbar={<VaultFilters options={options} customers={customerList} onOptions={changeOptions} />}>
           <ListState query={secretsQuery}>
-            <SecretsTable secrets={secrets?.items ?? []} section={section} options={options} onOptions={changeOptions} />
+            <SecretsTable secrets={secrets?.items ?? []} create={create} options={options} onOptions={changeOptions} />
           </ListState>
           <Pager page={page} pageSize={secrets?.pageSize ?? 1} total={secrets?.total ?? 0} onPage={setPage} />
         </ListBlock>
