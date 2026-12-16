@@ -13,6 +13,15 @@ const TONES: Readonly<Record<ToastTone, { readonly icon: IconName; readonly ink:
   info: { icon: "info", ink: "text-info-ink" },
 };
 
+/**
+ * Spec 021 AC-18: Escape closes a toast only when focus is inside it. Radix also closes the top toast on an Escape from
+ * anywhere once its layer is the highest; after a form dialog closes (spec 022) that is the case, so it is cancelled here.
+ */
+function keepUnlessFocusInside(event: KeyboardEvent): void {
+  const toast = event.target instanceof Element ? event.target.closest("li[data-tone]") : null;
+  if (toast === null) event.preventDefault();
+}
+
 function ToastCard({ item, onClose }: { readonly item: ToastItem; readonly onClose: (id: string) => void }): ReactElement {
   const { t } = useTranslation();
   const isDanger = item.tone === "danger";
@@ -25,6 +34,7 @@ function ToastCard({ item, onClose }: { readonly item: ToastItem; readonly onClo
       type={isDanger ? "foreground" : "background"}
       duration={isDanger ? Infinity : AUTO_CLOSE_MS}
       data-tone={item.tone}
+      onEscapeKeyDown={keepUnlessFocusInside}
     >
       <span className={"flex h-5 shrink-0 items-center " + TONES[item.tone].ink}>
         <Icon name={TONES[item.tone].icon} />
