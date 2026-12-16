@@ -12,7 +12,7 @@ export interface Oklch {
 const toLinear = (value: number): number => (value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4);
 const clip = (value: number): number => Math.min(1, Math.max(0, value));
 
-function fromLinearRgb(r: number, g: number, b: number, alpha: number): Oklch {
+function fromLinearRgb([r, g, b]: readonly [number, number, number], alpha: number): Oklch {
   const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
   const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
   const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
@@ -30,7 +30,7 @@ export function parseColor(value: string): Oklch | null {
     return { l: Number(oklch[1]) / (oklch[2] === "%" ? 100 : 1), c: Number(oklch[3]), h: oklch[4] === "none" ? 0 : Number(oklch[4]), alpha };
   }
   const rgb = /^rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)(?:\s*[,/]\s*([\d.]+))?\s*\)$/.exec(value.trim());
-  if (rgb) return fromLinearRgb(toLinear(Number(rgb[1]) / 255), toLinear(Number(rgb[2]) / 255), toLinear(Number(rgb[3]) / 255), rgb[4] === undefined ? 1 : Number(rgb[4]));
+  if (rgb) return fromLinearRgb([toLinear(Number(rgb[1]) / 255), toLinear(Number(rgb[2]) / 255), toLinear(Number(rgb[3]) / 255)], rgb[4] === undefined ? 1 : Number(rgb[4]));
   return null;
 }
 

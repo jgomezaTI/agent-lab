@@ -26,20 +26,20 @@ async function offenders(page: Page): Promise<readonly string[]> {
   const samples = await page.evaluate(() => {
     const allowed = (element: Element): boolean =>
       element.closest("[aria-current='page'], [aria-current='true'], [aria-hidden='true'][data-avatar]") !== null ||
-      element === document.activeElement;
-    const isPrimaryButton = (element: Element): boolean => element.closest("button, a")?.className.includes("bg-primary ") === true;
-    const out: { tag: string; className: string; property: string; value: string }[] = [];
-    for (const element of document.querySelectorAll("body *")) {
-      if (allowed(element) || isPrimaryButton(element)) continue;
+      element === document.activeElement ||
+      element.closest("button, a")?.className.includes("bg-primary ") === true;
+    const colours = (element: Element): [string, string][] => {
       const style = getComputedStyle(element);
-      if (style.visibility === "hidden" || style.display === "none") continue;
+      if (style.visibility === "hidden" || style.display === "none") return [];
       const props: [string, string][] = [["color", style.color], ["background-color", style.backgroundColor]];
       if (Number.parseFloat(style.borderTopWidth) > 0) props.push(["border-color", style.borderTopColor]);
       if (style.outlineStyle !== "none" && Number.parseFloat(style.outlineWidth) > 0) props.push(["outline-color", style.outlineColor]);
       if (element instanceof SVGElement) props.push(["stroke", style.stroke], ["fill", style.fill]);
-      for (const [property, value] of props) out.push({ tag: element.tagName.toLowerCase(), className: element.getAttribute("class") ?? "", property, value });
-    }
-    return out;
+      return props;
+    };
+    return [...document.querySelectorAll("body *")]
+      .filter((element) => !allowed(element))
+      .flatMap((element) => colours(element).map(([property, value]) => ({ tag: element.tagName.toLowerCase(), className: element.getAttribute("class") ?? "", property, value })));
   });
   return samples.flatMap((sample) => {
     const color = parseColor(sample.value);
