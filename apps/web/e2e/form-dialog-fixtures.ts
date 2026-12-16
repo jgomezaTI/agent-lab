@@ -94,3 +94,37 @@ export async function fillProposal(dialog: Locator): Promise<Locator> {
   return prompt;
 }
 
+
+/** Answers the form's POST after `delayMs` with `status` (registered after mockApi, so it runs first). */
+export async function delayPost(page: Page, path: string, response: { readonly status: number; readonly body: unknown; readonly delayMs?: number }): Promise<void> {
+  await page.route("**" + path, async (route) => {
+    if (route.request().method() !== "POST") {
+      await route.fallback();
+      return;
+    }
+    await new Promise((resolve) => { setTimeout(resolve, response.delayMs ?? 0); });
+    await route.fulfill({ status: response.status, contentType: "application/json", body: JSON.stringify(response.body) });
+  });
+}
+
+const NAV: Readonly<Record<string, string>> = { "/clients": "Clientes y Repositorios", "/vault": "Bóveda de Secretos", "/integrations": "Integraciones", "/mcp-factory": "Fábrica MCP" };
+
+/** Real history entries (spec 022 T055): loads the first path, then moves through the others with the sidebar. */
+export async function visit(page: Page, paths: readonly string[], extra: readonly MockRoute[] = []): Promise<void> {
+  const [first, ...rest] = paths;
+  await open(page, first ?? "/", { extra });
+  for (const path of rest) await navTo(page, path);
+}
+
+/** One sidebar move (a PUSH, never held by the guard). */
+export async function navTo(page: Page, path: string): Promise<void> {
+  const name = NAV[path] ?? path;
+  await page.getByRole("navigation", { name: "Navegación principal" }).getByRole("link", { name }).click();
+  await expect(page).toHaveURL(new RegExp(path + "$", "u"));
+  await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+}
+
+/** history.back()/forward() through the page (page.goBack waits for a navigation a held move never completes). */
+export async function historyMove(page: Page, move: "back" | "forward"): Promise<void> {
+  await page.evaluate((name) => { if (name === "back") history.back(); else history.forward(); }, move);
+}

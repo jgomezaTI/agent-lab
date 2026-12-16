@@ -1,7 +1,7 @@
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import { expect, test, type Locator } from "@playwright/test";
 import { CUSTOMER_ID, STAMP } from "./api-mock.ts";
 import { DESKTOP } from "./layout-helpers.ts";
-import { F8_DATA, fillProposal, formCase, openForm, openPage, triggerOf } from "./form-dialog-fixtures.ts";
+import { delayPost, F8_DATA, fillProposal, formCase, openForm, openPage, triggerOf } from "./form-dialog-fixtures.ts";
 import { apiCalls, problemBody, REPOSITORY, SECRET, SECRETS } from "./pattern-fixtures.ts";
 import { PROPOSAL_ID } from "./proposal-fixtures.ts";
 
@@ -11,18 +11,6 @@ const CREATE_CLIENT = "Crear cliente";
 const CUSTOMER_BODY = { id: CUSTOMER_ID, slug: "habitat", displayName: "Habitat", status: "active", createdAt: STAMP, deletedAt: null };
 const TOASTS = /^Avisos/u;
 const DANGER_TOAST = "li[data-tone='danger']";
-
-/** Answers the form's POST after `delayMs` with `status` (registered after mockApi, so it runs first). */
-async function delayPost(page: Page, path: string, response: { readonly status: number; readonly body: unknown; readonly delayMs?: number }): Promise<void> {
-  await page.route("**" + path, async (route) => {
-    if (route.request().method() !== "POST") {
-      await route.fallback();
-      return;
-    }
-    await new Promise((resolve) => { setTimeout(resolve, response.delayMs ?? 0); });
-    await route.fulfill({ status: response.status, contentType: "application/json", body: JSON.stringify(response.body) });
-  });
-}
 
 async function fillCustomer(dialog: Locator): Promise<void> {
   await dialog.getByLabel("Identificador", { exact: true }).fill("habitat");
