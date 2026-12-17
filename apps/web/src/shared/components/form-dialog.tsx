@@ -48,6 +48,7 @@ export function FormDialog({ dialog, title, description, size, entity, children 
         aria-modal="true"
         closeLabel={t("formDialog.close")}
         className="group/form-dialog"
+        data-busy={isBusy ? "true" : undefined}
         {...described}
         onOpenAutoFocus={(event) => {
           event.preventDefault();

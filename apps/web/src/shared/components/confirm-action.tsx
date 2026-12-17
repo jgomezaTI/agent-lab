@@ -36,6 +36,7 @@ export function ConfirmDialog({ isOpen, onOpenChange, title, description, confir
     <Dialog open={isOpen} onOpenChange={(isNextOpen) => { if (!isBusy) onOpenChange(isNextOpen); }}>
       <DialogContent
         role="alertdialog"
+        size="confirm"
         aria-modal="true"
         closeLabel={cancelText}
         onOpenAutoFocus={(event) => {

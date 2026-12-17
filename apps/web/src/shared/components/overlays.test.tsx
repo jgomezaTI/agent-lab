@@ -75,6 +75,13 @@ describe("021 AC-02 overlay elevation", () => {
     expect(dialog.lastElementChild).toBe(close);
   });
 
+  it("022 B4 the confirm size is a 400 px dialog with the default 16 px close position", () => {
+    const dialog = renderDialog({ size: "confirm" });
+    expect(dialog.className).toContain("max-w-[400px]");
+    expect(dialog.className).not.toContain("max-w-lg");
+    expect(screen.getByRole("button", { name: CLOSE }).className).toContain("top-4");
+  });
+
   it("021 AC-02 DropdownMenuContent uses the level-2 shadow on the popover surface and no border", () => {
     render(
       <DropdownMenu open>

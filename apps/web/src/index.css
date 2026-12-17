@@ -295,6 +295,7 @@
  * screen the body scrolls instead of squeezing the 36 px controls.
  */
 @utility form-dialog-body {
+  scroll-padding-top: 8px;
   scroll-padding-bottom: 80px;
   overscroll-behavior: contain;
   &.form-stack {
