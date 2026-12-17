@@ -3,7 +3,8 @@ import { CUSTOMERS, mockApi } from "../api-mock.ts";
 import { EMPTY_PAGES, setThemeCookie, VAULT_STATUS } from "../shell-fixtures.ts";
 import { fixVisualClock } from "./visual-clock.ts";
 
-// Spec 022 T060 (D-8, FR-031): the shared form dialog. PNGs generated once in T061, uncommitted until Javier approves them (T062).
+// Spec 022 T060 (D-8, FR-031): the shared form dialog. PNGs generated once in T061; approved by Javier 2026-12-17 09:08
+// ("Aprobar las 3 de los modales y regenerar toast-light") and committed in T062.
 test.beforeEach(async ({ page }) => { await fixVisualClock(page); });
 
 const SHOT = { animations: "disabled", maxDiffPixelRatio: 0.01 } as const;

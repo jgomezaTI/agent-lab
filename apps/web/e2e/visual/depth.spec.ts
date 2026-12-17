@@ -4,6 +4,8 @@ import { EMPTY_PAGES, setThemeCookie, VAULT_STATUS } from "../shell-fixtures.ts"
 import { fixVisualClock, VISUAL_NOW } from "./visual-clock.ts";
 
 // Spec 021 "Baselines visuales": the three new references Javier approved adding on 2026-12-15 22:08 ("Sí, súmalas").
+// Spec 022 T062: toast-light regenerated (the form dialog closes on save, so no inline section shows behind the toast);
+// approved by Javier 2026-12-17 09:08 ("Aprobar las 3 de los modales y regenerar toast-light").
 const SHOT = { animations: "disabled", maxDiffPixelRatio: 0.01 } as const;
 const AUDIT = "/api/v1/audit-logs";
 const CLIENTS = "/api/v1/clients";
