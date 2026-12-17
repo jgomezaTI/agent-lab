@@ -1,6 +1,6 @@
 # Implementation Plan: Form Modals (spec 022)
 
-**Branch**: `022-form-modals`, created from `master` at `40c9f3f` (021 already merged with `--no-ff`) | **Date**: 2026-12-16 | **Spec**: `specs/022-form-modals/spec.md` (Revisor Front draft, approved by Javier 2026-12-16 16:30 UTC-3)
+**Branch**: `022-form-modals`, created from `master` at `40c9f3f` (021 already merged with `--no-ff`) | **Date**: 2026-12-16 | **Spec**: `specs/022-form-modals/spec.md` (Revisor Front draft, approved by Javier 2026-12-16 16:30 UTC-3; baselines approved 2026-12-17 09:08)
 **Planner**: Planificador Specs. **Mode**: planning only. The repo on Javier's laptop was read-only (Read, ls, grep and node_modules reads); nothing was built, installed, run or committed.
 **Stack**: `nestjs-react`, web only (`apps/web` + `packages/ui`). No API, contract, Prisma, CASL, route, OpenAPI or dependency change.
 
@@ -10,10 +10,11 @@
 | --- | --- | --- | --- |
 | 2026-12-16 16:30 | Javier | "Apruebo la spec 022 con las decisiones por defecto". D-1..D-9 and DV-1..DV-5 stand as the spec proposes them. | All tasks are written with those defaults. |
 | 2026-12-16 | Javier (standing rule, relayed by Haru) | Approved specs merge with `git merge --no-ff`, never squash. | The Developer never merges; the PR body states the rule (T070). |
-| 2026-12-16 | Javier (D-8) | The baseline plan is noted (`create-section-light` replaced by `form-dialog-light`; `form-dialog-scroll-dark` and `form-dialog-mobile-light` added). The concrete screenshots are approved by Javier at the close, by looking at them. | **T061 stops** before any PNG is committed; T062 only runs after his words. No existing baseline is regenerated. |
+| 2026-12-16 | Javier (D-8) | The baseline plan is noted (`create-section-light` replaced by `form-dialog-light`; `form-dialog-scroll-dark` and `form-dialog-mobile-light` added). The concrete screenshots are approved by Javier at the close, by looking at them. | **T061 stops** before any PNG is committed; T062 only runs after his words. Planned: no existing baseline regenerated (see the 2026-12-17 09:08 row: toast-light was). |
 | 2026-12-16 | Javier (D-9) | No new dependency. | T001 and T070 run `check-new-deps` and expect zero new pins; `dependency-scope.spec.ts` dependency counts (19 web, 11 ui) stay as they are. |
 | 2026-12-16 | Javier (D-1, DV-1) | Modal replaces the 13-Dec decision (019 D-7, FR-010, AC-08). | T002 appends "Superseded by 022" notes to 019/020/021 (text only, no AC id changes); T040 removes the collapsible section. |
-| 2026-12-16 16:50 | Javier | "el punto dos me gustaria que si lo pregunte". Q2 changes: browser Back/Forward with a dirty modal asks before discarding. A 401 still follows the spec edge case (session flow, values are not kept). | Plan and tasks must add this prompt. Not implemented yet. Labelled **D-10** in the tasks; planned in T026 (guard) and T055 (e2e); details in §5.2 and §5.4. |
+| 2026-12-17 09:08 | Javier | "Aprobar las 3 de los modales y regenerar toast-light". The three new PNGs are approved and the existing toast-light baseline is regenerated (the dialog closes on save, so the inline section no longer shows behind the toast). | T062 commits the three PNGs, the regenerated toast-light and the removal of create-section-light (c843fe6). Visual 15/15. |
+| 2026-12-16 16:50 | Javier | "el punto dos me gustaria que si lo pregunte". Q2 changes: browser Back/Forward with a dirty modal asks before discarding. A 401 still follows the spec edge case (session flow, values are not kept). | Plan and tasks must add this prompt. Implemented in T026/T055. Labelled **D-10** in the tasks; planned in T026 (guard) and T055 (e2e); details in §5.2 and §5.4. |
 | 2026-12-16 16:56 | Javier | "No, para recargar igual, también te quería preguntar … si se aprieta … atrás y adelante, ¿debería esperar a que termine el guardado? … debería esperar a que se termine el guardado y … cuando termine hacer la redirección." Read by Haru as: Q9 → reload also asks (native browser prompt, only with the modal open and unsaved changes); Q10 → Back/Forward while saving waits for the save, then navigates; on failure it stays and the inline error remains. | D-10 extended; §5.2 guard, Q9, Q10, R15, T026 and T055 updated. |
 
 ## 1. Summary
@@ -226,12 +227,20 @@ Critical path: T001 → T010 → T021 → T022 → T024 → T025 → T030 → T0
 
 ## 9. Baselines (D-8, "solo Javier aprueba")
 
-- **No existing PNG is regenerated.** The 12 baselines other than `create-section-light` must pass unchanged (AC-22): T061 runs the visual compare and **stops** if any fails (report the screen; do not regenerate; most likely suspect `toast-light`: after the modal closes focus returns to the header button, which may show a focus ring where the old flow left focus on the submit button).
+- **Planned: no existing PNG is regenerated; actual: one was, with Javier's approval (2026-12-17 09:08, "regenerar toast-light").** The baselines other than `create-section-light` and `toast-light` pass unchanged (AC-22): T061 runs the visual compare and **stops** if any fails (report the screen; do not regenerate; most likely suspect `toast-light`: after the modal closes focus returns to the header button, which may show a focus ring where the old flow left focus on the submit button).
 - New screens (tests written in T060, PNGs generated in T061 with `--update-snapshots=missing` so nothing existing is rewritten, left **uncommitted**):
   - `form-dialog-light`: `/clients`, light, 1440×900, "Nuevo cliente" open, first field focused.
   - `form-dialog-scroll-dark`: `/mcp-factory`, dark, 1280×720, "Nueva propuesta" open and the body scrolled to mid-height so both edges show.
   - `form-dialog-mobile-light`: `/mcp-factory`, light, 375×812, "Nueva propuesta" open (sheet).
 - T061 gives Haru the three PNG paths for Javier's review; T062 commits them (plus `git rm` of `create-section-light-linux.png`) in one commit that quotes his approval; if he rejects one, its test stays red until fixed.
+
+- **Result (2026-12-17)**: the three new PNGs live in `e2e/visual/form-dialog.spec.ts-snapshots/`; `toast-light-linux.png` (in `depth.spec.ts-snapshots/`) was regenerated; `create-section-light-linux.png` was removed. 15/15 visual.
+
+## Justified deviations (review M2, B1, B2)
+
+- **`0b6f340` toast Escape (`apps/web/src/shared/components/toast.tsx`, 10 lines + test)**: outside the planned file list. Once a form dialog closes the toast layer is the highest, and Radix Toast closed the top toast on an Escape from anywhere, which failed 021 AC-18 (`depth-a11y`) in `verify:e2e`. The toast now cancels an Escape whose target is outside it. Minimal, no visual or contract change.
+- **`loader` icon (B1)**: the saving spinner is the 21st icon in `apps/web/src/icons` (021 approved 20); no new dependency.
+- **B2 not done**: per-field `aria-invalid`/`aria-describedby` touches ~29 error sites in 9 forms and the login; follow-up.
 
 ## 10. Risks
 

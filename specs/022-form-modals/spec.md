@@ -2,7 +2,7 @@
 
 **Feature Branch**: `022-form-modals` (no creada; esta spec es solo documento)
 **Created**: 2026-12-16
-**Status**: Draft. **Pendiente de aprobación formal de Javier** (ver "Decisiones pendientes del owner": D-1 reemplaza la decisión que Javier tomó el 2026-12-13).
+**Status**: Aprobada por Javier el 2026-12-16 16:30 (UTC-3): "Apruebo la spec 022 con las decisiones por defecto" (D-1..D-9). D-10 resuelta el 2026-12-16 16:50 y 16:56 y confirmada el 18:04. Baselines aprobadas el 2026-12-17 09:08. Implementada en `022-form-modals`; en revisión.
 **Stack**: `nestjs-react` (solo web: `apps/web` + `packages/ui`; sin cambios de API, contratos, base de datos, rutas ni permisos)
 **Depends On**: `018-linear-style-design-tokens-and-shell` (tokens, shell), `019-linear-style-page-patterns` (CreateSection, ConfirmDialog, FormActions, EmptyState), `020-page-layout-polish` (ritmo de formulario `form-stack`, FormActions B3), `021-depth-and-color` (`shadow-dialog`, toasts, `transition-ui`, movimiento reducido). Se implementa sobre `master` `40c9f3f` (021 ya integrada).
 **Input**: Javier (2026-12-16 16:17): "Ahora tenemos que hacer un refactor a las funciones, a las que abre el formulario, porque se están abriendo en la misma página y no es bueno ese diseño. Habría que intentar hacerlos todos en modal o algo así. Yo prefiero modal porque me encuentro que es mejor." Le gustó el refactor visual de la 021.
@@ -12,7 +12,7 @@
 ## Contexto y cambio de decisión
 
 - **Decisión que se reemplaza (2026-12-13, Javier, 019 D-7)**: "los formularios de creación son una sección desplegable dentro de la página, sobre la lista, abierta o enfocada por la acción del encabezado o el CTA del estado vacío (sin Dialog, sin páginas dedicadas); `ConfirmDialog` solo para acciones destructivas". Quedó escrita en 019 (`Decisiones resueltas 2026-12-13`, `Clarifications`, **FR-010**, **AC-08**, tabla de decisiones **D-7**) y en 020 (B3: "Cancelar" junto al envío) y 021 (DV-4: toast al guardar).
-- **Decisión nueva (2026-12-16, Javier)**: los formularios que hoy se abren en la misma página pasan a **modal**. Esta spec la registra como **D-1 pendiente de su aprobación formal**; hasta que la apruebe, 019 FR-010/AC-08 siguen vigentes.
+- **Decisión nueva (2026-12-16, Javier)**: los formularios que hoy se abren en la misma página pasan a **modal**. Javier la aprobó formalmente el 2026-12-16 16:30 (D-1, ver "Decisiones del owner"): 019 FR-010/AC-08 quedan reemplazadas por esta spec.
 - **Por qué la sección en la página no funciona (verificado en 4173 y en código)**: (1) abrir el formulario desplaza la página: `CreateSection` llama a `scrollIntoView({ block: "start" })` (`use-create-section.ts:27`) y el título y el encabezado de la vista quedan fuera de pantalla (ver `mockups/nuevo-cliente-antes-claro-1440.png`); (2) el formulario empuja la lista hacia abajo (en Fábrica MCP el formulario mide ≈ 770 px y la lista queda bajo el pliegue: `nueva-propuesta-antes-claro-1440-pagina.png`); (3) hay dos estados de "oculto" (`Ocultar` conserva valores, `Cancelar` los borra), difíciles de predecir (Nielsen 5, prevención de errores; 4, consistencia); (4) un formulario que flota sobre la lista compite en jerarquía con la tarea principal de la vista (Refactoring UI: una sola cosa enfatizada a la vez); (5) el ancho de 640 px deja el formulario pegado a la izquierda con ≈ 500 px vacíos a la derecha en 1440 px.
 - **Qué mantiene esta spec**: Radix Dialog ya está instalado (`@radix-ui/react-dialog` en `packages/ui`; `DialogContent` en `packages/ui/src/components/dialog.tsx:30`, ya con `bg-popover`, `shadow-dialog` y `bg-overlay` sin desenfoque), así que **no hay dependencias nuevas**. Los campos, validaciones (zod), mutaciones, permisos (`Can`), textos y toasts de éxito no cambian; cambia el contenedor y el ciclo de vida (abrir, descartar, guardar, devolver el foco).
 
@@ -154,7 +154,7 @@ Como administrador en un teléfono, quiero que el formulario ocupe casi toda la 
 - **AC-19** (FR-026): Given Nueva propuesta con Modo "herramienta personalizada", when se completa y envía (202 simulado), then el campo "Nombre de la herramienta" estaba presente; el modal se cierra, el toast aparece y el panel de detalle maestro de la propuesta nueva queda abierto (`proposalId` en la URL).
 - **AC-20** (FR-028): Given una propuesta pendiente en Aprobaciones, when se abre el detalle, then el campo de motivo y los botones Aprobar/Rechazar están dentro del panel de 480 px y no existe `role="dialog"` hasta pulsar Rechazar, que abre el `alertdialog` de confirmación actual.
 - **AC-21** (FR-029, 031): Given el repositorio, when se buscan `CreateSection`, `useCreateSection`, `createSection.hide` y `Ocultar` en `apps/web/src` y `apps/web/e2e`, then no hay coincidencias; `pnpm lint` pasa (`backdrop`, `blur`, `gradient`, `large-shadow`, `shadow-allowlist`, `check-colors`, `check-new-deps` con 0 dependencias nuevas, `check-i18n`).
-- **AC-22** (FR-031): Given la suite visual de `apps/web/e2e/visual` después del cambio, when corre, then fallan solo las baselines marcadas como "cambia" o "nueva" en la sección "Baselines visuales" y las 12 restantes pasan sin diferencia.
+- **AC-22** (FR-031): Given la suite visual de `apps/web/e2e/visual` después del cambio, when corre, then cambian solo las baselines marcadas como "cambia" o "nueva" en la sección "Baselines visuales"; las demás pasan sin diferencia, salvo `toast-light`, que Javier mandó regenerar el 2026-12-17 09:08 (el modal se cierra al guardar y la sección en línea ya no aparece detrás del toast; el toast no cambió).
 
 ## Matriz de formulario contra FR
 
@@ -202,15 +202,16 @@ Ninguno nuevo (los eventos de auditoría los emite la API, sin cambios).
 
 ## Baselines visuales que cambian
 
-**Solo Javier aprueba baselines.** La aprobación de otro agente (incluido este revisor) no las reemplaza. Las 12 baselines vigentes distintas de la primera fila **no deberían cambiar**: los formularios están plegados/ocultos en esas capturas; se confirma en la implementación (AC-22). Medición real no hecha (esta spec no ejecuta la suite visual): las filas son una estimación.
+**Solo Javier aprueba baselines.** La aprobación de otro agente (incluido este revisor) no las reemplaza. Las demás baselines vigentes no cambian, con una excepción: `toast-light` se regeneró porque el flujo ahora abre y cierra el modal (la sección en línea ya no aparece detrás del toast). **Resultado real (2026-12-17)**: Javier aprobó el 09:08 "Aprobar las 3 de los modales y regenerar toast-light"; la suite visual da 15/15.
 
 | Archivo (`apps/web/e2e/visual/…`) | Por qué | Estado |
 | --- | --- | --- |
-| `patterns.spec.ts-snapshots/create-section-light-linux.png` | La sección desplegable deja de existir (FR-029); se **reemplaza** por `form-dialog-light-linux.png` (Nuevo cliente, 1440 px, claro, foco en el primer campo) | **Se elimina y se reemplaza** (nombre nuevo; hay que actualizar `dependency-scope.spec.ts:35` y `fidelity-map.json:9`) |
-| `patterns.spec.ts-snapshots/form-dialog-light-linux.png` | Modal corto sobre la lista de clientes | **Nueva** |
-| `patterns.spec.ts-snapshots/form-dialog-scroll-dark-linux.png` | Nueva propuesta en oscuro a 1280×720: cuerpo con scroll, encabezado y pie fijos, filos mientras hay scroll | **Nueva** |
-| `patterns.spec.ts-snapshots/form-dialog-mobile-light-linux.png` | Hoja inferior a 375×812 (Nueva propuesta) | **Nueva** |
-| Resto (`shell-*`, `home-*`, `activity-*`, `approvals-master-detail-dark`, `table-light`, `login-light`, `mcp-tools-empty-light`, `empty-state-light`, `toast-light`, `home-card`) | Sin formularios abiertos | Sin cambio esperado (AC-22) |
+| `patterns.spec.ts-snapshots/create-section-light-linux.png` | La sección desplegable deja de existir (FR-029); se **reemplaza** por `form-dialog-light-linux.png` (Nuevo cliente, 1440 px, claro, foco en el primer campo) | **Eliminada** (`git rm`) y reemplazada (nombre nuevo; se actualizaron `dependency-scope.spec.ts` y `fidelity-map.json`). Aprobado 2026-12-17 09:08 |
+| `form-dialog.spec.ts-snapshots/form-dialog-light-linux.png` | Modal corto sobre la lista de clientes | **Nueva**. Aprobada 2026-12-17 09:08 |
+| `form-dialog.spec.ts-snapshots/form-dialog-scroll-dark-linux.png` | Nueva propuesta en oscuro a 1280×720: cuerpo con scroll, encabezado y pie fijos, filos mientras hay scroll | **Nueva**. Aprobada 2026-12-17 09:08 |
+| `form-dialog.spec.ts-snapshots/form-dialog-mobile-light-linux.png` | Hoja inferior a 375×812 (Nueva propuesta) | **Nueva**. Aprobada 2026-12-17 09:08 |
+| `depth.spec.ts-snapshots/toast-light-linux.png` | El flujo abre el modal y lo cierra al guardar; el toast no cambió | **Regenerada** con aprobación de Javier (2026-12-17 09:08) |
+| Resto (`shell-*`, `home-*`, `activity-*`, `approvals-master-detail-dark`, `table-light`, `login-light`, `mcp-tools-empty-light`, `empty-state-light`, `home-card`) | Sin formularios abiertos | Sin cambio (AC-22) |
 
 ## Fuera de alcance
 
@@ -247,17 +248,23 @@ Ninguno nuevo (los eventos de auditoría los emite la API, sin cambios).
 - Los mockups usan la app local en 4173 con un único cliente (HABITAT) y sin repositorios; no son datos de producción.
 - La auditoría del inventario se hizo sobre el código de `40c9f3f` y capturas en 4173 de Clientes, Fábrica MCP y Bóveda; Integraciones y Herramientas MCP se verificaron en código.
 
-## Decisiones pendientes del owner
+## Decisiones del owner (todas resueltas)
 
 | ID | Pregunta | Default conservador usado aquí | ¿Bloquea? |
 | --- | --- | --- | --- |
-| **D-1** | ¿Aprueba formalmente **reemplazar la decisión del 13-dic (019 D-7: sección desplegable) por modal** para los 9 formularios (DV-1)? | **Sí, modal** (pedido de Javier 2026-12-16 16:17); pendiente de su aprobación formal | **Sí**, antes de implementar |
+| **D-1** | ¿Aprueba formalmente **reemplazar la decisión del 13-dic (019 D-7: sección desplegable) por modal** para los 9 formularios (DV-1)? | **Sí, modal** (pedido de Javier 2026-12-16 16:17). **Aprobada 2026-12-16 16:30**: "Apruebo la spec 022 con las decisiones por defecto" (vale para D-1..D-9) | No (resuelta) |
 | **D-2** | ¿Aprueba la **excepción** de Aprobar/Rechazar con motivo (queda en el panel de detalle, FR-028)? | Sí, queda en el panel | No |
 | **D-3** | Descarte: ¿confirmar también al pulsar "Cancelar" con cambios (como Escape, clic fuera y X)? | Sí, las cuatro vías confirman si hay cambios; alternativa: "Cancelar" descarta sin preguntar | No |
 | **D-4** | En celular: ¿hoja inferior casi a pantalla completa (16 px libres arriba) o pantalla completa? | Hoja inferior de `100dvh − 16 px` | No |
 | **D-5** | "Nuevo producto" desde la fila de un cliente: ¿el Cliente llega preseleccionado? | Sí (editable) | No |
 | **D-6** | ¿"Rotar secreto" también pasa a modal? (hoy es una sección inline sobre la tabla) | Sí (F5) | No |
 | **D-7** | Cerrar descarta los valores (DV-2) en vez de conservarlos como hace "Ocultar" | Descartar, con confirmación | No |
-| **D-8** | Baselines: eliminar `create-section-light`, agregar `form-dialog-light`, `form-dialog-scroll-dark`, `form-dialog-mobile-light` (solo Javier aprueba) | Aprobación al cierre, una sola vez | Sí, antes del merge |
+| **D-8** | Baselines: eliminar `create-section-light`, agregar `form-dialog-light`, `form-dialog-scroll-dark`, `form-dialog-mobile-light` (solo Javier aprueba) | Aprobación al cierre, una sola vez. **Aprobada 2026-12-17 09:08**: "Aprobar las 3 de los modales y regenerar toast-light" (las 3 nuevas, y `toast-light` regenerada) | No (resuelta) |
 | **D-9** | Dependencias (DEP-1): ninguna nueva | Ninguna | No |
 | **D-10** | Navegación Atrás/Adelante, recarga y cierre de pestaña con el modal abierto | **Resuelta 2026-12-16 16:50 y 16:56, decidido por Javier.** 16:50: "el punto dos me gustaria que si lo pregunte": con cambios sin guardar, Atrás/Adelante pide la misma confirmación de descarte; sin cambios, la navegación sigue. 16:56: "No, para recargar igual, también te quería preguntar, y y no, si se aprieta antes, o sea atrás y adelante, ¿debería esperar a que termine el guardado? Porque se está guardando, debería esperar a que se termine el guardado y ahí re, y cuando termine hacer la redirección.": recargar o cerrar la pestaña con cambios sin guardar (o con un guardado en curso) muestra el aviso nativo del navegador; Atrás/Adelante durante un guardado espera a que termine y, si tiene éxito, navega. Si el guardado falla, no navega y el modal queda con los valores y el error en línea: confirmado por Javier el 2026-12-16 18:04 ("si dale, que quede en el modal"). Un 401 no cambia (caso borde "Pérdida de sesión"); el modal no va en la URL. Sin nuevos FR/AC. | No |
+
+## Desviaciones justificadas
+
+- **Toast: Escape solo con el foco dentro (commit `0b6f340`, `apps/web/src/shared/components/toast.tsx`)**: esta spec declara "solo web, sin cambios en componentes ajenos", pero el cierre de un modal deja la capa del toast como la más alta y Radix Toast cerraba el toast con un Escape desde cualquier lugar, lo que rompía `depth-a11y` (021 AC-18) en `verify:e2e` (2 de 10 corridas locales). El toast ahora cancela un Escape cuyo destino queda fuera de él (10 líneas y una prueba en `toast.test.tsx`). Es una corrección mínima de una regresión que provoca esta spec; no cambia texto, estilos ni contratos.
+- **Icono `loader` (revisión B1)**: el indicador de guardado necesita un icono de carga; se añade `loader` al módulo central de iconos (21 en total; 021 AC-07 aprobó 20). Sin dependencias nuevas (`lucide-react` ya instalada).
+- **Revisión B2 (no hecha)**: `aria-invalid`/`aria-describedby` por campo en los errores de validación afectaría a ~29 sitios de 9 formularios y al inicio de sesión, y el texto "Revisa los campos marcados." se comparte fuera de los modales; queda como seguimiento.
