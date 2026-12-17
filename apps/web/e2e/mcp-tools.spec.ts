@@ -63,6 +63,8 @@ function knowledgeServer(clientId: string, failing: string | null): Record<strin
   };
 }
 
+const REGISTER = "Registrar servidor de conocimiento";
+
 test("017/AC-06 019 AC-08 knowledge MCP servers show Slide 10 compliance, quarantine and the register form without axe violations", { tag: "@critical" }, async ({ page }) => {
   // covers: AC-06
   const servers = [knowledgeServer("sgdhabitat", null), knowledgeServer("enaex", "bearer_required")];
@@ -73,8 +75,8 @@ test("017/AC-06 019 AC-08 knowledge MCP servers show Slide 10 compliance, quaran
   await expect(page.getByText(/Cuarentena anti-inyección activa/u)).toBeVisible();
   await expect(page.getByRole("cell", { name: "sgdhabitat" })).toBeVisible();
   await expect(page.getByText("Controles fallidos: Exige token Bearer")).toBeVisible();
-  await section.getByRole("button", { name: "Registrar servidor de conocimiento" }).click();
-  await expect(page.getByRole("form", { name: "Registrar servidor de conocimiento" })).toBeVisible();
+  await section.getByRole("button", { name: REGISTER }).click();
+  await expect(page.getByRole("dialog", { name: REGISTER }).getByRole("form", { name: REGISTER })).toBeVisible();
   const results = await new AxeBuilder({ page }).analyze();
   expect(results.violations).toEqual([]);
 });

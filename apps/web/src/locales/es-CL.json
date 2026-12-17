@@ -126,7 +126,6 @@
       "no": "No cumple",
       "slide10": "Cumple contrato MCP MAS (Node 26)"
     },
-    "type": {},
     "emptyTitle": "Aún no hay herramientas MCP"
   },
   "vault": {
@@ -170,7 +169,6 @@
       "description": "Las integraciones que lo usan dejarán de funcionar. Esta acción no se puede deshacer."
     },
     "rotateTitle": "Rotar {{name}}",
-    "rotateFailed": "No se pudo rotar el secreto. Intenta de nuevo.",
     "emptyTitle": "Aún no hay secretos"
   },
   "audit": {
@@ -629,10 +627,6 @@
     "cancel": "Cancelar",
     "pending": "Procesando..."
   },
-  "createSection": {
-    "hide": "Ocultar",
-    "cancel": "Cancelar"
-  },
   "table": {
     "ascending": "ascendente",
     "descending": "descendente",
@@ -674,5 +668,16 @@
       "proposal": "Propuesta creada",
       "knowledgeServer": "Servidor de conocimiento registrado"
     }
+  },
+  "formDialog": {
+    "close": "Cerrar",
+    "discard": {
+      "title": "¿Descartar los cambios?",
+      "description": "Lo que escribiste no se guardará.",
+      "keep": "Seguir editando",
+      "confirm": "Descartar"
+    },
+    "cancel": "Cancelar",
+    "saving": "Guardando…"
   }
 }

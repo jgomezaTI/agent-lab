@@ -29,13 +29,15 @@ describe("020 AC-18 layout polish adds no dependency and changes no baseline-fre
     expect(Object.keys(ui.dependencies)).toHaveLength(11);
   });
 
-  it("020 AC-18 021 AC-19 the thirteen visual references are listed: the ten of spec 020 and the three 021 adds", () => {
+  it("020 AC-18 021 AC-19 022 AC-22 the fifteen visual references are listed: spec 020's ten minus create-section-light, 021's three and 022's three", () => {
     const map = read("../e2e/visual/fidelity-map.json") as { screens: readonly string[] };
     expect([...map.screens].sort()).toEqual([
-      "activity-mobile-dark", "approvals-master-detail-dark", "create-section-light", "home-card", "home-dashboard-light",
+      "activity-mobile-dark", "approvals-master-detail-dark", "home-card", "home-dashboard-light",
       "login-light", "mcp-tools-empty-light", "shell-dark", "shell-light", "table-light",
       // 021: toast-light, empty-state-light and activity-avatars-dark approved by Javier on 2026-12-15 22:08 ("Sí, súmalas").
       "activity-avatars-dark", "empty-state-light", "toast-light",
+      // 022 D-8 (Javier 2026-12-16): form-dialog-light replaces create-section-light; scroll-dark and mobile-light added.
+      "form-dialog-light", "form-dialog-mobile-light", "form-dialog-scroll-dark",
     ].sort());
   });
 });

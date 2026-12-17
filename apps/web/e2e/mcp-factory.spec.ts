@@ -14,8 +14,10 @@ test("AC-02 AC-08 019 AC-08 Fábrica MCP shows the blocked proposal with explici
   await expect(page.getByRole("heading", { name: "Fábrica MCP" })).toBeVisible();
   await expect(page.getByRole("form", { name: FORM_NAME })).toBeHidden();
   await page.locator("main header").getByRole("button", { name: "Nueva propuesta" }).click();
-  await expect(page.getByRole("form", { name: FORM_NAME })).toBeVisible();
-  await page.getByRole("button", { name: "Ocultar" }).click();
+  const dialog = page.getByRole("dialog", { name: "Nueva propuesta" });
+  await expect(dialog.getByRole("form", { name: FORM_NAME })).toBeVisible();
+  await dialog.getByRole("button", { name: "Cancelar" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.getByRole("form", { name: FORM_NAME })).toBeHidden();
   await expect(page.getByRole("cell", { name: "Bloqueada por controles" })).toBeVisible();
   await page.getByRole("button", { name: "Ver detalle" }).click();

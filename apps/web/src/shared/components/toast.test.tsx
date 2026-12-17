@@ -99,3 +99,21 @@ describe("021 AC-16 toast host", () => {
     expect(screen.queryByText(SAVED)).toBeNull();
   });
 });
+
+describe("021 AC-18 toast Escape", () => {
+  it("021 AC-18 022 Escape with focus outside the toast leaves it open; Escape inside the toast closes it", () => {
+    renderHost();
+    const raise = screen.getByRole("button", { name: RAISE_SUCCESS });
+    fireEvent.click(raise);
+    act(() => { vi.advanceTimersByTime(10); });
+    raise.focus();
+    fireEvent.keyDown(raise, { key: "Escape" });
+    act(() => { vi.advanceTimersByTime(10); });
+    expect(screen.getByText(SAVED, { selector: "li *" })).toBeTruthy();
+    const close = screen.getByRole("button", { name: "Cerrar aviso" });
+    close.focus();
+    fireEvent.keyDown(close, { key: "Escape" });
+    act(() => { vi.advanceTimersByTime(500); });
+    expect(screen.queryByText(SAVED, { selector: "li *" })).toBeNull();
+  });
+});

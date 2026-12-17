@@ -24,6 +24,7 @@ import ChevronRight from "lucide-react/icons/chevron-right";
 import Download from "lucide-react/icons/download";
 import Plus from "lucide-react/icons/plus";
 import Ellipsis from "lucide-react/icons/ellipsis";
+import LoaderCircle from "lucide-react/icons/loader-circle";
 
 const ICONS = {
   home: House,
@@ -46,6 +47,7 @@ const ICONS = {
   download: Download,
   plus: Plus,
   more: Ellipsis,
+  loader: LoaderCircle,
 } as const;
 
 export type IconName = keyof typeof ICONS;

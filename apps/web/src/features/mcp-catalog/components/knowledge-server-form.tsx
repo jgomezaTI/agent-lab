@@ -1,6 +1,5 @@
 import type { CustomerView } from "@agentlab/contracts/clients";
 import { knowledgeServerRegisterSchema, type KnowledgeServerRegister } from "@agentlab/contracts/knowledge-mcp";
-import { Button } from "@agentlab/ui/components/button";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useId, type ReactElement } from "react";
 import { useForm } from "react-hook-form";
@@ -9,9 +8,10 @@ import { ApiError } from "../../../shared/api/http";
 import { Input, Label, NativeSelect } from "../../../shared/components/form-fields";
 import { problemKey } from "../../../shared/components/problem-message";
 import { useRegisterKnowledgeServer, useServiceTokens } from "../api/knowledge-servers";
-import { useAnnounceCreated } from "../../../shared/hooks/use-create-section";
-import { useFailureToast } from "../../../shared/hooks/use-failure-toast";
-import { FormActions } from "../../../shared/components/form-actions";
+import { FormActions, SubmitButton } from "../../../shared/components/form-actions";
+import { FormBody, ModalForm } from "../../../shared/components/form-body";
+import { useFormDialogBinding } from "../../../shared/hooks/use-form-dialog";
+import { useModalSubmit } from "../../../shared/hooks/use-modal-submit";
 
 const DEFAULTS: KnowledgeServerRegister = { customerId: "", clientId: "", baseUrl: "", bearerSecretRefId: "" };
 const KNOWLEDGE_PREFIX = "knowledgeMcp.validation.";
@@ -28,31 +28,23 @@ function optionList(placeholder: string, choices: readonly { id: string; label: 
   return [{ id: "", label: placeholder }, ...choices].map((choice) => <option key={choice.id} value={choice.id}>{choice.label}</option>);
 }
 
-/** Registers a knowledge server: AgentLab probes the Slide 10 contract before storing it. Only the secret reference is sent. */
+/**
+ * F9 "Registrar servidor de conocimiento" (spec 022 FR-027): AgentLab probes the Slide 10 contract before storing it, so
+ * while it runs the submit keeps "Verificando contrato…" instead of "Guardando…". Only the secret reference is sent.
+ */
 export function KnowledgeServerForm({ customers }: { readonly customers: readonly CustomerView[] }): ReactElement {
   const { t } = useTranslation();
   const register = useRegisterKnowledgeServer();
   const ids = { customer: useId(), client: useId(), url: useId(), token: useId() };
   const form = useForm<KnowledgeServerRegister>({ resolver: zodResolver(knowledgeServerRegisterSchema), defaultValues: DEFAULTS });
   const tokens = useServiceTokens(form.watch("customerId")).data ?? [];
-  const announce = useAnnounceCreated();
-  const failed = useFailureToast();
-  const onSubmit = form.handleSubmit((values) =>
-    register.mutateAsync(values).then(
-      () => {
-        form.reset(DEFAULTS);
-        announce();
-      },
-      (error: unknown) => {
-        form.setError("root", { message: failureKey(error) });
-        failed(error);
-      },
-    ),
-  );
+  useFormDialogBinding(form);
+  const onSubmit = useModalSubmit(form, register.mutateAsync, { defaults: DEFAULTS, failureKey });
   const hasFieldError = Object.keys(form.formState.errors).some((key) => key !== "root");
   const rootMessage = form.formState.errors.root?.message;
   return (
-    <form aria-label={t("knowledgeMcp.register")} className="form-stack" onSubmit={(event) => void onSubmit(event)} noValidate>
+    <ModalForm aria-label={t("knowledgeMcp.register")} onSubmit={onSubmit}>
+      <FormBody>
       <Label htmlFor={ids.customer}>{t("knowledgeMcp.fields.customer")}</Label>
       <NativeSelect id={ids.customer} {...form.register("customerId")}>
         {optionList(t("common.select"), customers.map((customer) => ({ id: customer.id, label: customer.displayName })))}
@@ -67,11 +59,10 @@ export function KnowledgeServerForm({ customers }: { readonly customers: readonl
       </NativeSelect>
       {hasFieldError ? <p role="alert">{t("form.invalid")}</p> : null}
       {rootMessage === undefined ? null : <p role="alert">{t(rootMessage)}</p>}
+      </FormBody>
       <FormActions>
-        <Button type="submit" disabled={register.isPending}>
-          {register.isPending ? t("knowledgeMcp.probing") : t("knowledgeMcp.register")}
-        </Button>
+        <SubmitButton pendingLabel={t("knowledgeMcp.probing")}>{t("knowledgeMcp.register")}</SubmitButton>
       </FormActions>
-    </form>
+    </ModalForm>
   );
 }

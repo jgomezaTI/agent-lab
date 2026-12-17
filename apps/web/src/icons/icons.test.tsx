@@ -6,8 +6,8 @@ import { Icon, ICON_NAMES } from "./index.ts";
 describe("central icon module (spec 021)", () => {
   afterEach(cleanup);
 
-  it("021 AC-07 exposes the twenty approved icon names", () => {
-    expect(ICON_NAMES).toHaveLength(20);
+  it("021 AC-07 022 B1 exposes the twenty approved icon names plus the saving spinner", () => {
+    expect(ICON_NAMES).toHaveLength(21);
   });
 
   it.each(ICON_NAMES)("021 AC-07 renders %s as a 16 px, 1.5 stroke, decorative currentColor svg", (name) => {

@@ -10,6 +10,7 @@ test.beforeEach(async ({ page }) => { await fixVisualClock(page); });
 // Spec 019 T071: approved by Javier 2026-12-14 09:54 (D-12); regenerated after the review fixes and re-approved 2026-12-14 11:04 ("re aprobadas chat").
 // Spec 020: table-light, create-section-light and approvals-master-detail-dark regenerated 2026-12-14 and approved by Javier 2026-12-15 21:47 ("Apruebo las 9 capturas de referencia").
 // Spec 020 review B3 (2026-12-15): create-section-light regenerated again (Cancelar next to the submit button); approved by Javier 2026-12-16 12:01 ("dale la apruebo").
+// Spec 022 D-8 (2026-12-16): create-section-light removed with the inline section; form-dialog-light replaces it (form-dialog.spec.ts).
 const PENDING = { ...PROPOSAL, status: "pending_approval" };
 const PENDING_DETAIL = { ...PROPOSAL_DETAIL, status: "pending_approval", report: { isPassed: true, findings: [], compliance: { ...COMPLIANCE, maxRecordsWithinLimit: true } } };
 const SHOT = { animations: "disabled", maxDiffPixelRatio: 0.01 } as const;
@@ -35,14 +36,4 @@ test("019 AC-10 approvals-master-detail-dark baseline", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Aprobar propuesta" })).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
   await expect(page).toHaveScreenshot("approvals-master-detail-dark.png", SHOT);
-});
-
-test("019 AC-08 create-section-light baseline", async ({ page }) => {
-  await setThemeCookie(page, "light");
-  await mockApi(page, [CUSTOMERS, ...EMPTY_PAGES, VAULT_STATUS]);
-  await page.goto("/clients");
-  await page.locator("main header").getByRole("button", { name: "Nuevo cliente" }).click();
-  await expect(page.locator("#create-customer input").first()).toBeFocused();
-  await page.evaluate(() => document.fonts.ready);
-  await expect(page).toHaveScreenshot("create-section-light.png", SHOT);
 });

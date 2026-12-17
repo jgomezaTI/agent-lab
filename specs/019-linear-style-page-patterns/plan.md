@@ -5,7 +5,7 @@
 
 > **Cambio de enfoque 2026-12-13: panel admin.** Replaces the developer-console plan of commit `aacdf06`: 40 px rows, visible filter bar and count line, "..." row menus, empty states with a CTA, forms in sections, a clearer approvals detail, plain copy; no roving focus or shortcuts. Tone mapping and timeline derivation are kept.
 
-> **Decisiones resueltas 2026-12-13 (decidido por Javier):** D-5 tones approved as proposed; D-6 list with side panel (master-detail) via `proposalId` in Aprobaciones and Fábrica MCP, full view below 1024 px; D-7 collapsible inline creation section above the list. `ConfirmDialog` stays for destructive actions.
+> **Decisiones resueltas 2026-12-13 (decidido por Javier):** D-5 tones approved as proposed; D-6 list with side panel (master-detail) via `proposalId` in Aprobaciones and Fábrica MCP, full view below 1024 px; D-7 collapsible inline creation section above the list. `ConfirmDialog` stays for destructive actions. _Superseded by 022 (D-1): creation forms open in a modal dialog; see specs/022-form-modals/spec.md. The text above is kept as history._
 
 ## Summary
 
@@ -90,6 +90,8 @@ Steps: S1 Solicitud creada, S2 Generación, S3 Verificación, S4 Aprobación, S5
 Timeline copy follows spec "User-Facing Copy" (S2 "Preparando cambios", S3 "Revisión automática", S6 "Solicitud de cambio (PR) abierta").
 
 ## Creation section pattern (D-7, resuelta 2026-12-13, decidido por Javier)
+
+> _Superseded by 022 (D-1): creation forms open in a modal dialog; see specs/022-form-modals/spec.md. The section below is kept as history._
 
 | Aspect | Rule |
 | --- | --- |

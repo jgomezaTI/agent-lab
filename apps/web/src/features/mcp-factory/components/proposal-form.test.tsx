@@ -33,6 +33,8 @@ const ROUTES = [
 const PROMPT = "Listar usuarios del LMS paginados";
 const TOOL_LABEL = "Nombre de la herramienta";
 const GENERATE = "Generar propuesta";
+const PROPOSALS = "/api/v1/change-proposals";
+const PROMPT_LABEL = "Describe el cambio";
 
 afterEach(() => {
   cleanup();
@@ -55,12 +57,12 @@ describe("015/AC-01 request a generated change", () => {
   });
 
   it("AC-01 posts a valid mcp_custom_tool request and reports the accepted id", async () => {
-    const calls = stubApi([...ROUTES, { method: "POST", path: "/api/v1/change-proposals", status: 202, body: { id: "new-id", customerId: C1, status: "queued", mode: "mcp_custom_tool", repositoryId: MCP, riskTier: "read_only" } }]);
+    const calls = stubApi([...ROUTES, { method: "POST", path: PROPOSALS, status: 202, body: { id: "new-id", customerId: C1, status: "queued", mode: "mcp_custom_tool", repositoryId: MCP, riskTier: "read_only" } }]);
     const onCreated = vi.fn();
     renderWithSession(<ProposalForm onCreated={onCreated} />);
     await fillTarget();
     fireEvent.change(screen.getByLabelText(TOOL_LABEL), { target: { value: "moodle_usuarios_listar" } });
-    fireEvent.change(screen.getByLabelText("Describe el cambio"), { target: { value: PROMPT } });
+    fireEvent.change(screen.getByLabelText(PROMPT_LABEL), { target: { value: PROMPT } });
     fireEvent.click(screen.getByRole("button", { name: GENERATE }));
     await waitFor(() => {
       expect(onCreated).toHaveBeenCalledWith("new-id");
@@ -70,14 +72,14 @@ describe("015/AC-01 request a generated change", () => {
   });
 
   it("AC-01 blocks an incomplete form client-side and shows a save error from the API", async () => {
-    const calls = stubApi([...ROUTES, { method: "POST", path: "/api/v1/change-proposals", status: 422, body: { type: "about:blank", title: "Unprocessable", status: 422, instance: "/x", correlationId: "c" } }]);
+    const calls = stubApi([...ROUTES, { method: "POST", path: PROPOSALS, status: 422, body: { type: "about:blank", title: "Unprocessable", status: 422, instance: "/x", correlationId: "c" } }]);
     renderWithSession(<ProposalForm onCreated={vi.fn()} />);
     fireEvent.click(await screen.findByRole("button", { name: GENERATE }));
     expect(await screen.findByText("Revisa los campos marcados.")).toBeTruthy();
     expect(calls.some((call) => call.method === "POST")).toBe(false);
     await fillTarget();
     fireEvent.change(screen.getByLabelText(TOOL_LABEL), { target: { value: "moodle_usuarios_listar" } });
-    fireEvent.change(screen.getByLabelText("Describe el cambio"), { target: { value: PROMPT } });
+    fireEvent.change(screen.getByLabelText(PROMPT_LABEL), { target: { value: PROMPT } });
     fireEvent.click(screen.getByRole("button", { name: GENERATE }));
     expect(await screen.findByText("Revisa los datos ingresados.")).toBeTruthy();
   });
@@ -89,5 +91,41 @@ describe("015/AC-01 request a generated change", () => {
     await waitFor(() => {
       expect(screen.queryByLabelText(TOOL_LABEL)).toBeNull();
     });
+  });
+});
+
+describe("022 AC-08 Ctrl/Cmd+Enter in the prompt", () => {
+  const ACCEPTED = { id: "new-id", customerId: C1, status: "queued", mode: "mcp_custom_tool", repositoryId: MCP, riskTier: "read_only" };
+
+  async function fillAll(): Promise<HTMLElement> {
+    await fillTarget();
+    fireEvent.change(screen.getByLabelText(TOOL_LABEL), { target: { value: "moodle_usuarios_listar" } });
+    const prompt = screen.getByLabelText(PROMPT_LABEL);
+    fireEvent.change(prompt, { target: { value: PROMPT } });
+    return prompt;
+  }
+
+  it.each([
+    ["Ctrl+Enter", { ctrlKey: true }],
+    ["Cmd+Enter", { metaKey: true }],
+  ])("022 AC-08 %s submits once", async (_name, modifier) => {
+    const calls = stubApi([...ROUTES, { method: "POST", path: PROPOSALS, status: 202, body: ACCEPTED }]);
+    const onCreated = vi.fn();
+    renderWithSession(<ProposalForm onCreated={onCreated} />);
+    const prompt = await fillAll();
+    fireEvent.keyDown(prompt, { key: "Enter", ...modifier });
+    await waitFor(() => { expect(onCreated).toHaveBeenCalledWith("new-id"); });
+    expect(calls.filter((call) => call.method === "POST")).toHaveLength(1);
+  });
+
+  it("022 AC-08 plain Enter inside the prompt does not submit", async () => {
+    const calls = stubApi([...ROUTES, { method: "POST", path: PROPOSALS, status: 202, body: ACCEPTED }]);
+    renderWithSession(<ProposalForm onCreated={vi.fn()} />);
+    const prompt = await fillAll();
+    const event = new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true });
+    prompt.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(false);
+    await new Promise((resolve) => { setTimeout(resolve, 50); });
+    expect(calls.some((call) => call.method === "POST")).toBe(false);
   });
 });

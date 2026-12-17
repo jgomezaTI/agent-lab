@@ -6,12 +6,14 @@
     "home-dashboard-light",
     "table-light",
     "approvals-master-detail-dark",
-    "create-section-light",
     "mcp-tools-empty-light",
     "activity-mobile-dark",
     "login-light",
     "toast-light",
     "empty-state-light",
-    "activity-avatars-dark"
+    "activity-avatars-dark",
+    "form-dialog-light",
+    "form-dialog-scroll-dark",
+    "form-dialog-mobile-light"
   ]
 }

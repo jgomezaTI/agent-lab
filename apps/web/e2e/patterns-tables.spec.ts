@@ -58,7 +58,7 @@ test("019 AC-05 AC-09 AC-11 keyboard only: row menu, confirm revoke once, cancel
   await expect.poll(() => calls.filter((call) => call.startsWith("DELETE")).length).toBe(1);
 });
 
-test("019 AC-05 by mouse: Rotar opens an inline section with the label above the field and posts once", async ({ page }) => {
+test("019 AC-05 022 AC-18 by mouse: Rotar opens a modal with the label above the field, posts once and hands focus back to the row", async ({ page }) => {
   const calls = apiCalls(page, SECRETS);
   await mockApi(page, [{ path: SECRETS, body: list([SECRET]) }, { method: "POST", path: SECRETS + "/" + SECRET.id + "/rotate", body: { ...SECRET, version: 2 } }, CUSTOMERS, ...EMPTY_PAGES, VAULT_STATUS]);
   await page.goto("/vault");
@@ -66,19 +66,19 @@ test("019 AC-05 by mouse: Rotar opens an inline section with the label above the
   await expect(page.getByLabel(NEW_VALUE)).toHaveCount(0);
   await page.getByRole("button", { name: MENU }).click();
   await page.getByRole("menuitem", { name: ROTATE }).click();
-  const section = page.getByRole("region", { name: "Rotar " + SECRET_NAME });
+  const section = page.getByRole("dialog", { name: "Rotar " + SECRET_NAME });
   await expect(section).toBeVisible();
+  await expect(section.getByLabel(NEW_VALUE)).toBeFocused();
   const label = await section.getByText(NEW_VALUE).boundingBox();
   const field = await section.getByLabel(NEW_VALUE).boundingBox();
   expect(label !== null && field !== null && label.y + label.height <= field.y).toBe(true);
-  // The closing menu hides the rest of the page with aria-hidden until its exit finishes; audit after it is gone.
-  await expect(page.locator("[data-aria-hidden='true']")).toHaveCount(0);
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   await section.getByLabel(NEW_VALUE).fill(ROTATED);
   await section.getByRole("button", { name: ROTATE }).click();
   await expect.poll(() => calls.filter((call) => call.endsWith("/rotate")).length).toBe(1);
   await expect(section).toHaveCount(0);
   await expect(page.getByText(ROTATED)).toHaveCount(0);
+  await expect(page.getByRole("button", { name: MENU })).toBeFocused();
 });
 
 test("019 AC-01 AC-03 AC-04 Clientes: rows, debounced search, counts and pager without axe violations", async ({ page }) => {

@@ -70,7 +70,7 @@ description: "Task list for Linear-Style Admin Page Patterns"
 - [x] T030 `ConfirmDialog` (Dialog, `role="alertdialog"`, focus "Cancelar", pending) + component test
 - [x] T031 Wire revoke secret, delete connection, delete rule
 - [x] T032 Wire reject proposal (keeps reason field)
-- [x] T040 `FormSection`, `FormActions` and `CreateSection` (disclosure with `aria-expanded`/`aria-controls`, `hidden` when collapsed, focus first field on open or re-trigger, "Ocultar" keeps values, "Cancelar" resets, focus back to the opening trigger, success announcement) + component tests
+- [x] T040 `FormSection`, `FormActions` and `CreateSection` (disclosure with `aria-expanded`/`aria-controls`, `hidden` when collapsed, focus first field on open or re-trigger, "Ocultar" keeps values, "Cancelar" resets, focus back to the opening trigger, success announcement) + component tests _Superseded by 022 (D-1): creation forms open in a modal dialog; see specs/022-form-modals/spec.md. The text above is kept as history._
 - [x] T041 Wrap customer, product, repository forms in creation sections above their lists, with sections and help text; wire header action, section buttons and empty-state CTAs
 - [x] T042 Wrap secret, Jira connection, routing rule and knowledge server forms in creation sections above their lists
 - [x] T043 Turn the always-visible proposal form into a collapsed creation section; header action and empty-state CTA open it; success keeps selecting the new proposal in the panel
@@ -98,7 +98,7 @@ description: "Task list for Linear-Style Admin Page Patterns"
 ## Phase 7: Polish
 
 - [x] T070 Update existing tests asserting old markup (payloads untouched); list them in the PR body
-- [x] T071 Opt in `table-light`, `approvals-master-detail-dark`, `create-section-light`; generate; owner review (D-12) (approved 2026-12-14 09:54; regenerated after the Revisor fixes and re-approved by Javier 2026-12-14 11:04: "re aprobadas chat")
+- [x] T071 Opt in `table-light`, `approvals-master-detail-dark`, `create-section-light`; generate; owner review (D-12) (approved 2026-12-14 09:54; regenerated after the Revisor fixes and re-approved by Javier 2026-12-14 11:04: "re aprobadas chat") _Superseded by 022 (D-1): creation forms open in a modal dialog; see specs/022-form-modals/spec.md. The text above is kept as history._
 - [x] T072 `pnpm verify` under `nice -n 19 ionice -c3` (logs in `~/.cache/agentlab-dev/`); confirm AC-12 diff scope
 
 ## Dependencies
@@ -113,7 +113,7 @@ description: "Task list for Linear-Style Admin Page Patterns"
 | A2 | Data | Text search exists only on `customerListQuery.q` | Search input only there (D-9) |
 | A3 | Routes | Most filters are not in URL search schemas (contracts) | Component state; trade-off documented (D-8) |
 | A4 | Data | Page-size selector would need schema changes | Fixed page size (D-8) |
-| A5 | UX | Empty CTA and header action must open the same form | One creation section per list with several triggers (header action, section button, empty-state CTA) (AC-07, AC-08) |
+| A5 | UX | Empty CTA and header action must open the same form | One creation section per list with several triggers (header action, section button, empty-state CTA) (AC-07, AC-08)  _Superseded by 022 (D-1): creation forms open in a modal dialog; see specs/022-form-modals/spec.md. The text above is kept as history._ |
 | A6 | Modularity | Customer filter options needed in other features | Use the public `useCustomers` export of `clients` |
 | A7 | Routes | A dedicated approvals detail route is a route change | Resuelta (D-6): master-detail via existing `proposalId`, full view below 1024 px |
 | A8 | Data | No per-step timestamps | Derived timeline (D-1) |
@@ -127,7 +127,7 @@ description: "Task list for Linear-Style Admin Page Patterns"
 | A16 | Traceability | `check-spec-traceability.mjs` matches bare `AC-NN` ids repo-wide, so 019 ids AC-01..AC-08 are already "cited" by 014-017 tests | Every 019 test names its id as `019 AC-NN`. Superseded: the gate was namespaced in 018 (specs 018+ must cite `NNN AC-NN`), so a bare id of another spec no longer counts |
 | A17 | Layout | At 1024 px the content area is about 784 px, so the list column must stay narrow | 360 px list with three columns; Cliente only at >= 1440 px (FR-012) |
 | A18 | A11y | A side panel must not behave like a dialog | Labelled `section`, no focus trap or Esc; focus rules per breakpoint (AC-10) |
-| A19 | Disclosure | Hidden creation content must not be tabbable and values must survive hiding | `hidden` on mounted content; asserted in AC-08 |
+| A19 | Disclosure | Hidden creation content must not be tabbable and values must survive hiding | `hidden` on mounted content; asserted in AC-08  _Superseded by 022 (D-1): creation forms open in a modal dialog; see specs/022-form-modals/spec.md. The text above is kept as history._ |
 
 ## Implementation notes
 

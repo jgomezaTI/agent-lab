@@ -1,7 +1,6 @@
 import type { CustomerView } from "@agentlab/contracts/clients";
 import { routingRuleCreateSchema, type RoutingRuleCreate, type RoutingRuleCreateInput } from "@agentlab/contracts/integrations";
 import { PROPOSAL_MODES } from "@agentlab/contracts/mcp-factory";
-import { Button } from "@agentlab/ui/components/button";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useId, type ReactElement } from "react";
 import { useForm } from "react-hook-form";
@@ -9,12 +8,12 @@ import { useTranslation } from "react-i18next";
 import { Input, Label, NativeSelect } from "../../../shared/components/form-fields";
 import { useProducts } from "../../clients/index";
 import { useCreateRule, useProductRepositories } from "../api/integrations";
-import { createSubmit } from "../hooks/create-submit";
-import { useFailureToast } from "../../../shared/hooks/use-failure-toast";
 import { Choices, CustomerField, FormAlerts } from "./form-parts";
 import { MODE_LABELS } from "./labels";
-import { useAnnounceCreated } from "../../../shared/hooks/use-create-section";
-import { FormActions } from "../../../shared/components/form-actions";
+import { FormActions, SubmitButton } from "../../../shared/components/form-actions";
+import { FormBody, ModalForm } from "../../../shared/components/form-body";
+import { useFormDialogBinding } from "../../../shared/hooks/use-form-dialog";
+import { useModalSubmit } from "../../../shared/hooks/use-modal-submit";
 
 const DEFAULTS: RoutingRuleCreateInput = {
   customerId: "",
@@ -26,7 +25,7 @@ const DEFAULTS: RoutingRuleCreateInput = {
   shouldAutoOpenDraftPr: false,
 };
 
-/** The rule decides the proposal mode; the API re-checks product, repository and role (016 never opens a PR on its own). */
+/** F7 "Nueva regla de enrutamiento" (spec 022 FR-025). The rule decides the proposal mode; the API re-checks product, repository and role (016 never opens a PR on its own). */
 export function RuleForm({ customers }: { readonly customers: readonly CustomerView[] }): ReactElement {
   const { t } = useTranslation();
   const create = useCreateRule();
@@ -35,9 +34,11 @@ export function RuleForm({ customers }: { readonly customers: readonly CustomerV
   const customerId = form.watch("customerId");
   const products = useProducts(customerId).data?.items ?? [];
   const repositories = useProductRepositories(customerId, form.watch("productId")).data?.items ?? [];
-  const onSubmit = createSubmit(form, (values) => create.mutateAsync(values), { defaults: DEFAULTS, announce: useAnnounceCreated(), failed: useFailureToast() });
+  useFormDialogBinding(form);
+  const onSubmit = useModalSubmit(form, create.mutateAsync, { defaults: DEFAULTS });
   return (
-    <form aria-label={t("integrations.jira.addRule")} className="form-stack" onSubmit={(event) => void onSubmit(event)} noValidate>
+    <ModalForm aria-label={t("integrations.jira.addRule")} onSubmit={onSubmit}>
+      <FormBody>
       <CustomerField customers={customers} field={form.register("customerId")} />
       <Label htmlFor={ids.project}>{t("integrations.rules.project")}</Label>
       <Input id={ids.project} {...form.register("jiraProjectKey")} />
@@ -60,11 +61,10 @@ export function RuleForm({ customers }: { readonly customers: readonly CustomerV
         ))}
       </NativeSelect>
       <FormAlerts errors={form.formState.errors} />
+      </FormBody>
       <FormActions>
-        <Button type="submit">
-          {t("integrations.jira.addRule")}
-        </Button>
+        <SubmitButton>{t("integrations.jira.addRule")}</SubmitButton>
       </FormActions>
-    </form>
+    </ModalForm>
   );
 }

@@ -15,8 +15,9 @@ import { BACKEND_LABELS, backendBadge } from "./labels";
 import { PageLayout } from "../../../shared/components/page-layout";
 import { ListBlock, PageNote, PageSection } from "../../../shared/components/page-section";
 import { StatusBadge } from "../../../shared/components/status-badge";
-import { CreateSection, CreateTrigger } from "../../../shared/components/create-section";
-import { useCreateSection, type CreateSectionState } from "../../../shared/hooks/use-create-section";
+import { FormDialog } from "../../../shared/components/form-dialog";
+import { FormDialogTrigger } from "../../../shared/components/form-dialog-trigger";
+import { useFormDialog, type FormDialogState } from "../../../shared/hooks/use-form-dialog";
 import { ListState } from "../../../shared/components/list-state";
 
 /** Secret store status as a two-column definition list (state, backend, environment); below 640 px each label sits above its value (spec 020 FR-016, review B5). */
@@ -51,14 +52,14 @@ const NEW_RULE = { i18nKey: "actions.newRoutingRule" } as const;
 
 type Pages = ReturnType<typeof useIntegrationsSearch>;
 
-function ConnectionsSection({ customers, names, section }: { readonly customers: readonly CustomerView[]; readonly names: CustomerNames; readonly section: CreateSectionState }): ReactElement {
+function ConnectionsSection({ customers, names, create }: { readonly customers: readonly CustomerView[]; readonly names: CustomerNames; readonly create: FormDialogState }): ReactElement {
   const { t } = useTranslation();
   const connections = useConnections();
   return (
     <PageSection title={t("integrations.connections.title")}>
       <JiraGuide />
       <Can I="integraciones:configurar" a="all">
-        <CreateSection section={section} title={t(NEW_CONNECTION.i18nKey)} entity="connection"><ConnectionForm customers={customers} /></CreateSection>
+        <FormDialog dialog={create} title={t(NEW_CONNECTION.i18nKey)} size="sm" entity="connection"><ConnectionForm customers={customers} /></FormDialog>
       </Can>
       <ListState query={connections}><ConnectionsTable connections={connections.data?.items ?? []} names={names} /></ListState>
     </PageSection>
@@ -69,11 +70,11 @@ function RulesSection({ customers, names, search }: { readonly customers: readon
   const { t } = useTranslation();
   const [pages, setPages] = search;
   const rules = useRules(pages.rulesPage);
-  const section = useCreateSection("create-routing-rule");
+  const create = useFormDialog("routing-rule");
   return (
-    <PageSection title={t("integrations.rules.title")}  actions={<Can I="integraciones:configurar" a="all"><CreateTrigger section={section} label={t(NEW_RULE.i18nKey)} variant="outline" /></Can>}>
+    <PageSection title={t("integrations.rules.title")} actions={<Can I="integraciones:configurar" a="all"><FormDialogTrigger dialog={create} variant="outline">{t(NEW_RULE.i18nKey)}</FormDialogTrigger></Can>}>
       <Can I="integraciones:configurar" a="all">
-        <CreateSection section={section} title={t(NEW_RULE.i18nKey)} entity="rule"><RuleForm customers={customers} /></CreateSection>
+        <FormDialog dialog={create} title={t(NEW_RULE.i18nKey)} size="md" entity="rule"><RuleForm customers={customers} /></FormDialog>
       </Can>
       <ListBlock>
         <ListState query={rules}><RulesTable rules={rules.data?.items ?? []} names={names} /></ListState>
@@ -125,16 +126,16 @@ export function IntegrationsPage(): ReactElement {
   const search = useIntegrationsSearch();
   const customers = useCustomers();
   const vault = useVaultStatus();
-  const connection = useCreateSection("create-jira-connection");
+  const connection = useFormDialog("jira-connection");
   const customerItems = useMemo(() => customers.data?.items ?? [], [customers.data]);
   const names = useMemo(() => new Map(customerItems.map((customer) => [customer.id, customer.displayName])), [customerItems]);
   return (
-    <PageLayout icon="link" title={t("integrations.title")} description={t("pages.integrations.description")} actions={<Can I="integraciones:configurar" a="all"><CreateTrigger section={connection} label={t(NEW_CONNECTION.i18nKey)} /></Can>}>
+    <PageLayout icon="link" title={t("integrations.title")} description={t("pages.integrations.description")} actions={<Can I="integraciones:configurar" a="all"><FormDialogTrigger dialog={connection} isFallback>{t(NEW_CONNECTION.i18nKey)}</FormDialogTrigger></Can>}>
       <PageNote>{t("integrations.intro")}</PageNote>
       <PageSection title={t("integrations.vault.sectionTitle")}>
         <VaultSummary status={vault.data} />
       </PageSection>
-      <ConnectionsSection customers={customerItems} names={names} section={connection} />
+      <ConnectionsSection customers={customerItems} names={names} create={connection} />
       <RulesSection customers={customerItems} names={names} search={search} />
       <DeliveriesSection names={names} search={search} />
     </PageLayout>

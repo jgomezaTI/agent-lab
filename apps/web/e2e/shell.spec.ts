@@ -55,7 +55,7 @@ test("018 AC-04 the header action appears only with the create ability and is vi
   const action = page.locator("main header").getByRole("button", { name: NEW_SECRET });
   await expect(action).toBeInViewport();
   await action.click();
-  await expect(page.locator("#create-secret").locator("input, select, textarea").first()).toBeFocused();
+  await expect(page.getByRole("dialog", { name: NEW_SECRET }).locator("input, select, textarea").first()).toBeFocused();
   await page.unrouteAll();
   await mockApi(page, [{ path: "/api/v1/auth/me", body: { sub: "u2", isGlobal: false, customerIds: [], permissions: ["secretos:ver"] } }, ...EMPTY_PAGES, VAULT_STATUS]);
   await page.goto("/vault");
@@ -63,11 +63,12 @@ test("018 AC-04 the header action appears only with the create ability and is vi
   await expect(page.getByRole("button", { name: NEW_SECRET })).toHaveCount(0);
 });
 
+const DIALOG = "[role='dialog']";
 const HEADER_ACTIONS = [
-  { path: "/clients", label: "Nuevo cliente", target: "#create-customer" },
-  { path: "/vault", label: "Nuevo secreto", target: "#create-secret" },
-  { path: "/integrations", label: "Nueva conexión Jira", target: "#create-jira-connection" },
-  { path: "/mcp-factory", label: "Nueva propuesta", target: "#create-proposal" },
+  { path: "/clients", label: "Nuevo cliente", target: DIALOG },
+  { path: "/vault", label: "Nuevo secreto", target: DIALOG },
+  { path: "/integrations", label: "Nueva conexión Jira", target: DIALOG },
+  { path: "/mcp-factory", label: "Nueva propuesta", target: DIALOG },
 ] as const;
 const READ_ONLY = { sub: "u3", isGlobal: false, customerIds: [], permissions: ["clients:ver", "secretos:ver", "integraciones:ver", "mcp_factory:ver", "auditoria:ver", "herramientas_mcp:ver", "servidores_mcp:ver"] };
 const MAX_DESCRIPTION = 140;

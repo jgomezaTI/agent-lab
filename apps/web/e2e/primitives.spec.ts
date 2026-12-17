@@ -37,8 +37,10 @@ for (const theme of ["light", "dark"] as const) {
     });
     expect(box).toEqual({ height: 36, radius: "6px", shadow: "none" });
     await action.click();
-    const input = page.locator("#create-secret input").first();
-    expect(await input.evaluate((element) => [element.getBoundingClientRect().height, getComputedStyle(element).borderTopWidth])).toEqual([36, "1px"]);
+    const input = page.getByRole("dialog", { name: "Nuevo secreto" }).locator("input").first();
+    await expect(input).toBeVisible();
+    // The dialog scales in from 98 % (spec 022 FR-004): measure once the entry animation has finished.
+    await expect.poll(() => input.evaluate((element) => [element.getBoundingClientRect().height, getComputedStyle(element).borderTopWidth])).toEqual([36, "1px"]);
     await page.unrouteAll();
     await mockApi(page, [{ path: "/api/v1/repositories", body: list([REPOSITORY]) }, ...EMPTY_PAGES, VAULT_STATUS]);
     const cardShadow = await page.evaluate(() => {

@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { expectCleanClose, expectDirtyCloseAsks, expectFocusOn, expectTypeEraseClean, openFormDialog } from "../../../shared/testing/form-dialog-cases";
 import { page, renderWithSession, stubApi, VIEWER_SESSION, type StubRoute } from "../../../shared/testing/render";
 import { IntegrationsPage } from "./integrations-page";
 
@@ -31,6 +32,8 @@ afterEach(() => {
 });
 
 const DELETE_RULE = "Eliminar regla";
+const NEW_CONNECTION = "Nueva conexión Jira";
+const NEW_RULE = "Nueva regla de enrutamiento";
 
 function openMenu(name: string): void {
   fireEvent.pointerDown(screen.getByRole("button", { name }), { button: 0, ctrlKey: false, pointerType: "mouse" });
@@ -66,18 +69,18 @@ describe("AC-02 AC-03 integraciones page", () => {
     expect(await screen.findByText(badge)).toBeTruthy();
   });
 
-  it("AC-02 019 AC-08 uses the es-CL copy of the spec: titles, add-rule button behind its creation section, comment texts and delivery columns", async () => {
+  it("AC-02 019 AC-08 022 AC-12 uses the es-CL copy of the spec: titles, the add buttons inside their dialogs, comment texts and delivery columns", async () => {
     stubApi(routes());
     renderWithSession(<IntegrationsPage />, undefined, ROUTE);
     expect(await screen.findByRole("heading", { level: 1, name: "Integraciones" })).toBeTruthy();
     for (const title of ["Almacén de secretos", "Conexiones Jira", "Reglas de enrutamiento", "Historial de entregas"]) expect(screen.getByRole("heading", { level: 2, name: title })).toBeTruthy();
     const guide = screen.getByText("Cómo responde AgentLab a Jira").closest("details");
     expect(guide?.hasAttribute("open")).toBe(false);
-    Element.prototype.scrollIntoView = (): void => undefined;
-    fireEvent.click(screen.getByRole("button", { name: "Nueva regla de enrutamiento" }));
-    expect(screen.getByRole("button", { name: "Agregar regla de enrutamiento Jira" })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Nueva conexión Jira" }));
-    expect(screen.getByRole("button", { name: "Agregar conexión" })).toBeTruthy();
+    for (const [trigger, submit] of [[NEW_RULE, "Agregar regla de enrutamiento Jira"], [NEW_CONNECTION, "Agregar conexión"]] as const) {
+      const dialog = await openFormDialog(trigger, trigger);
+      expect(within(dialog).getByRole("button", { name: submit })).toBeTruthy();
+      await expectCleanClose(dialog);
+    }
     expect(screen.getByText("Propuesta generada por AgentLab (rama feature desde master → PR a testing)")).toBeTruthy();
     expect(screen.getByText(/^Hola\. AgentLab no encontró una regla de enrutamiento para este ticket/)).toBeTruthy();
     expect(screen.getByText("Jira recibe 202 (Aceptada) por cada entrega nueva y 200 (Duplicada) si la repite.")).toBeTruthy();
@@ -133,5 +136,42 @@ describe("AC-02 AC-03 integraciones page", () => {
     expect(busy).toBeTruthy();
     expect(busy?.querySelector(".sr-only")?.textContent).toBe("Cargando");
     expect(container.textContent).not.toContain("Cargando…");
+  });
+});
+
+describe("022 F6 Nueva conexión Jira", () => {
+  const SITE = "Sitio Jira";
+
+  it("022 AC-12 opens a modal focused on Cliente that closes clean and stays clean after type then erase", async () => {
+    stubApi(routes());
+    renderWithSession(<IntegrationsPage />, undefined, ROUTE);
+    const dialog = await openFormDialog(NEW_CONNECTION, NEW_CONNECTION);
+    await expectFocusOn(dialog, "Cliente");
+    await expectTypeEraseClean(dialog, SITE);
+    await expectCleanClose(await openFormDialog(NEW_CONNECTION, NEW_CONNECTION));
+  });
+
+  it("022 AC-07 a typed site URL makes Escape ask before discarding", async () => {
+    stubApi(routes());
+    renderWithSession(<IntegrationsPage />, undefined, ROUTE);
+    await expectDirtyCloseAsks(await openFormDialog(NEW_CONNECTION, NEW_CONNECTION), SITE);
+  });
+});
+
+describe("022 F7 Nueva regla de enrutamiento", () => {
+  const PROJECT = "Proyecto Jira";
+
+  it("022 AC-12 opens a modal focused on Cliente; type then erase stays clean", async () => {
+    stubApi(routes());
+    renderWithSession(<IntegrationsPage />, undefined, ROUTE);
+    const dialog = await openFormDialog(NEW_RULE, NEW_RULE);
+    await expectFocusOn(dialog, "Cliente");
+    await expectTypeEraseClean(dialog, PROJECT);
+  });
+
+  it("022 AC-07 a typed project key makes Escape ask before discarding", async () => {
+    stubApi(routes());
+    renderWithSession(<IntegrationsPage />, undefined, ROUTE);
+    await expectDirtyCloseAsks(await openFormDialog(NEW_RULE, NEW_RULE), PROJECT);
   });
 });
