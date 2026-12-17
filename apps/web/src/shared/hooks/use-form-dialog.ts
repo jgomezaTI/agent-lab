@@ -84,10 +84,12 @@ export function useFormDialog(id: string): FormDialogState {
   const { hold, take } = held;
   const open = useCallback((trigger: HTMLElement | null): void => {
     triggerRef.current = trigger;
+    take();
+    setDiscardOpen(false);
     setDirty(false);
     setBusy(false);
     setOpen(true);
-  }, [setBusy, setDirty, setOpen]);
+  }, [setBusy, setDirty, setDiscardOpen, setOpen, take]);
   const close = useCallback((): void => {
     take()?.reset();
     setDiscardOpen(false);
@@ -109,9 +111,14 @@ export function useFormDialog(id: string): FormDialogState {
     close();
   }, [close, take]);
   const holdHistoryMove = useCallback((move: HistoryMove): void => {
+    if (!openRef.current) {
+      // Back pressed during a save that finished before React applied the blocked state: nothing is left to ask about.
+      move.proceed();
+      return;
+    }
     hold(move);
     if (!busyRef.current) setDiscardOpen(true);
-  }, [busyRef, hold, setDiscardOpen]);
+  }, [busyRef, hold, openRef, setDiscardOpen]);
   const returnFocus = useCallback((): void => { focusReturnTarget(triggerRef.current)?.focus(); }, []);
   const refs = useMemo(() => ({ isOpen: openRef, isDirty: dirtyRef, isBusy: busyRef }), [openRef, dirtyRef, busyRef]);
   return useMemo(

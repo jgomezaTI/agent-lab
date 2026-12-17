@@ -249,6 +249,24 @@ describe("022 D-10 Back/Forward while saving waits for the save", () => {
     expect(first.reset).not.toHaveBeenCalled();
   });
 
+  it("022 D-10 a Back that is blocked after the save already closed the dialog proceeds, and reopening shows a clean form with no confirmation", async () => {
+    const save = deferred();
+    await openHarness({ save: () => save.promise });
+    await typeName();
+    fireEvent.click(screen.getByRole("button", { name: CREATE }));
+    await screen.findByRole("button", { name: SAVING });
+    await act(async () => { save.resolve("c1"); await save.promise; });
+    await waitFor(() => { expect(screen.queryByRole("dialog")).toBeNull(); });
+    const move = block();
+    expect(move.proceed).toHaveBeenCalledTimes(1);
+    expect(move.reset).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: OPEN }));
+    await screen.findByRole("dialog", { name: OPEN });
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(screen.queryByText(TITLE)).toBeNull();
+    expect(screen.getByLabelText<HTMLInputElement>(NAME).value).toBe("");
+  });
+
   it("022 D-10 without a held move success still calls onSaved and raises the toast after the close", async () => {
     const onSaved = vi.fn();
     await openHarness({ onSaved });
