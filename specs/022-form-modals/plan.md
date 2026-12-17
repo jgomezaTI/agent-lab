@@ -261,7 +261,7 @@ Critical path: T001 → T010 → T021 → T022 → T024 → T025 → T030 → T0
 | --- | --- |
 | Deterministic tests, mocks, no external APIs | Vitest with `stubApi`; Playwright with `mockApi`, `page.route` delays (800 ms response for AC-09), `page.clock` where timing matters. |
 | Conventional Commits | One header per task in `tasks.md`; `check-commits` in verify. |
-| No gate relaxed; no `eslint-disable`, `@ts-ignore`, `.skip`, `.only`; no baseline without approval | `check-gate-gaming`, `skips:check`; baselines only via T061/T062. |
+| No gate relaxed; no ESLint disable comments, no TypeScript ignore directives, no `.skip`, no `.only`; no baseline without approval | `check-gate-gaming`, `skips:check`; baselines only via T061/T062. |
 | Never touch `.env*` | Not opened; `scripts/with-env-local.sh` is the only loader (Playwright e2e needs it for the API web server). |
 | Sober Linear-like style | Tokens only; `check-design-policy`; computed-style asserts (`box-shadow` = `--shadow-dialog-value`, `backdrop-filter: none`). |
 | Heavy verifies with nice/ionice, one at a time, logs in `~/.cache/agentlab-022/` | Commands below. |

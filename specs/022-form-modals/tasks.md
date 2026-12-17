@@ -19,7 +19,7 @@
 1. Work on `022-form-modals` only; never touch `master` or `testing`. If `git status` shows changes you did not make, stop and use a separate worktree (T001).
 2. Never open `.env*`, `deploy/staging.env` or `.agentlab/`. The local env loads only through `scripts/with-env-local.sh`.
 3. One task = one commit (Conventional Commits, header given). Each commit leaves `pnpm lint:fast`, `pnpm typecheck` and the unit tests of the touched folders green. Tests are deterministic: mocks, `page.route`, `page.clock`; no external APIs.
-4. No `eslint-disable`, `@ts-ignore`, `.skip`, `.only`; no baseline update unless T061/T062 say so. Tests cite their AC as `022 AC-NN`; an amended older test keeps its old id in the name ("019 AC-08 …") and adds the new one.
+4. No ESLint disable comments, no TypeScript ignore directives, no `.skip`, no `.only`; no baseline update unless T061/T062 say so. Tests cite their AC as `022 AC-NN`; an amended older test keeps its old id in the name ("019 AC-08 …") and adds the new one.
 5. Style: sober, Linear-like; tokens only; no gradient, glow, glass or blur. Product copy is es-CL, verbatim from the spec; code, comments and test names in English.
 6. Heavy runs (`pnpm lint`, `build`, Playwright, `verify`): `nice -n 19 ionice -c 3`, one at a time, log to `~/.cache/agentlab-022/<name>.log`.
 7. Pixel numbers belong in Tailwind classes or `index.css` (not in TS literals: `no-magic-numbers`). Arbitrary spacing values stay out of `apps/web/src/**/*.tsx` (`layout-scale`): put them in `packages/ui` or `index.css`.

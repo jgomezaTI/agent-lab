@@ -42,7 +42,7 @@ Auditoría, Inicio y la lista de aprobaciones/propuestas no tienen formularios d
 - **Sin cambios de backend.** `apps/api`, `packages/contracts`, Prisma, OpenAPI, CASL, rutas y URLs idénticos (ningún formulario cambia de URL: el modal no se refleja en la URL). **Sin dependencias nuevas** (Radix Dialog ya está; `check-new-deps.mjs` debe pasar).
 - Componentes compartidos (feature-agnósticos, `apps/web/src/shared/`): **`FormDialog`** (nuevo, sobre `@agentlab/ui/components/dialog`), **`useFormDialog`** (nuevo, reemplaza `useCreateSection`), **`FormDialogTrigger`** (reemplaza `CreateTrigger`). Modificados: `DialogContent` de `packages/ui` (variantes de tamaño y botón de cierre de 32 px), `ConfirmDialog` (etiquetas configurables para "Seguir editando" / "Descartar"), `FormActions` (pasa a ser el pie del modal). **Se eliminan**: `CreateSection`, `useCreateSection`, `CreatedAnnouncer`, el texto `createSection.hide` ("Ocultar") y sus pruebas.
 - Los 9 formularios de feature (`CustomerForm`, `ProductForm`, `RepositoryForm`, `SecretForm`, `RotateSecretForm` —extraído de `RotateSection`—, `ConnectionForm`, `RuleForm`, `ProposalForm`, `KnowledgeServerForm`) siguen dentro de su feature y conservan esquema, campos y mutación; solo cambian el contenedor y cómo avisan el éxito.
-- Restricciones fijas intactas: sin gradientes, glassmorphism, glows ni emojis decorativos; Inter; filas de 40 px; sidebar de 240 px agrupado; breadcrumbs + PageHeader; detalle maestro de 480 px desde 1280 px; escala de espaciado 4/8/12/16/24/32/48; sombras solo `shadow-card/popover/dialog`; nada de `eslint-disable`, `@ts-ignore`, `.skip`, `.only`. El overlay es `bg-overlay` liso (sin `backdrop-blur`: el gate `backdrop` lo rechaza).
+- Restricciones fijas intactas: sin gradientes, glassmorphism, glows ni emojis decorativos; Inter; filas de 40 px; sidebar de 240 px agrupado; breadcrumbs + PageHeader; detalle maestro de 480 px desde 1280 px; escala de espaciado 4/8/12/16/24/32/48; sombras solo `shadow-card/popover/dialog`; nada de comentarios que desactiven ESLint, directivas que ignoren errores de TypeScript, `.skip` ni `.only`. El overlay es `bg-overlay` liso (sin `backdrop-blur`: el gate `backdrop` lo rechaza).
 
 ## Escenarios de usuario y pruebas *(obligatorio)*
 
@@ -238,7 +238,7 @@ Ninguno nuevo (los eventos de auditoría los emite la API, sin cambios).
 - **R4 Pantallas bajas**: en 1280×720 los formularios de 7 campos se desplazan; es aceptable (FR-005) pero hay que cuidar que el anillo de foco y los errores no queden bajo el pie (`scroll-padding-bottom` de 80 px en el cuerpo).
 - **R5 iOS**: los campos de 14 px provocan zoom automático al enfocar; fuera de alcance, pero visible en la hoja inferior.
 - **R6 Gestores de contraseñas**: el campo de valor del secreto no debe disparar autocompletado (`autoComplete="off"`, `name` no genérico); verificar en Chrome y Firefox.
-- **R7 Migración de pruebas**: ~6 archivos de pruebas e2e y componente asumen secciones con `id`; hay que migrarlos sin `.skip` ni `eslint-disable`.
+- **R7 Migración de pruebas**: ~6 archivos de pruebas e2e y componente asumen secciones con `id`; hay que migrarlos sin `.skip` ni comentarios que desactiven ESLint.
 - **R8 Dirty falso**: `isDirty` con campos que usan `setValueAs` (host Git, nombre de herramienta, rutas) puede marcar sucio un campo vacío; AC-06 debe cubrir "abrir y cerrar sin tocar nada".
 
 ## Supuestos
