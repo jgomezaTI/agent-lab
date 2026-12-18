@@ -183,6 +183,8 @@ jobs:
           CI_AFFECTED: "1"
         run: |
           set -euo pipefail
+          # The shared artifact has no apps/api/src/generated; API unit tests import the Prisma client.
+          node scripts/ensure-prisma-client.mjs
           pnpm --filter @agentlab/api exec vitest run --config vitest.config.ts --changed "${{ steps.tests.outputs.changedRef }}" --coverage --shard=${{ matrix.shard }}/2
           pnpm --filter @agentlab/web exec vitest run --changed "${{ steps.tests.outputs.changedRef }}" --shard=${{ matrix.shard }}/2
 
