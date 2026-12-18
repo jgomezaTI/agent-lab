@@ -1,0 +1,22 @@
+# Ignora solo estos 19 hallazgos historicos (commit:archivo:regla:linea) de commits ancestros de master ccd2664.
+# Son valores de prueba en tests, fixtures y un mock del backend antiguo, en archivos que ya no existen.
+# Cualquier hallazgo nuevo, incluso en las mismas rutas, sigue siendo reportado.
+528d3b5ebf2134bc91657d0b1203e8a2b451768e:backend/tests/contract/test_control_plane_contracts.py:github-pat:78
+30dfe10589d5e5f27e762045f050e3009d26edc2:backend/tests/fixtures/provisioning_fixtures.py:github-pat:187
+30dfe10589d5e5f27e762045f050e3009d26edc2:backend/tests/unit/test_gate_consolidation.py:generic-api-key:77
+30dfe10589d5e5f27e762045f050e3009d26edc2:backend/tests/unit/test_orchestrator_agent.py:github-pat:77
+30dfe10589d5e5f27e762045f050e3009d26edc2:backend/tests/unit/test_orchestrator_agent.py:github-pat:91
+528d3b5ebf2134bc91657d0b1203e8a2b451768e:backend/tests/unit/test_pre_egress_sanitizer.py:github-pat:13
+528d3b5ebf2134bc91657d0b1203e8a2b451768e:backend/tests/unit/test_resilient_llm_client.py:generic-api-key:44
+8bc6993ca626524317fadb0feba863146502ca10:backend/app/connectors/mock_customer_api.py:generic-api-key:245
+49b7d001e69f178899fe1aa4896ce805c895b0c8:backend/tests/evals/test_runtime_eval_suite.py:generic-api-key:41
+6e3796a90e1e011bae152c4379486536479d9008:backend/tests/evals/test_pilot_benchmark_and_load_eval_suite.py:generic-api-key:150
+08833204024bf73a8431581e66d947fcf8738b79:backend/tests/security/test_vault_and_repo_security.py:generic-api-key:163
+08833204024bf73a8431581e66d947fcf8738b79:backend/tests/unit/test_vault_service.py:generic-api-key:54
+08833204024bf73a8431581e66d947fcf8738b79:backend/tests/unit/test_vault_service.py:generic-api-key:132
+1d35074bd640536d6fd6cb52efeb674c0b06e65d:backend/tests/unit/test_diff_scope_guard.py:generic-api-key:60
+b80a9e1fa3486fe388b15464e1f64dc925a6846a:backend/tests/unit/test_dev_server_and_front_reviewer.py:generic-api-key:43
+b80a9e1fa3486fe388b15464e1f64dc925a6846a:backend/tests/unit/test_pr_governance_and_promotion.py:generic-api-key:48
+4b57590edfc59d2dfa52257e03aec7a4ac8a7bc7:backend/tests/evals/test_web_app_eval_suite.py:generic-api-key:34
+4b57590edfc59d2dfa52257e03aec7a4ac8a7bc7:backend/tests/integration/test_web_app_e2e.py:generic-api-key:59
+4b57590edfc59d2dfa52257e03aec7a4ac8a7bc7:backend/tests/unit/test_web_api_auth_and_config.py:generic-api-key:420
