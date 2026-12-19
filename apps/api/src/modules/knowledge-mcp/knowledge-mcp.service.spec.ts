@@ -100,10 +100,13 @@ describe("017 knowledge MCP registry (control plane)", () => {
     await expect(kit().service.register(await tenant([B]), INPUT)).rejects.toThrow(ForbiddenException);
   });
 
-  it("allows a bare hostname entry for any port and rejects look-alike hosts", async () => {
+  it("trims allowlist entries, requires exact host:port or origin, and rejects bare hostnames", async () => {
     const scoped = await tenant([A]);
-    await expect(kit({ allowed: "knowledge-mcp-sgdhabitat" }).service.register(scoped, INPUT)).resolves.toMatchObject({ status: "compliant" });
-    await expect(kit({ allowed: "knowledge-mcp-sgdhabitat:9090,other" }).service.register(scoped, INPUT)).rejects.toThrow(ValidationProblem);
+    await expect(kit({ allowed: " knowledge-mcp-sgdhabitat:8080 , other:9090 " }).service.register(scoped, INPUT)).resolves.toMatchObject({ status: "compliant" });
+    await expect(kit({ allowed: "http://knowledge-mcp-sgdhabitat:8080" }).service.register(scoped, INPUT)).resolves.toMatchObject({ status: "compliant" });
+    await expect(kit({ allowed: "https://knowledge-mcp-sgdhabitat:8080" }).service.register(scoped, INPUT)).rejects.toThrow(ValidationProblem);
+    await expect(kit({ allowed: "knowledge-mcp-sgdhabitat" }).service.register(scoped, INPUT)).rejects.toThrow(ValidationProblem);
+    await expect(kit({ allowed: "knowledge-mcp-sgdhabitat:9090,other:8080" }).service.register(scoped, INPUT)).rejects.toThrow(ValidationProblem);
   });
 
   it("lists through the tenant where fragment and refuses a foreign customer filter", async () => {

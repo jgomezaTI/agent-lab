@@ -41,6 +41,17 @@ const displayName = z.string().trim().min(1).max(MAX_NAME);
 const branch = z.string().min(1).max(MAX_BRANCH).regex(BRANCH_PATTERN);
 const repoPath = z.string().min(1).max(MAX_PATH).regex(REPO_PATH_PATTERN);
 
+const PRIVATE_HOST_NAME = /^(?:localhost|.+\.localhost|.+\.local|.+\.internal|.+\.home\.arpa)$/;
+const NUMERIC_HOST_LABEL = /^(?:\d+|0x[0-9a-f]+)$/i;
+
+function isPrivateHost(host: string): boolean {
+  const trimmed = host.trim().toLowerCase();
+  if (trimmed.startsWith("[") || (trimmed.match(/:/g) ?? []).length > 1) return true;
+  const name = trimmed.replace(/:\d+$/, "").replace(/\.+$/, "");
+  if (name === "" || PRIVATE_HOST_NAME.test(name)) return true;
+  return name.split(".").every((label) => label !== "" && NUMERIC_HOST_LABEL.test(label));
+}
+
 const LAST_CONTROL_CODE = 0x1f;
 const DELETE_CODE = 0x7f;
 
@@ -61,7 +72,7 @@ function hasParserDifferential(value: string): boolean {
 export function isSafeGitUrl(value: string): boolean {
   if (hasParserDifferential(value) || value.includes("@") || !URL.canParse(value)) return false;
   const url = new URL(value);
-  return url.protocol === "https:" && url.username === "" && url.password === "" && url.hash === "";
+  return url.protocol === "https:" && url.username === "" && url.password === "" && url.hash === "" && !isPrivateHost(url.hostname);
 }
 
 /** The exact string handed to git: the normalized WHATWG `href` of a safe URL, otherwise null. */

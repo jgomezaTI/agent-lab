@@ -158,11 +158,22 @@ describe("016/AC-04 secret backend fails closed in production", () => {
     expect([local.VAULT_BACKEND, local.AWS_REGION, local.AGENTLAB_WEB_BASE_URL]).toEqual(["local_dev_encrypted", "", "https://agentlab.mas.test"]);
   });
 
-  it("017 KNOWLEDGE_MCP_ALLOWED_HOSTS denies by default and refuses malformed entries", () => {
+  it("017 KNOWLEDGE_MCP_ALLOWED_HOSTS denies by default and refuses malformed or portless entries", () => {
     expect(readAppEnv(base).KNOWLEDGE_MCP_ALLOWED_HOSTS).toBe("");
-    expect(readAppEnv({ ...base, KNOWLEDGE_MCP_ALLOWED_HOSTS: " Knowledge-MCP-sgd:8080, knowledge-mcp-sgd:8080,10.0.0.5 " }).KNOWLEDGE_MCP_ALLOWED_HOSTS).toBe("knowledge-mcp-sgd:8080,10.0.0.5");
-    for (const bad of ["http://knowledge:8080", "host/path", "user@host", "-host", "host:port"]) {
+    expect(
+      readAppEnv({ ...base, KNOWLEDGE_MCP_ALLOWED_HOSTS: " Knowledge-MCP-sgd:8080, knowledge-mcp-sgd:8080, https://10.0.0.5:8443 " })
+        .KNOWLEDGE_MCP_ALLOWED_HOSTS,
+    ).toBe("knowledge-mcp-sgd:8080,https://10.0.0.5:8443");
+    for (const bad of ["knowledge-mcp-sgd", "10.0.0.5", "host/path", "user@host:8080", "-host:8080", "host:port"]) {
       expect(() => readAppEnv({ ...base, KNOWLEDGE_MCP_ALLOWED_HOSTS: bad })).toThrow(/Invalid KNOWLEDGE_MCP_ALLOWED_HOSTS/);
     }
+  });
+
+  it("MCP_RESOURCE_BASE_URL defaults to http://127.0.0.1 and requires https when deployed", () => {
+    const publicOrigin = "https://agentlab.example.cl";
+    expect(readAppEnv(base).MCP_RESOURCE_BASE_URL).toBe("http://127.0.0.1");
+    expect(readAppEnv({ ...base, MCP_RESOURCE_BASE_URL: publicOrigin }).MCP_RESOURCE_BASE_URL).toBe(publicOrigin);
+    expect(() => readAppEnv({ ...base, MCP_RESOURCE_BASE_URL: "https://agentlab.example.cl/path" })).toThrow(/Invalid MCP_RESOURCE_BASE_URL/);
+    expect(() => readAppEnv({ ...DEPLOYED, MCP_RESOURCE_BASE_URL: "http://agentlab.example.cl" })).toThrow(/Invalid MCP_RESOURCE_BASE_URL/);
   });
 });

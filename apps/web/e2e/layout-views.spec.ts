@@ -87,8 +87,12 @@ test("020 AC-16 the login brand sits outside the card; label 4 px, fields 16 px,
   const password = page.getByLabel("Contraseña");
   near((await box(email)).y - (await box(page.locator("label", { hasText: "Correo" }))).bottom, 4);
   near((await box(page.locator("label", { hasText: "Contraseña" }))).y - (await box(email)).bottom, 16);
+  // MFA (finding 3): the optional TOTP field sits between the password and the submit button, so the
+  // 16 px field gap and the 24 px gap before the button are measured against that field.
+  const totp = page.getByLabel("Código TOTP (opcional)");
+  near((await box(page.locator("label", { hasText: "Código TOTP" }))).y - (await box(password)).bottom, 16);
   const submit = page.getByRole("button", { name: "Ingresar" });
-  near((await box(submit)).y - (await box(password)).bottom, 24);
+  near((await box(submit)).y - (await box(totp)).bottom, 24);
   expect((await box(submit)).height).toBe(CONTROL);
   expect((await box(submit)).width).toBe((await box(password)).width);
   await email.fill("admin@agentlab.local");

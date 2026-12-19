@@ -7,13 +7,14 @@ import { importSpecifiers } from "./dependency-allowlist.guard.js";
 import { gateAuditEvents, runGates } from "./gate-pipeline.service.js";
 import { upstreamMethods, wrapperDigest } from "./mcp-contract.guard.js";
 import type { GateFile, GateInput } from "./gates.token.js";
+import { mcpTemplatesUrl } from "../../../test/support/mcp-templates.js";
 
 const ANCHOR = "const items =";
 const SECRET_RULE = "SECRET-001";
 
 const TOOL = "moodle_usuarios_listar";
 const WRITE_TOOL = "moodle_usuarios_actualizar";
-const TEMPLATES = new URL("../../../../../templates/mcp-mas-secure-tool/", import.meta.url);
+const TEMPLATES = mcpTemplatesUrl(import.meta.url);
 
 /** Golden template examples, rewritten as a client repo tool (`tools/custom/<tool>.ts`). */
 function goldenTool(kind: "read" | "write"): string {

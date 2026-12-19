@@ -17,14 +17,17 @@ const secretName = z.string().min(MIN_NAME).max(MAX_NAME).regex(/^[a-z0-9]+(?:[_
 const MAX_HOST = 253;
 const HOST_PATTERN = /^(?=.{1,253}$)[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*(?::\d{1,5})?$/;
 
-/** Loopback, link-local style names and numeric hosts (dotted, decimal or hex IPv4); IPv6 never matches HOST_PATTERN. */
+/** Loopback, link-local style names and numeric hosts (dotted, decimal, octal or hex IPv4); IPv6 literals are also rejected. */
 const PRIVATE_NAME = /^(?:localhost|.+\.localhost|.+\.local|.+\.internal|.+\.home\.arpa)$/;
-const NUMERIC_LABEL = /^(?:\d+|0x[0-9a-f]*)$/;
+const NUMERIC_LABEL = /^(?:\d+|0x[0-9a-f]+)$/i;
 
-/** True for hosts a credential must never be sent to (SSRF): IP literals, localhost and internal names. */
+/** True for hosts a credential or git clone must never target (SSRF): IP literals (v4/v6), localhost and internal names. */
 export function isPrivateGitHost(host: string): boolean {
-  const name = host.replace(/:\d+$/, "");
-  return PRIVATE_NAME.test(name) || name.split(".").every((label) => NUMERIC_LABEL.test(label));
+  const trimmed = host.trim().toLowerCase();
+  if (trimmed.startsWith("[") || (trimmed.match(/:/g) ?? []).length > 1) return true;
+  const name = trimmed.replace(/:\d+$/, "").replace(/\.+$/, "");
+  if (name === "" || PRIVATE_NAME.test(name)) return true;
+  return name.split(".").every((label) => label !== "" && NUMERIC_LABEL.test(label));
 }
 
 /**

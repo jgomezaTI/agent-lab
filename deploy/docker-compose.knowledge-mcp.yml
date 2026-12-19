@@ -7,7 +7,7 @@
 # read-only bind mount. No port is published: the AgentLab api (catalog probe) and the Support Agent
 # reach the server on the dedicated `agentlab_knowledge` network (internal: true, no egress) as
 # http://knowledge-mcp-<client>:8080/mcp (the container name), which is also the entry the api needs in
-# KNOWLEDGE_MCP_ALLOWED_HOSTS. It never joins `agentlab_internal` (api <-> web).
+# KNOWLEDGE_MCP_ALLOWED_HOSTS (exact `host:port` or `http(s)://host:port`, e.g. `knowledge-mcp-sgdhabitat:8080`). It never joins `agentlab_internal` (api <-> web).
 # `scripts/check-compose-mas.mjs` gates this file and packages/knowledge-mcp/Dockerfile.
 name: agentlab-knowledge-mcp-${KNOWLEDGE_CLIENT_ID:?set KNOWLEDGE_CLIENT_ID}
 

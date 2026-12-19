@@ -3,8 +3,9 @@ import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
+import { mcpTemplatesUrl } from "../../../test/support/mcp-templates.js";
 
-const TEMPLATE = new URL("../../../../../templates/mcp-mas-secure-tool/secure-tool-wrapper.ts", import.meta.url);
+const TEMPLATE = new URL("secure-tool-wrapper.ts", mcpTemplatesUrl(import.meta.url));
 const API_ROOT = fileURLToPath(new URL("../../../", import.meta.url));
 const TOOL_NAME = "moodle_usuarios_listar";
 const UPSTREAM_PATH = "/api/v1/x";

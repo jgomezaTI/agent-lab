@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { auditExportQuery, auditListQuery } from "./audit/index.js";
-import { loginSchema } from "./auth/index.js";
+import { loginSchema, mfaConfirmSchema } from "./auth/index.js";
 import { toolListQuery, toolRegisterSchema, toolStatusSchema } from "./catalog/index.js";
 import {
   customerCreateSchema,
@@ -93,6 +93,8 @@ const ROUTES: readonly RouteSpec[] = [
   { path: "/api/v1/auth/refresh", method: "post", summary: "Refresh session", permission: "@Public", status: "201", auditKey: "auth.refresh" },
   { path: "/api/v1/auth/logout", method: "post", summary: "Logout", permission: AUTHENTICATED, status: "201", auditKey: "auth.logout" },
   { path: "/api/v1/auth/me", method: "get", summary: "Current session", permission: AUTHENTICATED, status: "200" },
+  { path: "/api/v1/auth/mfa/enroll", method: "post", summary: "Start TOTP MFA enrollment", permission: AUTHENTICATED, status: "201", auditKey: "auth.mfa_enrolled" },
+  { path: "/api/v1/auth/mfa/confirm", method: "post", summary: "Confirm TOTP MFA enrollment", permission: AUTHENTICATED, status: "201", body: mfaConfirmSchema, auditKey: "auth.mfa_enabled" },
   { path: "/api/v1/clients", method: "get", summary: "List customers", permission: "clients:ver", status: "200", query: customerListQuery },
   { path: "/api/v1/clients", method: "post", summary: "Create customer", permission: "clients:crear", status: "201", body: customerCreateSchema, auditKey: "clients.customer_created" },
   { path: "/api/v1/clients/{id}", method: "patch", summary: "Update customer", permission: "clients:editar", status: "200", body: customerUpdateSchema, auditKey: "clients.customer_updated" },

@@ -20,6 +20,17 @@ export class ThrottleRepository {
     return this.prisma.$transaction((tx) => this.lockedConsume({ tx, key, ttlMs, limit }));
   }
 
+  async isBlocked(key: string, limit: number): Promise<boolean> {
+    const rows = await this.prisma.$queryRaw<BucketRow[]>`
+      SELECT hits, expires_at
+      FROM rate_limit_buckets
+      WHERE key = ${key} AND expires_at > NOW()
+      LIMIT 1
+    `;
+    const row = rows[0];
+    return row !== undefined && row.hits >= limit;
+  }
+
   private async lockedConsume(input: {
     tx: Pick<PrismaService, "$executeRaw" | "$queryRaw">;
     key: string;
