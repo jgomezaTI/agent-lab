@@ -1,0 +1,36 @@
+stack: nestjs-react
+legacy: false
+harness: true
+h4_mode: block
+production_branch: main
+clean_code_mode: block
+entrypoint_kind: none
+own_code_warn: 800
+own_code_block: 1500
+test_line_threshold: 300
+integration_refs:
+  - "*"
+test_globs:
+  - "*.spec.ts"
+  - "*.test.ts"
+  - "*.e2e.ts"
+size_excludes:
+  - "vendor/"
+  - "node_modules/"
+  - "composer.lock"
+  - "pnpm-lock.yaml"
+  - "package-lock.json"
+  - ".specify/"
+  - ".github/pull_request_template.md"
+  - ".github/PULL_REQUEST_TEMPLATE/"
+  - ".github/workflows/commits.yml"
+  - ".github/workflows/pr-hygiene.yml"
+  - ".github/workflows/security.yml"
+  - "openapi.json"
+  - "api-snapshots/"
+  - "src/generated"
+data_paths:
+  - "uploads/"
+clean_langs:
+  - "ts"
+debug_leftovers_exclude: []

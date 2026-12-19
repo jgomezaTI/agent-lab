@@ -32,7 +32,7 @@
     "openapi:check": "node scripts/generate-openapi.mjs --check",
     "test": "pnpm --filter @agentlab/api test && pnpm --filter @agentlab/web test && pnpm --filter @agentlab/knowledge-mcp test",
     "skips:check": "node scripts/check-skips.mjs",
-    "build": "pnpm --filter @agentlab/contracts build && pnpm --filter @agentlab/api build && pnpm --filter @agentlab/web build",
+    "build": "node scripts/ensure-prisma-client.mjs && pnpm --filter @agentlab/contracts build && pnpm --filter @agentlab/api build && pnpm --filter @agentlab/web build",
     "db:generate": "pnpm --filter @agentlab/api exec prisma generate",
     "db:migrate": "pnpm db:generate && pnpm --filter @agentlab/api exec prisma migrate deploy",
     "db:seed": "pnpm --filter @agentlab/api exec prisma db seed",

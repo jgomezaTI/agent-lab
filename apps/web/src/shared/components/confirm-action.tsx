@@ -39,6 +39,14 @@ export function ConfirmDialog({ isOpen, onOpenChange, title, description, confir
         size="confirm"
         aria-modal="true"
         closeLabel={cancelText}
+        onKeyDown={(event) => {
+          // Radix listens for Escape only once this layer is the highest, which happens in an effect
+          // shortly after the confirmation opens. An Escape pressed in that gap would be lost, so the
+          // confirmation handles it here as well; closing twice is harmless.
+          if (event.key !== "Escape" || isBusy) return;
+          event.preventDefault();
+          onOpenChange(false);
+        }}
         onOpenAutoFocus={(event) => {
           event.preventDefault();
           openerRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;

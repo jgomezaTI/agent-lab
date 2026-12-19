@@ -89,17 +89,19 @@ jobs:
         if: steps.scope.outputs.mode == 'code'
         run: pnpm build
 
+      # actions/upload-artifact follows symlinks and stores their targets as plain files or
+      # directories, which breaks pnpm's symlink layout (e.g. proper-lockfile then loads
+      # signal-exit 4 instead of 3). A tar keeps the symlinks, modes and hidden files.
+      - name: Empaquetar install y build
+        if: steps.scope.outputs.mode == 'code'
+        run: tar --create --file "${RUNNER_TEMP}/ci-workspace.tar" node_modules apps/api/dist apps/web/dist packages/contracts/dist
+
       - name: Publicar install y build
         if: steps.scope.outputs.mode == 'code'
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: ci-workspace
-          include-hidden-files: true
-          path: |
-            node_modules
-            apps/api/dist
-            apps/web/dist
-            packages/contracts/dist
+          path: ${{ runner.temp }}/ci-workspace.tar
 
       - name: Plan de tests
         id: tests
@@ -142,6 +144,10 @@ jobs:
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: ci-workspace
+          path: ${{ runner.temp }}/ci-workspace
+
+      - name: Restaurar install y build
+        run: tar --extract --file "${RUNNER_TEMP}/ci-workspace/ci-workspace.tar"
 
       - name: Activate pnpm
         shell: bash
@@ -183,6 +189,8 @@ jobs:
           CI_AFFECTED: "1"
         run: |
           set -euo pipefail
+          # The shared artifact has no apps/api/src/generated; API unit tests import the Prisma client.
+          node scripts/ensure-prisma-client.mjs
           pnpm --filter @agentlab/api exec vitest run --config vitest.config.ts --changed "${{ steps.tests.outputs.changedRef }}" --coverage --shard=${{ matrix.shard }}/2
           pnpm --filter @agentlab/web exec vitest run --changed "${{ steps.tests.outputs.changedRef }}" --shard=${{ matrix.shard }}/2
 
@@ -280,6 +288,10 @@ jobs:
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: ci-workspace
+          path: ${{ runner.temp }}/ci-workspace
+
+      - name: Restaurar install y build
+        run: tar --extract --file "${RUNNER_TEMP}/ci-workspace/ci-workspace.tar"
 
       - name: Activate pnpm
         shell: bash
@@ -326,6 +338,7 @@ jobs:
           SEED_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/e2e
           JWT_ACCESS_SECRET: ci-access-secret-ci-access-secret
           JWT_REFRESH_SECRET: ci-refresh-secret-ci-refresh-secret
+          VAULT_MASTER_KEY: a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1
           LOGIN_THROTTLE_LIMIT: "1000"
           MCP_ENABLED: "true"
         run: |
@@ -344,6 +357,7 @@ jobs:
           SEED_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/e2e
           JWT_ACCESS_SECRET: ci-access-secret-ci-access-secret
           JWT_REFRESH_SECRET: ci-refresh-secret-ci-refresh-secret
+          VAULT_MASTER_KEY: a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1
           LOGIN_THROTTLE_LIMIT: "1000"
           MCP_ENABLED: "true"
         run: pnpm test:e2e:web
@@ -396,6 +410,10 @@ jobs:
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: ci-workspace
+          path: ${{ runner.temp }}/ci-workspace
+
+      - name: Restaurar install y build
+        run: tar --extract --file "${RUNNER_TEMP}/ci-workspace/ci-workspace.tar"
 
       - name: Activate pnpm
         shell: bash
