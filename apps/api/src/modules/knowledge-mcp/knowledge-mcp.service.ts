@@ -129,10 +129,22 @@ export class KnowledgeMcpService {
     return toView(await this.repository.update(id, snapshotOf(outcome, now)));
   }
 
-  /** Deny by default: the origin's `host:port` or bare hostname must be listed in KNOWLEDGE_MCP_ALLOWED_HOSTS. */
+  /** Deny by default: each entry must match the exact `origin` or `host:port` (bare hostnames without port are rejected). */
   private isHostAllowed(baseUrl: string): boolean {
-    const allowed = (this.config.get<string>("KNOWLEDGE_MCP_ALLOWED_HOSTS") ?? "").split(",").filter((entry) => entry !== "");
+    const allowed = (this.config.get<string>("KNOWLEDGE_MCP_ALLOWED_HOSTS") ?? "")
+      .split(",")
+      .map((entry) => entry.trim().toLowerCase())
+      .filter((entry) => entry !== "");
     const url = new URL(baseUrl);
-    return allowed.includes(url.host) || allowed.includes(url.hostname);
+    const fallbackPort = url.protocol === "https:" ? "443" : "80";
+    const effectivePort = url.port !== "" ? url.port : fallbackPort;
+    const hostPort = `${url.hostname.toLowerCase()}:${effectivePort}`;
+    const originWithPort = `${url.protocol}//${hostPort}`;
+    return allowed.some((entry) => {
+      if (entry.startsWith("http://") || entry.startsWith("https://")) {
+        return entry === url.origin.toLowerCase() || entry === originWithPort;
+      }
+      return entry.includes(":") && entry === hostPort;
+    });
   }
 }

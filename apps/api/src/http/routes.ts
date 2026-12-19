@@ -13,6 +13,12 @@ export const MCP_PATH = `/${GLOBAL_PREFIX}/v${DEFAULT_VERSION}/${MCP_ROUTE}`;
 /** Protected-resource identifier advertised to MCP clients (RFC 9728). */
 export const MCP_RESOURCE = `http://127.0.0.1${MCP_PATH}`;
 
+/** Builds the RFC 9728 protected-resource URL for a configured base origin. */
+export function mcpResourceFor(baseUrl: string): string {
+  const normalized = baseUrl.trim().replace(/\/+$/, "");
+  return normalized === "" ? MCP_RESOURCE : `${normalized}${MCP_PATH}`;
+}
+
 /** Container probes live at the root (outside `/api` and unversioned): `/healthz` and `/readyz` (016 FR-007). */
 const PROBE_ROUTES = ["healthz", "readyz"] as const;
 

@@ -97,4 +97,17 @@ describe("JwtAuthGuard", () => {
     ).rejects.toBeInstanceOf(ForbiddenException);
     await expect(guard(restricted).canActivate(context("http", token(), "/api/v1/auth/me"))).resolves.toBe(true);
   });
+
+  it("blocks business routes when an admin must enroll TOTP while allowing mfa/enroll and mfa/confirm", async () => {
+    const enrollRequired: SessionStamp = {
+      tokenVersion: 0,
+      passwordChangedAt: null,
+      shouldChangePassword: false,
+      hasTotpEnabled: false,
+      shouldEnrollTotp: true,
+    };
+    await expect(guard(enrollRequired).canActivate(context("http", token(), "/api/v1/clients"))).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(guard(enrollRequired).canActivate(context("http", token(), "/api/v1/auth/mfa/enroll"))).resolves.toBe(true);
+    await expect(guard(enrollRequired).canActivate(context("http", token(), "/api/v1/auth/mfa/confirm"))).resolves.toBe(true);
+  });
 });

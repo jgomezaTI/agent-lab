@@ -52,7 +52,7 @@ jobs:
           set -euo pipefail
           npm config set prefix "$HOME/.local"
           export PATH="$HOME/.local/bin:$PATH"
-          npm i -g corepack@latest
+          npm i -g corepack@0.36.0
           corepack enable
           corepack prepare pnpm@12.18.0 --activate
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
@@ -71,6 +71,12 @@ jobs:
       - name: Adoption rules on the PR diff
         if: steps.scope.outputs.mode == 'code'
         run: node scripts/check-diff-quality.mjs
+
+      - name: Generate Prisma client and contracts
+        if: steps.scope.outputs.mode == 'code'
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/app
+        run: pnpm db:generate && pnpm --filter @agentlab/contracts build
 
       - name: Diff coverage gate
         if: steps.scope.outputs.mode == 'code'
@@ -103,7 +109,7 @@ jobs:
           set -euo pipefail
           npm config set prefix "$HOME/.local"
           export PATH="$HOME/.local/bin:$PATH"
-          npm i -g corepack@latest
+          npm i -g corepack@0.36.0
           corepack enable
           corepack prepare pnpm@12.18.0 --activate
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"

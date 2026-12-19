@@ -32,8 +32,10 @@ export type AppEnv = {
   AWS_REGION: string;
   AWS_KMS_KEY_ID: string;
   AGENTLAB_WEB_BASE_URL: string;
-  /** Spec 017: comma-separated `host` or `host:port` the knowledge-MCP probe may call. Empty = none (deny by default). */
+  /** Spec 017: comma-separated `host:port` or `http(s)://host:port` origins the knowledge-MCP probe may call. Empty = none (deny by default). */
   KNOWLEDGE_MCP_ALLOWED_HOSTS: string;
+  /** Base URL advertised as RFC 9728 MCP protected resource and authorization server (default http://127.0.0.1). */
+  MCP_RESOURCE_BASE_URL: string;
 };
 
 const DEFAULT_GITHUB_API_BASE_URL = "https://api.github.com";
@@ -121,13 +123,29 @@ function httpsUrl(value: string | undefined, name: string, fallback = ""): strin
   return text.replace(/\/+$/, "");
 }
 
-const ALLOWED_HOST_ENTRY = /^[a-z0-9](?:[a-z0-9.-]{0,251}[a-z0-9])?(?::\d{1,5})?$/;
+const ALLOWED_HOST_ENTRY = /^(?:https?:\/\/)?[a-z0-9](?:[a-z0-9.-]{0,251}[a-z0-9])?:\d{1,5}$/;
+const DEFAULT_MCP_RESOURCE_BASE_URL = "http://127.0.0.1";
 
-/** Lowercased, de-duplicated host allowlist; any malformed entry stops the boot. */
+/** Lowercased, trimmed, de-duplicated host:port or origin allowlist; bare hostnames without port are rejected. */
 function hostAllowlist(value: string | undefined, name: string): string {
   const entries = trimmed(value).toLowerCase().split(",").map((entry) => entry.trim()).filter((entry) => entry !== "");
-  if (entries.some((entry) => !ALLOWED_HOST_ENTRY.test(entry))) throw new Error(`Invalid ${name}. Use comma-separated host or host:port entries in .env.local and .env.example.`);
+  if (entries.some((entry) => !ALLOWED_HOST_ENTRY.test(entry))) throw new Error(`Invalid ${name}. Use comma-separated host:port or http(s)://host:port entries in .env.local and .env.example.`);
   return [...new Set(entries)].join(",");
+}
+
+/** Validated MCP base URL: https in deployed environments, or http://127.0.0.1[:port] locally. */
+function mcpResourceBaseUrl(value: string | undefined, isDeployed: boolean): string {
+  const text = trimmed(value);
+  if (text === "") return DEFAULT_MCP_RESOURCE_BASE_URL;
+  const parsed = z.url({ protocol: isDeployed ? /^https$/ : /^https?$/ }).safeParse(text);
+  if (!parsed.success || text.includes("@")) {
+    throw new Error("Invalid MCP_RESOURCE_BASE_URL. Use an https URL (or http://127.0.0.1 locally) in .env.local and .env.example.");
+  }
+  const url = new URL(text);
+  if (url.pathname !== "/" || url.search !== "" || url.hash !== "") {
+    throw new Error("Invalid MCP_RESOURCE_BASE_URL. Use an origin without path, query or fragment.");
+  }
+  return url.origin;
 }
 
 function textOr(value: string | undefined, fallback: string): string {
@@ -265,5 +283,6 @@ export function readAppEnv(source: NodeJS.ProcessEnv = process.env): AppEnv {
     GITHUB_API_BASE_URL: httpsUrl(githubApi, "GITHUB_API_BASE_URL", DEFAULT_GITHUB_API_BASE_URL),
     AGENTLAB_WEB_BASE_URL: httpsUrl(webBaseUrl, "AGENTLAB_WEB_BASE_URL"),
     KNOWLEDGE_MCP_ALLOWED_HOSTS: hostAllowlist(source["KNOWLEDGE_MCP_ALLOWED_HOSTS"], "KNOWLEDGE_MCP_ALLOWED_HOSTS"),
+    MCP_RESOURCE_BASE_URL: mcpResourceBaseUrl(source["MCP_RESOURCE_BASE_URL"], isDeployed),
   };
 }

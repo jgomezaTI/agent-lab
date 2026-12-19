@@ -68,6 +68,9 @@ export class JwtAuthGuard implements CanActivate {
     if (user.shouldChangePassword && !restrictedSessionAllows(request.originalUrl)) {
       throw new ForbiddenException({ reason: "password_change_required" });
     }
+    if (user.shouldEnrollTotp === true && !restrictedSessionAllows(request.originalUrl)) {
+      throw new ForbiddenException({ reason: "mfa_enrollment_required" });
+    }
     Object.assign(request, { user: payload });
     return true;
   }

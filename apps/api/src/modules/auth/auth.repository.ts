@@ -1,9 +1,10 @@
 import { Injectable } from "@nestjs/common";
 import { PrismaService } from "../prisma/index.js";
-import type { SessionStamp } from "./session.token.js";
+import { hasAdminPermissions, type SessionStamp } from "./session.token.js";
 
 export interface AuthUserRecord extends SessionStamp {
   id: string;
+  email?: string;
   passwordHash: string | null;
   /** Omitted on the skeleton user. `false` rejects the login after Argon2. */
   isActive?: boolean;
@@ -12,22 +13,33 @@ export interface AuthUserRecord extends SessionStamp {
   isBlocked?: boolean;
   /** `false` means a required email is missing or unverified. */
   isEmailVerified?: boolean;
+  hasTotpEnabled?: boolean;
+  totpSecret?: string | null;
   permissions: { permission: { code: string } }[];
 }
 
-function toRecord(row: {
-  id: string;
-  passwordHash: string | null;
-  tokenVersion: number;
-  passwordChangedAt: Date | null;
-  permissions: { permission: { code: string } }[];
-} & Record<"mustChangePassword", boolean>): AuthUserRecord {
+function toRecord(
+  row: {
+    id: string;
+    email: string;
+    passwordHash: string | null;
+    tokenVersion: number;
+    passwordChangedAt: Date | null;
+    permissions: { permission: { code: string } }[];
+    totpSecret: string | null;
+  } & Record<"mustChangePassword" | "totpEnabled", boolean>,
+): AuthUserRecord {
+  const hasTotpEnabled = row["totpEnabled"];
   return {
     id: row.id,
+    email: row.email,
     passwordHash: row.passwordHash,
     tokenVersion: row.tokenVersion,
     passwordChangedAt: row.passwordChangedAt,
     shouldChangePassword: row["mustChangePassword"],
+    hasTotpEnabled,
+    shouldEnrollTotp: !hasTotpEnabled && hasAdminPermissions(row.permissions),
+    totpSecret: row.totpSecret,
     permissions: row.permissions,
   };
 }
@@ -36,6 +48,7 @@ export interface RefreshRow {
   id: string;
   revokedAt: Date | null;
   expiresAt: Date;
+  familyExpiresAt: Date;
   familyId: string;
 }
 
@@ -62,14 +75,37 @@ export class AuthRepository {
   async findStamp(userId: string): Promise<SessionStamp | null> {
     const row = await this.prisma.user.findFirst({
       where: { id: userId, deletedAt: null },
-      select: { tokenVersion: true, passwordChangedAt: true, mustChangePassword: true },
+      select: {
+        tokenVersion: true,
+        passwordChangedAt: true,
+        mustChangePassword: true,
+        totpEnabled: true,
+        permissions: { include: { permission: true } },
+      },
     });
     if (row === null) return null;
+    const hasTotpEnabled = row.totpEnabled;
     return {
       tokenVersion: row.tokenVersion,
       passwordChangedAt: row.passwordChangedAt,
       shouldChangePassword: row.mustChangePassword,
+      hasTotpEnabled,
+      shouldEnrollTotp: !hasTotpEnabled && hasAdminPermissions(row.permissions),
     };
+  }
+
+  savePendingTotpSecret(userId: string, encryptedSecret: string): Promise<unknown> {
+    return this.prisma.user.update({
+      where: { id: userId },
+      data: { totpSecret: encryptedSecret, totpEnabled: false },
+    });
+  }
+
+  enableTotp(userId: string): Promise<unknown> {
+    return this.prisma.user.update({
+      where: { id: userId },
+      data: { totpEnabled: true },
+    });
   }
 
   findRefreshByHash(tokenHash: string): Promise<RefreshRow | null> {
@@ -86,11 +122,13 @@ export class AuthRepository {
     );
   }
 
-  revokeById(id: string): Promise<unknown> {
-    return this.prisma.refreshToken.update({
-      where: { id },
+  /** Atomically revokes an unrevoked refresh token; returns true only if this caller won the rotation. */
+  async revokeById(id: string): Promise<boolean> {
+    const result = await this.prisma.refreshToken.updateMany({
+      where: { id, revokedAt: null },
       data: { revokedAt: new Date() },
     });
+    return result.count === 1;
   }
 
   createRefresh(input: {
@@ -98,6 +136,7 @@ export class AuthRepository {
     familyId: string;
     tokenHash: string;
     expiresAt: Date;
+    familyExpiresAt: Date;
   }): Promise<unknown> {
     return this.prisma.refreshToken.create({ data: input });
   }

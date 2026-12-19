@@ -76,16 +76,35 @@ class EphemeralWorkspace implements Workspace {
     return readFile(target, "utf8");
   }
 
+  private async ensureSafeDirectory(base: string, relativeDir: string): Promise<void> {
+    if (relativeDir === "" || relativeDir === ".") return;
+    let current = base;
+    for (const segment of relativeDir.split("/")) {
+      current = join(current, segment);
+      const info = await lstat(current).catch(() => null);
+      if (info === null) {
+        await mkdir(current);
+      } else if (info.isSymbolicLink() || !info.isDirectory()) {
+        throw new WorkspaceError("unsafe_path");
+      }
+      const resolved = await realpath(current);
+      if (resolved !== base && !resolved.startsWith(`${base}${sep}`)) {
+        throw new WorkspaceError("unsafe_path");
+      }
+    }
+  }
+
   async writeFiles(files: readonly { readonly path: string; readonly content: string }[]): Promise<void> {
     const base = await realpath(this.dir);
     for (const file of files) {
       if (!isSafeRelative(file.path)) throw new WorkspaceError("unsafe_path");
+      const relativeDir = dirname(file.path);
+      await this.ensureSafeDirectory(base, relativeDir);
       const target = join(base, file.path);
-      await mkdir(dirname(target), { recursive: true });
       const parent = await realpath(dirname(target));
       if (parent !== base && !parent.startsWith(`${base}${sep}`)) throw new WorkspaceError("unsafe_path");
       const existing = await lstat(target).catch(() => null);
-      if (existing !== null && !existing.isFile()) throw new WorkspaceError("unsafe_path");
+      if (existing !== null && (existing.isSymbolicLink() || !existing.isFile())) throw new WorkspaceError("unsafe_path");
       await writeFile(target, file.content, "utf8");
     }
   }

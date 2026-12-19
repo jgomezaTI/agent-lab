@@ -261,3 +261,17 @@ describe("015/AC-05 workspace path safety", () => {
     expect([...addedLinesByFile(diff).entries()]).toEqual([["x.ts", ["new"]]]);
   });
 });
+
+describe("EphemeralWorkspace.writeFiles symlink guard", () => {
+  it("refuses to create directories through a symlink escaping the workspace", async () => {
+    const { url } = remote();
+    const outside = mkdtempSync(join(tmpdir(), "agentlab-outside-"));
+    const workspace = await runner.open({ url, branch: "master", token: null });
+    symlinkSync(outside, join(workspace.dir, "escape-dir"));
+    await expect(
+      workspace.writeFiles([{ path: "escape-dir/nested/pwned.ts", content: "x" }]),
+    ).rejects.toThrow("unsafe_path");
+    expect(existsSync(join(outside, "nested"))).toBe(false);
+    await workspace.dispose();
+  });
+});

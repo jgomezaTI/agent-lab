@@ -33,3 +33,26 @@ describe("021 AC-15 session gate loading", () => {
     expect(screen.queryByText(CONTENT)).toBeNull();
   });
 });
+
+describe("SessionGate mandatory TOTP enrollment", () => {
+  it("renders MfaEnrollmentPage instead of the console when shouldEnrollTotp is true", async () => {
+    vi.stubGlobal("fetch", () =>
+      Promise.resolve(
+        new Response(
+          JSON.stringify({ sub: "admin-1", isGlobal: true, customerIds: [], permissions: [], hasTotpEnabled: false, shouldEnrollTotp: true }),
+          { status: 200, headers: { "content-type": "application/json" } },
+        ),
+      ),
+    );
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={client}>
+        <SessionGate>
+          <p>{CONTENT}</p>
+        </SessionGate>
+      </QueryClientProvider>,
+    );
+    expect(await screen.findByText("Activar verificación en dos pasos (TOTP)")).toBeTruthy();
+    expect(screen.queryByText(CONTENT)).toBeNull();
+  });
+});
