@@ -16,9 +16,10 @@ import type { GitHostingPort, PullRequest, PullRequestRequest } from "../../src/
 import { HostingError } from "../../src/modules/pr-governance/pr-governance.token.js";
 import { gitEnvironment } from "../../src/modules/repo-scanner/index.js";
 import { writeTree } from "./git-fixtures.e2e.js";
+import { mcpTemplatesUrl } from "./mcp-templates.js";
 
 export const GIT = "/usr/bin/git";
-const TEMPLATES = new URL("../../../../templates/mcp-mas-secure-tool/", import.meta.url);
+const TEMPLATES = mcpTemplatesUrl(import.meta.url);
 const IDENTITY = ["-c", "user.name=AgentLab Fixture", "-c", "user.email=fixture@agentlab.test"] as const;
 
 function git(cwd: string, args: string[]): string {
