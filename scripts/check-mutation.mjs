@@ -115,7 +115,7 @@ export function perTestCoverageOk(report) {
   // Stryker never records per-test coverage for them, so only non-static mutants need coveredBy.
   return scored
     .filter((mutant) => mutant.static !== true)
-    .every((mutant) => Array.isArray(mutant.coveredBy) && mutant.coveredBy.length > 0);
+    .every((mutant) => mutant.coveredBy instanceof Array && mutant.coveredBy.length > 0);
 }
 
 function cleanEnv() {
