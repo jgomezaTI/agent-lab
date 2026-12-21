@@ -111,7 +111,11 @@ export function perTestCoverageOk(report) {
   if (mutants.length === 0) return false;
   const scored = mutants.filter((mutant) => mutant.status === "Killed" || mutant.status === "Survived" || mutant.status === "Timeout");
   if (scored.length === 0) return false;
-  return scored.every((mutant) => Array.isArray(mutant.coveredBy) && mutant.coveredBy.length > 0);
+  // Static mutants (module-level initializers) are killed or survive during the dry run and
+  // Stryker never records per-test coverage for them, so only non-static mutants need coveredBy.
+  return scored
+    .filter((mutant) => mutant.static !== true)
+    .every((mutant) => Array.isArray(mutant.coveredBy) && mutant.coveredBy.length > 0);
 }
 
 function cleanEnv() {
