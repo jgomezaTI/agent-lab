@@ -6,6 +6,7 @@ import { useSession } from "../api/session";
 import { AbilityProvider } from "@casl/react";
 import { abilityFor } from "../ability";
 import { LoginPage } from "./login-page";
+import { MfaEnrollmentPage } from "./mfa-enrollment-page";
 
 function SessionAbility({ session, children }: { readonly session: SessionView; readonly children: ReactNode }): ReactElement {
   const ability = useMemo(() => abilityFor(session), [session]);
@@ -38,5 +39,6 @@ export function SessionGate({ children }: { readonly children: ReactNode }): Rea
   const session = useSession();
   if (session.isPending) return <ShellSkeleton />;
   if (session.isError) return <LoginPage />;
+  if (session.data.shouldEnrollTotp === true) return <MfaEnrollmentPage />;
   return <SessionAbility session={session.data}>{children}</SessionAbility>;
 }

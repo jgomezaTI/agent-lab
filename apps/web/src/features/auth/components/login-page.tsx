@@ -4,9 +4,21 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useId, type ReactElement } from "react";
 import { useForm, type UseFormReturn } from "react-hook-form";
 import { useTranslation } from "react-i18next";
+import { z } from "zod";
 import { useLogin } from "../api/session";
 import { FORM_MESSAGES } from "../../../shared/i18n/form-messages";
 import { Input, Label } from "../../../shared/components/form-fields";
+
+const loginFormSchema = z.object({
+  email: loginSchema.shape.email,
+  password: loginSchema.shape.password,
+  totpCode: z
+    .string()
+    .trim()
+    .refine((value) => value === "" || /^\d{6}$/.test(value)),
+}).strict();
+
+type LoginFormValues = z.infer<typeof loginFormSchema>;
 
 function FieldError({ id, message }: { readonly id: string; readonly message: string | undefined }): ReactElement | null {
   if (message === undefined) return null;
@@ -15,7 +27,7 @@ function FieldError({ id, message }: { readonly id: string; readonly message: st
 
 const joinIds = (ids: readonly (string | false)[]): string | undefined => ids.filter((id) => id !== false).join(" ") || undefined;
 
-function EmailField({ form }: { readonly form: UseFormReturn<Login> }): ReactElement {
+function EmailField({ form }: { readonly form: UseFormReturn<LoginFormValues> }): ReactElement {
   const { t } = useTranslation();
   const inputId = useId();
   const errorId = useId();
@@ -29,7 +41,7 @@ function EmailField({ form }: { readonly form: UseFormReturn<Login> }): ReactEle
   );
 }
 
-function PasswordField({ form }: { readonly form: UseFormReturn<Login> }): ReactElement {
+function PasswordField({ form }: { readonly form: UseFormReturn<LoginFormValues> }): ReactElement {
   const { t } = useTranslation();
   const inputId = useId();
   const errorId = useId();
@@ -48,12 +60,37 @@ function PasswordField({ form }: { readonly form: UseFormReturn<Login> }): React
   );
 }
 
+function TotpField({ form }: { readonly form: UseFormReturn<LoginFormValues> }): ReactElement {
+  const { t } = useTranslation();
+  const inputId = useId();
+  const errorId = useId();
+  const hasError = form.formState.errors.totpCode !== undefined;
+  return (
+    <div className="flex flex-col gap-1">
+      <Label htmlFor={inputId}>{t("auth.totpCode")}</Label>
+      <Input
+        id={inputId}
+        type="text"
+        inputMode="numeric"
+        autoComplete="one-time-code"
+        maxLength={6}
+        placeholder={t("auth.totpCodePlaceholder")}
+        aria-invalid={hasError || undefined}
+        aria-describedby={joinIds([hasError && errorId])}
+        {...form.register("totpCode")}
+      />
+      <FieldError id={errorId} message={hasError ? t("auth.totpCodeInvalid") : undefined} />
+    </div>
+  );
+}
+
 export function LoginPage(): ReactElement {
   const { t } = useTranslation();
   const login = useLogin();
-  const form = useForm<Login>({ resolver: zodResolver(loginSchema), defaultValues: { email: "", password: "" } });
+  const form = useForm<LoginFormValues>({ resolver: zodResolver(loginFormSchema), defaultValues: { email: "", password: "", totpCode: "" } });
   const onSubmit = form.handleSubmit(async (values) => {
-    await login.mutateAsync(values).catch(() => {
+    const payload: Login = values.totpCode === "" ? { email: values.email, password: values.password } : { email: values.email, password: values.password, totpCode: values.totpCode };
+    await login.mutateAsync(payload).catch(() => {
       form.setError("root", { message: FORM_MESSAGES.invalidCredentials.i18nKey });
     });
   });
@@ -65,6 +102,7 @@ export function LoginPage(): ReactElement {
         <form className="mt-4 flex flex-col gap-4" onSubmit={(event) => void onSubmit(event)} noValidate>
           <EmailField form={form} />
           <PasswordField form={form} />
+          <TotpField form={form} />
           <Button type="submit" className="mt-2 h-9 w-full" disabled={form.formState.isSubmitting}>
             {t("auth.submit")}
           </Button>

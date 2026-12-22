@@ -20,13 +20,13 @@ describe("017 knowledge MCP control plane over HTTP", () => {
 
   beforeAll(async () => {
     resetDatabase();
-    process.env["KNOWLEDGE_MCP_ALLOWED_HOSTS"] = "127.0.0.1";
+    fake = await startFakeKnowledge({ token: TOKEN, documents: fakeDocuments(60) });
+    process.env["KNOWLEDGE_MCP_ALLOWED_HOSTS"] = new URL(fake.url).host;
     prisma = testPrisma();
     await createUser(prisma, { email: "admin@knowledge.test", permissions: ADMIN_PERMISSIONS });
     app = await bootApp();
     admin = await login(app, "admin@knowledge.test");
     tenant = await seedTenant(admin, "knowledge-sgd");
-    fake = await startFakeKnowledge({ token: TOKEN, documents: fakeDocuments(60) });
     const secret = await admin.post("/api/v1/secrets", { customerId: tenant.customerId, name: "knowledge-bearer", providerType: "client_service_token", value: TOKEN });
     secretId = secret.body.id;
   });

@@ -19,4 +19,17 @@ describe("RateLimiter", () => {
     expect(answers).toEqual([true, true, false]);
     expect(calls[0]).toEqual(["limit:jira-webhook:caller:ab", 60_000, 2]);
   });
+
+  it("delegates read-only lockout checks to ThrottleRepository.isBlocked", async () => {
+    const calls: unknown[] = [];
+    const buckets = {
+      isBlocked: (key: string, limit: number) => {
+        calls.push([key, limit]);
+        return Promise.resolve(true);
+      },
+    };
+    const limiter = new RateLimiter(buckets as never);
+    expect(await limiter.isBlocked("login-account:abc", 5)).toBe(true);
+    expect(calls).toEqual([["limit:login-account:abc", 5]]);
+  });
 });

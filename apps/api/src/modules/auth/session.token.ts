@@ -8,18 +8,30 @@ export interface AccessPayload {
   csrf: string;
   ver: number;
   iat?: number;
+  exp?: number;
 }
 
 export interface SessionStamp {
   tokenVersion: number;
   passwordChangedAt: Date | null;
   shouldChangePassword: boolean;
+  hasTotpEnabled?: boolean;
+  shouldEnrollTotp?: boolean;
+}
+
+/** Administrative permission scopes that require TOTP MFA per .specify/memory/security-guidelines.md. */
+export function isAdminPermissionCode(code: string): boolean {
+  return code === "auditoria" || code.startsWith("auditoria:") || code.startsWith("usuarios:") || code.startsWith("permisos:");
+}
+
+export function hasAdminPermissions(permissions: readonly { permission: { code: string } }[]): boolean {
+  return permissions.some((row) => isAdminPermissionCode(row.permission.code));
 }
 
 export function businessScopes(
   user: SessionStamp & { permissions: { permission: { code: string } }[] },
 ): string[] {
-  if (user.shouldChangePassword) {
+  if (user.shouldChangePassword || user.shouldEnrollTotp === true) {
     return [];
   }
   return user.permissions.map((row) => row.permission.code);
@@ -52,7 +64,7 @@ export function isMcpTransport(url: string): boolean {
 }
 
 export function restrictedSessionAllows(url: string): boolean {
-  return /\/auth\/(?:me|logout|password)\/?$/.test(requestPath(url));
+  return /\/auth\/(?:me|logout|password|mfa\/enroll|mfa\/confirm)\/?$/.test(requestPath(url));
 }
 
 /** Refresh tokens carry `iat`, not the access-token version claim. */

@@ -3,8 +3,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { TsVerifier } from "./ts-verifier.service.js";
+import { mcpTemplatesUrl } from "../../../test/support/mcp-templates.js";
 
-const TEMPLATES = new URL("../../../../../templates/mcp-mas-secure-tool/", import.meta.url);
+const TEMPLATES = mcpTemplatesUrl(import.meta.url);
 const MAIN = "tools/custom/moodle_usuarios_listar.ts";
 
 function clientRepo(tool: string): string {

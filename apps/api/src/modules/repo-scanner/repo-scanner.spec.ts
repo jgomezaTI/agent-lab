@@ -175,12 +175,13 @@ describe("AC-05 git checkout adapter", () => {
     const script = join(bin, "git");
     writeFileSync(script, '#!/bin/sh\nfor last; do :; done\ncase "$*" in *rev-parse*) echo 0123456789abcdef0123456789abcdef01234567;; *clone*) mkdir -p "$last";; esac\n');
     chmodSync(script, 0o755);
-    const ok = new SystemGitCheckout({ get: () => script } as never);
+    const publicDns = () => Promise.resolve([{ address: "93.184.216.34", family: 4 }]);
+    const ok = new SystemGitCheckout({ get: () => script } as never, publicDns);
     await expect(ok.checkout({ url: "file:///tmp/x", ref: "testing", token: null })).rejects.toThrow("clone_failed");
     const checkout = await ok.checkout({ url: GIT_URL, ref: "testing", token: "t" });
     expect(checkout.commitSha).toHaveLength(40);
     await checkout.dispose();
-    const broken = new SystemGitCheckout({ get: () => "/nonexistent/git" } as never);
+    const broken = new SystemGitCheckout({ get: () => "/nonexistent/git" } as never, publicDns);
     await expect(broken.checkout({ url: GIT_URL, ref: "testing", token: null })).rejects.toThrow("clone_failed");
   });
 });

@@ -67,3 +67,7 @@ Un cambio de exports en un `index.ts` actualiza el snapshot y deja aquí el arch
 ## 021 Depth and color (specs/021-depth-and-color)
 
 - apps/web/src/icons/index.ts: central icon module on lucide-react (68dc9da, FR-010/FR-013), now exports `ICON_NAMES`, `Icon` and `IconProps`; the committed snapshot had stayed `[]` since 014.
+
+## Security review remediation (Finding 3 — TOTP MFA enrollment)
+
+- packages/contracts/src/auth/index.ts: `mfaConfirmSchema`, `mfaEnrollResponseSchema`, `MfaConfirm`, `MfaEnrollResponse`, and optional MFA flags on `SessionView` for admin TOTP MFA enrollment.

@@ -35,7 +35,21 @@
     "submit": "Ingresar",
     "emailInvalid": "Ingresa un correo válido.",
     "passwordInvalid": "La contraseña debe tener al menos 8 caracteres.",
-    "invalidCredentials": "Correo o contraseña incorrectos."
+    "invalidCredentials": "Correo o contraseña incorrectos.",
+    "totpCode": "Código TOTP (opcional)",
+    "totpCodePlaceholder": "123456",
+    "totpCodeInvalid": "Ingresa un código numérico de 6 dígitos.",
+    "mfa": {
+      "title": "Activar verificación en dos pasos (TOTP)",
+      "description": "Tu cuenta tiene permisos administrativos y requiere configurar TOTP antes de ingresar a la consola.",
+      "startButton": "Generar clave TOTP",
+      "secretLabel": "Clave secreta (Base32)",
+      "uriLabel": "Enlace para aplicación autenticadora (otpauth)",
+      "codeLabel": "Código de 6 dígitos",
+      "confirmButton": "Confirmar y activar TOTP",
+      "confirmError": "El código TOTP es inválido o expiró. Intenta nuevamente.",
+      "enrollError": "No se pudo iniciar la configuración de TOTP."
+    }
   },
   "clients": {
     "title": "Clientes",
@@ -198,7 +212,9 @@
         "login_succeeded": "Inicio de sesión",
         "login_failed": "Inicio de sesión fallido",
         "refresh": "Renovación de sesión",
-        "logout": "Cierre de sesión"
+        "logout": "Cierre de sesión",
+        "mfa_enrolled": "Inicio de enrolamiento TOTP",
+        "mfa_enabled": "TOTP activado"
       },
       "authz": {
         "access_denied": "Acceso denegado"
