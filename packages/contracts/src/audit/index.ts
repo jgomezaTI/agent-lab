@@ -20,6 +20,8 @@ export const AUDIT_CATALOG = {
   "auth.login_failed": { i18nKey: "activity.events.auth.login_failed", tone: "warning" },
   "auth.refresh": { i18nKey: "activity.events.auth.refresh", tone: "neutral" },
   "auth.logout": { i18nKey: "activity.events.auth.logout", tone: "neutral" },
+  "auth.mfa_enrolled": { i18nKey: "activity.events.auth.mfa_enrolled", tone: "neutral" },
+  "auth.mfa_enabled": { i18nKey: "activity.events.auth.mfa_enabled", tone: "success" },
   "authz.access_denied": { i18nKey: "activity.events.authz.access_denied", tone: "danger" },
   "clients.customer_created": { i18nKey: "activity.events.clients.customer_created", tone: "success" },
   "clients.customer_updated": { i18nKey: "activity.events.clients.customer_updated", tone: "neutral" },

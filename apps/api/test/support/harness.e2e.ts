@@ -12,11 +12,17 @@ import { AppModule } from "../../src/app.module.js";
 import { applyRouting } from "../../src/http/routes.js";
 import { PrismaClient } from "../../src/generated/prisma/client.js";
 import { headerLines } from "../../src/http.js";
+import { ConfigService } from "@nestjs/config";
+import { hasAdminPermissions } from "../../src/modules/auth/session.token.js";
+import { TotpCipherService } from "../../src/modules/auth/totp-cipher.service.js";
+import { generateTotpCode } from "../../src/modules/auth/totp.token.js";
+import { SystemIdGenerator } from "../../src/modules/platform/index.js";
 import { GIT_CHECKOUT_PORT, type GitCheckoutPort } from "../../src/modules/repo-scanner/index.js";
 
 export const PASSWORD = "e2e-password-1234";
 /** Deterministic test-only keys; real keys come from `.env.local`. */
 const TEST_VAULT_KEY = "a1".repeat(32);
+const E2E_ADMIN_TOTP_SECRET = "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ";
 
 const repoRoot = new URL("../../../..", import.meta.url).pathname;
 
@@ -71,7 +77,12 @@ export async function createUser(
   user: { email: string; permissions: readonly string[]; customerIds?: readonly string[] },
 ): Promise<string> {
   const passwordHash = await argon2.hash(PASSWORD, { type: argon2.argon2id });
+  const isAdmin = hasAdminPermissions(user.permissions.map((code) => ({ permission: { code } })));
   const row = await prisma.user.create({ data: { email: user.email, passwordHash } });
+  if (isAdmin) {
+    const cipher = new TotpCipherService(new ConfigService({ VAULT_MASTER_KEY: TEST_VAULT_KEY }), new SystemIdGenerator());
+    await prisma.user.update({ where: { id: row.id }, data: { totpSecret: cipher.seal(E2E_ADMIN_TOTP_SECRET, row.id), totpEnabled: true } });
+  }
   for (const code of user.permissions) {
     const permission = await prisma.permission.upsert({ where: { code }, update: {}, create: { code } });
     await prisma.userPermission.create({ data: { userId: row.id, permissionId: permission.id } });
@@ -131,7 +142,8 @@ async function settle(test: request.Test): Promise<ApiResponse> {
 
 /** Raw session cookies, for tests that need to omit the CSRF header on purpose. */
 export async function sessionCookies(app: INestApplication, email: string): Promise<{ access: string; csrf: string }> {
-  const res = await request(server(app)).post("/api/v1/auth/login").send({ email, password: PASSWORD });
+  const totpCode = generateTotpCode(E2E_ADMIN_TOTP_SECRET, Date.now()) ?? undefined;
+  const res = await request(server(app)).post("/api/v1/auth/login").send({ email, password: PASSWORD, totpCode });
   if (res.status !== 201) throw new Error(`login failed for ${email}: ${String(res.status)}`);
   return { access: `access_token=${cookieValue(res, "access_token")}`, csrf: cookieValue(res, "csrf_token") };
 }

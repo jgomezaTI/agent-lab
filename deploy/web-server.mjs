@@ -3,7 +3,8 @@
  * service on the internal Compose network. Node built-ins only (no dependencies).
  *
  *   WEB_PORT      listen port (default 8080)
- *   API_UPSTREAM  api origin on the internal network (default http://api:3000)
+ *   API_UPSTREAM          api origin on the internal network (default http://api:3000)
+ *   TRUST_UPSTREAM_PROXY  set to "true" only when deployed behind a trusted proxy/ALB that strips/sets X-Forwarded-For (default false)
  */
 import { createReadStream } from "node:fs";
 import { stat } from "node:fs/promises";
@@ -39,6 +40,7 @@ const SECURITY_HEADERS = {
 };
 
 const upstream = new URL(process.env.API_UPSTREAM ?? "http://api:3000");
+const trustUpstreamProxy = process.env.TRUST_UPSTREAM_PROXY === "true";
 const port = Number.parseInt(process.env.WEB_PORT ?? "", 10) || DEFAULT_PORT;
 
 /** Resolves a URL path inside PUBLIC_DIR, or null when it escapes it. */
@@ -79,14 +81,18 @@ async function serveStatic(req, res, pathname) {
   createReadStream(file).pipe(res);
 }
 
-function forwardedHeaders(req) {
+export function forwardedHeaders(req, trustProxy = trustUpstreamProxy) {
   const headers = {};
   for (const [name, value] of Object.entries(req.headers)) {
     if (!HOP_BY_HOP.has(name) && value !== undefined) headers[name] = value;
   }
-  const prior = typeof req.headers["x-forwarded-for"] === "string" ? `${req.headers["x-forwarded-for"]}, ` : "";
-  headers["x-forwarded-for"] = `${prior}${req.socket.remoteAddress ?? ""}`;
-  headers["x-forwarded-proto"] = typeof req.headers["x-forwarded-proto"] === "string" ? req.headers["x-forwarded-proto"] : "http";
+  const remote = req.socket.remoteAddress ?? "";
+  if (trustProxy && typeof req.headers["x-forwarded-for"] === "string" && req.headers["x-forwarded-for"].trim() !== "") {
+    headers["x-forwarded-for"] = `${req.headers["x-forwarded-for"]}, ${remote}`;
+  } else {
+    headers["x-forwarded-for"] = remote;
+  }
+  headers["x-forwarded-proto"] = trustProxy && typeof req.headers["x-forwarded-proto"] === "string" ? req.headers["x-forwarded-proto"] : "http";
   return headers;
 }
 

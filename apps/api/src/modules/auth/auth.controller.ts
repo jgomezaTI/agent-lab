@@ -1,8 +1,8 @@
 import { Body, Controller, Get, Post, Req, Res } from "@nestjs/common";
 import type { Request, Response } from "express";
+import type { MfaEnrollResponse, SessionView } from "@agentlab/contracts/auth";
 import { Audit } from "../audit/index.js";
 import { CurrentTenant, type TenantContext } from "../authz/index.js";
-import type { SessionView } from "@agentlab/contracts/auth";
 import { SensitiveThrottle } from "../throttle/index.js";
 import { AuthService } from "./auth.service.js";
 import { Authenticated, Public } from "./auth.decorators.js";
@@ -52,9 +52,29 @@ export class AuthController {
   }
 
   @Authenticated()
+  @Post("mfa/enroll")
+  @SensitiveThrottle()
+  @Audit("auth.mfa_enrolled", { entity: "Session", shouldRecordRequestMeta: true, isTransactional: false })
+  enrollMfa(@Req() request: Request & { user?: AccessPayload }): Promise<MfaEnrollResponse> {
+    return this.auth.enrollTotp(request.user?.sub ?? "");
+  }
+
+  @Authenticated()
+  @Post("mfa/confirm")
+  @SensitiveThrottle()
+  @Audit("auth.mfa_enabled", { entity: "Session", shouldRecordRequestMeta: true, isTransactional: false })
+  confirmMfa(
+    @Req() request: Request & { user?: AccessPayload },
+    @Body() body: unknown,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<{ csrfToken: string }> {
+    return this.auth.confirmTotp(request.user?.sub ?? "", body, res);
+  }
+
+  @Authenticated()
   @Get("me")
   @SensitiveThrottle()
-  me(@CurrentTenant() tenant: TenantContext): SessionView {
+  me(@CurrentTenant() tenant: TenantContext): Promise<SessionView> {
     return this.auth.describe(tenant);
   }
 }

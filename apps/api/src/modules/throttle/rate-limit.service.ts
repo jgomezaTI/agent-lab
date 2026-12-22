@@ -21,4 +21,9 @@ export class RateLimiter {
     const decision = await this.buckets.consume(`limit:${key}`, window.ttlMs, window.limit);
     return !decision.isBlocked;
   }
+
+  /** Read-only check whether `key` has reached `limit` active hits in its current window. */
+  isBlocked(key: string, limit: number): Promise<boolean> {
+    return this.buckets.isBlocked(`limit:${key}`, limit);
+  }
 }

@@ -49,7 +49,7 @@ jobs:
           set -euo pipefail
           npm config set prefix "$HOME/.local"
           export PATH="$HOME/.local/bin:$PATH"
-          npm i -g corepack@latest
+          npm i -g corepack@0.36.0
           corepack enable
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 

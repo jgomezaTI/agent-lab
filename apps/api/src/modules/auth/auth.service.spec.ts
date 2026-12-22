@@ -53,7 +53,7 @@ const ids = {
 
 function serviceFor(record: AuthUserRecord | null): AuthService {
   return new AuthService(
-    { findUserByEmail: () => Promise.resolve(record) } as unknown as AuthRepository,
+    { findUserByEmail: () => Promise.resolve(record), findStamp: () => Promise.resolve(null) } as unknown as AuthRepository,
     jwt,
     config,
     clock,
@@ -140,9 +140,10 @@ function refreshDoubles(record: AuthUserRecord, created: string[]): AuthReposito
         id: "row-1",
         revokedAt: null,
         expiresAt: new Date(Date.now() + 60_000),
+        familyExpiresAt: new Date(Date.now() + 86_400_000),
         familyId: "fam-1",
       }),
-    revokeById: () => Promise.resolve(undefined),
+    revokeById: () => Promise.resolve(true),
     findUserById: () => Promise.resolve(record),
     createRefresh: () => {
       created.push("issued");
@@ -214,8 +215,8 @@ describe("logout", () => {
 
 describe("AC-01 session view", () => {
   it("AC-01 describes the tenant scope and marks cookies secure only in production", async () => {
-    const view = serviceFor(null).describe({ actorId: "u1", isGlobal: false, customerIds: ["c1"], permissions: ["clientes:ver"] });
-    expect(view).toEqual({ sub: "u1", isGlobal: false, customerIds: ["c1"], permissions: ["clientes:ver"] });
+    const view = await serviceFor(null).describe({ actorId: "u1", isGlobal: false, customerIds: ["c1"], permissions: ["clientes:ver"] });
+    expect(view).toEqual({ sub: "u1", isGlobal: false, customerIds: ["c1"], permissions: ["clientes:ver"], hasTotpEnabled: false, shouldEnrollTotp: false });
     const options: unknown[] = [];
     const res = { cookie: (...args: unknown[]) => options.push(args[2]), clearCookie: () => undefined } as unknown as Response;
     const production = new AuthService(

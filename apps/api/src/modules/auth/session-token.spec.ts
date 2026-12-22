@@ -1,6 +1,6 @@
 import { MCP_PATH, MCP_RESOURCE, MCP_ROUTE } from "../../http/routes.js";
 import { describe, expect, it } from "vitest";
-import { accessTokenStillValid, businessScopes, isMcpTransport, refreshIssuedAfterPasswordChange, restrictedSessionAllows, type SessionStamp } from "./session.token.js";
+import { accessTokenStillValid, businessScopes, isAdminPermissionCode, isMcpTransport, refreshIssuedAfterPasswordChange, restrictedSessionAllows, type SessionStamp } from "./session.token.js";
 
 const CHANGED = new Date("2026-12-10T12:00:00Z");
 const BEFORE = CHANGED.getTime() / 1000 - 60;
@@ -10,10 +10,13 @@ function stamp(partial: Partial<SessionStamp> = {}): SessionStamp {
   return { tokenVersion: 1, passwordChangedAt: null, shouldChangePassword: false, ...partial };
 }
 
+const AUDIT_VIEW = "auditoria:ver";
+const CLIENTS_VIEW = "clients:ver";
+
 describe("AC-01 session token rules", () => {
   it("AC-01 a forced password change grants no business scopes", () => {
-    const permissions = [{ permission: { code: "clients:ver" } }];
-    expect(businessScopes({ ...stamp(), permissions })).toEqual(["clients:ver"]);
+    const permissions = [{ permission: { code: CLIENTS_VIEW } }];
+    expect(businessScopes({ ...stamp(), permissions })).toEqual([CLIENTS_VIEW]);
     expect(businessScopes({ ...stamp({ shouldChangePassword: true }), permissions })).toEqual([]);
   });
 
@@ -47,5 +50,19 @@ describe("AC-01 session token rules", () => {
     expect(isMcpTransport("/api/v2/mcp")).toBe(false);
     expect(restrictedSessionAllows("/api/v1/auth/me")).toBe(true);
     expect(restrictedSessionAllows("/api/v1/clients?x=/auth/me")).toBe(false);
+    expect(restrictedSessionAllows("/api/v1/auth/mfa/enroll")).toBe(true);
+    expect(restrictedSessionAllows("/api/v1/auth/mfa/confirm")).toBe(true);
+    expect(isAdminPermissionCode(AUDIT_VIEW)).toBe(true);
+    expect(isAdminPermissionCode("usuarios:editar")).toBe(true);
+    expect(isAdminPermissionCode("permisos:gestionar")).toBe(true);
+    expect(isAdminPermissionCode(CLIENTS_VIEW)).toBe(false);
+    expect(businessScopes({ ...stamp({ shouldEnrollTotp: true }), permissions: [{ permission: { code: AUDIT_VIEW } }] })).toEqual([]);
+  });
+
+  it("detects administrative roles across auditoria, usuarios, and permisos prefixes", () => {
+    expect(isAdminPermissionCode("usuarios:editar")).toBe(true);
+    expect(isAdminPermissionCode("permisos:asignar")).toBe(true);
+    expect(isAdminPermissionCode("auditoria")).toBe(true);
+    expect(isAdminPermissionCode("proyectos:ver")).toBe(false);
   });
 });
