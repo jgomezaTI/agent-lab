@@ -20,7 +20,7 @@ const WEB_PACKAGE = "../package.json";
 const UI_PACKAGE = "../../../packages/ui/package.json";
 
 describe("020 AC-18 layout polish adds no dependency and changes no baseline-free surface", () => {
-  it("020 AC-18 021 AC-19 the web and ui packages keep the dependency sets of spec 019 plus the 021-approved packages", () => {
+  it("020 AC-18 021 AC-19 023 AC-11 the web and ui packages keep the dependency sets of spec 019 plus the 021-approved packages", () => {
     const web = read(WEB_PACKAGE) as { dependencies: Readonly<Record<string, string>> };
     const ui = read(UI_PACKAGE) as { dependencies: Readonly<Record<string, string>> };
     // 021: Javier approved lucide-react on 2026-12-15 22:08 ("Sí, lucide-react y una librería de toasts"); spec 019 set plus one.

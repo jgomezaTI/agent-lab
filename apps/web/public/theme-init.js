@@ -5,3 +5,7 @@ const theme = saved === null ? "system" : saved[1];
 const isDark = theme === "dark" || (theme === "system" && globalThis.matchMedia("(prefers-color-scheme: dark)").matches);
 root.classList.toggle("dark", isDark);
 root.style.colorScheme = isDark ? "dark" : "light";
+/** @type {Record<string, unknown>} */
+const zodConfig = {};
+Reflect.set(zodConfig, "jitless", true);
+Reflect.set(globalThis, "__zod_globalConfig", zodConfig);
