@@ -6,6 +6,13 @@ import { Check, ChevronDown, ChevronUp } from "../icons"
 
 import { cn } from "../lib/utils"
 
+const WEBPACK_NONCE_KEY = "__webpack_nonce__"
+
+function readGlobalNonce(): string | undefined {
+  const value: unknown = Reflect.get(globalThis, WEBPACK_NONCE_KEY)
+  return typeof value === "string" && value.length > 0 ? value : undefined
+}
+
 const Select = SelectPrimitive.Root
 
 const SelectGroup = SelectPrimitive.Group
@@ -85,6 +92,7 @@ const SelectContent = React.forwardRef<
     >
       <SelectScrollUpButton />
       <SelectPrimitive.Viewport
+        nonce={readGlobalNonce()}
         className={cn(
           "p-1",
           position === "popper" &&
