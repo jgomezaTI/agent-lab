@@ -1,5 +1,5 @@
 import { expect, type Locator, type Page } from "@playwright/test";
-import { CUSTOMER_ID, list, STAMP, type MockRoute } from "./api-mock.ts";
+import { CUSTOMER_ID, DEFAULT_PRODUCT_PAIR, list, STAMP, type MockRoute } from "./api-mock.ts";
 import { open, type Theme } from "./layout-helpers.ts";
 import { REPOSITORY, SECRET, SECRET_NAME, SECRETS } from "./pattern-fixtures.ts";
 import { PROPOSAL, PROPOSAL_DETAIL, PROPOSAL_ID } from "./proposal-fixtures.ts";
@@ -30,7 +30,7 @@ const INTEGRATIONS = "/integrations";
 const CUSTOMER = "Cliente";
 
 export const FORMS: readonly FormCase[] = [
-  { id: "F1", path: CLIENTS, title: "Nuevo cliente", width: SM, first: "Identificador", typed: "Identificador" },
+  { id: "F1", path: CLIENTS, title: "Nuevo cliente", width: MD, first: "Identificador", typed: "Identificador" },
   { id: "F2", path: CLIENTS, title: "Nuevo producto", width: SM, menu: { row: "Enaex", item: "Nuevo producto" }, first: "Identificador", typed: "Nombre" },
   { id: "F3", path: CLIENTS, title: "Nuevo repositorio", width: MD, first: CUSTOMER, typed: "URL Git (https)" },
   { id: "F4", path: VAULT, title: "Nuevo secreto", width: SM, first: CUSTOMER, typed: "Nombre" },
@@ -79,7 +79,7 @@ export async function settled(dialog: Locator): Promise<void> {
 export const F8_DATA: readonly MockRoute[] = [
   { method: "POST", path: PROPOSALS, status: 202, body: PROPOSAL },
   { path: PROPOSALS + "/" + PROPOSAL_ID, body: PROPOSAL_DETAIL },
-  { path: "/api/v1/products", body: list([{ id: REPOSITORY.productId, customerId: CUSTOMER_ID, slug: "lms", displayName: "LMS Enaex", stackType: "moodle5-portal", createdAt: STAMP, deletedAt: null }]) },
+  { path: "/api/v1/products", body: list([{ id: REPOSITORY.productId, customerId: CUSTOMER_ID, ...DEFAULT_PRODUCT_PAIR, slug: "lms", displayName: "LMS Enaex", stackType: "moodle5-portal", createdAt: STAMP, deletedAt: null }]) },
   { path: "/api/v1/repositories", body: list([REPOSITORY]) },
 ];
 

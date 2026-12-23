@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { Injectable } from "@nestjs/common";
+import { denialOf } from "../../http/problem.js";
 import type { AuditOptions } from "./audit.decorators.js";
 
 export interface AuditRequestShape {
@@ -50,23 +51,46 @@ function firstText(...values: unknown[]): string | null {
   return null;
 }
 
+function isPresent(value: unknown): boolean {
+  if (value === null || value === undefined) return false;
+  return typeof value === "string" ? value.trim().length > 0 : true;
+}
+
+export interface ResolveAuditInput {
+  readonly options: AuditOptions;
+  readonly request: AuditRequestShape;
+  readonly result: unknown;
+  readonly error?: unknown;
+}
+
 /** Turns declarative `@Audit` options into the stored row fields. */
 @Injectable()
 export class AuditDetailsResolver {
   resolve(options: AuditOptions, request: AuditRequestShape, result: unknown): ResolvedAuditDetails {
+    return this.resolveWithError({ options, request, result });
+  }
+
+  resolveWithError(input: ResolveAuditInput): ResolvedAuditDetails {
+    const { options, request, result, error } = input;
     const output = record(result);
     const body = record(request.body);
     const params = request.params ?? {};
+    const denial = error === undefined ? { reason: "", requiredPermission: "", customerId: "" } : denialOf(error);
     const recordId = firstText(output["id"], params["id"]);
     const isCustomer = options.entity === "Customer";
     const customerId = isCustomer
       ? recordId
-      : firstText(output["customerId"], body["customerId"]);
+      : firstText(output["customerId"], body["customerId"], denial.customerId);
+    const errorMetadata = denial.reason.length > 0 ? { reason: denial.reason } : {};
     return {
       customerId,
       recordId,
       entityType: options.entity ?? "activity",
-      metadata: { ...this.metadata(options, output, body), ...(options.shouldRecordRequestMeta === true ? requestMeta(request) : {}) },
+      metadata: {
+        ...this.metadata(options, output, body),
+        ...errorMetadata,
+        ...(options.shouldRecordRequestMeta === true ? requestMeta(request) : {}),
+      },
       isFailed: this.failedByResult(options, output),
     };
   }
@@ -80,6 +104,9 @@ export class AuditDetailsResolver {
     for (const [name, field] of Object.entries(options.fields ?? {})) {
       const value = text(output[field]);
       if (value !== null) metadata[name] = value;
+    }
+    for (const [name, field] of Object.entries(options.presentFields ?? {})) {
+      if (Object.keys(output).length > 0) metadata[name] = String(isPresent(output[field]));
     }
     if (options.shouldRecordChangedFields === true) metadata["changedFields"] = Object.keys(body).sort().join(",");
     return metadata;

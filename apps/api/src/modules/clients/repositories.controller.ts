@@ -26,6 +26,7 @@ export class RepositoriesController {
   @Audit("clients.repository_registered", {
     entity: "Repository",
     fields: { repoRole: "repoRole", productId: "productId" },
+    presentFields: { hasGitCredential: "secretRefId" },
   })
   @Post()
   register(

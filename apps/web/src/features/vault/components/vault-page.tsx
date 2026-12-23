@@ -117,6 +117,26 @@ return (trigger: HTMLElement | null): void => {
 
 }
 
+function revokeFailureAlert(input: {
+  readonly error: unknown;
+  readonly secretName: string;
+  readonly trigger: HTMLElement | null;
+  readonly t: ReturnType<typeof useTranslation>["t"];
+}): ActionAlertState {
+  const { error, secretName, trigger, t } = input;
+  const isConflict = error instanceof ApiError && error.status === HTTP_CONFLICT;
+  const code = error instanceof ApiError ? error.problem?.errors?.[0]?.code : undefined;
+  let description = t(problemKey(error));
+  let technicalCode: string | null = null;
+  if (code === "bound_to_customer_mcp_config") {
+    technicalCode = code;
+  } else if (isConflict) {
+    description = t("vault.revokeBlocked");
+    technicalCode = "secret_in_use";
+  }
+  return { title: t("vault.revoke.failedTitle", { name: secretName }), description, technicalCode, correlationId: correlationOf(error), trigger };
+}
+
 function SecretActions({ secret, onRotate }: { readonly secret: SecretView; readonly onRotate: OpenRotate }): ReactElement {
   const { t } = useTranslation();
   const canRotate = usePermission("secretos:rotar");
@@ -136,16 +156,7 @@ function SecretActions({ secret, onRotate }: { readonly secret: SecretView; read
     revoke.mutateAsync(secret.id).then(
       () => { afterClose.arm(() => { toast.success(t(REVOKED.i18nKey)); }); },
       (error: unknown) => {
-        const isConflict = error instanceof ApiError && error.status === HTTP_CONFLICT;
-        afterClose.arm(() => {
-          setAlert({
-            title: t("vault.revoke.failedTitle", { name: secret.name }),
-            description: isConflict ? t("vault.revokeBlocked") : t(problemKey(error)),
-            technicalCode: isConflict ? "secret_in_use" : null,
-            correlationId: correlationOf(error),
-            trigger: revokeTriggerRef.current,
-          });
-        });
+        afterClose.arm(() => { setAlert(revokeFailureAlert({ error, secretName: secret.name, trigger: revokeTriggerRef.current, t })); });
       },
     );
 

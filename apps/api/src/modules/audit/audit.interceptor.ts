@@ -18,6 +18,23 @@ interface PendingAudit {
   readonly request: AuditedRequest;
 }
 
+function stripAuditFields(value: unknown, stripFields: readonly string[] | undefined): unknown {
+  if (stripFields === undefined || stripFields.length === 0) return value;
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return value;
+  const cleaned: Record<string, unknown> = {};
+  for (const [key, entry] of Object.entries(value as Record<string, unknown>)) {
+    if (!stripFields.includes(key)) cleaned[key] = entry;
+  }
+  return cleaned;
+}
+
+interface WriteAuditInput {
+  readonly pending: PendingAudit;
+  readonly value: unknown;
+  readonly hasThrown: boolean;
+  readonly error?: unknown;
+}
+
 /**
  * The audited handler and its success row share one transaction (ISO 27001: no mutation without
  * its audit row). Handlers are short CRUD; scans opt out (`isTransactional: false`).
@@ -55,9 +72,9 @@ export class AuditInterceptor implements NestInterceptor {
   private async finish(next: CallHandler, pending: PendingAudit): Promise<Observable<unknown>> {
     try {
       const value = pending.options.isTransactional === false ? await this.handleDirect(next, pending) : await this.handleInTransaction(next, pending);
-      return of(value);
+      return of(stripAuditFields(value, pending.options.stripFields));
     } catch (error) {
-      await this.write(pending, undefined, true);
+      await this.write({ pending, value: undefined, hasThrown: true, error });
       throw error;
     }
   }
@@ -65,19 +82,20 @@ export class AuditInterceptor implements NestInterceptor {
   private handleInTransaction(next: CallHandler, pending: PendingAudit): Promise<unknown> {
     return this.unitOfWork.run(async () => {
       const result: unknown = await firstValueFrom(next.handle());
-      await this.write(pending, result, false);
+      await this.write({ pending, value: result, hasThrown: false });
       return result;
     }, REQUEST_TRANSACTION);
   }
 
   private async handleDirect(next: CallHandler, pending: PendingAudit): Promise<unknown> {
     const result: unknown = await firstValueFrom(next.handle());
-    await this.write(pending, result, false);
+    await this.write({ pending, value: result, hasThrown: false });
     return result;
   }
 
-  private async write(pending: PendingAudit, value: unknown, hasThrown: boolean): Promise<void> {
-    const resolved = this.details.resolve(pending.options, pending.request, value);
+  private async write(input: WriteAuditInput): Promise<void> {
+    const { pending, value, hasThrown, error } = input;
+    const resolved = this.details.resolveWithError({ options: pending.options, request: pending.request, result: value, error });
     const isFailed = hasThrown || resolved.isFailed;
     const eventKey = isFailed && pending.options.onFailure !== undefined ? pending.options.onFailure : pending.eventKey;
     await this.audit.record({

@@ -2,7 +2,7 @@ import { Injectable, NotFoundException } from "@nestjs/common";
 import { CLIENT_MESSAGES, branchesDiffer } from "@agentlab/contracts/clients";
 import type { RepoRole, RepositoryCreate, RepositoryListQuery, RepositoryUpdate, RepositoryView } from "@agentlab/contracts/clients";
 import type { Page } from "@agentlab/contracts/pagination";
-import { isoOrNull, pageWindow, rethrowConflict, toPage } from "../../http/page.js";
+import { isoOrNull, pageWindow, rethrowPrismaConflict, toPage, type ConflictMatch } from "../../http/page.js";
 import { ValidationProblem } from "../../http/problem.js";
 import { ensureCustomer, ensurePermission, ensureRecord, scopeWhere } from "../authz/index.js";
 import type { TenantContext } from "../authz/index.js";
@@ -36,6 +36,18 @@ function toRepositoryView(row: RepositoryRow): RepositoryView {
 const RESTORE = "repositorios:restaurar";
 /** Binding a credential to a new git host needs a secrets permission on the customer. */
 const REBIND_SECRET = "secretos:rotar";
+const SECRETS_VIEW = "secretos:ver";
+const REPO_CONFLICTS: readonly ConflictMatch[] = [
+  {
+    constraint: "repositories_active_product_role_key",
+    conflict: { reason: "repo_role_taken", path: "repoRole", message: CLIENT_MESSAGES.duplicateRole.i18nKey },
+  },
+];
+const REPO_URL_CONFLICT = {
+  reason: "repo_git_url_taken",
+  path: "gitUrl",
+  message: CLIENT_MESSAGES.duplicateGitUrl.i18nKey,
+} as const;
 
 function listFilters(tenant: TenantContext, query: RepositoryListQuery): unknown[] {
   const filters: unknown[] = [scopeWhere(tenant, "repositorios:ver", "Repository")];
@@ -64,9 +76,14 @@ function sameBranchProblem(): ValidationProblem {
  */
 function withSecretPolicy(tenant: TenantContext, current: RepositoryRow, input: RepositoryUpdate): RepositoryUpdate {
   const isMoved = input.gitUrl !== undefined && input.gitUrl !== current.gitUrl;
-  if (!isMoved) return input;
-  if (input.secretRefId === undefined || input.secretRefId === null) return { ...input, secretRefId: null };
-  ensureCustomer(tenant, REBIND_SECRET, current.customerId);
+  if (isMoved) {
+    if (input.secretRefId === undefined || input.secretRefId === null) return { ...input, secretRefId: null };
+    ensureCustomer(tenant, REBIND_SECRET, current.customerId);
+    return input;
+  }
+  if (typeof input.secretRefId === "string" && input.secretRefId !== current.secretRefId) {
+    ensureCustomer(tenant, SECRETS_VIEW, current.customerId);
+  }
   return input;
 }
 
@@ -99,10 +116,13 @@ export class RepositoriesService {
     ensureCustomer(tenant, "repositorios:crear", input.customerId);
     await this.customers.requireActive(input.customerId);
     await this.products.requireOwned(input.productId, input.customerId);
-    if (input.secretRefId !== null) await this.vault.assertBindable(input.secretRefId, input.customerId, input.gitUrl);
+    if (input.secretRefId !== null) {
+      ensureCustomer(tenant, SECRETS_VIEW, input.customerId);
+      await this.vault.assertBindable(input.secretRefId, input.customerId, input.gitUrl);
+    }
     const row = await this.repositories
       .create({ ...input, id: this.ids.uuid() })
-      .catch((error: unknown) => rethrowConflict(error, "git_url_taken"));
+      .catch((error: unknown) => rethrowPrismaConflict(error, REPO_CONFLICTS, REPO_URL_CONFLICT));
     return toRepositoryView(row);
   }
 
@@ -115,7 +135,7 @@ export class RepositoriesService {
     if (typeof input.secretRefId === "string") await this.vault.assertBindable(input.secretRefId, current.customerId, gitUrl);
     const row = await this.repositories
       .update(id, updateData(input))
-      .catch((error: unknown) => rethrowConflict(error, "git_url_taken"));
+      .catch((error: unknown) => rethrowPrismaConflict(error, REPO_CONFLICTS, REPO_URL_CONFLICT));
     return toRepositoryView(row);
   }
 
@@ -131,7 +151,7 @@ export class RepositoriesService {
     await this.products.requireOwned(current.productId, current.customerId);
     const row = await this.repositories
       .setDeleted(id, { deletedAt: null, deletedBy: null })
-      .catch((error: unknown) => rethrowConflict(error, "git_url_taken"));
+      .catch((error: unknown) => rethrowPrismaConflict(error, REPO_CONFLICTS, REPO_URL_CONFLICT));
     return toRepositoryView(row);
   }
 

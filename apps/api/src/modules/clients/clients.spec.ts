@@ -30,8 +30,21 @@ function tenant(customerIds: string[], extra: string[] = [], base: readonly stri
   return new TenantAccessService(scopes as never).contextFor({ sub: "u1", scopes: [...base, ...extra] });
 }
 
-function customer(id: string, deletedAt: Date | null = null): CustomerRow {
-  return { id, slug: "enaex", displayName: "Enaex", status: "active", createdAt: NOW, deletedAt };
+function customer(id: string, deletedAt: Date | null = null, overrides: Partial<CustomerRow> = {}): CustomerRow {
+  return {
+    id,
+    slug: "enaex",
+    displayName: "Enaex",
+    status: "active",
+    mcpGithubOwner: null,
+    mcpTemplateRepo: null,
+    mcpProductionBranch: "master",
+    mcpIntegrationBranch: "testing",
+    mcpSecretRefId: null,
+    createdAt: NOW,
+    deletedAt,
+    ...overrides,
+  };
 }
 
 function repository(overrides: Partial<RepositoryRow> = {}): RepositoryRow {
@@ -64,9 +77,20 @@ function customersRepo(rows: Record<string, CustomerRow>): CustomersRepository {
   } as unknown as CustomersRepository;
 }
 
+const noopVault = {
+  assertCustomerMcpSecret: () => Promise.resolve(),
+  isSecretActiveForBinding: () => Promise.resolve(true),
+};
+
 describe("AC-02 customers service", () => {
   const service = (rows: Record<string, CustomerRow>, granted: string[] = []) =>
-    new CustomersService(customersRepo(rows), { grant: (_u: string, c: string) => Promise.resolve(granted.push(c)) } as never, ids, clock);
+    new CustomersService(
+      customersRepo(rows),
+      { grant: (_u: string, c: string) => Promise.resolve(granted.push(c)) } as never,
+      ids,
+      clock,
+      noopVault as never,
+    );
 
   it("AC-02 lists with filters and maps rows to views", async () => {
     const page = await service({ [A]: customer(A) }).list(await tenant([A]), { page: 1, pageSize: 20, sort: "slug", order: "asc", q: "en", status: "active" });
@@ -75,11 +99,21 @@ describe("AC-02 customers service", () => {
 
   it("AC-02 creates a client and grants the non-global creator", async () => {
     const granted: string[] = [];
-    const view = await service({}, granted).create(await tenant([]), { slug: "enaex", displayName: "Enaex" });
+    const view = await service({}, granted).create(await tenant([]), {
+      slug: "enaex",
+      displayName: "Enaex",
+      mcpProductionBranch: "master",
+      mcpIntegrationBranch: "testing",
+    });
     expect(view.id).toBe(ids.uuid());
     expect(granted).toEqual([ids.uuid()]);
     const globalGranted: string[] = [];
-    await service({}, globalGranted).create(await tenant([], ["plataforma:global"]), { slug: "x1", displayName: "X" });
+    await service({}, globalGranted).create(await tenant([], ["plataforma:global"]), {
+      slug: "x1",
+      displayName: "X",
+      mcpProductionBranch: "master",
+      mcpIntegrationBranch: "testing",
+    });
     expect(globalGranted).toEqual([]);
   });
 
@@ -100,7 +134,17 @@ describe("AC-02 customers service", () => {
   });
 });
 
-const product: ProductRow = { id: P, customerId: A, slug: "lms", displayName: "LMS", stackType: STACK, createdAt: NOW, deletedAt: null };
+const product: ProductRow = {
+  id: P,
+  customerId: A,
+  slug: "lms",
+  displayName: "LMS",
+  stackType: STACK,
+  createdAt: NOW,
+  deletedAt: null,
+  customer: { slug: "enaex", displayName: "Enaex" },
+  repositories: [],
+};
 
 function productsService(rows: Record<string, ProductRow> = { [P]: product }): ProductsService {
   const repo = {
@@ -181,14 +225,14 @@ describe("AC-02 repositories service", () => {
   };
 
   it("AC-02 registers a repository and checks the bound secret", async () => {
-    const scoped = await tenant([A]);
+    const scoped = await tenant([A], ["secretos:ver"]);
     expect((await repositoriesService({}).register(scoped, input)).repoRole).toBe("mcp_server");
     await expect(repositoriesService({}, false).register(scoped, { ...input, secretRefId: A })).rejects.toThrow(ValidationProblem);
     await expect(repositoriesService({}).register(scoped, { ...input, customerId: B })).rejects.toThrow(ForbiddenException);
   });
 
   it("AC-02 rejects an update that makes both branches equal", async () => {
-    const scoped = await tenant([A]);
+    const scoped = await tenant([A], ["secretos:ver"]);
     const service = repositoriesService({ r1: repository() });
     await expect(service.update(scoped, "r1", { integrationBranch: "master" })).rejects.toThrow(ValidationProblem);
     const updated = await service.update(scoped, "r1", { allowedPaths: ["src"], secretRefId: A, gitUrl: undefined });
@@ -217,7 +261,7 @@ describe("AC-02 repositories service", () => {
     const viewer = await tenant([A], [], [REPO_VIEW, "clients:ver"]);
     const query = { page: 1, pageSize: 20, sort: "createdAt" as const, order, includeDeleted: true };
     await expect(repositoriesService({ r1: repository() }).list(viewer, query)).rejects.toThrow(ForbiddenException);
-    const customers = new CustomersService(customersRepo({ [A]: customer(A) }), { grant: () => Promise.resolve() } as never, ids, clock);
+    const customers = new CustomersService(customersRepo({ [A]: customer(A) }), { grant: () => Promise.resolve() } as never, ids, clock, noopVault as never);
     await expect(customers.list(viewer, { page: 1, pageSize: 20, sort: "slug", order, includeDeleted: true })).rejects.toThrow(ForbiddenException);
     expect((await customers.list(await tenant([A]), { page: 1, pageSize: 20, sort: "slug", order, includeDeleted: true })).total).toBe(1);
   });
@@ -258,7 +302,9 @@ describe("AC-02 repositories service", () => {
 describe("AC-02 customers service conflicts", () => {
   it("AC-02 a unique violation on create becomes 409", async () => {
     const failing = Object.assign(customersRepo({}), { create: () => Promise.reject(Object.assign(new Error("dup"), { code: "P2002" })) });
-    const service = new CustomersService(failing, { grant: () => Promise.resolve() } as never, ids, clock);
-    await expect(service.create(await tenant([A]), { slug: "enaex", displayName: "Enaex" })).rejects.toThrow(ConflictException);
+    const service = new CustomersService(failing, { grant: () => Promise.resolve() } as never, ids, clock, noopVault as never);
+    await expect(
+      service.create(await tenant([A]), { slug: "enaex", displayName: "Enaex", mcpProductionBranch: "master", mcpIntegrationBranch: "testing" }),
+    ).rejects.toThrow(ConflictException);
   });
 });

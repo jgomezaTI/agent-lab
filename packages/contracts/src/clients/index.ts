@@ -1,5 +1,14 @@
 import { z } from "zod";
 import { pageSearch, paginationQuery, queryFlag } from "../pagination/index.js";
+import {
+  GITHUB_OWNER_PATTERN,
+  isValidTemplateRepo,
+  MCP_CONFIG_MESSAGES,
+  mcpGithubOwnerSchema,
+  mcpTemplateRepoSchema,
+} from "./mcp-config.js";
+
+export { GITHUB_OWNER_PATTERN, isValidTemplateRepo, mcpGithubOwnerSchema, mcpTemplateRepoSchema };
 
 const MAX_NAME = 120;
 const MAX_SLUG = 64;
@@ -33,12 +42,15 @@ export const CLIENT_MESSAGES = {
   sameBranch: { i18nKey: "repos.validation.sameBranch" },
   forbiddenPathsRequired: { i18nKey: "repos.validation.forbiddenPathsRequired" },
   httpsOnly: { i18nKey: "repos.validation.httpsOnly" },
+  duplicateRole: { i18nKey: "repos.validation.duplicateRole" },
+  duplicateGitUrl: { i18nKey: "repos.validation.duplicateGitUrl" },
+  ...MCP_CONFIG_MESSAGES,
 } as const;
 
 const MIN_SLUG = 2;
 const slug = z.string().min(MIN_SLUG).max(MAX_SLUG).regex(SLUG_PATTERN);
 const displayName = z.string().trim().min(1).max(MAX_NAME);
-const branch = z.string().min(1).max(MAX_BRANCH).regex(BRANCH_PATTERN);
+const branch = z.string().min(1).max(MAX_BRANCH).regex(BRANCH_PATTERN, CLIENT_MESSAGES.invalidBranch.i18nKey);
 const repoPath = z.string().min(1).max(MAX_PATH).regex(REPO_PATH_PATTERN);
 
 const PRIVATE_HOST_NAME = /^(?:localhost|.+\.localhost|.+\.local|.+\.internal|.+\.home\.arpa)$/;
@@ -93,10 +105,39 @@ export const gitUrlSchema = z
   .pipe(z.url({ protocol: /^https$/, message: CLIENT_MESSAGES.httpsOnly.i18nKey }))
   .meta({ format: "uri" });
 
-export const customerCreateSchema = z.object({ slug, displayName }).strict();
+export const customerCreateSchema = z
+  .object({
+    slug,
+    displayName,
+    mcpGithubOwner: mcpGithubOwnerSchema.nullable().optional(),
+    mcpTemplateRepo: mcpTemplateRepoSchema.nullable().optional(),
+    mcpProductionBranch: branch.default("master"),
+    mcpIntegrationBranch: branch.default("testing"),
+  })
+  .strict()
+  .refine((value) => branchesDiffer(value.mcpProductionBranch, value.mcpIntegrationBranch), {
+    message: CLIENT_MESSAGES.mcpSameBranch.i18nKey,
+    path: ["mcpIntegrationBranch"],
+  });
 export const customerUpdateSchema = z
   .object({ displayName: displayName.optional(), status: z.enum(CUSTOMER_STATUSES).optional() })
   .strict();
+export const customerMcpConfigUpdateSchema = z
+  .object({
+    mcpGithubOwner: mcpGithubOwnerSchema.nullable().optional(),
+    mcpTemplateRepo: mcpTemplateRepoSchema.nullable().optional(),
+    mcpProductionBranch: branch.optional(),
+    mcpIntegrationBranch: branch.optional(),
+    mcpSecretRefId: z.uuid().nullable().optional(),
+  })
+  .strict()
+  .refine(
+    (value) =>
+      value.mcpProductionBranch === undefined ||
+      value.mcpIntegrationBranch === undefined ||
+      branchesDiffer(value.mcpProductionBranch, value.mcpIntegrationBranch),
+    { message: CLIENT_MESSAGES.mcpSameBranch.i18nKey, path: ["mcpIntegrationBranch"] },
+  );
 
 export const productCreateSchema = z
   .object({ customerId: z.uuid(), slug, displayName, stackType: z.enum(STACK_TYPES) })
@@ -158,7 +199,9 @@ export const repositoryListQuery = paginationQuery(["createdAt", "gitUrl", "repo
 export const idParamSchema = z.object({ id: z.uuid() }).strict();
 
 export type CustomerCreate = z.infer<typeof customerCreateSchema>;
+export type CustomerCreateInput = z.input<typeof customerCreateSchema>;
 export type CustomerUpdate = z.infer<typeof customerUpdateSchema>;
+export type CustomerMcpConfigUpdate = z.infer<typeof customerMcpConfigUpdateSchema>;
 export type ProductCreate = z.infer<typeof productCreateSchema>;
 export type ProductUpdate = z.infer<typeof productUpdateSchema>;
 export type RepositoryCreate = z.infer<typeof repositoryCreateSchema>;
@@ -173,16 +216,38 @@ export interface CustomerView {
   readonly slug: string;
   readonly displayName: string;
   readonly status: CustomerStatus;
+  readonly mcpGithubOwner: string | null;
+  readonly mcpTemplateRepo: string | null;
+  readonly mcpProductionBranch: string;
+  readonly mcpIntegrationBranch: string;
+  readonly mcpSecretRefId: string | null;
+  readonly hasMcpSecretRef: boolean;
   readonly createdAt: string;
   readonly deletedAt: string | null;
+}
+
+export interface ProductRepoSummaryView {
+  readonly id: string;
+  readonly gitUrl: string;
+  readonly productionBranch: string;
+  readonly integrationBranch: string;
+}
+
+export interface ProductRepoSlotView {
+  readonly isConnected: boolean;
+  readonly repository: ProductRepoSummaryView | null;
 }
 
 export interface ProductView {
   readonly id: string;
   readonly customerId: string;
+  readonly customerSlug: string;
+  readonly customerDisplayName: string;
   readonly slug: string;
   readonly displayName: string;
   readonly stackType: StackType;
+  readonly productRepo: ProductRepoSlotView;
+  readonly mcpRepo: ProductRepoSlotView;
   readonly createdAt: string;
   readonly deletedAt: string | null;
 }
@@ -211,16 +276,38 @@ export const customerResponseSchema: z.ZodType<CustomerView> = z.object({
   slug: z.string(),
   displayName: z.string(),
   status: z.enum(CUSTOMER_STATUSES),
+  mcpGithubOwner: isoOrNull,
+  mcpTemplateRepo: isoOrNull,
+  mcpProductionBranch: z.string(),
+  mcpIntegrationBranch: z.string(),
+  mcpSecretRefId: isoOrNull,
+  hasMcpSecretRef: z.boolean(),
   createdAt: z.string(),
   deletedAt: isoOrNull,
+});
+
+export const productRepoSummaryResponseSchema: z.ZodType<ProductRepoSummaryView> = z.object({
+  id: z.string(),
+  gitUrl: z.string(),
+  productionBranch: z.string(),
+  integrationBranch: z.string(),
+});
+
+export const productRepoSlotResponseSchema: z.ZodType<ProductRepoSlotView> = z.object({
+  isConnected: z.boolean(),
+  repository: productRepoSummaryResponseSchema.nullable(),
 });
 
 export const productResponseSchema: z.ZodType<ProductView> = z.object({
   id: z.string(),
   customerId: z.string(),
+  customerSlug: z.string(),
+  customerDisplayName: z.string(),
   slug: z.string(),
   displayName: z.string(),
   stackType: z.enum(STACK_TYPES),
+  productRepo: productRepoSlotResponseSchema,
+  mcpRepo: productRepoSlotResponseSchema,
   createdAt: z.string(),
   deletedAt: z.string().nullable(),
 });

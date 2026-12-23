@@ -13,6 +13,7 @@ model SecretReference {
   deletedAt     DateTime?       @map("deleted_at")
   deletedBy     String?         @map("deleted_by")
   customer      Customer        @relation(fields: [customerId], references: [id])
+  mcpCustomers  Customer[]      @relation("CustomerMcpSecret")
   versions      SecretVersion[]
   repositories  Repository[]
 

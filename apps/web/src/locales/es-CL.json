@@ -69,10 +69,38 @@
     "fields": {
       "slug": "Identificador",
       "displayName": "Nombre",
-      "products": "Productos"
+      "products": "Productos",
+      "mcpConfig": "Configuración MCP"
     },
     "actions": {
-      "create": "Crear cliente"
+      "create": "Crear cliente",
+      "configureMcp": "Configurar MCP"
+    },
+    "mcpConfig": {
+      "title": "Configuración MCP de {{name}}",
+      "save": "Guardar configuración MCP",
+      "sectionTitle": "Configuración de repositorios MCP (opcional)",
+      "sectionHint": "Define la organización GitHub, ramas y plantilla por defecto para los servidores MCP de sus productos.",
+      "status": {
+        "unconfigured": "Sin configurar"
+      },
+      "fields": {
+        "githubOwner": "Organización o dueño en GitHub",
+        "templateRepo": "Repositorio plantilla MCP (owner/repo, opcional)",
+        "productionBranch": "Rama de producción MCP por defecto",
+        "integrationBranch": "Rama de integración MCP por defecto",
+        "secretRef": "Credencial GitHub (Bóveda)",
+        "noSecret": "Sin credencial (ninguna)",
+        "noEligibleSecrets": "Este cliente aún no tiene credenciales GitHub PAT activas en la Bóveda. Puedes asignarla más tarde.",
+        "secretPermissionRequired": "No tienes permiso para ver secretos de la Bóveda; puedes editar los demás campos MCP."
+      },
+      "validation": {
+        "invalidGithubOwner": "Ingresa un nombre válido de organización o usuario de GitHub.",
+        "invalidTemplateRepo": "Usa el formato owner/repositorio sin protocolo ni credenciales.",
+        "invalidBranch": "Ingresa un nombre de rama Git válido.",
+        "sameBranch": "La rama de producción y la de integración MCP deben ser distintas.",
+        "incompatibleSecret": "Selecciona una credencial GitHub PAT activa de este cliente autorizada para github.com."
+      }
     },
     "search": "Buscar cliente",
     "empty": "Crea el primero para empezar.",
@@ -82,11 +110,25 @@
     }
   },
   "products": {
+    "title": "Productos y pares de repositorios",
+    "emptyTitle": "Aún no hay productos",
+    "empty": "Crea un producto desde el menú de acciones de un cliente para vincular sus repositorios.",
+    "filterCustomer": "Filtrar por cliente",
     "fields": {
+      "customer": "Cliente",
+      "product": "Producto",
+      "productRepo": "Repo del producto",
+      "mcpRepo": "Repo servidor MCP",
       "stackType": "Stack"
     },
+    "repoStatus": {
+      "connected": "Conectado",
+      "pending": "Pendiente"
+    },
     "actions": {
-      "create": "Crear producto"
+      "create": "Crear producto",
+      "connectProductRepo": "Conectar repo de producto",
+      "connectMcpRepo": "Conectar repo MCP"
     }
   },
   "repos": {
@@ -99,6 +141,8 @@
       "gitUrl": "URL Git (https)",
       "productionBranch": "Rama de producción",
       "integrationBranch": "Rama de integración",
+      "allowedPaths": "Rutas permitidas (separadas por coma)",
+      "allowedPathsHint": "Opcional. Limita las carpetas que la fábrica puede modificar en cambios de producto.",
       "forbiddenPaths": "Rutas prohibidas (separadas por coma)",
       "scannedFiles": "Archivos escaneados",
       "secret": "Secreto",
@@ -116,7 +160,9 @@
     "validation": {
       "sameBranch": "La rama de producción (master) y la rama de integración (testing) deben ser distintas.",
       "forbiddenPathsRequired": "Indica al menos una ruta prohibida.",
-      "httpsOnly": "Usa una URL https sin credenciales."
+      "httpsOnly": "Usa una URL https sin credenciales.",
+      "duplicateRole": "Este producto ya tiene un repositorio activo con ese rol.",
+      "duplicateGitUrl": "Ya existe un repositorio registrado con esa URL Git."
     },
     "emptyTitle": "Aún no hay repositorios",
     "hint": {
@@ -179,6 +225,7 @@
     "writeOnly": "Los valores se guardan cifrados y nunca se vuelven a mostrar.",
     "empty": "Los secretos que registres aparecerán aquí.",
     "revokeBlocked": "No se puede revocar: hay repositorios que usan este secreto.",
+    "revokeBlockedByCustomerMcp": "No se puede revocar: la configuración MCP de la organización usa este secreto.",
     "fields": {
       "name": "Nombre",
       "provider": "Proveedor",
@@ -263,6 +310,7 @@
       "clients": {
         "customer_created": "Cliente creado",
         "customer_updated": "Cliente actualizado",
+        "customer_mcp_config_updated": "Configuración MCP de cliente actualizada",
         "customer_deleted": "Cliente eliminado",
         "customer_restored": "Cliente restaurado",
         "product_created": "Producto creado",
@@ -738,6 +786,9 @@
       "rule": "Regla creada",
       "proposal": "Propuesta creada",
       "knowledgeServer": "Servidor de conocimiento registrado"
+    },
+    "updated": {
+      "customerMcpConfig": "Configuración MCP actualizada"
     }
   },
   "formDialog": {

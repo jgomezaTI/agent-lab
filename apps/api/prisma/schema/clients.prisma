@@ -1,25 +1,32 @@
 model Customer {
-  id           String              @id
-  slug         String
-  displayName  String              @map("display_name")
-  status       String              @default("active")
-  createdAt    DateTime            @default(now()) @map("created_at")
-  updatedAt    DateTime            @updatedAt @map("updated_at")
-  deletedAt    DateTime?           @map("deleted_at")
-  deletedBy    String?             @map("deleted_by")
-  products     Product[]
-  repositories Repository[]
-  secrets      SecretReference[]
-  scans        RepoScanSnapshot[]
-  tools        McpToolRecord[]
-  scopes       UserCustomerScope[]
-  proposals    ChangeProposal[]
-  jiraConnections JiraConnection[]
-  jiraRules       JiraRoutingRule[]
-  jiraDeliveries  JiraWebhookDelivery[]
-  knowledgeServers KnowledgeMcpServer[]
+  id                   String               @id
+  slug                 String
+  displayName          String               @map("display_name")
+  status               String               @default("active")
+  mcpGithubOwner       String?              @map("mcp_github_owner")
+  mcpTemplateRepo      String?              @map("mcp_template_repo")
+  mcpProductionBranch  String               @default("master") @map("mcp_production_branch")
+  mcpIntegrationBranch String               @default("testing") @map("mcp_integration_branch")
+  mcpSecretRefId       String?              @map("mcp_secret_ref_id")
+  createdAt            DateTime             @default(now()) @map("created_at")
+  updatedAt            DateTime             @updatedAt @map("updated_at")
+  deletedAt            DateTime?            @map("deleted_at")
+  deletedBy            String?              @map("deleted_by")
+  mcpSecretRef         SecretReference?     @relation("CustomerMcpSecret", fields: [mcpSecretRefId], references: [id])
+  products             Product[]
+  repositories         Repository[]
+  secrets              SecretReference[]
+  scans                RepoScanSnapshot[]
+  tools                McpToolRecord[]
+  scopes               UserCustomerScope[]
+  proposals            ChangeProposal[]
+  jiraConnections      JiraConnection[]
+  jiraRules            JiraRoutingRule[]
+  jiraDeliveries       JiraWebhookDelivery[]
+  knowledgeServers     KnowledgeMcpServer[]
 
   @@index([deletedAt, displayName])
+  @@index([mcpSecretRefId])
   @@map("customers")
 }
 

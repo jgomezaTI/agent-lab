@@ -1,5 +1,5 @@
 import { expect, test, type Dialog, type Locator, type Page } from "@playwright/test";
-import { CUSTOMER_ID, STAMP } from "./api-mock.ts";
+import { CUSTOMER_ID, DEFAULT_CUSTOMER_MCP, STAMP } from "./api-mock.ts";
 import { DESKTOP } from "./layout-helpers.ts";
 import { delayPost, F8_DATA, gate, fillProposal, formCase, historyMove, openForm, PROPOSALS, visit } from "./form-dialog-fixtures.ts";
 import { apiCalls, problemBody } from "./pattern-fixtures.ts";
@@ -13,7 +13,7 @@ import { PROPOSAL } from "./proposal-fixtures.ts";
 const F1 = formCase("F1");
 const CLIENTS_API = "/api/v1/clients";
 const CLIENTS = /\/clients$/u;
-const CREATED = { id: CUSTOMER_ID, slug: "habitat", displayName: "Habitat", status: "active", createdAt: STAMP, deletedAt: null };
+const CREATED = { id: CUSTOMER_ID, slug: "habitat", displayName: "Habitat", status: "active", ...DEFAULT_CUSTOMER_MCP, createdAt: STAMP, deletedAt: null };
 const SAVE_MS = 800;
 const BUSY = "Guardando…";
 const TOAST = "li[data-tone='success']";

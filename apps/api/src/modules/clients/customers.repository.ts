@@ -7,6 +7,11 @@ export interface CustomerRow {
   slug: string;
   displayName: string;
   status: string;
+  mcpGithubOwner: string | null;
+  mcpTemplateRepo: string | null;
+  mcpProductionBranch: string;
+  mcpIntegrationBranch: string;
+  mcpSecretRefId: string | null;
   createdAt: Date;
   deletedAt: Date | null;
 }
@@ -16,6 +21,11 @@ const CUSTOMER_SELECT = {
   slug: true,
   displayName: true,
   status: true,
+  mcpGithubOwner: true,
+  mcpTemplateRepo: true,
+  mcpProductionBranch: true,
+  mcpIntegrationBranch: true,
+  mcpSecretRefId: true,
   createdAt: true,
   deletedAt: true,
 } as const;
@@ -25,6 +35,26 @@ export interface CustomerPageArgs {
   skip: number;
   take: number;
   orderBy: Record<string, "asc" | "desc">;
+}
+
+export interface CustomerCreateData {
+  id: string;
+  slug: string;
+  displayName: string;
+  mcpGithubOwner?: string | null;
+  mcpTemplateRepo?: string | null;
+  mcpProductionBranch?: string;
+  mcpIntegrationBranch?: string;
+}
+
+export interface CustomerUpdateData {
+  displayName?: string;
+  status?: string;
+  mcpGithubOwner?: string | null;
+  mcpTemplateRepo?: string | null;
+  mcpProductionBranch?: string;
+  mcpIntegrationBranch?: string;
+  mcpSecretRefId?: string | null;
 }
 
 @Injectable()
@@ -51,15 +81,24 @@ export class CustomersRepository {
     return this.prisma.customer.findUnique({ where: { id }, select: CUSTOMER_SELECT });
   }
 
-  create(data: { id: string; slug: string; displayName: string }): Promise<CustomerRow> {
+  /** True while any non-deleted customer (active or inactive) references this Vault secret. */
+  async isSecretBoundByCustomer(secretRefId: string): Promise<boolean> {
+    const count = await this.prisma.customer.count({ where: { mcpSecretRefId: secretRefId, deletedAt: null } });
+    return count > 0;
+  }
+
+  create(data: CustomerCreateData): Promise<CustomerRow> {
     return this.prisma.customer.create({ data, select: CUSTOMER_SELECT });
   }
 
-  update(id: string, data: { displayName?: string; status?: string }): Promise<CustomerRow> {
+  update(id: string, data: CustomerUpdateData): Promise<CustomerRow> {
     return this.prisma.customer.update({ where: { id }, data, select: CUSTOMER_SELECT });
   }
 
-  setDeleted(id: string, mark: { deletedAt: Date | null; deletedBy: string | null }): Promise<CustomerRow> {
+  setDeleted(
+    id: string,
+    mark: { deletedAt: Date | null; deletedBy: string | null; mcpSecretRefId?: string | null },
+  ): Promise<CustomerRow> {
     return this.prisma.customer.update({ where: { id }, data: mark, select: CUSTOMER_SELECT });
   }
 }

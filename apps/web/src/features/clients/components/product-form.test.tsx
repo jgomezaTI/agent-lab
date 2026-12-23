@@ -2,11 +2,11 @@
 import type { CustomerView } from "@agentlab/contracts/clients";
 import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { renderWithSession, stubApi } from "../../../shared/testing/render";
+import { DEFAULT_CUSTOMER_MCP, renderWithSession, stubApi } from "../../../shared/testing/render";
 import { ProductForm } from "./product-form";
 
 const CUSTOMERS: readonly CustomerView[] = [
-  { id: "c1", displayName: "Acme", slug: "acme", status: "active", createdAt: "2026-12-23T00:00:00Z", deletedAt: null },
+  { id: "c1", displayName: "Acme", slug: "acme", status: "active", ...DEFAULT_CUSTOMER_MCP, createdAt: "2026-12-23T00:00:00Z", deletedAt: null },
 ];
 
 afterEach(() => {

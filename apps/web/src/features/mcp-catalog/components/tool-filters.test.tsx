@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { page, renderWithSession, stubApi } from "../../../shared/testing/render";
+import { DEFAULT_CUSTOMER_MCP, page, renderWithSession, stubApi } from "../../../shared/testing/render";
 import { complianceOf, lifecycleOf, ToolFilterBar } from "./tool-filters";
 
 afterEach(() => {
@@ -18,7 +18,7 @@ describe("AC-05 tool filters", () => {
   });
 
   it("AC-05 resets to page 1 when a filter changes", async () => {
-    stubApi([{ path: "/api/v1/clients", body: page([{ id: "c1", slug: "enaex", displayName: "Enaex", status: "active", createdAt: "x", deletedAt: null }]) }]);
+    stubApi([{ path: "/api/v1/clients", body: page([{ id: "c1", slug: "enaex", displayName: "Enaex", status: "active", ...DEFAULT_CUSTOMER_MCP, createdAt: "x", deletedAt: null }]) }]);
     const onChange = vi.fn();
     renderWithSession(<ToolFilterBar filters={{ page: 3, customerId: "", lifecycleStatus: "", compliant: "" }} onChange={onChange} />);
     await screen.findByRole("option", { name: "Enaex" });

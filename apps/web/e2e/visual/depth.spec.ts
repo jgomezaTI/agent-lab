@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { CUSTOMER_ID, CUSTOMERS, list, mockApi, STAMP } from "../api-mock.ts";
+import { CUSTOMER_ID, CUSTOMERS, DEFAULT_CUSTOMER_MCP, list, mockApi, STAMP } from "../api-mock.ts";
 import { EMPTY_PAGES, setThemeCookie, VAULT_STATUS } from "../shell-fixtures.ts";
 import { fixVisualClock, VISUAL_NOW } from "./visual-clock.ts";
 
@@ -11,7 +11,7 @@ const AUDIT = "/api/v1/audit-logs";
 const CLIENTS = "/api/v1/clients";
 const PAUSE_MS = 60_000;
 const CREATE = "Crear cliente";
-const CUSTOMER = { id: CUSTOMER_ID, slug: "enaex", displayName: "Enaex", status: "active", createdAt: STAMP, deletedAt: null };
+const CUSTOMER = { id: CUSTOMER_ID, slug: "enaex", displayName: "Enaex", status: "active", ...DEFAULT_CUSTOMER_MCP, createdAt: STAMP, deletedAt: null };
 const ACTORS = ["ana.rojas", "javier.gomez", "banco.internacional", "anonymous"] as const;
 const RESULTS = ["success", "failure", "success", "denied"] as const;
 const EVENTS = ACTORS.map((actorId, index) => ({

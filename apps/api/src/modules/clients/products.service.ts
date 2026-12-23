@@ -1,24 +1,64 @@
 import { Injectable, NotFoundException } from "@nestjs/common";
-import type { ProductCreate, ProductListQuery, ProductUpdate, ProductView, StackType } from "@agentlab/contracts/clients";
+import type {
+  ProductCreate,
+  ProductListQuery,
+  ProductRepoSlotView,
+  ProductUpdate,
+  ProductView,
+  RepoRole,
+  StackType,
+} from "@agentlab/contracts/clients";
 import type { Page } from "@agentlab/contracts/pagination";
 import { isoOrNull, pageWindow, rethrowConflict, toPage } from "../../http/page.js";
 import { ValidationProblem } from "../../http/problem.js";
-import { ensureCustomer, ensurePermission, ensureRecord, scopeWhere, type TenantContext } from "../authz/index.js";
+import {
+  ensureCustomer,
+  ensurePermission,
+  ensureRecord,
+  hasCustomerPermission,
+  scopeWhere,
+  type TenantContext,
+} from "../authz/index.js";
 import { SystemClock, SystemIdGenerator } from "../platform/index.js";
 import { INCLUDE_DELETED } from "../prisma/index.js";
 import { CustomersService } from "./customers.service.js";
-import { ProductsRepository, type ProductRow } from "./products.repository.js";
+import { ProductsRepository, type ProductRepositoryProjection, type ProductRow } from "./products.repository.js";
 
 const PRODUCT_RESTORE = "productos:restaurar";
+const REPOS_VIEW = "repositorios:ver";
 const SLUG_TAKEN = "slug_taken";
 
-function toProductView(row: ProductRow): ProductView {
+function toRepoSlot(
+  repositories: readonly ProductRepositoryProjection[],
+  role: RepoRole,
+  canViewRepoDetails: boolean,
+): ProductRepoSlotView {
+  const found = repositories.find((repo) => repo.repoRole === role);
+  if (found === undefined) return { isConnected: false, repository: null };
+  return {
+    isConnected: true,
+    repository: canViewRepoDetails
+      ? {
+          id: found.id,
+          gitUrl: found.gitUrl,
+          productionBranch: found.productionBranch,
+          integrationBranch: found.integrationBranch,
+        }
+      : null,
+  };
+}
+
+function toProductView(row: ProductRow, canViewRepoDetails: boolean): ProductView {
   return {
     id: row.id,
     customerId: row.customerId,
+    customerSlug: row.customer.slug,
+    customerDisplayName: row.customer.displayName,
     slug: row.slug,
     displayName: row.displayName,
     stackType: row.stackType as StackType,
+    productRepo: toRepoSlot(row.repositories, "product_app", canViewRepoDetails),
+    mcpRepo: toRepoSlot(row.repositories, "mcp_server", canViewRepoDetails),
     createdAt: row.createdAt.toISOString(),
     deletedAt: isoOrNull(row.deletedAt),
   };
@@ -29,6 +69,8 @@ function listFilters(tenant: TenantContext, query: ProductListQuery): unknown[] 
   if (query.includeDeleted === true) {
     ensurePermission(tenant, PRODUCT_RESTORE, "Product");
     filters.push(scopeWhere(tenant, PRODUCT_RESTORE, "Product"), INCLUDE_DELETED);
+  } else {
+    filters.push({ customer: { deletedAt: null } });
   }
   if (query.customerId !== undefined) {
     ensureCustomer(tenant, "productos:ver", query.customerId);
@@ -48,7 +90,8 @@ export class ProductsService {
 
   async list(tenant: TenantContext, query: ProductListQuery): Promise<Page<ProductView>> {
     const { rows, total } = await this.products.page({ where: { AND: listFilters(tenant, query) }, ...pageWindow(query) });
-    return toPage(rows.map(toProductView), total, query);
+    const items = rows.map((row) => toProductView(row, hasCustomerPermission(tenant, REPOS_VIEW, row.customerId)));
+    return toPage(items, total, query);
   }
 
   async create(tenant: TenantContext, input: ProductCreate): Promise<ProductView> {
@@ -57,7 +100,7 @@ export class ProductsService {
     const row = await this.products
       .create({ id: this.ids.uuid(), ...input })
       .catch((error: unknown) => rethrowConflict(error, SLUG_TAKEN));
-    return toProductView(row);
+    return toProductView(row, hasCustomerPermission(tenant, REPOS_VIEW, row.customerId));
   }
 
   async update(tenant: TenantContext, id: string, input: ProductUpdate): Promise<ProductView> {
@@ -66,13 +109,15 @@ export class ProductsService {
     const data: { displayName?: string; stackType?: string } = {};
     if (input.displayName !== undefined) data.displayName = input.displayName;
     if (input.stackType !== undefined) data.stackType = input.stackType;
-    return toProductView(await this.products.update(id, data));
+    const updated = await this.products.update(id, data);
+    return toProductView(updated, hasCustomerPermission(tenant, REPOS_VIEW, updated.customerId));
   }
 
   async remove(tenant: TenantContext, id: string): Promise<ProductView> {
     await this.load(tenant, "productos:eliminar", id);
     const mark = { deletedAt: new Date(this.clock.now()), deletedBy: tenant.actorId };
-    return toProductView(await this.products.setDeleted(id, mark));
+    const removed = await this.products.setDeleted(id, mark);
+    return toProductView(removed, hasCustomerPermission(tenant, REPOS_VIEW, removed.customerId));
   }
 
   async restore(tenant: TenantContext, id: string): Promise<ProductView> {
@@ -81,7 +126,7 @@ export class ProductsService {
     const row = await this.products
       .setDeleted(id, { deletedAt: null, deletedBy: null })
       .catch((error: unknown) => rethrowConflict(error, SLUG_TAKEN));
-    return toProductView(row);
+    return toProductView(row, hasCustomerPermission(tenant, REPOS_VIEW, row.customerId));
   }
 
   /** Active product of `customerId`; otherwise a 422 on `productId`. */

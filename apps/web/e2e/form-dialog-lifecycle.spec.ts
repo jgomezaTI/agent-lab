@@ -1,5 +1,5 @@
 import { expect, test, type Locator } from "@playwright/test";
-import { CUSTOMER_ID, STAMP } from "./api-mock.ts";
+import { CUSTOMER_ID, DEFAULT_CUSTOMER_MCP, DEFAULT_PRODUCT_PAIR, STAMP } from "./api-mock.ts";
 import { DESKTOP } from "./layout-helpers.ts";
 import { delayPost, F8_DATA, gate, fillProposal, formCase, openForm, openPage, triggerOf } from "./form-dialog-fixtures.ts";
 import { apiCalls, problemBody, REPOSITORY, SECRET, SECRETS } from "./pattern-fixtures.ts";
@@ -8,7 +8,7 @@ import { PROPOSAL_ID } from "./proposal-fixtures.ts";
 /** Spec 022 T052: pending state, failures kept inline, success toast after the close and focus return (split from form-dialog.spec.ts for the 300-line cap). */
 const CLIENTS_API = "/api/v1/clients";
 const CREATE_CLIENT = "Crear cliente";
-const CUSTOMER_BODY = { id: CUSTOMER_ID, slug: "habitat", displayName: "Habitat", status: "active", createdAt: STAMP, deletedAt: null };
+const CUSTOMER_BODY = { id: CUSTOMER_ID, slug: "habitat", displayName: "Habitat", status: "active", ...DEFAULT_CUSTOMER_MCP, createdAt: STAMP, deletedAt: null };
 const TOASTS = /^Avisos/u;
 const DANGER_TOAST = "li[data-tone='danger']";
 
@@ -91,7 +91,7 @@ test.describe("022 T052 submit lifecycle", () => {
 
   test("022 AC-17 F2 saves from the row menu and focus returns to that row's Acciones button", async ({ page }) => {
     const form = formCase("F2");
-    const product = { id: REPOSITORY.productId, customerId: CUSTOMER_ID, slug: "lms", displayName: "LMS", stackType: "moodle5-portal", createdAt: STAMP, deletedAt: null };
+    const product = { id: REPOSITORY.productId, customerId: CUSTOMER_ID, ...DEFAULT_PRODUCT_PAIR, slug: "lms", displayName: "LMS", stackType: "moodle5-portal", createdAt: STAMP, deletedAt: null };
     await openPage(page, form);
     await delayPost(page, "/api/v1/products", { status: 201, body: product });
     const dialog = await openForm(page, form);

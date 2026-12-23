@@ -2,6 +2,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import "../../../i18n";
+import { DEFAULT_CUSTOMER_MCP } from "../../../shared/testing/render";
 import { Choices, CustomerField } from "./form-parts";
 
 afterEach(() => {
@@ -22,7 +23,7 @@ describe("AC-02 integration form parts", () => {
     const field = { name: "customerId", onChange: () => Promise.resolve(), onBlur: () => Promise.resolve(), ref: () => undefined };
     render(
       <CustomerField
-        customers={[{ id: "c1", slug: "enaex", displayName: "Enaex", status: "active", createdAt: "x", deletedAt: null }]}
+        customers={[{ id: "c1", slug: "enaex", displayName: "Enaex", status: "active", ...DEFAULT_CUSTOMER_MCP, createdAt: "x", deletedAt: null }]}
         field={field}
         error="Selecciona una opción."
       />,
