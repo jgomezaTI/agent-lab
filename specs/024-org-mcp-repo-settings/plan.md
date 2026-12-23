@@ -68,11 +68,11 @@ Every mutating event in `spec.md` is recorded in the same `UnitOfWork` transacti
 
 | Event Key | Nest Handler & Decorator | Catalog Entry (`packages/contracts/src/audit/index.ts`) | Safe Metadata Recorded | Transaction & Result |
 | --- | --- | --- | --- | --- |
-| `clients.customer_created` | `ClientsController.create` — `@Audit("clients.customer_created", { entity: "Customer", fields: { slug: "slug", mcpGithubOwner: "mcpGithubOwner", hasMcpDefaults: "hasMcpDefaults" } })` | Existing (`tone: "success"`) | `customerId`, `slug`, `mcpGithubOwner`, `hasMcpDefaults` | Same `UnitOfWork` tx (`success`) |
-| `clients.customer_mcp_config_updated` | `ClientsController.updateMcpConfig` — `@Audit("clients.customer_mcp_config_updated", { entity: "Customer", fields: { mcpGithubOwner: "mcpGithubOwner", mcpTemplateRepo: "mcpTemplateRepo", mcpProductionBranch: "mcpProductionBranch", mcpIntegrationBranch: "mcpIntegrationBranch", hasMcpSecretRef: "hasMcpSecretRef" } })` | **New** (`i18nKey: "activity.events.clients.customer_mcp_config_updated"`, `tone: "neutral"`) | `customerId`, `mcpGithubOwner`, `mcpTemplateRepo`, `mcpProductionBranch`, `mcpIntegrationBranch`, `hasMcpSecretRef` | Same `UnitOfWork` tx (`success`) |
-| `clients.repository_registered` | `RepositoriesController.register` — `@Audit("clients.repository_registered", { entity: "Repository", fields: { repoRole: "repoRole", productId: "productId", hasSecretRef: "hasSecretRef" } })` | Existing (`tone: "success"`) | `customerId`, `productId`, `repositoryId`, `repoRole`, `hasSecretRef` | Same `UnitOfWork` tx (`success`) |
-| `clients.customer_restored` | `ClientsController.restore` — `@Audit("clients.customer_restored", { entity: "Customer", fields: { slug: "slug", clearedRevokedMcpSecret: "clearedRevokedMcpSecret" } })` | Existing (`tone: "neutral"`) | `customerId`, `slug`, `clearedRevokedMcpSecret` | Same `UnitOfWork` tx (`success`) |
-| `vault.secret_revoked` | `VaultController.revoke` — `@Audit("vault.secret_revoked", { entity: "SecretReference", onFailure: "vault.secret_revoked" })` | Existing (`tone: "warning"`) | `customerId`, `secretRefId`, `reason` (`bound_to_customer_mcp_config` / `bound_to_repository`) | Same tx on `success`; explicit `denied` row on `ConflictProblem` throw |
+| `clients.customer_created` | `ClientsController.create` — `@Audit("clients.customer_created", { entity: "Customer", fields: { slug: "slug", mcpGithubOwner: "mcpGithubOwner" }, presentFields: { hasMcpDefaults: "mcpGithubOwner" } })` | Existing (`tone: "success"`) | `customerId`, `slug`, `mcpGithubOwner`, `hasMcpDefaults` | Same `UnitOfWork` tx (`success`) |
+| `clients.customer_mcp_config_updated` | `ClientsController.updateMcpConfig` — `@Audit("clients.customer_mcp_config_updated", { entity: "Customer", fields: { mcpGithubOwner: "mcpGithubOwner", mcpTemplateRepo: "mcpTemplateRepo", mcpProductionBranch: "mcpProductionBranch", mcpIntegrationBranch: "mcpIntegrationBranch", hasMcpCredential: "hasMcpSecretRef" } })` | **New** (`i18nKey: "activity.events.clients.customer_mcp_config_updated"`, `tone: "neutral"`) | `customerId`, `mcpGithubOwner`, `mcpTemplateRepo`, `mcpProductionBranch`, `mcpIntegrationBranch`, `hasMcpCredential` | Same `UnitOfWork` tx (`success`) |
+| `clients.repository_registered` | `RepositoriesController.register` — `@Audit("clients.repository_registered", { entity: "Repository", fields: { repoRole: "repoRole", productId: "productId" }, presentFields: { hasGitCredential: "secretRefId" } })` | Existing (`tone: "success"`) | `customerId`, `productId`, `repositoryId`, `repoRole`, `hasGitCredential` | Same `UnitOfWork` tx (`success`) |
+| `clients.customer_restored` | `ClientsController.restore` — `@Audit("clients.customer_restored", { entity: "Customer", fields: { slug: "slug", hasClearedRevokedMcpCredential: "hasClearedRevokedMcpCredential" }, stripFields: ["hasClearedRevokedMcpCredential"] })` | Existing (`tone: "neutral"`) | `customerId`, `slug`, `hasClearedRevokedMcpCredential` *(stripped before HTTP JSON serialization)* | Same `UnitOfWork` tx (`success`) |
+| `vault.secret_revoked` | `VaultController.revoke` — `@Audit("vault.secret_revoked", { entity: "SecretReference", onFailure: "vault.secret_revoked" })` | Existing (`tone: "warning"`) | `customerId`, `reason` (`bound_to_customer_mcp_config` / `bound_to_repository`); `subjectId` = credential ID | Same tx on `success`; explicit `denied` row on `ConflictProblem` throw |
 | `authz.access_denied` | `ProblemFilter.recordDenial` (global) | Existing (`tone: "danger"`) | `requiredPermission`, `route`, `reason`, `customerId`, `status` | Recorded on 401/403/tenant 404 (`denied`) |
 
 Pure reads (`GET /clients`, `GET /products`, `GET /repositories`) are not audited.
@@ -96,7 +96,7 @@ Pure reads (`GET /clients`, `GET /products`, `GET /repositories`) are not audite
 - **Existing capability reused**: Extending existing `Customer` table and `ClientsModule` / `VaultModule` / `clients` web feature directly rather than creating redundant tables or duplicate modules.
 - **Custom implementation required**: Yes — additive columns on `Customer`, partial unique index on `Repository`, `CustomerMcpSecretBindingCheck`, `ConflictProblem`, `PATCH /clients/:id/mcp-config`, `CustomerMcpConfigForm`, and `ProductsSection`.
 - **Justification**: Native entities already own these domains; additive extensions avoid parallel sources of truth.
-- **Risks introduced**: Pre-existing duplicate active `(product_id, repo_role)` rows would fail the partial unique index migration (mitigated by fail-fast policy and `upgrade-on-data` verification); additive `CustomerView`/`ProductView` fields are backward-compatible with `check-api-contract.mjs` once `api-snapshots/openapi-v1.json` is regenerated.
+- **Risks introduced**: Pre-existing duplicate active `(product_id, repo_role)` rows would fail the partial unique index migration (mitigated by fail-fast policy and `upgrade-on-data` verification); additive `CustomerView`/`ProductView` fields are backward-compatible once `apps/api/openapi.json` and `packages/contracts/src/client.ts` are regenerated from `packages/contracts/src/index.ts#ROUTES`; upgrading F1 ("Nuevo cliente") from `sm` (480 px) to `md` (560 px) supersedes 022 FR-019 sizing and updates `form-dialog-fixtures.ts` (`F1.width: MD`) while flagging 3 weekly visual baselines (`form-dialog-light`, `toast-light`, `empty-state-light`) for owner review.
 
 ## MAS Stack Validation
 
@@ -151,11 +151,14 @@ specs/024-org-mcp-repo-settings/
 
 ```text
 packages/contracts/src/
+├── index.ts                                        # Register PATCH /api/v1/clients/{id}/mcp-config in ROUTES
+├── client.ts                                       # Regenerated typed API client
 ├── audit/index.ts                                  # Add clients.customer_mcp_config_updated
-├── clients/index.ts                                # MCP schemas, CustomerView & ProductView extensions
-└── clients/clients.spec.ts                         # Unit tests for new schemas & validators
+├── vault/index.ts                                  # Add VAULT_MESSAGES.revokeBlockedByCustomerMcp i18nKey
+└── clients/index.ts                                # MCP schemas, CLIENT_MESSAGES i18nKeys, CustomerView & ProductView extensions
 
 apps/api/
+├── openapi.json                                    # Deterministically regenerated OpenAPI spec
 ├── prisma/
 │   ├── schema/clients.prisma                       # Customer MCP columns & FK index
 │   ├── schema/vault.prisma                         # Inverse mcpCustomers relation
@@ -164,20 +167,21 @@ apps/api/
 └── src/
     ├── http/problem.ts                             # Add ConflictProblem (409 + RFC 9457 errors)
     ├── http/page.ts                                # Constraint-aware conflict helper
-    ├── modules/audit/audit.interceptor.ts          # Capture safe denial reason/customerId on failure/conflict
-    ├── modules/audit/audit-details.service.ts      # Support error-carried reason/customerId metadata
+    ├── modules/audit/audit.interceptor.ts          # Capture safe denial reason/customerId & strip audit-only fields
+    ├── modules/audit/audit-details.service.ts      # Support presentFields & error-carried reason/customerId metadata
     ├── modules/vault/secret-bindings.service.ts    # Add bindingReason / findBindingReason
     ├── modules/vault/vault.repository.ts           # Return structured binding reason in revokeUnbound
     ├── modules/vault/vault.service.ts              # Throw ConflictProblem + isSecretActiveForBinding helper
     ├── modules/vault/vault.controller.ts           # onFailure: "vault.secret_revoked"
+    ├── modules/clients/clients-contracts.spec.ts   # Unit tests for new Zod schemas & validators
     ├── modules/clients/customers.repository.ts     # Select/write MCP columns + isSecretBoundByCustomer
     ├── modules/clients/customers.service.ts        # updateMcpConfig, read masking, atomic restore cleanup
     ├── modules/clients/clients.controller.ts       # PATCH /clients/:id/mcp-config + extended audit metadata
     ├── modules/clients/customer-mcp-bindings.service.ts  # SecretBindingCheck registered on init
-    ├── modules/clients/products.repository.ts      # Single-query customer + active repo pair projection
-    ├── modules/clients/products.service.ts         # Permission-aware ProductView pair slot mapping
+    ├── modules/clients/products.repository.ts      # Shared PRODUCT_SELECT joining customer + active repo pair
+    ├── modules/clients/products.service.ts         # Permission-aware ProductView pair slot mapping across all methods
     ├── modules/clients/repositories.service.ts     # secretos:ver parity + repo_role_taken vs repo_git_url_taken
-    ├── modules/clients/repositories.controller.ts  # hasSecretRef audit metadata
+    ├── modules/clients/repositories.controller.ts  # hasGitCredential audit metadata via presentFields
     └── modules/clients/clients.module.ts           # Register CustomerMcpSecretBindings
 
 apps/web/src/
@@ -188,17 +192,22 @@ apps/web/src/
 └── features/clients/
     ├── api/clients.ts                              # useUpdateCustomerMcpConfig, useProductsPage, useCustomerSecrets
     └── components/
-        ├── clients-page.tsx                        # MCP overview column, ProductsSection, Configurar MCP modal, prefilled RepositoryForm
+        ├── clients-page.tsx                        # MCP overview column, ProductsSection, Configurar MCP modal (2nd menu item), prefilled RepositoryForm
         ├── customer-form.tsx                       # Optional MCP defaults fieldset + per-field aria errors
+        ├── customer-form.test.tsx                  # Sibling Testing Library test for CustomerForm
         ├── customer-mcp-config-form.tsx            # New modal form for organization MCP configuration
+        ├── customer-mcp-config-form.test.tsx       # Sibling Testing Library test
         ├── products-section.tsx                    # Dedicated products & repository pairs section
-        ├── repository-form.tsx                     # Prefill defaults, conditional allowedPaths, secret select, per-field aria errors
-        └── *.test.tsx                              # Testing Library tests covering 024 AC-01..AC-10
+        ├── products-section.test.tsx               # Sibling Testing Library test
+        ├── repository-form.tsx                     # Prefill defaults, conditional allowedPaths, secret select after forbiddenPaths, per-field aria errors
+        └── repository-form.test.tsx                # Updated & extended Testing Library tests
 
 apps/web/e2e/
-└── clients-mcp-settings.spec.ts                    # Playwright + axe-core (@critical) covering 024 AC-01..AC-10
+├── api-mock.ts                                     # Updated CustomerView / ProductView fixtures
+├── form-dialog-fixtures.ts                         # Update F1 width to MD (560 px) & fixtures
+├── clients-mcp-settings.spec.ts                    # Playwright (@critical) core flows (<300 lines)
+└── clients-mcp-settings-a11y.spec.ts               # Playwright + axe-core light/dark/mobile matrix (<300 lines)
 
-api-snapshots/openapi-v1.json                       # Deterministically regenerated OpenAPI spec
 package.json                                        # Add --spec specs/024-org-mcp-repo-settings to verify
 ```
 
