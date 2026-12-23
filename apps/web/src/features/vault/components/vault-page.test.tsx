@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { expectCleanClose, expectDirtyCloseAsks, openFormDialog, typeInto } from "../../../shared/testing/form-dialog-cases";
-import { page, renderWithSession, stubApi, VIEWER_SESSION, type StubRoute } from "../../../shared/testing/render";
+import { DEFAULT_CUSTOMER_MCP, page, renderWithSession, stubApi, VIEWER_SESSION, type StubRoute } from "../../../shared/testing/render";
 import { VaultPage } from "./vault-page";
 
 const VAULT_ROUTE = "/vault";
@@ -23,7 +23,7 @@ const secret = {
   createdAt: "2026-12-10T00:00:00Z",
 };
 const routes: readonly StubRoute[] = [
-  { path: "/api/v1/clients", body: page([{ id: C1, slug: "enaex", displayName: "Enaex", status: "active", createdAt: "x", deletedAt: null }]) },
+  { path: "/api/v1/clients", body: page([{ id: C1, slug: "enaex", displayName: "Enaex", status: "active", ...DEFAULT_CUSTOMER_MCP, createdAt: "x", deletedAt: null }]) },
   { path: SECRETS_PATH, body: page([secret]) },
   { method: "POST", path: SECRETS_PATH + "/" + secret.id + "/test", body: { isOk: true, latencyMs: 3 } },
   { method: "POST", path: SECRETS_PATH + "/" + secret.id + "/rotate", body: { ...secret, version: 2 } },
@@ -35,6 +35,8 @@ const SAVE = "Guardar secreto";
 const VALUE = "Valor";
 const NEW_VALUE = "Nuevo valor";
 const ROTATE = "Rotar";
+const ABOUT_BLANK = "about:blank";
+const ACTIONS_PREFIX = "Acciones para ";
 
 async function fillSecret(dialog: HTMLElement): Promise<void> {
   await within(dialog).findAllByRole("option", { name: "Enaex" });
@@ -91,7 +93,7 @@ describe("AC-04 secret vault page", () => {
   });
 
   it("022 AC-10 a failed save keeps the dialog open with every value, the secret included, and an inline error", async () => {
-    stubApi([{ method: "POST", path: SECRETS_PATH, status: 500, body: { type: "about:blank", title: "Error", status: 500, instance: SECRETS_PATH, correlationId: "c" } }, ...routes]);
+    stubApi([{ method: "POST", path: SECRETS_PATH, status: 500, body: { type: ABOUT_BLANK, title: "Error", status: 500, instance: SECRETS_PATH, correlationId: "c" } }, ...routes]);
     renderWithSession(<VaultPage />, undefined, VAULT_ROUTE);
     expect(await screen.findByText(SECRET_NAME)).toBeTruthy();
     const dialog = await openFormDialog(NEW_SECRET, NEW_SECRET);
@@ -120,7 +122,7 @@ describe("AC-04 secret vault page", () => {
   it("AC-04 tests a connection and hides actions without permissions", async () => {
     stubApi(routes);
     renderWithSession(<VaultPage />, undefined, VAULT_ROUTE);
-    fireEvent.pointerDown(await screen.findByRole("button", { name: "Acciones para " + SECRET_NAME }), { button: 0, ctrlKey: false, pointerType: "mouse" });
+    fireEvent.pointerDown(await screen.findByRole("button", { name: ACTIONS_PREFIX + SECRET_NAME }), { button: 0, ctrlKey: false, pointerType: "mouse" });
     fireEvent.click(await screen.findByRole("menuitem", { name: "Probar conexión" }));
     expect(await screen.findByText("Conexión correcta")).toBeTruthy();
     cleanup();
@@ -158,7 +160,7 @@ describe("AC-04 secret vault page", () => {
   });
 
   it("022 AC-10 Q4 a failed rotation shows the shared problem copy inline and keeps the dialog open", async () => {
-    stubApi([{ method: "POST", path: SECRETS_PATH + "/" + secret.id + "/rotate", status: 500, body: { type: "about:blank", title: "Error", status: 500, instance: "x", correlationId: "c" } }, ...routes]);
+    stubApi([{ method: "POST", path: SECRETS_PATH + "/" + secret.id + "/rotate", status: 500, body: { type: ABOUT_BLANK, title: "Error", status: 500, instance: "x", correlationId: "c" } }, ...routes]);
     renderWithSession(<VaultPage />, undefined, VAULT_ROUTE);
     expect(await screen.findByText(SECRET_NAME)).toBeTruthy();
     const dialog = await openRotate();
@@ -168,10 +170,34 @@ describe("AC-04 secret vault page", () => {
     expect(screen.queryByText("No se pudo rotar el secreto. Intenta de nuevo.")).toBeNull();
     expect(within(dialog).getByLabelText<HTMLInputElement>(NEW_VALUE).value).toBe(RAW);
   });
+
+  it("024 AC-04 shows the specific es-CL message when revoking a credential bound to customer MCP config", async () => {
+    stubApi([
+      {
+        method: "DELETE",
+        path: SECRETS_PATH + "/" + secret.id,
+        status: 409,
+        body: {
+          type: ABOUT_BLANK,
+          title: "Conflict",
+          status: 409,
+          instance: SECRETS_PATH,
+          correlationId: "c",
+          errors: [{ path: "secretRefId", code: "bound_to_customer_mcp_config", message: "vault.revokeBlockedByCustomerMcp" }],
+        },
+      },
+      ...routes,
+    ]);
+    renderWithSession(<VaultPage />, undefined, VAULT_ROUTE);
+    fireEvent.pointerDown(await screen.findByRole("button", { name: ACTIONS_PREFIX + SECRET_NAME }), { button: 0, ctrlKey: false, pointerType: "mouse" });
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Revocar" }));
+    fireEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Revocar" }));
+    expect((await screen.findByRole("alert")).textContent).toContain("No se puede revocar: la configuración MCP de la organización usa este secreto.");
+  });
 });
 
 async function openRotate(): Promise<HTMLElement> {
-  fireEvent.pointerDown(screen.getByRole("button", { name: "Acciones para " + SECRET_NAME }), { button: 0, ctrlKey: false, pointerType: "mouse" });
+  fireEvent.pointerDown(screen.getByRole("button", { name: ACTIONS_PREFIX + SECRET_NAME }), { button: 0, ctrlKey: false, pointerType: "mouse" });
   fireEvent.click(await screen.findByRole("menuitem", { name: ROTATE }));
   return screen.findByRole("dialog", { name: "Rotar " + SECRET_NAME });
 }

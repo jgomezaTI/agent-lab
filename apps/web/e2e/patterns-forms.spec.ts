@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { CUSTOMER_ID, CUSTOMERS, list, mockApi, type MockRoute } from "./api-mock.ts";
+import { CUSTOMER_ID, CUSTOMERS, DEFAULT_CUSTOMER_MCP, list, mockApi, type MockRoute } from "./api-mock.ts";
 import { apiCalls, CONNECTION, problemBody, RULE, SECRET, SECRET_NAME, SECRETS } from "./pattern-fixtures.ts";
 import { COMPLIANCE, PROPOSAL, PROPOSAL_DETAIL, PROPOSAL_ID } from "./proposal-fixtures.ts";
 import { EMPTY_PAGES, VAULT_STATUS } from "./shell-fixtures.ts";
@@ -37,7 +37,7 @@ const DIALOG_FORMS: readonly DialogForm[] = [
     label: "Nuevo cliente",
     submit: "Crear cliente",
     post: "/api/v1/clients",
-    body: { id: CUSTOMER_ID, slug: "habitat", displayName: "Habitat", status: "active", createdAt: "2026-12-10T15:00:00.000Z", deletedAt: null },
+    body: { id: CUSTOMER_ID, slug: "habitat", displayName: "Habitat", status: "active", ...DEFAULT_CUSTOMER_MCP, createdAt: "2026-12-10T15:00:00.000Z", deletedAt: null },
     toast: "Cliente creado",
     fill: [["Identificador", "habitat"], ["Nombre", "Habitat"]],
   },

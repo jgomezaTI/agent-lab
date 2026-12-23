@@ -4,6 +4,7 @@ import { PlatformModule } from "../platform/index.js";
 import { PrismaModule } from "../prisma/index.js";
 import { VaultModule } from "../vault/index.js";
 import { ClientsController } from "./clients.controller.js";
+import { CustomerMcpSecretBindings } from "./customer-mcp-bindings.service.js";
 import { CustomersRepository } from "./customers.repository.js";
 import { CustomersService } from "./customers.service.js";
 import { ProductsController } from "./products.controller.js";
@@ -18,6 +19,7 @@ import { RepositoriesService } from "./repositories.service.js";
   controllers: [ClientsController, ProductsController, RepositoriesController],
   providers: [
     CustomersRepository,
+    CustomerMcpSecretBindings,
     CustomersService,
     ProductsRepository,
     ProductsService,

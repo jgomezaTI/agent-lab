@@ -43,6 +43,10 @@ export interface StoredSecret {
 /** The AWS write of a new secret runs inside this transaction (SDK: 2 attempts x 5 s). */
 const STORE_TRANSACTION = { maxWait: 5000, timeout: 15_000 } as const;
 
+export type RevokeUnboundResult =
+  | { readonly kind: "revoked"; readonly row: SecretRow }
+  | { readonly kind: "bound"; readonly reason: string };
+
 export interface NewSecret {
   id: string;
   customerId: string;
@@ -146,19 +150,24 @@ export class VaultRepository {
 
   /**
    * Locks the reference row, re-checks that no live repository (nor any other registered binding,
-   * such as a Jira connection) uses it, then revokes. Returns null while something still binds it.
-   * `isBoundElsewhere` runs inside this transaction, after the lock, so a concurrent binding either
-   * committed before (and is seen) or waits on its `FOR SHARE` and then finds the secret revoked.
+   * such as a Jira connection or Customer MCP config) uses it, then revokes.
    */
-  revokeUnbound(id: string, mark: { deletedAt: Date; deletedBy: string }, isBoundElsewhere: (id: string) => Promise<boolean>): Promise<SecretRow | null> {
+  revokeUnbound(
+    id: string,
+    mark: { deletedAt: Date; deletedBy: string },
+    findExternalReason: (id: string) => Promise<string | null>,
+  ): Promise<RevokeUnboundResult> {
     return this.prisma.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT id FROM secret_references WHERE id = ${id} FOR UPDATE`;
       const counted = await tx.secretReference.findUnique({
         where: { id },
         select: { _count: { select: { repositories: { where: { deletedAt: null } } } } },
       });
-      if ((counted?._count.repositories ?? 0) > 0 || (await isBoundElsewhere(id))) return null;
-      return tx.secretReference.update({ where: { id }, data: { status: "revoked", ...mark }, select: SECRET_SELECT });
+      if ((counted?._count.repositories ?? 0) > 0) return { kind: "bound", reason: "bound_to_repository" };
+      const externalReason = await findExternalReason(id);
+      if (externalReason !== null) return { kind: "bound", reason: externalReason };
+      const row = await tx.secretReference.update({ where: { id }, data: { status: "revoked", ...mark }, select: SECRET_SELECT });
+      return { kind: "revoked", row };
     });
   }
 }

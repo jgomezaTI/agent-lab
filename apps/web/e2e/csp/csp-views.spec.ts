@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { CUSTOMER_ID, CUSTOMERS, list, mockApi, STAMP, type MockRoute } from "../api-mock.ts";
+import { CUSTOMER_ID, CUSTOMERS, DEFAULT_CUSTOMER_MCP, list, mockApi, STAMP, type MockRoute } from "../api-mock.ts";
 import { AUDIT, DESKTOP, EVENTS, THEMES } from "../layout-helpers.ts";
 import { problemBody, SECRET, SECRET_NAME, SECRETS } from "../pattern-fixtures.ts";
 import { EMPTY_PAGES, ROUTES, setThemeCookie, VAULT_STATUS } from "../shell-fixtures.ts";
@@ -14,7 +14,7 @@ const HTTP_CREATED = 201;
 const HTTP_SERVER_ERROR = 500;
 const MAX_TRIGGER_GAP_PX = 24;
 const VIEWPORT_TOLERANCE_PX = 2;
-const CUSTOMER = { id: CUSTOMER_ID, slug: "enaex", displayName: "Enaex", status: "active", createdAt: STAMP, deletedAt: null };
+const CUSTOMER = { id: CUSTOMER_ID, slug: "enaex", displayName: "Enaex", status: "active", ...DEFAULT_CUSTOMER_MCP, createdAt: STAMP, deletedAt: null };
 
 const BASE_ROUTES: readonly MockRoute[] = [
   CUSTOMERS,

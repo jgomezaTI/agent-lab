@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { CUSTOMER_ID, CUSTOMERS, list, mockApi, STAMP, type MockRoute } from "./api-mock.ts";
+import { CUSTOMER_ID, CUSTOMERS, DEFAULT_CUSTOMER_MCP, list, mockApi, STAMP, type MockRoute } from "./api-mock.ts";
 import { DESKTOP, MOBILE, THEMES } from "./layout-helpers.ts";
 import { problemBody, SECRET, SECRET_NAME, SECRETS } from "./pattern-fixtures.ts";
 import { COMPLIANCE, PROPOSAL, PROPOSAL_DETAIL, PROPOSAL_ID } from "./proposal-fixtures.ts";
@@ -20,7 +20,7 @@ const APPROVED = "Propuesta aprobada";
 const FAILED = "No se pudo guardar";
 const SUCCESS = "li[data-tone='success']";
 const DANGER = "li[data-tone='danger']";
-const CUSTOMER = { id: CUSTOMER_ID, slug: "enaex", displayName: "Enaex", status: "active", createdAt: STAMP, deletedAt: null };
+const CUSTOMER = { id: CUSTOMER_ID, slug: "enaex", displayName: "Enaex", status: "active", ...DEFAULT_CUSTOMER_MCP, createdAt: STAMP, deletedAt: null };
 const BASE: readonly MockRoute[] = [CUSTOMERS, ...EMPTY_PAGES, VAULT_STATUS];
 
 async function tick(page: Page, ms = FRAME_MS): Promise<void> {

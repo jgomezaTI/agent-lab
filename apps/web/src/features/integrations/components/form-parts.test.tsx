@@ -3,6 +3,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import type { FieldErrors } from "react-hook-form";
 import { afterEach, describe, expect, it } from "vitest";
 import "../../../i18n";
+import { DEFAULT_CUSTOMER_MCP } from "../../../shared/testing/render";
 import { Choices, CustomerField, FormAlerts } from "./form-parts";
 
 afterEach(() => {
@@ -31,7 +32,7 @@ describe("AC-02 integration form parts", () => {
 
   it("AC-02 lists the customers under the Cliente label", () => {
     const field = { name: "customerId", onChange: () => Promise.resolve(), onBlur: () => Promise.resolve(), ref: () => undefined };
-    render(<CustomerField customers={[{ id: "c1", slug: "enaex", displayName: "Enaex", status: "active", createdAt: "x", deletedAt: null }]} field={field} />);
+    render(<CustomerField customers={[{ id: "c1", slug: "enaex", displayName: "Enaex", status: "active", ...DEFAULT_CUSTOMER_MCP, createdAt: "x", deletedAt: null }]} field={field} />);
     expect(screen.getByLabelText("Cliente")).toBeTruthy();
     expect(screen.getByRole("option", { name: "Enaex" })).toBeTruthy();
   });

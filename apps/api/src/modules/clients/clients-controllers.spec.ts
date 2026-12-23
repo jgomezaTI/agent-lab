@@ -28,8 +28,9 @@ describe("AC-02 thin controllers delegate to services", () => {
     const query = { page: 1, pageSize: 20, sort: "slug" as const, order: "asc" as const };
     const results = await Promise.all([
       clients.list(scoped, query),
-      clients.create(scoped, { slug: "a1", displayName: "A" }),
+      clients.create(scoped, { slug: "a1", displayName: "A", mcpProductionBranch: "master", mcpIntegrationBranch: "testing" }),
       clients.update(scoped, { id: A }, {}),
+      clients.updateMcpConfig(scoped, { id: A }, { mcpGithubOwner: "mas-consultores" }),
       clients.remove(scoped, { id: A }),
       clients.restore(scoped, { id: A }),
       products.list(scoped, query),
@@ -44,7 +45,7 @@ describe("AC-02 thin controllers delegate to services", () => {
       repos.restore(scoped, { id: "r1" }),
     ]);
     expect(results.map((result) => (result as unknown as { name: string }).name)).toEqual([
-      "list", "create", "update", "remove", "restore", "list", "create", "update", "remove", "restore",
+      "list", "create", "update", "updateMcpConfig", "remove", "restore", "list", "create", "update", "remove", "restore",
       "list", "register", "update", "remove", "restore",
     ]);
   });

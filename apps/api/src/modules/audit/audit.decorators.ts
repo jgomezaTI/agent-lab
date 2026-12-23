@@ -15,6 +15,10 @@ export interface AuditOptions {
   readonly entity?: string;
   /** Metadata name -> result field. */
   readonly fields?: Readonly<Record<string, string>>;
+  /** Metadata name -> result field whose non-null/non-empty presence is recorded as `"true"` / `"false"`. */
+  readonly presentFields?: Readonly<Record<string, string>>;
+  /** Internal audit-only result keys removed from the returned HTTP response object after auditing. */
+  readonly stripFields?: readonly string[];
   /** Constant metadata, for example `{ softDelete: "true" }`. */
   readonly flags?: Readonly<Record<string, string>>;
   /** Store the request body keys as `changedFields`. */

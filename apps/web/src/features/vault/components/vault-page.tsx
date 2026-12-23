@@ -27,6 +27,7 @@ import { ListState } from "../../../shared/components/list-state";
 import { useAfterClose } from "../../../shared/hooks/use-after-close";
 import { useFailureToast } from "../../../shared/hooks/use-failure-toast";
 import { useToast } from "../../../shared/hooks/use-toast";
+import { problemKey } from "../../../shared/components/problem-message";
 
 const NEW_SECRET = { i18nKey: "actions.newSecret" } as const;
 const REVOKED = { i18nKey: "toast.revoked" } as const;
@@ -71,7 +72,7 @@ function SecretActions({ secret, onRotate }: { readonly secret: SecretView; read
         onConfirm={confirmRevoke}
       />
       {test.data ? <span role="status">{test.data.isOk ? t("vault.test.ok") : t("vault.test.failed")}</span> : null}
-      {revoke.isError ? <span role="alert">{t("vault.revokeBlocked")}</span> : null}
+      {revoke.isError ? <span role="alert">{t(problemKey(revoke.error))}</span> : null}
     </div>
   );
 }

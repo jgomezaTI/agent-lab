@@ -2,12 +2,14 @@
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { expectCleanClose, expectDirtyCloseAsks, expectFocusOn, expectTypeEraseClean, openFormDialog, typeInto } from "../../../shared/testing/form-dialog-cases";
-import { page, renderWithSession, stubApi, VIEWER_SESSION, type StubRoute } from "../../../shared/testing/render";
+import { DEFAULT_CUSTOMER_MCP, DEFAULT_PRODUCT_PAIR, page, renderWithSession, stubApi, VIEWER_SESSION, type StubRoute } from "../../../shared/testing/render";
 import { ClientsPage } from "./clients-page";
 
 const CLIENTS_ROUTE = "/clients";
 const REPOS_PATH = "/api/v1/repositories";
 const CLIENTS_PATH = "/api/v1/clients";
+const PRODUCTS_PATH = "/api/v1/products";
+const MCP_OWNER = "MAS-Consultores";
 const CREATED_AT = "2026-12-10T00:00:00Z";
 const MASTER = "master";
 const GIT_URL = "https://github.com/MAS-Consultores/enaex-mcp.git";
@@ -42,7 +44,8 @@ const snapshot = {
   createdAt: CREATED_AT,
 };
 const routes: readonly StubRoute[] = [
-  { path: CLIENTS_PATH, body: page([{ id: C1, slug: "enaex", displayName: "Enaex", status: "active", createdAt: CREATED_AT, deletedAt: null }]) },
+  { path: CLIENTS_PATH, body: page([{ id: C1, slug: "enaex", displayName: "Enaex", status: "active", ...DEFAULT_CUSTOMER_MCP, createdAt: CREATED_AT, deletedAt: null }]) },
+  { path: PRODUCTS_PATH, body: page([]) },
   { path: REPOS_PATH, body: page([repository]) },
   { method: "POST", path: `/api/v1/repositories/${repository.id}/scans`, status: 201, body: snapshot },
 ];
@@ -65,7 +68,7 @@ describe("AC-02 clients and repositories page", () => {
   });
 
   it("021 review N4 the empty client list does not repeat its title in the description", async () => {
-    stubApi([{ path: CLIENTS_PATH, body: page([]) }, { path: REPOS_PATH, body: page([]) }]);
+    stubApi([{ path: CLIENTS_PATH, body: page([]) }, { path: PRODUCTS_PATH, body: page([]) }, { path: REPOS_PATH, body: page([]) }]);
     renderWithSession(<ClientsPage />, undefined, CLIENTS_ROUTE);
     expect(await screen.findByText("Aún no hay clientes")).toBeTruthy();
     expect(screen.getByText("Crea el primero para empezar.").textContent).toBe("Crea el primero para empezar.");
@@ -98,7 +101,7 @@ describe("AC-02 clients and repositories page", () => {
 const NEW_CLIENT = "Nuevo cliente";
 const SLUG = "Identificador";
 const customerRoutes: readonly StubRoute[] = [
-  { method: "POST", path: CLIENTS_PATH, status: 201, body: { id: "c2", slug: "habitat", displayName: "Habitat", status: "active", createdAt: CREATED_AT, deletedAt: null } },
+  { method: "POST", path: CLIENTS_PATH, status: 201, body: { id: "c2", slug: "habitat", displayName: "Habitat", status: "active", ...DEFAULT_CUSTOMER_MCP, createdAt: CREATED_AT, deletedAt: null } },
   ...routes,
 ];
 
@@ -135,10 +138,11 @@ const C2 = "44444444-4444-4444-8444-444444444444";
 const NEW_PRODUCT = "Nuevo producto";
 const twoCustomers: readonly StubRoute[] = [
   { path: CLIENTS_PATH, body: page([
-    { id: C1, slug: "enaex", displayName: "Enaex", status: "active", createdAt: CREATED_AT, deletedAt: null },
-    { id: C2, slug: "habitat", displayName: "Habitat", status: "active", createdAt: CREATED_AT, deletedAt: null },
+    { id: C1, slug: "enaex", displayName: "Enaex", status: "active", ...DEFAULT_CUSTOMER_MCP, createdAt: CREATED_AT, deletedAt: null },
+    { id: C2, slug: "habitat", displayName: "Habitat", status: "active", ...DEFAULT_CUSTOMER_MCP, createdAt: CREATED_AT, deletedAt: null },
   ]) },
-  { method: "POST", path: "/api/v1/products", status: 201, body: { id: "p9", customerId: C2, slug: "lms", displayName: "LMS", stackType: "moodle5-portal", createdAt: CREATED_AT, deletedAt: null } },
+  { method: "POST", path: PRODUCTS_PATH, status: 201, body: { id: "p9", customerId: C2, slug: "lms", displayName: "LMS", stackType: "moodle5-portal", ...DEFAULT_PRODUCT_PAIR, createdAt: CREATED_AT, deletedAt: null } },
+  { path: PRODUCTS_PATH, body: page([]) },
   { path: REPOS_PATH, body: page([]) },
 ];
 
@@ -175,7 +179,7 @@ describe("022 F2 Nuevo producto from the row menu", () => {
     await typeInto(dialog, "Nombre", "LMS");
     fireEvent.click(within(dialog).getByRole("button", { name: "Crear producto" }));
     await waitFor(() => { expect(screen.queryByRole("dialog")).toBeNull(); });
-    expect(calls.filter((call) => call.method === "POST" && call.path === "/api/v1/products")).toHaveLength(1);
+    expect(calls.filter((call) => call.method === "POST" && call.path === PRODUCTS_PATH)).toHaveLength(1);
     await waitFor(() => { expect(document.activeElement).toBe(screen.getByRole("button", { name: "Acciones para Habitat" })); });
   });
 });
@@ -204,5 +208,41 @@ describe("022 F3 Nuevo repositorio", () => {
     const trigger = await screen.findByRole("button", { name: NEW_REPOSITORY });
     expect(trigger.getAttribute("aria-haspopup")).toBe("dialog");
     expect(trigger.hasAttribute("aria-expanded")).toBe(false);
+  });
+});
+
+describe("024 MCP config modal and ProductsSection prefill", () => {
+  it("024 AC-02 AC-06 opens Configurar MCP from row menu and prefills Nuevo repositorio from ProductsSection", async () => {
+    const productItem = {
+      id: "22222222-2222-4222-8222-222222222222",
+      customerId: C1,
+      slug: "lms",
+      displayName: "LMS Enaex",
+      stackType: "moodle5-portal",
+      ...DEFAULT_PRODUCT_PAIR,
+      createdAt: CREATED_AT,
+      deletedAt: null,
+    };
+    stubApi([
+      { path: CLIENTS_PATH, body: page([{ id: C1, slug: "enaex", displayName: "Enaex", status: "active", ...DEFAULT_CUSTOMER_MCP, mcpGithubOwner: MCP_OWNER, createdAt: CREATED_AT, deletedAt: null }]) },
+      { path: PRODUCTS_PATH, body: page([productItem]) },
+      { path: "/api/v1/secrets", body: page([]) },
+      { path: REPOS_PATH, body: page([]) },
+    ]);
+    renderWithSession(<ClientsPage />, undefined, CLIENTS_ROUTE);
+    expect(await screen.findByText(MCP_OWNER)).toBeTruthy();
+
+    fireEvent.pointerDown(screen.getByRole("button", { name: "Acciones para Enaex" }), { button: 0, ctrlKey: false, pointerType: "mouse" });
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Configurar MCP" }));
+    const mcpDialog = await screen.findByRole("dialog", { name: "Configuración MCP de Enaex" });
+    expect(within(mcpDialog).getByLabelText<HTMLInputElement>("Organización o dueño en GitHub").value).toBe(MCP_OWNER);
+    await expectCleanClose(mcpDialog);
+
+    fireEvent.pointerDown(screen.getByRole("button", { name: "Acciones para LMS Enaex" }), { button: 0, ctrlKey: false, pointerType: "mouse" });
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Conectar repo MCP" }));
+    const repoDialog = await screen.findByRole("dialog", { name: "Nuevo repositorio" });
+    expect(within(repoDialog).getByLabelText<HTMLSelectElement>("Cliente").value).toBe(C1);
+    expect(within(repoDialog).getByLabelText<HTMLSelectElement>("Rol").value).toBe("mcp_server");
+    await expectCleanClose(repoDialog);
   });
 });

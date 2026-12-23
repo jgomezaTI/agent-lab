@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { page, renderWithSession, stubApi } from "../../../shared/testing/render";
+import { DEFAULT_CUSTOMER_MCP, DEFAULT_PRODUCT_PAIR, page, renderWithSession, stubApi } from "../../../shared/testing/render";
 import { RuleForm } from "./rule-form";
 
 const C1 = "11111111-1111-4111-8111-111111111111";
@@ -10,8 +10,8 @@ const R1 = "33333333-3333-4333-8333-333333333333";
 const STAMP = "2026-12-10T00:00:00Z";
 const RULES = "/api/v1/integrations/jira/routing-rules";
 const GIT_URL = "https://github.com/mas/enaex-mcp.git";
-const customers = [{ id: C1, slug: "enaex", displayName: "Enaex", status: "active" as const, createdAt: STAMP, deletedAt: null }];
-const product = { id: P1, customerId: C1, slug: "enaex-lms", displayName: "LMS Enaex", stackType: "moodle5-portal", createdAt: STAMP, deletedAt: null };
+const customers = [{ id: C1, slug: "enaex", displayName: "Enaex", status: "active" as const, ...DEFAULT_CUSTOMER_MCP, createdAt: STAMP, deletedAt: null }];
+const product = { id: P1, customerId: C1, slug: "enaex-lms", displayName: "LMS Enaex", stackType: "moodle5-portal", ...DEFAULT_PRODUCT_PAIR, createdAt: STAMP, deletedAt: null };
 const repository = {
   id: R1,
   customerId: C1,

@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { expectCleanClose, expectDirtyCloseAsks, expectFocusOn, expectTypeEraseClean, openFormDialog } from "../../../shared/testing/form-dialog-cases";
-import { page, renderWithSession, stubApi, VIEWER_SESSION, type StubRoute } from "../../../shared/testing/render";
+import { DEFAULT_CUSTOMER_MCP, page, renderWithSession, stubApi, VIEWER_SESSION, type StubRoute } from "../../../shared/testing/render";
 import { IntegrationsPage } from "./integrations-page";
 
 const C1 = "11111111-1111-4111-8111-111111111111";
@@ -18,7 +18,7 @@ const conflict = { type: "about:blank", title: "Conflict", status: 409, instance
 function routes(extra: readonly StubRoute[] = []): readonly StubRoute[] {
   return [
     ...extra,
-    { path: "/api/v1/clients", body: page([{ id: C1, slug: "enaex", displayName: "Enaex", status: "active", createdAt: STAMP, deletedAt: null }]) },
+    { path: "/api/v1/clients", body: page([{ id: C1, slug: "enaex", displayName: "Enaex", status: "active", ...DEFAULT_CUSTOMER_MCP, createdAt: STAMP, deletedAt: null }]) },
     { path: `${JIRA}/connections`, body: page([connection]) },
     { path: `${JIRA}/routing-rules`, body: page([rule]) },
     { path: DELIVERIES, body: page([delivery]) },

@@ -69,6 +69,11 @@ export function ensurePermission(tenant: TenantContext, permission: string, mode
   if (!tenant.ability.can(permission, model)) throw new ForbiddenException({ reason: "permission", requiredPermission: permission });
 }
 
+/** Non-throwing check: true when the caller holds `permission` on `customerId`. */
+export function hasCustomerPermission(tenant: TenantContext, permission: string, customerId: string): boolean {
+  return canOnCustomer(tenant.ability, permission, customerId);
+}
+
 /** Throws a 403 (audited by the problem filter) when the customer is outside the tenant scope. */
 export function ensureCustomer(
   tenant: TenantContext,

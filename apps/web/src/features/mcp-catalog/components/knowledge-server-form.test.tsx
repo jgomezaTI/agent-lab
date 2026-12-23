@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "../../../shared/api/http";
-import { page, renderWithSession, stubApi } from "../../../shared/testing/render";
+import { DEFAULT_CUSTOMER_MCP, page, renderWithSession, stubApi } from "../../../shared/testing/render";
 import { failureKey, KnowledgeServerForm } from "./knowledge-server-form";
 
 const C1 = "11111111-1111-4111-8111-111111111111";
@@ -12,7 +12,7 @@ const SERVERS = "/api/v1/knowledge-mcp-servers";
 const BASE_URL = "http://knowledge-mcp-sgdhabitat:8080";
 const REGISTER = "Registrar servidor de conocimiento";
 const CLIENT_ID_LABEL = "ID de cliente (CLIENT_ID)";
-const customers = [{ id: C1, slug: "habitat", displayName: "Habitat", status: "active" as const, createdAt: STAMP, deletedAt: null }];
+const customers = [{ id: C1, slug: "habitat", displayName: "Habitat", status: "active" as const, ...DEFAULT_CUSTOMER_MCP, createdAt: STAMP, deletedAt: null }];
 
 function secret(id: string, name: string, providerType: "client_service_token" | "github_pat") {
   return { id, customerId: C1, name, providerType, secretKeyPath: `/agentlab/dev/habitat/${name}/${id}`, allowedHost: null, version: 1, status: "active", lastRotatedAt: null, createdAt: STAMP };

@@ -1,4 +1,4 @@
-import { HttpException, HttpStatus, UnprocessableEntityException } from "@nestjs/common";
+import { ConflictException, HttpException, HttpStatus, UnprocessableEntityException } from "@nestjs/common";
 import { PROBLEM_TITLES, problemType, type Problem, type ProblemFieldError } from "@agentlab/contracts/problem";
 import { ZodError } from "zod";
 
@@ -6,6 +6,27 @@ import { ZodError } from "zod";
 export class ValidationProblem extends UnprocessableEntityException {
   constructor(readonly fieldErrors: readonly ProblemFieldError[]) {
     super({ reason: "validation" });
+  }
+}
+
+export interface ConflictProblemInput {
+  readonly reason: string;
+  readonly path: string;
+  readonly message: string;
+  readonly customerId?: string | undefined;
+}
+
+/** 409 carrying machine-readable RFC 9457 error details and safe audit context. */
+export class ConflictProblem extends ConflictException {
+  readonly fieldErrors: readonly ProblemFieldError[];
+  readonly reason: string;
+  readonly customerId: string;
+
+  constructor(input: ConflictProblemInput) {
+    super({ reason: input.reason, ...(input.customerId === undefined ? {} : { customerId: input.customerId }) });
+    this.reason = input.reason;
+    this.customerId = input.customerId ?? "";
+    this.fieldErrors = [{ path: input.path, code: input.reason, message: input.message }];
   }
 }
 
@@ -44,7 +65,7 @@ export function statusOf(error: unknown): number {
 }
 
 export function fieldErrorsOf(error: unknown): readonly ProblemFieldError[] | undefined {
-  if (error instanceof ValidationProblem) return error.fieldErrors;
+  if (error instanceof ValidationProblem || error instanceof ConflictProblem) return error.fieldErrors;
   if (error instanceof ZodError) return fieldErrorsFrom(error);
   return undefined;
 }

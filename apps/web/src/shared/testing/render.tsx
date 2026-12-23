@@ -51,6 +51,22 @@ export function page<T>(items: readonly T[]): { items: readonly T[]; page: numbe
   return { items, page: 1, pageSize: 20, total: items.length };
 }
 
+export const DEFAULT_CUSTOMER_MCP = {
+  mcpGithubOwner: null,
+  mcpTemplateRepo: null,
+  mcpProductionBranch: "master",
+  mcpIntegrationBranch: "testing",
+  mcpSecretRefId: null,
+  hasMcpSecretRef: false,
+} as const;
+
+export const DEFAULT_PRODUCT_PAIR = {
+  customerSlug: "enaex",
+  customerDisplayName: "Enaex",
+  productRepo: { isConnected: false, repository: null },
+  mcpRepo: { isConnected: false, repository: null },
+} as const;
+
 const ANONYMOUS: SessionView = { sub: "", isGlobal: false, customerIds: [], permissions: [] };
 
 /** In-memory router whose routes mirror the real paths and their contract `validateSearch`. */

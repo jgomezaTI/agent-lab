@@ -1,6 +1,7 @@
-import { ConflictException, ForbiddenException, Inject, Injectable, Logger, NotFoundException } from "@nestjs/common";
+import { ForbiddenException, Inject, Injectable, Logger, NotFoundException } from "@nestjs/common";
+import { CLIENT_MESSAGES } from "@agentlab/contracts/clients";
 import type { Page } from "@agentlab/contracts/pagination";
-import { defaultAllowedHost, hostAllowed } from "@agentlab/contracts/vault";
+import { VAULT_MESSAGES, defaultAllowedHost, hostAllowed } from "@agentlab/contracts/vault";
 import type {
   ProviderType,
   SecretCreate,
@@ -10,7 +11,7 @@ import type {
   SecretView,
 } from "@agentlab/contracts/vault";
 import { isoOrNull, pageWindow, rethrowConflict, toPage } from "../../http/page.js";
-import { ValidationProblem } from "../../http/problem.js";
+import { ConflictProblem, ValidationProblem } from "../../http/problem.js";
 import { PrefixViolationError } from "../aws-secrets/index.js";
 import { ensureCustomer, ensureRecord, scopeWhere, type TenantContext } from "../authz/index.js";
 import { SystemClock, SystemIdGenerator } from "../platform/index.js";
@@ -144,16 +145,51 @@ export class VaultService {
   }
 
   async revoke(tenant: TenantContext, id: string): Promise<SecretView> {
-    await this.loadActive(tenant, "secretos:revocar", id);
-    const row = await this.secrets.revokeUnbound(id, { deletedAt: new Date(this.clock.now()), deletedBy: tenant.actorId }, (secretRefId) => this.bindings.isBound(secretRefId));
-    if (row === null) throw new ConflictException({ reason: "secret_bound" });
-    return toSecretView(row);
+    const current = await this.loadActive(tenant, "secretos:revocar", id);
+    const outcome = await this.secrets.revokeUnbound(
+      id,
+      { deletedAt: new Date(this.clock.now()), deletedBy: tenant.actorId },
+      (secretRefId) => this.bindings.findBindingReason(secretRefId),
+    );
+    if (outcome.kind === "bound") {
+      const message =
+        outcome.reason === "bound_to_customer_mcp_config"
+          ? VAULT_MESSAGES.revokeBlockedByCustomerMcp.i18nKey
+          : VAULT_MESSAGES.revokeBlocked.i18nKey;
+      throw new ConflictProblem({
+        reason: outcome.reason,
+        path: "secretRefId",
+        message,
+        customerId: current.customerId,
+      });
+    }
+    return toSecretView(outcome.row);
   }
 
   /** Repositories may only bind an active secret of the same customer whose allowed host is the git URL's host. */
   async assertBindable(secretRefId: string, customerId: string, gitUrl: string): Promise<void> {
     const row = await this.secrets.findForBinding(secretRefId);
     if (!usableFor(row, customerId, gitUrl)) throw unusableSecret();
+  }
+
+  /** Customer MCP defaults may only bind an active `github_pat` secret of the same customer allowed for `github.com`. */
+  async assertCustomerMcpSecret(secretRefId: string, customerId: string): Promise<void> {
+    const row = await this.secrets.findForBinding(secretRefId);
+    const request: BoundSecretRequest = {
+      secretRefId,
+      customerId,
+      providerType: "github_pat",
+      url: "https://github.com",
+    };
+    if (!boundUsable(row, request)) {
+      throw unusableSecret("mcpSecretRefId", CLIENT_MESSAGES.incompatibleSecret.i18nKey);
+    }
+  }
+
+  /** Checks whether a customer's MCP credential is still active under a `FOR SHARE` lock (used on customer restore). */
+  async isSecretActiveForBinding(secretRefId: string, customerId: string): Promise<boolean> {
+    const row = await this.secrets.findForBinding(secretRefId);
+    return row !== null && row.status === "active" && row.deletedAt === null && row.customerId === customerId;
   }
 
   /** Integrations may only bind a live secret of the same customer and provider (and host, for outbound use). */

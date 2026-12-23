@@ -3,6 +3,7 @@ export {
   ensureCustomer,
   ensurePermission,
   ensureRecord,
+  hasCustomerPermission,
   TenantAccessService,
   ForeignRecordException,
   scopeWhere,

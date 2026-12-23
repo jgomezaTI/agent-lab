@@ -32,6 +32,13 @@ const BY_STATUS: Readonly<Record<number, { readonly i18nKey: string }>> = {
   [HTTP_TOO_MANY]: PROBLEM.rateLimited,
 };
 
+const BY_CODE: Readonly<Record<string, { readonly i18nKey: string }>> = {
+  repo_role_taken: { i18nKey: "repos.validation.duplicateRole" },
+  repo_git_url_taken: { i18nKey: "repos.validation.duplicateGitUrl" },
+  bound_to_customer_mcp_config: { i18nKey: "vault.revokeBlockedByCustomerMcp" },
+  bound_to_repository: { i18nKey: "vault.revokeBlocked" },
+};
+
 /** fetch() rejects with a TypeError when the server cannot be reached. */
 function isNetworkError(error: unknown): boolean {
   return error instanceof TypeError;
@@ -41,6 +48,8 @@ function isNetworkError(error: unknown): boolean {
 export function problemKey(error: unknown): string {
   if (isNetworkError(error)) return PROBLEM.network.i18nKey;
   if (!(error instanceof ApiError)) return PROBLEM.unavailable.i18nKey;
+  const code = error.problem?.errors?.[0]?.code;
+  if (code !== undefined && BY_CODE[code] !== undefined) return BY_CODE[code].i18nKey;
   if (error.status >= HTTP_SERVER) return PROBLEM.server.i18nKey;
   return (BY_STATUS[error.status] ?? PROBLEM.unavailable).i18nKey;
 }
