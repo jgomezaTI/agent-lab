@@ -1,5 +1,6 @@
 import { ConflictException, HttpException, HttpStatus, UnprocessableEntityException } from "@nestjs/common";
-import { PROBLEM_TITLES, problemType, type Problem, type ProblemFieldError } from "@agentlab/contracts/problem";
+import { PROBLEM_TITLES, problemType } from "@agentlab/contracts/problem";
+import type { Problem, ProblemCode, ProblemFieldError } from "@agentlab/contracts/problem";
 import { ZodError } from "zod";
 
 /** 422 carrying field errors. Thrown by ZodPipe and services. */
@@ -43,6 +44,7 @@ export interface ProblemInput {
   readonly instance: string;
   readonly correlationId: string;
   readonly detail?: string | undefined;
+  readonly code?: ProblemCode | undefined;
   readonly errors?: readonly ProblemFieldError[] | undefined;
 }
 
@@ -55,8 +57,17 @@ export function problemBody(input: ProblemInput): Problem {
     correlationId: input.correlationId,
   };
   if (input.detail !== undefined) body.detail = input.detail;
+  if (input.code !== undefined) body.code = input.code;
   if (input.errors !== undefined && input.errors.length > 0) body.errors = [...input.errors];
   return body;
+}
+
+/** Maps CsrfGuard 403 denial reasons to stable machine-readable problem codes (never includes Origin/Host). */
+export function problemCodeOf(status: number, reason: string): ProblemCode | undefined {
+  if (status !== (HttpStatus.FORBIDDEN as number)) return undefined;
+  if (reason === "origin") return "origin_rejected";
+  if (reason === "csrf") return "csrf_rejected";
+  return undefined;
 }
 
 export function statusOf(error: unknown): number {

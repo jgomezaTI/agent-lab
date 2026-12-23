@@ -62,7 +62,7 @@ describe("017/AC-06 knowledge MCP servers in the catalog", () => {
     expect(screen.getByText(/Cuarentena anti-inyección activa/u).className).toContain("text-[13px]");
     expect(screen.getByText("6 documentos, 4 en cuarentena")).toBeTruthy();
     expect(await screen.findByRole("cell", { name: "Habitat" })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Sincronizar" }));
+    fireEvent.click(screen.getByRole("button", { name: "Sincronizar sgdhabitat" }));
     await waitFor(() => {
       expect(calls.some((call) => call.method === "POST" && call.path === `${SERVERS}/${SERVER_ID}/sync`)).toBe(true);
     });

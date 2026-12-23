@@ -1,16 +1,17 @@
-import { customerCreateSchema, type CustomerCreate, type CustomerCreateInput } from "@agentlab/contracts/clients";
-import { zodResolver } from "@hookform/resolvers/zod";
 import { useId, type ReactElement } from "react";
-import { useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
-import { useCreateCustomer } from "../api/clients";
-import { errMsg, fieldAriaProps, FieldError } from "./field-error";
-import { McpConfigFields } from "./mcp-config-fields";
-import { Input, Label } from "../../../shared/components/form-fields";
-import { FormActions, SubmitButton } from "../../../shared/components/form-actions";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { customerCreateSchema, type CustomerCreate, type CustomerCreateInput } from "@agentlab/contracts/clients";
+import { Input } from "../../../shared/components/form-fields";
 import { FormBody, ModalForm } from "../../../shared/components/form-body";
+import { FormActions, SubmitButton } from "../../../shared/components/form-actions";
+import { FieldError, FieldShell, fieldControlProps } from "../../../shared/components/field-shell";
 import { useFormDialogBinding } from "../../../shared/hooks/use-form-dialog";
 import { useModalSubmit } from "../../../shared/hooks/use-modal-submit";
+import { resolveFieldError } from "../../../shared/i18n/field-validation";
+import { useCreateCustomer } from "../api/clients";
+import { McpConfigFields } from "./mcp-config-fields";
 
 const DEFAULTS: CustomerCreateInput = {
   slug: "",
@@ -20,37 +21,56 @@ const DEFAULTS: CustomerCreateInput = {
   mcpProductionBranch: "master",
   mcpIntegrationBranch: "testing",
 };
+const FIELDS = [
+  "slug",
+  "displayName",
+  "mcpGithubOwner",
+  "mcpTemplateRepo",
+  "mcpProductionBranch",
+  "mcpIntegrationBranch",
+] as const;
 
-/** F1 "Nuevo cliente" (spec 022 FR-019, extended in spec 024 FR-002 to md with optional MCP defaults). */
+/** F1 "Nuevo cliente" (spec 022 FR-019, extended in spec 024 FR-002, spec 026 FR-008..015). */
 export function CustomerForm(): ReactElement {
   const { t } = useTranslation();
   const create = useCreateCustomer();
-  const ids = { slug: useId(), name: useId() };
+  const slugId = useId();
+  const nameId = useId();
   const form = useForm<CustomerCreateInput, unknown, CustomerCreate>({
     resolver: zodResolver(customerCreateSchema),
+    mode: "onSubmit",
+    reValidateMode: "onChange",
+    shouldFocusError: true,
     defaultValues: DEFAULTS,
   });
   useFormDialogBinding(form);
-  const onSubmit = useModalSubmit(form, create.mutateAsync, { defaults: DEFAULTS });
+  const onSubmit = useModalSubmit(form, create.mutateAsync, {
+    defaults: DEFAULTS,
+    fieldNames: FIELDS,
+    translateFieldError: (err) => {
+      if (err.path === "slug") return "validation.slug";
+      if (err.path === "displayName") return "validation.displayName";
+      return err.message;
+    },
+  });
   const { errors } = form.formState;
+  const slugError = resolveFieldError(t, errors.slug, "validation.slug");
+  const nameError = resolveFieldError(t, errors.displayName, "validation.displayName");
   return (
     <ModalForm aria-label={t("clients.actions.create")} onSubmit={onSubmit}>
       <FormBody>
-        <Label htmlFor={ids.slug}>{t("clients.fields.slug")}</Label>
-        <Input id={ids.slug} {...fieldAriaProps(ids.slug, errMsg(errors, "slug"))} {...form.register("slug")} />
-        <FieldError id={`${ids.slug}-err`} message={errMsg(errors, "slug")} />
-
-        <Label htmlFor={ids.name}>{t("clients.fields.displayName")}</Label>
-        <Input id={ids.name} {...fieldAriaProps(ids.name, errMsg(errors, "displayName"))} {...form.register("displayName")} />
-        <FieldError id={`${ids.name}-err`} message={errMsg(errors, "displayName")} />
-
+        <FieldShell id={slugId} label={t("clients.fields.slug")} hint={t("clients.hint.slug")} error={slugError}>
+          <Input {...fieldControlProps(slugId, { hasHint: true, hasError: slugError !== undefined })} {...form.register("slug")} />
+        </FieldShell>
+        <FieldShell id={nameId} label={t("clients.fields.displayName")} error={nameError}>
+          <Input {...fieldControlProps(nameId, { hasError: nameError !== undefined })} {...form.register("displayName")} />
+        </FieldShell>
         <fieldset className="flex flex-col gap-3 rounded-lg border border-border p-4">
           <legend className="px-1 text-sm font-medium">{t("clients.mcpConfig.sectionTitle")}</legend>
           <p className="text-[13px] text-muted-foreground">{t("clients.mcpConfig.sectionHint")}</p>
           <McpConfigFields register={form.register} errors={errors} />
         </fieldset>
-
-        <FieldError message={errMsg(errors, "root")} />
+        <FieldError message={errors.root?.message !== undefined ? t(errors.root.message) : undefined} />
       </FormBody>
       <FormActions>
         <SubmitButton>{t("clients.actions.create")}</SubmitButton>

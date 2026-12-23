@@ -1,17 +1,26 @@
-import { customerMcpConfigUpdateSchema, type CustomerMcpConfigUpdate, type CustomerView } from "@agentlab/contracts/clients";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { useId, type ReactElement } from "react";
-import { useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
-import { usePermission } from "../../auth/index";
-import { useCustomerSecrets, useUpdateCustomerMcpConfig } from "../api/clients";
-import { errMsg, fieldAriaProps, FieldError } from "./field-error";
-import { McpConfigFields, nullableText } from "./mcp-config-fields";
+import { useId, type ReactElement } from "react";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useForm } from "react-hook-form";
+import { customerMcpConfigUpdateSchema, type CustomerMcpConfigUpdate, type CustomerView } from "@agentlab/contracts/clients";
 import { Label, NativeSelect } from "../../../shared/components/form-fields";
-import { FormActions, SubmitButton } from "../../../shared/components/form-actions";
+import { FieldError, FieldShell, fieldControlProps } from "../../../shared/components/field-shell";
 import { FormBody, ModalForm } from "../../../shared/components/form-body";
+import { FormActions, SubmitButton } from "../../../shared/components/form-actions";
 import { useFormDialogBinding } from "../../../shared/hooks/use-form-dialog";
 import { useModalSubmit } from "../../../shared/hooks/use-modal-submit";
+import { resolveFieldError, VALIDATION_KEYS } from "../../../shared/i18n/field-validation";
+import { usePermission } from "../../auth/index";
+import { useCustomerSecrets, useUpdateCustomerMcpConfig } from "../api/clients";
+import { McpConfigFields, nullableText } from "./mcp-config-fields";
+
+const FIELDS = [
+  "mcpGithubOwner",
+  "mcpTemplateRepo",
+  "mcpProductionBranch",
+  "mcpIntegrationBranch",
+  "mcpSecretRefId",
+] as const;
 
 function defaultsFor(customer: CustomerView, canViewSecrets: boolean): CustomerMcpConfigUpdate {
   return {
@@ -41,35 +50,29 @@ function SecretSelector({
   const eligible = (secrets.data?.items ?? []).filter(
     (secret) => secret.providerType === "github_pat" && secret.allowedHost === "github.com",
   );
-  const hintId = `${id}-hint`;
-  const errId = `${id}-err`;
   const isEmptyList = eligible.length === 0 && !secrets.isPending;
   if (!canViewSecrets) {
     return (
-      <>
+      <div className="space-y-1">
         <Label htmlFor={id}>{t("clients.mcpConfig.fields.secretRef")}</Label>
-        <p id={hintId} className="text-[13px] text-muted-foreground">{t("clients.mcpConfig.fields.secretPermissionRequired")}</p>
-      </>
+        <p id={`${id}-hint`} className="text-[13px] text-muted-foreground">{t("clients.mcpConfig.fields.secretPermissionRequired")}</p>
+      </div>
     );
   }
+  const hint = isEmptyList ? t("clients.mcpConfig.fields.noEligibleSecrets") : undefined;
   return (
-    <>
-      <Label htmlFor={id}>{t("clients.mcpConfig.fields.secretRef")}</Label>
-      <NativeSelect id={id} {...fieldAriaProps(id, error, isEmptyList ? hintId : undefined)} {...registration}>
+    <FieldShell id={id} label={t("clients.mcpConfig.fields.secretRef")} hint={hint} error={error}>
+      <NativeSelect {...fieldControlProps(id, { hasHint: hint !== undefined, hasError: error !== undefined })} {...registration}>
         <option value="">{t("clients.mcpConfig.fields.noSecret")}</option>
         {eligible.map((secret) => (
           <option key={secret.id} value={secret.id}>{secret.name}</option>
         ))}
       </NativeSelect>
-      {isEmptyList ? (
-        <p id={hintId} className="text-[13px] text-muted-foreground">{t("clients.mcpConfig.fields.noEligibleSecrets")}</p>
-      ) : null}
-      <FieldError id={errId} message={error} />
-    </>
+    </FieldShell>
   );
 }
 
-/** Organization MCP defaults configuration modal (spec 024 FR-003). */
+/** Organization MCP defaults configuration modal (spec 024 FR-003, spec 026 FieldShell). */
 export function CustomerMcpConfigForm({ customer }: { readonly customer: CustomerView }): ReactElement {
   const { t } = useTranslation();
   const canViewSecrets = usePermission("secretos:ver");
@@ -78,6 +81,9 @@ export function CustomerMcpConfigForm({ customer }: { readonly customer: Custome
   const defaults = defaultsFor(customer, canViewSecrets);
   const form = useForm<CustomerMcpConfigUpdate, unknown, CustomerMcpConfigUpdate>({
     resolver: zodResolver(customerMcpConfigUpdateSchema),
+    mode: "onSubmit",
+    reValidateMode: "onChange",
+    shouldFocusError: true,
     defaultValues: defaults,
   });
   useFormDialogBinding(form);
@@ -92,8 +98,9 @@ export function CustomerMcpConfigForm({ customer }: { readonly customer: Custome
         };
     return update.mutateAsync(payload);
   };
-  const onSubmit = useModalSubmit(form, submit, { defaults });
+  const onSubmit = useModalSubmit(form, submit, { defaults, fieldNames: FIELDS });
   const { errors } = form.formState;
+  const secretError = resolveFieldError(t, errors.mcpSecretRefId, VALIDATION_KEYS.selectRequired.i18nKey);
   return (
     <ModalForm aria-label={t("clients.mcpConfig.save")} onSubmit={onSubmit}>
       <FormBody>
@@ -103,9 +110,9 @@ export function CustomerMcpConfigForm({ customer }: { readonly customer: Custome
           customerId={customer.id}
           canViewSecrets={canViewSecrets}
           registration={form.register("mcpSecretRefId", { setValueAs: nullableText })}
-          error={errMsg(errors, "mcpSecretRefId")}
+          error={secretError}
         />
-        <FieldError message={errMsg(errors, "root")} />
+        <FieldError message={errors.root?.message !== undefined ? t(errors.root.message) : undefined} />
       </FormBody>
       <FormActions>
         <SubmitButton>{t("clients.mcpConfig.save")}</SubmitButton>

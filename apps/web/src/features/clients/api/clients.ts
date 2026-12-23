@@ -6,9 +6,11 @@ import type {
   ProductCreate,
   ProductView,
   RepositoryCreate,
+  RepositoryUpdate,
   RepositoryView,
 } from "@agentlab/contracts/clients";
-import { pageResponseSchema, type Page } from "@agentlab/contracts/pagination";
+import { MAX_PAGE_SIZE, pageResponseSchema, type Page } from "@agentlab/contracts/pagination";
+import { usePermission } from "../../auth/index";
 import { scanSnapshotResponseSchema, type ScanSnapshotView } from "@agentlab/contracts/scanner";
 import { secretResponseSchema, type SecretView } from "@agentlab/contracts/vault";
 import { useMutation, useQuery, useQueryClient, type UseMutationResult, type UseQueryResult } from "@tanstack/react-query";
@@ -115,6 +117,32 @@ export function useScanRepository(): UseMutationResult<ScanSnapshotView, Error, 
   return useMutation({
     mutationFn: (repositoryId: string) =>
       apiRequest({ path: `/api/v1/repositories/${repositoryId}/scans`, method: "POST", body: {}, schema: scanSnapshotResponseSchema }),
+    onSuccess: () => client.invalidateQueries({ queryKey: [REPOSITORIES] }),
+  });
+}
+
+export function useCustomerActiveSecrets(customerId: string): UseQueryResult<Page<SecretView>> {
+  const canViewSecrets = usePermission("secretos:ver");
+  return useQuery({
+    queryKey: ["client-secrets", customerId],
+    enabled: customerId.length > 0 && canViewSecrets,
+    queryFn: () =>
+      apiRequest({
+        path: `/api/v1/secrets${toQuery({ customerId, status: "active", pageSize: MAX_PAGE_SIZE })}`,
+        schema: pageResponseSchema(secretResponseSchema),
+      }),
+  });
+}
+
+export function useUpdateRepository(): UseMutationResult<
+  RepositoryView,
+  Error,
+  { readonly id: string; readonly body: RepositoryUpdate }
+> {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, body }) =>
+      apiRequest({ path: `/api/v1/repositories/${id}`, method: "PATCH", body, schema: repositoryResponseSchema }),
     onSuccess: () => client.invalidateQueries({ queryKey: [REPOSITORIES] }),
   });
 }

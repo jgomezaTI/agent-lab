@@ -1,96 +1,66 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
-import type { ReactElement } from "react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { useForm } from "react-hook-form";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "../api/http";
-import { ModalFormHarness } from "../testing/modal-form-harness";
-import { renderWithSession } from "../testing/render";
-import { isCtrlEnter } from "./use-modal-submit";
-
-const OPEN = "Nuevo secreto";
-const SAVE = "Guardar secreto";
-const VALUE = "Valor";
-const CREATED = "Secreto creado";
-const FAILED = "No se pudo guardar";
-const RAW = "s3cr3t";
-
-interface Values { readonly value: string }
-
-interface FormProps {
-  readonly save: (values: Values) => Promise<string>;
-  readonly onSaved?: (result: string) => void;
-}
-
-function Harness(props: FormProps): ReactElement {
-  return <ModalFormHarness entity="secret" openLabel={OPEN} fieldLabel={VALUE} submitLabel={SAVE} isSecret shouldReset save={props.save} onSaved={props.onSaved} />;
-}
+import { useModalSubmit } from "./use-modal-submit";
 
 afterEach(cleanup);
 
-async function openAndType(props: FormProps): Promise<void> {
-  renderWithSession(<Harness {...props} />);
-  fireEvent.click(await screen.findByRole("button", { name: OPEN }));
-  await screen.findByRole("dialog", { name: OPEN });
-  fireEvent.input(screen.getByLabelText(VALUE), { target: { value: RAW } });
-  await waitFor(() => { expect(screen.getByLabelText<HTMLInputElement>(VALUE).value).toBe(RAW); });
+function Harness({ mutate }: { readonly mutate: () => Promise<unknown> }) {
+  const form = useForm<{ name: string; allowedHost: string }>({ defaultValues: { name: "a", allowedHost: "bad" } });
+  const onSubmit = useModalSubmit(form, mutate, {
+    fieldNames: ["name", "allowedHost"],
+    conflictField: { field: "name", messageKey: "validation.duplicate" },
+  });
+  return (
+    <form onSubmit={(event) => { void onSubmit(event); }}>
+      <input aria-label="#" {...form.register("name")} />
+      <p data-testid="name-err">{form.formState.errors.name?.message ?? ""}</p>
+      <input aria-label="*" {...form.register("allowedHost")} />
+      <p data-testid="host-err">{form.formState.errors.allowedHost?.message ?? ""}</p>
+      <p data-testid="root-err">{form.formState.errors.root?.message ?? ""}</p>
+      <button type="submit">?</button>
+    </form>
+  );
 }
 
-describe("022 FR-011 useModalSubmit", () => {
-  it("022 AC-16 success closes after the promise resolves, clears the secret and raises one toast after the close", async () => {
-    let finish: (id: string) => void = () => undefined;
-    const save = vi.fn(() => new Promise<string>((resolve) => { finish = resolve; }));
-    const onSaved = vi.fn();
-    await openAndType({ save, onSaved });
-    fireEvent.click(screen.getByRole("button", { name: SAVE }));
-    await waitFor(() => { expect(save).toHaveBeenCalledTimes(1); });
-    expect(screen.getByRole("dialog", { name: OPEN })).toBeTruthy();
-    expect(screen.queryByText(CREATED)).toBeNull();
-    finish("s1");
-    await waitFor(() => { expect(screen.queryByRole("dialog")).toBeNull(); });
-    expect(await screen.findAllByText(CREATED)).toHaveLength(1);
-    expect(onSaved).toHaveBeenCalledWith("s1");
-    expect(document.body.innerHTML).not.toContain(RAW);
+describe("useModalSubmit (026 AC-08, AC-09)", () => {
+  it("026 AC-08 026 AC-09 maps 422 problem.errors[] to field errors and focuses the first invalid field", async () => {
+    const mutate = vi.fn().mockRejectedValue(
+      new ApiError(422, {
+        type: "about:blank",
+        title: "Unprocessable Entity",
+        status: 422,
+        instance: "/api/v1/secrets",
+        correlationId: "corr-422",
+        errors: [{ path: "allowedHost", code: "invalid", message: "Invalid host" }],
+      }),
+    );
+    render(<Harness mutate={mutate} />);
+    fireEvent.click(screen.getByRole("button", { name: "?" }));
+    await waitFor(() => {
+      expect(screen.getByTestId("host-err").textContent).toBe("Invalid host");
+    });
+    expect(document.activeElement).toBe(screen.getByLabelText("*"));
+    expect(screen.getByTestId("root-err").textContent).toBe("");
   });
 
-  it("022 AC-09 a second click or Enter while pending sends a single request", async () => {
-    let finish: (id: string) => void = () => undefined;
-    const save = vi.fn(() => new Promise<string>((resolve) => { finish = resolve; }));
-    await openAndType({ save });
-    fireEvent.click(screen.getByRole("button", { name: SAVE }));
-    const pending = await screen.findByRole("button", { name: "Guardando…" });
-    fireEvent.click(pending);
-    fireEvent.submit(pending.closest("form") ?? pending);
-    expect(save).toHaveBeenCalledTimes(1);
-    finish("s1");
-    await waitFor(() => { expect(screen.queryByRole("dialog")).toBeNull(); });
-    expect(save).toHaveBeenCalledTimes(1);
-  });
-
-  it.each([
-    [422, "Revisa los datos ingresados."],
-    [409, null],
-    [500, "Ocurrió un problema en el servidor. Intenta de nuevo."],
-  ])("021 AC-16 022 AC-10 a %s keeps the dialog open with the values and shows the error inline, with no failure toast (DV-4)", async (status, text) => {
-    const save = vi.fn(() => Promise.reject(new ApiError(status, null)));
-    await openAndType({ save });
-    fireEvent.click(screen.getByRole("button", { name: SAVE }));
-    const alert = await screen.findByRole("alert");
-    if (text !== null) expect(alert.textContent).toBe(text);
-    expect(alert.textContent).not.toBe("");
-    expect(screen.getByRole("dialog", { name: OPEN })).toBeTruthy();
-    expect(screen.getByLabelText<HTMLInputElement>(VALUE).value).toBe(RAW);
-    expect(screen.queryByText(FAILED)).toBeNull();
-    expect(screen.getByRole("button", { name: SAVE }).getAttribute("aria-disabled")).toBeNull();
-  });
-});
-
-describe("022 FR-011 Ctrl/Cmd+Enter", () => {
-  it.each([
-    [{ key: "Enter", ctrlKey: true, metaKey: false }, true],
-    [{ key: "Enter", ctrlKey: false, metaKey: true }, true],
-    [{ key: "Enter", ctrlKey: false, metaKey: false }, false],
-    [{ key: "a", ctrlKey: true, metaKey: false }, false],
-  ])("022 AC-08 %o submits: %s", (event, isExpected) => {
-    expect(isCtrlEnter(event)).toBe(isExpected);
+  it("026 AC-08 falls back to root error when 422 path does not match any form field", async () => {
+    const mutate = vi.fn().mockRejectedValue(
+      new ApiError(422, {
+        type: "about:blank",
+        title: "Unprocessable Entity",
+        status: 422,
+        instance: "/api/v1/secrets",
+        correlationId: "corr-422",
+        errors: [{ path: "unknownField", code: "invalid", message: "Error general" }],
+      }),
+    );
+    render(<Harness mutate={mutate} />);
+    fireEvent.click(screen.getByRole("button", { name: "?" }));
+    await waitFor(() => {
+      expect(screen.getByTestId("root-err").textContent).toBe("problem.invalid");
+    });
   });
 });

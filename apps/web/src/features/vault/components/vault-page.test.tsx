@@ -3,6 +3,7 @@ import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/re
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { expectCleanClose, expectDirtyCloseAsks, openFormDialog, typeInto } from "../../../shared/testing/form-dialog-cases";
 import { DEFAULT_CUSTOMER_MCP, page, renderWithSession, stubApi, VIEWER_SESSION, type StubRoute } from "../../../shared/testing/render";
+import { ToastHost } from "../../../shared/components/toast";
 import { VaultPage } from "./vault-page";
 
 const VAULT_ROUTE = "/vault";
@@ -36,7 +37,6 @@ const VALUE = "Valor";
 const NEW_VALUE = "Nuevo valor";
 const ROTATE = "Rotar";
 const ABOUT_BLANK = "about:blank";
-const ACTIONS_PREFIX = "Acciones para ";
 
 async function fillSecret(dialog: HTMLElement): Promise<void> {
   await within(dialog).findAllByRole("option", { name: "Enaex" });
@@ -121,10 +121,9 @@ describe("AC-04 secret vault page", () => {
 
   it("AC-04 tests a connection and hides actions without permissions", async () => {
     stubApi(routes);
-    renderWithSession(<VaultPage />, undefined, VAULT_ROUTE);
-    fireEvent.pointerDown(await screen.findByRole("button", { name: ACTIONS_PREFIX + SECRET_NAME }), { button: 0, ctrlKey: false, pointerType: "mouse" });
-    fireEvent.click(await screen.findByRole("menuitem", { name: "Probar conexión" }));
-    expect(await screen.findByText("Conexión correcta")).toBeTruthy();
+    renderWithSession(<ToastHost><VaultPage /></ToastHost>, undefined, VAULT_ROUTE);
+    fireEvent.click(await screen.findByRole("button", { name: `Probar conexión ${SECRET_NAME}` }));
+    expect(await screen.findByText(`Conexión verificada para ${SECRET_NAME}.`)).toBeTruthy();
     cleanup();
     stubApi(routes);
     renderWithSession(<VaultPage />, VIEWER_SESSION, VAULT_ROUTE);
@@ -189,15 +188,13 @@ describe("AC-04 secret vault page", () => {
       ...routes,
     ]);
     renderWithSession(<VaultPage />, undefined, VAULT_ROUTE);
-    fireEvent.pointerDown(await screen.findByRole("button", { name: ACTIONS_PREFIX + SECRET_NAME }), { button: 0, ctrlKey: false, pointerType: "mouse" });
-    fireEvent.click(await screen.findByRole("menuitem", { name: "Revocar" }));
+    fireEvent.click(await screen.findByRole("button", { name: `Revocar ${SECRET_NAME}` }));
     fireEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Revocar" }));
-    expect((await screen.findByRole("alert")).textContent).toContain("No se puede revocar: la configuración MCP de la organización usa este secreto.");
+    expect(await screen.findByText("No se puede revocar: la configuración MCP de la organización usa este secreto.")).toBeTruthy();
   });
 });
 
 async function openRotate(): Promise<HTMLElement> {
-  fireEvent.pointerDown(screen.getByRole("button", { name: ACTIONS_PREFIX + SECRET_NAME }), { button: 0, ctrlKey: false, pointerType: "mouse" });
-  fireEvent.click(await screen.findByRole("menuitem", { name: ROTATE }));
+  fireEvent.click(await screen.findByRole("button", { name: `${ROTATE} ${SECRET_NAME}` }));
   return screen.findByRole("dialog", { name: "Rotar " + SECRET_NAME });
 }

@@ -75,7 +75,7 @@ describe("015/AC-01 request a generated change", () => {
     const calls = stubApi([...ROUTES, { method: "POST", path: PROPOSALS, status: 422, body: { type: "about:blank", title: "Unprocessable", status: 422, instance: "/x", correlationId: "c" } }]);
     renderWithSession(<ProposalForm onCreated={vi.fn()} />);
     fireEvent.click(await screen.findByRole("button", { name: GENERATE }));
-    expect(await screen.findByText("Revisa los campos marcados.")).toBeTruthy();
+    expect((await screen.findAllByText("Completa este campo.")).length).toBeGreaterThanOrEqual(1);
     expect(calls.some((call) => call.method === "POST")).toBe(false);
     await fillTarget();
     fireEvent.change(screen.getByLabelText(TOOL_LABEL), { target: { value: "moodle_usuarios_listar" } });

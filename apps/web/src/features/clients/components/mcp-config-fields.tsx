@@ -1,8 +1,9 @@
 import { useId, type ReactElement } from "react";
 import type { FieldErrors, Path, UseFormRegister } from "react-hook-form";
 import { useTranslation } from "react-i18next";
-import { Input, Label } from "../../../shared/components/form-fields";
-import { errMsg, fieldAriaProps, FieldError } from "./field-error";
+import { FieldShell, fieldControlProps } from "../../../shared/components/field-shell";
+import { Input } from "../../../shared/components/form-fields";
+import { resolveFieldError, VALIDATION_KEYS } from "../../../shared/i18n/field-validation";
 
 export interface McpConfigFieldsShape {
   mcpGithubOwner?: string | null | undefined;
@@ -17,6 +18,8 @@ export function nullableText(value: unknown): string | null {
   return trimmed === "" ? null : trimmed;
 }
 
+type FieldErrorLike = { readonly message?: string | undefined; readonly type?: string | undefined } | undefined;
+
 /** Shared organization MCP default inputs used by both CustomerForm and CustomerMcpConfigForm. */
 export function McpConfigFields<T extends McpConfigFieldsShape>({
   register,
@@ -27,24 +30,37 @@ export function McpConfigFields<T extends McpConfigFieldsShape>({
 }): ReactElement {
   const { t } = useTranslation();
   const ids = { owner: useId(), template: useId(), prod: useId(), integ: useId() };
-  const record = errors as Readonly<Record<string, { readonly message?: unknown } | undefined>>;
+  const record = errors as Readonly<Record<string, FieldErrorLike>>;
+  const ownerError = resolveFieldError(t, record.mcpGithubOwner, "clients.mcpConfig.validation.invalidGithubOwner");
+  const templateError = resolveFieldError(t, record.mcpTemplateRepo, "clients.mcpConfig.validation.invalidTemplateRepo");
+  const prodError = resolveFieldError(t, record.mcpProductionBranch, VALIDATION_KEYS.branch.i18nKey);
+  const integError = resolveFieldError(t, record.mcpIntegrationBranch, VALIDATION_KEYS.branch.i18nKey);
   return (
     <>
-      <Label htmlFor={ids.owner}>{t("clients.mcpConfig.fields.githubOwner")}</Label>
-      <Input id={ids.owner} {...fieldAriaProps(ids.owner, errMsg(record, "mcpGithubOwner"))} {...register("mcpGithubOwner" as Path<T>, { setValueAs: nullableText })} />
-      <FieldError id={`${ids.owner}-err`} message={errMsg(record, "mcpGithubOwner")} />
-
-      <Label htmlFor={ids.template}>{t("clients.mcpConfig.fields.templateRepo")}</Label>
-      <Input id={ids.template} {...fieldAriaProps(ids.template, errMsg(record, "mcpTemplateRepo"))} {...register("mcpTemplateRepo" as Path<T>, { setValueAs: nullableText })} />
-      <FieldError id={`${ids.template}-err`} message={errMsg(record, "mcpTemplateRepo")} />
-
-      <Label htmlFor={ids.prod}>{t("clients.mcpConfig.fields.productionBranch")}</Label>
-      <Input id={ids.prod} {...fieldAriaProps(ids.prod, errMsg(record, "mcpProductionBranch"))} {...register("mcpProductionBranch" as Path<T>)} />
-      <FieldError id={`${ids.prod}-err`} message={errMsg(record, "mcpProductionBranch")} />
-
-      <Label htmlFor={ids.integ}>{t("clients.mcpConfig.fields.integrationBranch")}</Label>
-      <Input id={ids.integ} {...fieldAriaProps(ids.integ, errMsg(record, "mcpIntegrationBranch"))} {...register("mcpIntegrationBranch" as Path<T>)} />
-      <FieldError id={`${ids.integ}-err`} message={errMsg(record, "mcpIntegrationBranch")} />
+      <FieldShell id={ids.owner} label={t("clients.mcpConfig.fields.githubOwner")} error={ownerError}>
+        <Input
+          {...fieldControlProps(ids.owner, { hasError: ownerError !== undefined })}
+          {...register("mcpGithubOwner" as Path<T>, { setValueAs: nullableText })}
+        />
+      </FieldShell>
+      <FieldShell id={ids.template} label={t("clients.mcpConfig.fields.templateRepo")} error={templateError}>
+        <Input
+          {...fieldControlProps(ids.template, { hasError: templateError !== undefined })}
+          {...register("mcpTemplateRepo" as Path<T>, { setValueAs: nullableText })}
+        />
+      </FieldShell>
+      <FieldShell id={ids.prod} label={t("clients.mcpConfig.fields.productionBranch")} error={prodError}>
+        <Input
+          {...fieldControlProps(ids.prod, { hasError: prodError !== undefined })}
+          {...register("mcpProductionBranch" as Path<T>)}
+        />
+      </FieldShell>
+      <FieldShell id={ids.integ} label={t("clients.mcpConfig.fields.integrationBranch")} error={integError}>
+        <Input
+          {...fieldControlProps(ids.integ, { hasError: integError !== undefined })}
+          {...register("mcpIntegrationBranch" as Path<T>)}
+        />
+      </FieldShell>
     </>
   );
 }

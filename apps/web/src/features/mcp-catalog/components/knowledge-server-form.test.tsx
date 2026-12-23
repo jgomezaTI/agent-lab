@@ -9,6 +9,7 @@ const C1 = "11111111-1111-4111-8111-111111111111";
 const TOKEN_REF = "55555555-5555-4555-8555-555555555555";
 const STAMP = "2026-12-10T00:00:00Z";
 const SERVERS = "/api/v1/knowledge-mcp-servers";
+const SECRETS_PATH = "/api/v1/secrets";
 const BASE_URL = "http://knowledge-mcp-sgdhabitat:8080";
 const REGISTER = "Registrar servidor de conocimiento";
 const CLIENT_ID_LABEL = "ID de cliente (CLIENT_ID)";
@@ -28,7 +29,7 @@ describe("017/AC-06 knowledge server registration form", () => {
     // covers: AC-06
     const problem = { type: "about:blank", title: "Unprocessable Content", status: 422, instance: SERVERS, correlationId: "c", errors: [{ path: "baseUrl", code: "custom", message: "knowledgeMcp.validation.probeFailed" }] };
     const calls = stubApi([
-      { path: "/api/v1/secrets", body: page([secret(TOKEN_REF, "knowledge-bearer", "client_service_token"), secret("77777777-7777-4777-8777-777777777777", "github", "github_pat")]) },
+      { path: SECRETS_PATH, body: page([secret(TOKEN_REF, "knowledge-bearer", "client_service_token"), secret("77777777-7777-4777-8777-777777777777", "github", "github_pat")]) },
       { method: "POST", path: SERVERS, status: 422, body: problem },
     ]);
     renderWithSession(<KnowledgeServerForm customers={customers} />);
@@ -44,13 +45,22 @@ describe("017/AC-06 knowledge server registration form", () => {
     expect(body).toEqual({ customerId: C1, clientId: "sgdhabitat", baseUrl: BASE_URL, bearerSecretRefId: TOKEN_REF });
   });
 
+  it("026 FR-011 shows Completa este campo on empty submit instead of format errors", async () => {
+    stubApi([{ path: SECRETS_PATH, body: page([]) }]);
+    renderWithSession(<KnowledgeServerForm customers={customers} />);
+    fireEvent.click(await screen.findByRole("button", { name: REGISTER }));
+    const requiredMessages = await screen.findAllByText("Completa este campo.");
+    expect(requiredMessages.length).toBeGreaterThanOrEqual(1);
+    expect(screen.queryByText("Usa solo minúsculas, números, guiones (-) o guiones bajos (_), sin espacios.")).toBeNull();
+  });
+
   it("rejects an invalid clientId or a URL with a path before calling the API", async () => {
-    const calls = stubApi([{ path: "/api/v1/secrets", body: page([]) }]);
+    const calls = stubApi([{ path: SECRETS_PATH, body: page([]) }]);
     renderWithSession(<KnowledgeServerForm customers={customers} />);
     fireEvent.input(await screen.findByLabelText(CLIENT_ID_LABEL), { target: { value: "Bad Id" } });
     fireEvent.input(screen.getByLabelText("URL interna"), { target: { value: `${BASE_URL}/mcp` } });
     fireEvent.click(screen.getByRole("button", { name: REGISTER }));
-    expect(await screen.findByText(/Revisa/)).toBeTruthy();
+    expect(await screen.findByText("Usa solo minúsculas, números, guiones (-) o guiones bajos (_), sin espacios.")).toBeTruthy();
     expect(calls.some((call) => call.method === "POST")).toBe(false);
   });
 

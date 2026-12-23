@@ -115,3 +115,14 @@ describe("024 CustomerForm with optional MCP defaults", () => {
     expect(calls).toHaveLength(0);
   });
 });
+
+describe("CustomerForm (026 FR-011)", () => {
+  it("026 FR-011 shows Completa este campo on empty submit instead of format errors", async () => {
+    stubApi([]);
+    renderWithSession(<CustomerForm />);
+    fireEvent.click(await screen.findByRole("button", { name: CREATE_BTN }));
+    const requiredMessages = await screen.findAllByText("Completa este campo.");
+    expect(requiredMessages.length).toBeGreaterThanOrEqual(2);
+    expect(screen.queryByText(/Usa solo minúsculas, números/)).toBeNull();
+  });
+});

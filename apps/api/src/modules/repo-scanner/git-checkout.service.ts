@@ -8,15 +8,31 @@ import { ConfigService } from "@nestjs/config";
 import { configString } from "../../config/read.js";
 import { assertPublicGitHost, defaultDnsLookup, GIT_DNS_LOOKUP, type DnsLookup } from "./git-host-dns.token.js";
 import {
+  classifyGitCloneFailure,
   CLONE_TIMEOUT_MS,
   cloneArgs,
+  GitCheckoutError,
   gitEnvironment,
   type Checkout,
   type CheckoutRequest,
   type GitCheckoutPort,
+  type GitCloneFailureInput,
 } from "./repo-scanner.token.js";
 
 const run = promisify(execFile);
+
+function extractCloneFailure(error: unknown, hasToken: boolean): GitCloneFailureInput {
+  const record = typeof error === "object" && error !== null ? (error as Record<string, unknown>) : {};
+  const rawStderr = record["stderr"];
+  let stderr = "";
+  if (typeof rawStderr === "string") stderr = rawStderr;
+  else if (Buffer.isBuffer(rawStderr)) stderr = rawStderr.toString("utf8");
+  const isKilled = record["killed"] === true;
+  const signal = typeof record["signal"] === "string" ? record["signal"] : null;
+  const rawCode = record["code"];
+  const code = typeof rawCode === "number" || typeof rawCode === "string" ? rawCode : null;
+  return { stderr, isKilled, signal, code, hasToken };
+}
 
 /** Shallow clone with the system git through execFile (no shell). Pins the validated public IP via http.curloptResolve. */
 @Injectable()
@@ -27,7 +43,7 @@ export class SystemGitCheckout implements GitCheckoutPort {
   ) {}
 
   async checkout(request: CheckoutRequest): Promise<Checkout> {
-    if (!request.url.startsWith("https://")) throw new Error("clone_failed");
+    if (!request.url.startsWith("https://")) throw new GitCheckoutError("git_host_not_allowed");
     const pinned = await assertPublicGitHost(request.url, this.resolveHost);
     const root = await mkdtemp(join(tmpdir(), "agentlab-scan-"));
     const dispose = (): Promise<void> => rm(root, { recursive: true, force: true });
@@ -39,9 +55,11 @@ export class SystemGitCheckout implements GitCheckoutPort {
       await run(git, args, { env, timeout: CLONE_TIMEOUT_MS });
       const { stdout } = await run(git, ["-C", dir, "rev-parse", "HEAD"], { env, timeout: CLONE_TIMEOUT_MS });
       return { dir, commitSha: stdout.trim(), dispose };
-    } catch {
+    } catch (error) {
       await dispose();
-      throw new Error("clone_failed");
+      if (error instanceof GitCheckoutError) throw error;
+      const classified = classifyGitCloneFailure(extractCloneFailure(error, request.token !== null));
+      throw new GitCheckoutError(classified);
     }
   }
 }

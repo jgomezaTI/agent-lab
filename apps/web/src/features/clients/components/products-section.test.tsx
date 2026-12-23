@@ -78,10 +78,8 @@ describe("024 ProductsSection repository pairs", () => {
     expect(screen.getAllByText("Conectado")).toHaveLength(3);
     expect(screen.getAllByText("Pendiente")).toHaveLength(1);
 
-    const trigger = screen.getByRole("button", { name: "Acciones para SGDHabitat" });
-    fireEvent.pointerDown(trigger, { button: 0, ctrlKey: false, pointerType: "mouse" });
-    expect(screen.queryByRole("menuitem", { name: "Conectar repo de producto" })).toBeNull();
-    fireEvent.click(await screen.findByRole("menuitem", { name: "Conectar repo MCP" }));
+    expect(screen.queryByRole("button", { name: "Conectar repo de producto SGDHabitat" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Conectar repo MCP SGDHabitat" }));
 
     await waitFor(() => {
       expect(onConnect).toHaveBeenCalledTimes(1);
@@ -109,6 +107,6 @@ describe("024 ProductsSection repository pairs", () => {
     renderWithSession(<ProductsSection customers={[CUSTOMER]} onConnectRepository={vi.fn()} />, VIEWER_SESSION);
 
     expect(await screen.findByText("SGDHabitat")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Acciones para SGDHabitat" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Conectar repo MCP SGDHabitat" })).toBeNull();
   });
 });

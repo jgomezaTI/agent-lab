@@ -112,16 +112,14 @@ test(
     await expect(page.getByRole("dialog")).toHaveCount(0);
 
     // 2. Open Configurar MCP from customer row actions
-    await page.getByRole("button", { name: "Acciones para Enaex" }).click();
-    await page.getByRole("menuitem", { name: "Configurar MCP" }).click();
+    await page.getByRole("button", { name: "Configurar MCP Enaex" }).click();
     const mcpDialog = page.getByRole("dialog", { name: "Configuración MCP de Enaex" });
     await expect(mcpDialog.getByLabel("Organización o dueño en GitHub")).toHaveValue(OWNER);
     await mcpDialog.getByRole("button", { name: "Guardar configuración MCP" }).click();
     await expect(page.getByRole("dialog")).toHaveCount(0);
 
     // 3. Connect missing MCP repo from ProductsSection with org defaults prefilled
-    await page.getByRole("button", { name: "Acciones para SGDHabitat" }).click();
-    await page.getByRole("menuitem", { name: "Conectar repo MCP" }).click();
+    await page.getByRole("button", { name: "Conectar repo MCP SGDHabitat" }).click();
     const repoDialog = page.getByRole("dialog", { name: "Nuevo repositorio" });
     await expect(repoDialog.getByLabel("Rama de producción")).toHaveValue("main");
     await expect(repoDialog.getByLabel("Rama de integración")).toHaveValue("staging");
@@ -145,8 +143,7 @@ test("024 AC-09 hides Vault secret selector when user lacks secretos:ver", async
     VAULT_STATUS,
   ]);
   await page.goto("/clients");
-  await page.getByRole("button", { name: "Acciones para Enaex" }).click();
-  await page.getByRole("menuitem", { name: "Configurar MCP" }).click();
+  await page.getByRole("button", { name: "Configurar MCP Enaex" }).click();
   const dialog = page.getByRole("dialog", { name: "Configuración MCP de Enaex" });
   await expect(dialog.getByText("No tienes permiso para ver secretos de la Bóveda; puedes editar los demás campos MCP.")).toBeVisible();
 });

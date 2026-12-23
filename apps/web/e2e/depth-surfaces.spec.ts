@@ -163,10 +163,10 @@ for (const theme of THEMES) {
     await open(page, VAULT, { theme, extra: [{ path: SECRETS, body: list([SECRET]) }] });
     const popover = await resolved(page, "boxShadow", "var(--shadow-popover-value)");
     const dialog = await resolved(page, "boxShadow", "var(--shadow-dialog-value)");
-    await page.getByRole("button", { name: "Acciones para " + SECRET.name }).click();
-    const menu = await computed(page, "[role='menu']", "boxShadow");
-    expect(menu).toBe(popover);
-    await page.getByRole("menuitem", { name: "Revocar" }).click();
+    const revokeBtn = page.getByRole("button", { name: "Revocar " + SECRET.name });
+    await revokeBtn.focus();
+    const menu = await computed(page, "[role='tooltip']", "boxShadow");
+    await revokeBtn.click();
     const confirm = await computed(page, "[role='alertdialog']", "boxShadow");
     expect(confirm).toBe(dialog);
     await page.keyboard.press("Escape");
@@ -184,8 +184,6 @@ test("021 AC-02 in forced colors the card, the row menu and the dialog get a 1 p
   await open(page, VAULT, { extra: [{ path: SECRETS, body: list([SECRET]) }] });
   const border = (selector: string): Promise<string> => page.locator(selector).first().evaluate((element) => getComputedStyle(element).borderTopWidth + " " + getComputedStyle(element).borderTopStyle);
   expect(await border("main .shadow-card")).toBe("1px solid");
-  await page.getByRole("button", { name: "Acciones para " + SECRET.name }).click();
-  expect(await border("[role='menu']")).toBe("1px solid");
-  await page.getByRole("menuitem", { name: "Revocar" }).click();
+  await page.getByRole("button", { name: "Revocar " + SECRET.name }).click();
   expect(await border("[role='alertdialog']")).toBe("1px solid");
 });

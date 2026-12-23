@@ -15,6 +15,7 @@ const PROBLEM = {
   invalid: { i18nKey: "problem.invalid" },
   sessionExpired: { i18nKey: "problem.sessionExpired" },
   forbidden: { i18nKey: "problem.forbidden" },
+  originRejected: { i18nKey: "auth.originRejected" },
   notFound: { i18nKey: "problem.notFound" },
   conflict: { i18nKey: "problem.conflict" },
   rateLimited: { i18nKey: "problem.rateLimited" },
@@ -40,16 +41,28 @@ const BY_CODE: Readonly<Record<string, { readonly i18nKey: string }>> = {
 };
 
 /** fetch() rejects with a TypeError when the server cannot be reached. */
-function isNetworkError(error: unknown): boolean {
+export function isNetworkError(error: unknown): boolean {
   return error instanceof TypeError;
 }
 
-/** es-CL message key for a failed request (spec 019 FR-009); the English API title is never shown. */
+/** True when the API rejected a write due to Origin/CSRF guard (spec 026 FR-026, FR-030). */
+export function isOriginOrCsrfRejection(error: unknown): boolean {
+  if (!(error instanceof ApiError) || error.status !== HTTP_FORBIDDEN) return false;
+  return error.problem?.code === "origin_rejected" || error.problem?.code === "csrf_rejected";
+}
+
+/** es-CL message key for a failed request (spec 019 FR-009, 026 FR-030); the English API title is never shown. */
+function specificCodeKey(error: ApiError): string | undefined {
+  if (isOriginOrCsrfRejection(error)) return PROBLEM.originRejected.i18nKey;
+  const code = error.problem?.errors?.[0]?.code;
+  return code === undefined ? undefined : BY_CODE[code]?.i18nKey;
+}
+
 export function problemKey(error: unknown): string {
   if (isNetworkError(error)) return PROBLEM.network.i18nKey;
   if (!(error instanceof ApiError)) return PROBLEM.unavailable.i18nKey;
-  const code = error.problem?.errors?.[0]?.code;
-  if (code !== undefined && BY_CODE[code] !== undefined) return BY_CODE[code].i18nKey;
+  const byCode = specificCodeKey(error);
+  if (byCode !== undefined) return byCode;
   if (error.status >= HTTP_SERVER) return PROBLEM.server.i18nKey;
   return (BY_STATUS[error.status] ?? PROBLEM.unavailable).i18nKey;
 }
@@ -60,7 +73,7 @@ export function isRetryable(error: unknown): boolean {
   return error.status === HTTP_TOO_MANY || error.status >= HTTP_SERVER;
 }
 
-function correlationOf(error: unknown): string | null {
+export function correlationOf(error: unknown): string | null {
   return error instanceof ApiError ? (error.problem?.correlationId ?? null) : null;
 }
 
@@ -68,7 +81,7 @@ type CopyState = "idle" | "copied" | "failed";
 
 const COPY_STATUS = { copied: { i18nKey: "problem.copied" }, failed: { i18nKey: "problem.copyFailed" } } as const;
 
-function CopyCode({ code }: { readonly code: string }): ReactElement {
+export function CopyCode({ code }: { readonly code: string }): ReactElement {
   const { t } = useTranslation();
   const [state, setState] = useState<CopyState>("idle");
   return (

@@ -222,8 +222,6 @@ test.describe("022 T051 focus, keyboard and discard", () => {
       const trigger = triggerOf(page, form);
       await trigger.focus();
       await page.keyboard.press("Enter");
-      await expect(page.getByRole("menuitem", { name: form.menu?.item ?? "" })).toBeFocused();
-      await page.keyboard.press("Enter");
       const dialog = page.getByRole("dialog", { name: form.title });
       await expect(dialog.getByLabel(form.first, { exact: true })).toBeFocused();
       await page.keyboard.press("Escape");

@@ -49,6 +49,7 @@ function ProductRowActions({
     actions.push({
       id: "connect-product-repo",
       label: t("products.actions.connectProductRepo"),
+      icon: "link",
       shouldMoveFocus: true,
       onSelect: (trigger) => {
         onConnect({ customerId: product.customerId, productId: product.id, repoRole: "product_app" }, trigger);
@@ -59,6 +60,7 @@ function ProductRowActions({
     actions.push({
       id: "connect-mcp-repo",
       label: t("products.actions.connectMcpRepo"),
+      icon: "git-branch",
       shouldMoveFocus: true,
       onSelect: (trigger) => {
         onConnect({ customerId: product.customerId, productId: product.id, repoRole: "mcp_server" }, trigger);

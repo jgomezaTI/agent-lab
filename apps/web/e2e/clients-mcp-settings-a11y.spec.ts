@@ -52,8 +52,7 @@ for (const theme of THEMES) {
       await expect(page.getByRole("heading", { level: 2, name: "Productos y pares de repositorios" })).toBeVisible();
       expect(await violations(page)).toEqual([]);
 
-      await page.getByRole("button", { name: "Acciones para Enaex" }).click();
-      await page.getByRole("menuitem", { name: "Configurar MCP" }).click();
+      await page.getByRole("button", { name: "Configurar MCP Enaex" }).click();
       await expect(page.getByRole("dialog", { name: "Configuración MCP de Enaex" })).toBeVisible();
       expect(await violations(page)).toEqual([]);
     });

@@ -4379,6 +4379,13 @@
                 "correlationId": {
                   "type": "string"
                 },
+                "code": {
+                  "type": "string",
+                  "enum": [
+                    "origin_rejected",
+                    "csrf_rejected"
+                  ]
+                },
                 "errors": {
                   "type": "array",
                   "items": {

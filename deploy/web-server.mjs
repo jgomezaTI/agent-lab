@@ -21,14 +21,17 @@ const PROXY_TIMEOUT_MS = 60_000;
 const HEADERS_TIMEOUT_MS = 20_000;
 const REQUEST_TIMEOUT_MS = 120_000;
 const HTTP_OK = 200;
+const HTTP_FORBIDDEN = 403;
 const HTTP_NOT_FOUND = 404;
+const MAX_PROBLEM_INSPECT_BYTES = 8192;
 const HTTP_INTERNAL_ERROR = 500;
 const HTTP_BAD_GATEWAY = 502;
 const HTTP_GATEWAY_TIMEOUT = 504;
 const NONCE_BYTES = 16;
 const NONCE_MARKER = "__CSP_NONCE__";
 const IMMUTABLE_PREFIX = "/assets/";
-const HOP_BY_HOP = new Set(["connection", "keep-alive", "proxy-authenticate", "proxy-authorization", "te", "trailer", "transfer-encoding", "upgrade", "host"]);
+const HOP_BY_HOP_REQUEST = new Set(["connection", "keep-alive", "proxy-authenticate", "proxy-authorization", "te", "trailer", "transfer-encoding", "upgrade"]);
+const HOP_BY_HOP_RESPONSE = new Set([...HOP_BY_HOP_REQUEST, "host"]);
 const TYPES = {
   ".html": "text/html; charset=utf-8",
   ".js": "text/javascript; charset=utf-8",
@@ -171,7 +174,7 @@ async function serveStatic(req, res, pathname) {
 export function forwardedHeaders(req, trustProxy = trustUpstreamProxy) {
   const headers = {};
   for (const [name, value] of Object.entries(req.headers)) {
-    if (!HOP_BY_HOP.has(name) && value !== undefined) headers[name] = value;
+    if (!HOP_BY_HOP_REQUEST.has(name) && value !== undefined) headers[name] = value;
   }
   const remote = req.socket.remoteAddress ?? "";
   if (trustProxy && typeof req.headers["x-forwarded-for"] === "string" && req.headers["x-forwarded-for"].trim() !== "") {
@@ -180,6 +183,9 @@ export function forwardedHeaders(req, trustProxy = trustUpstreamProxy) {
     headers["x-forwarded-for"] = remote;
   }
   headers["x-forwarded-proto"] = trustProxy && typeof req.headers["x-forwarded-proto"] === "string" ? req.headers["x-forwarded-proto"] : "http";
+  if (!trustProxy) {
+    delete headers["x-forwarded-host"];
+  }
   return headers;
 }
 
@@ -187,8 +193,33 @@ function proxy(req, res) {
   const outbound = http.request(
     { protocol: upstream.protocol, hostname: upstream.hostname, port: upstream.port, method: req.method, path: req.url, headers: forwardedHeaders(req), timeout: PROXY_TIMEOUT_MS },
     (answer) => {
-      const headers = Object.fromEntries(Object.entries(answer.headers).filter(([name]) => !HOP_BY_HOP.has(name)));
-      res.writeHead(answer.statusCode ?? HTTP_BAD_GATEWAY, headers);
+      const status = answer.statusCode ?? HTTP_BAD_GATEWAY;
+      const headers = Object.fromEntries(Object.entries(answer.headers).filter(([name]) => !HOP_BY_HOP_RESPONSE.has(name)));
+      res.writeHead(status, headers);
+      const contentType = typeof answer.headers["content-type"] === "string" ? answer.headers["content-type"] : "";
+      if (status === HTTP_FORBIDDEN && contentType.includes("application/problem+json")) {
+        const chunks = [];
+        let inspectedBytes = 0;
+        answer.on("data", (chunk) => {
+          if (inspectedBytes < MAX_PROBLEM_INSPECT_BYTES) {
+            const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+            chunks.push(buf.subarray(0, MAX_PROBLEM_INSPECT_BYTES - inspectedBytes));
+            inspectedBytes += buf.length;
+          }
+        });
+        answer.on("end", () => {
+          try {
+            const parsed = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+            if (parsed && typeof parsed === "object" && parsed.code === "origin_rejected") {
+              process.stderr.write(
+                "web-server warning: upstream API returned 403 origin_rejected. Verify proxy Host forwarding or CORS_ORIGIN configuration.\n",
+              );
+            }
+          } catch {
+            // Ignore malformed or truncated bodies.
+          }
+        });
+      }
       answer.pipe(res);
     },
   );
@@ -245,6 +276,8 @@ if (isMain) {
   const server = http.createServer(handle);
   server.headersTimeout = HEADERS_TIMEOUT_MS;
   server.requestTimeout = REQUEST_TIMEOUT_MS;
-  server.listen(port);
+  server.listen(port, () => {
+    process.stdout.write(`web-server listening on port ${String(port)} (upstream: ${upstream.origin})\n`);
+  });
   process.on("SIGTERM", () => server.close());
 }

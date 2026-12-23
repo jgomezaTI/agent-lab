@@ -63,12 +63,11 @@ async function verifyVaultAndActivityMenus(page: Page): Promise<void> {
   expect(vaultNonce).not.toBeNull();
   await page.waitForLoadState("networkidle");
 
-  await page.getByRole("button", { name: `Acciones para ${SECRET_NAME}` }).click();
-  await expect(page.getByRole("menu")).toBeVisible();
-  await expect(page.locator("body")).toHaveAttribute(SCROLL_LOCKED, /.+/);
+  const revokeBtn = page.getByRole("button", { name: `Revocar ${SECRET_NAME}` });
+  await revokeBtn.focus();
+  await expect(page.getByRole("tooltip")).toBeVisible();
+  await revokeBtn.click();
   await assertAllStyleNoncesMatch(page, vaultNonce ?? "");
-
-  await page.getByRole("menuitem", { name: "Revocar" }).click();
   await expect(page.getByRole("alertdialog")).toBeVisible();
   await expect(page.locator("body")).toHaveAttribute(SCROLL_LOCKED, /.+/);
   await page.keyboard.press("Escape");

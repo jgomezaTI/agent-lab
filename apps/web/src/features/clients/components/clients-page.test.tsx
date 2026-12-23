@@ -3,6 +3,7 @@ import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/re
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { expectCleanClose, expectDirtyCloseAsks, expectFocusOn, expectTypeEraseClean, openFormDialog, typeInto } from "../../../shared/testing/form-dialog-cases";
 import { DEFAULT_CUSTOMER_MCP, DEFAULT_PRODUCT_PAIR, page, renderWithSession, stubApi, VIEWER_SESSION, type StubRoute } from "../../../shared/testing/render";
+import { ToastHost } from "../../../shared/components/toast";
 import { ClientsPage } from "./clients-page";
 
 const CLIENTS_ROUTE = "/clients";
@@ -58,11 +59,11 @@ afterEach(() => {
 describe("AC-02 clients and repositories page", () => {
   it("AC-02 lists clients and repositories and runs a static scan", async () => {
     const calls = stubApi(routes);
-    renderWithSession(<ClientsPage />, undefined, CLIENTS_ROUTE);
+    renderWithSession(<ToastHost><ClientsPage /></ToastHost>, undefined, CLIENTS_ROUTE);
     expect(await screen.findByText(GIT_URL)).toBeTruthy();
     expect(screen.getByRole("cell", { name: "Enaex" })).toBeTruthy();
     expect(screen.getByRole("cell", { name: "enaex" })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Escanear" }));
+    fireEvent.click(screen.getByRole("button", { name: `Escanear ${GIT_URL}` }));
     expect(await screen.findByText("Escaneo completo: 12 archivos, 1 endpoints y 2 herramientas MCP.")).toBeTruthy();
     expect(calls.some((call) => call.method === "POST" && call.path.endsWith("/scans"))).toBe(true);
   });
@@ -147,9 +148,8 @@ const twoCustomers: readonly StubRoute[] = [
 ];
 
 async function openProductFor(name: string): Promise<HTMLElement> {
-  const trigger = await screen.findByRole("button", { name: "Acciones para " + name });
-  fireEvent.pointerDown(trigger, { button: 0, ctrlKey: false, pointerType: "mouse" });
-  fireEvent.click(await screen.findByRole("menuitem", { name: NEW_PRODUCT }));
+  const trigger = await screen.findByRole("button", { name: `${NEW_PRODUCT} ${name}` });
+  fireEvent.click(trigger);
   return screen.findByRole("dialog", { name: NEW_PRODUCT });
 }
 
@@ -180,7 +180,7 @@ describe("022 F2 Nuevo producto from the row menu", () => {
     fireEvent.click(within(dialog).getByRole("button", { name: "Crear producto" }));
     await waitFor(() => { expect(screen.queryByRole("dialog")).toBeNull(); });
     expect(calls.filter((call) => call.method === "POST" && call.path === PRODUCTS_PATH)).toHaveLength(1);
-    await waitFor(() => { expect(document.activeElement).toBe(screen.getByRole("button", { name: "Acciones para Habitat" })); });
+    await waitFor(() => { expect(document.activeElement).toBe(screen.getByRole("button", { name: `${NEW_PRODUCT} Habitat` })); });
   });
 });
 
@@ -232,14 +232,12 @@ describe("024 MCP config modal and ProductsSection prefill", () => {
     renderWithSession(<ClientsPage />, undefined, CLIENTS_ROUTE);
     expect(await screen.findByText(MCP_OWNER)).toBeTruthy();
 
-    fireEvent.pointerDown(screen.getByRole("button", { name: "Acciones para Enaex" }), { button: 0, ctrlKey: false, pointerType: "mouse" });
-    fireEvent.click(await screen.findByRole("menuitem", { name: "Configurar MCP" }));
+    fireEvent.click(screen.getByRole("button", { name: "Configurar MCP Enaex" }));
     const mcpDialog = await screen.findByRole("dialog", { name: "Configuración MCP de Enaex" });
     expect(within(mcpDialog).getByLabelText<HTMLInputElement>("Organización o dueño en GitHub").value).toBe(MCP_OWNER);
     await expectCleanClose(mcpDialog);
 
-    fireEvent.pointerDown(screen.getByRole("button", { name: "Acciones para LMS Enaex" }), { button: 0, ctrlKey: false, pointerType: "mouse" });
-    fireEvent.click(await screen.findByRole("menuitem", { name: "Conectar repo MCP" }));
+    fireEvent.click(screen.getByRole("button", { name: "Conectar repo MCP LMS Enaex" }));
     const repoDialog = await screen.findByRole("dialog", { name: "Nuevo repositorio" });
     expect(within(repoDialog).getByLabelText<HTMLSelectElement>("Cliente").value).toBe(C1);
     expect(within(repoDialog).getByLabelText<HTMLSelectElement>("Rol").value).toBe("mcp_server");

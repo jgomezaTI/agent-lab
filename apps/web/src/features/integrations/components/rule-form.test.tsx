@@ -9,6 +9,8 @@ const P1 = "22222222-2222-4222-8222-222222222222";
 const R1 = "33333333-3333-4333-8333-333333333333";
 const STAMP = "2026-12-10T00:00:00Z";
 const RULES = "/api/v1/integrations/jira/routing-rules";
+const PRODUCTS_PATH = "/api/v1/products";
+const ADD_RULE_LABEL = "Agregar regla de enrutamiento Jira";
 const GIT_URL = "https://github.com/mas/enaex-mcp.git";
 const customers = [{ id: C1, slug: "enaex", displayName: "Enaex", status: "active" as const, ...DEFAULT_CUSTOMER_MCP, createdAt: STAMP, deletedAt: null }];
 const product = { id: P1, customerId: C1, slug: "enaex-lms", displayName: "LMS Enaex", stackType: "moodle5-portal", ...DEFAULT_PRODUCT_PAIR, createdAt: STAMP, deletedAt: null };
@@ -38,7 +40,7 @@ afterEach(() => {
 describe("AC-02 routing rule form", () => {
   it("AC-02 cascades customer -> product -> repository and never asks for an automatic PR", async () => {
     const calls = stubApi([
-      { path: "/api/v1/products", body: page([product]) },
+      { path: PRODUCTS_PATH, body: page([product]) },
       { path: "/api/v1/repositories", body: page([repository]) },
       { method: "POST", path: RULES, status: 201, body: created },
     ]);
@@ -50,7 +52,7 @@ describe("AC-02 routing rule form", () => {
     fireEvent.change(screen.getByLabelText("Producto"), { target: { value: P1 } });
     await screen.findByRole("option", { name: GIT_URL });
     fireEvent.change(screen.getByLabelText("Repositorio"), { target: { value: R1 } });
-    fireEvent.click(screen.getByRole("button", { name: "Agregar regla de enrutamiento Jira" }));
+    fireEvent.click(screen.getByRole("button", { name: ADD_RULE_LABEL }));
     await waitFor(() => {
       expect(calls.some((call) => call.method === "POST" && call.path === RULES)).toBe(true);
     });
@@ -60,12 +62,21 @@ describe("AC-02 routing rule form", () => {
     expect(screen.queryByRole("checkbox")).toBeNull();
   });
 
+  it("026 FR-011 shows Completa este campo on empty submit instead of format errors", async () => {
+    stubApi([{ path: PRODUCTS_PATH, body: page([product]) }]);
+    renderWithSession(<RuleForm customers={customers} />);
+    fireEvent.click(await screen.findByRole("button", { name: ADD_RULE_LABEL }));
+    const requiredMessages = await screen.findAllByText("Completa este campo.");
+    expect(requiredMessages.length).toBeGreaterThanOrEqual(2);
+    expect(screen.queryByText("Usa solo letras mayúsculas y números (por ejemplo: PROJ).")).toBeNull();
+  });
+
   it("AC-02 rejects an invalid project key without calling the API", async () => {
-    const calls = stubApi([{ path: "/api/v1/products", body: page([product]) }]);
+    const calls = stubApi([{ path: PRODUCTS_PATH, body: page([product]) }]);
     renderWithSession(<RuleForm customers={customers} />);
     fireEvent.input(await screen.findByLabelText("Proyecto Jira"), { target: { value: "lms key" } });
-    fireEvent.click(screen.getByRole("button", { name: "Agregar regla de enrutamiento Jira" }));
-    expect(await screen.findByText("Revisa los campos marcados.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: ADD_RULE_LABEL }));
+    expect(await screen.findByText("Usa solo letras mayúsculas y números (por ejemplo: PROJ).")).toBeTruthy();
     expect(calls.some((call) => call.method === "POST")).toBe(false);
   });
 });
