@@ -59,13 +59,12 @@ export async function openPage(page: Page, form: FormCase, options: PageOptions 
 /** The element focus goes back to when the dialog closes: the header/section button, or the row's "Acciones" button. */
 export function triggerOf(page: Page, form: FormCase): Locator {
   if (form.menu === undefined) return page.locator("main").getByRole("button", { name: form.title, exact: true }).first();
-  return page.getByRole("button", { name: "Acciones para " + form.menu.row });
+  return page.getByRole("button", { name: form.menu.item + " " + form.menu.row });
 }
 
 /** Opens the form's dialog by mouse and waits for its first field to take focus. */
 export async function openForm(page: Page, form: FormCase): Promise<Locator> {
   await triggerOf(page, form).click();
-  if (form.menu !== undefined) await page.getByRole("menuitem", { name: form.menu.item }).click();
   const dialog = page.getByRole("dialog", { name: form.title });
   await expect(dialog.getByLabel(form.first, { exact: true })).toBeFocused();
   return dialog;

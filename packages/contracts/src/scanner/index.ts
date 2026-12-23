@@ -6,6 +6,13 @@ const MAX_REF = 100;
 export const SCAN_STATUSES = ["succeeded", "failed"] as const;
 export const SCAN_DIAGNOSTIC_CODES = [
   "clone_failed",
+  "repo_auth_required",
+  "git_auth_failed",
+  "branch_not_found",
+  "repository_not_found",
+  "git_host_unreachable",
+  "clone_timeout",
+  "git_host_not_allowed",
   "file_limit_exceeded",
   "byte_limit_exceeded",
   "secret_unavailable",

@@ -4,6 +4,7 @@ import { Button } from "@agentlab/ui/components/button";
 import { useMemo, type ReactElement } from "react";
 import { useTranslation } from "react-i18next";
 import { DataTable, type DataColumn } from "../../../shared/components/data-table";
+import { RowActions } from "../../../shared/components/row-actions";
 import { FilterBar } from "../../../shared/components/filter-bar";
 import { Pager } from "../../../shared/components/pager";
 import { formatDateTime } from "../../../format";
@@ -53,9 +54,17 @@ function useColumns(onOpen: (id: string) => void, isCompact: boolean): readonly 
         id: "actions",
         header: () => t("common.actions"),
         cell: ({ row }) => (
-          <Button type="button" size="sm" variant="outline" onClick={() => { onOpen(row.original.id); }}>
-            {t("factory.actions.view")}
-          </Button>
+          <RowActions
+            name={toolName(row.original)}
+            actions={[
+              {
+                id: "view",
+                label: t("factory.actions.view"),
+                icon: "eye",
+                onSelect: () => { onOpen(row.original.id); },
+              },
+            ]}
+          />
         ),
       },
     ];

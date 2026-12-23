@@ -135,3 +135,17 @@ Prisma 7 prints that Node majors above 24 are outside its narrow preinstall tabl
 La protección de ramas, incluido exigir el check `e2e-critical` en `testing` y en `main`, la configura Manuel. Este esqueleto no llama a la API de GitHub para proteger ramas.
 
 `effect` 3.22.0 (pulled by Prisma 7.10.1 through `@prisma/config`) is overridden to 3.22.1 so `GHSA-7589-6fvf-x4pw` stays closed. Prisma itself stays 7.10.1.
+
+## Servir la web con `deploy/web-server.mjs` en local
+
+Para probar el build de producción de `apps/web` con las cabeceras de seguridad y la CSP estricta de producción en local:
+
+```bash
+pnpm --filter @agentlab/web build
+cp -r apps/web/dist deploy/public
+API_UPSTREAM=http://127.0.0.1:3001 WEB_PORT=8080 node deploy/web-server.mjs
+```
+
+- **`API_UPSTREAM`**: origen de la API hacia donde `deploy/web-server.mjs` reenvía `/api/*` (por ejemplo `http://127.0.0.1:3001`, por defecto `http://api:3000` en Docker Compose). Al arrancar, el servidor escribe en consola el puerto y el `API_UPSTREAM` configurado.
+- **Diferencia con el proxy de Vite**: el servidor de desarrollo de Vite (`pnpm dev`) usa `changeOrigin: false`, preservando la cabecera `Host` original del navegador. `deploy/web-server.mjs` también reenvía la cabecera `Host` original para que el flujo same-origin (por ejemplo, `http://localhost:8080`) funcione sin configurar `CORS_ORIGIN`.
+- **Cuándo hace falta `CORS_ORIGIN`**: solo cuando el navegador accede desde un origen distinto al `Host` que recibe la API (despliegues cross-origin o proxies externos que reescriben `Host`). Si la API responde `403` con `code: "origin_rejected"`, `deploy/web-server.mjs` registra una advertencia indicando revisar la configuración del proxy o de `CORS_ORIGIN`.

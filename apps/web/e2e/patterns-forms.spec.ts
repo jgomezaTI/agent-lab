@@ -110,9 +110,8 @@ test("022 AC-02 Nuevo repositorio at 1280x720: at most 656 px tall, the body scr
 test("020 AC-13 022 AC-17 Nuevo producto opens a modal from the client's row menu with that client chosen and hands focus back to the row button", async ({ page }) => {
   await mockApi(page, BASE);
   await page.goto(CLIENTS);
-  const trigger = page.getByRole("button", { name: "Acciones para Enaex" });
+  const trigger = page.getByRole("button", { name: "Nuevo producto Enaex" });
   await trigger.click();
-  await page.getByRole("menuitem", { name: "Nuevo producto" }).click();
   const dialog = page.getByRole("dialog", { name: "Nuevo producto" });
   await expect(dialog.getByLabel("Cliente")).toHaveValue(CUSTOMER_ID);
   await expect(dialog.getByLabel("Identificador")).toBeFocused();
@@ -139,13 +138,14 @@ test("019 AC-08 022 AC-10 the secret dialog shows es-CL errors inline, focuses t
   await mockApi(page, [{ method: "POST", path: SECRETS, status: 409, body: problemBody(409) }, ...BASE]);
   const section = await openSecretForm(page);
   await section.getByRole("button", { name: SAVE }).click();
-  await expect(section.getByRole("alert")).toHaveText("Revisa los campos marcados.");
+  await expect(section.getByLabel("Cliente")).toHaveAttribute("aria-invalid", "true");
+  await expect(section.getByText("Revisa los campos marcados.")).toHaveCount(0);
   await expect(section.getByLabel("Cliente")).toBeFocused();
   await expect(page.getByRole("alertdialog")).toHaveCount(0);
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   await fillSecret(section);
   await section.getByRole("button", { name: SAVE }).click();
-  await expect(section.getByRole("alert")).toHaveText("Ya existe un registro con esos datos.");
+  await expect(section.getByText(/Ya existe un/u)).toBeVisible();
   await expect(section.getByLabel("Valor", { exact: true })).toHaveValue("ghp_value_for_e2e");
   await expect(page.getByText("Conflict", { exact: true })).toHaveCount(0);
 });
@@ -178,15 +178,14 @@ for (const item of CONFIRMATIONS) {
       ...BASE,
     ]);
     await page.goto(item.path);
-    await page.getByRole("button", { name: item.menu }).click();
-    await page.getByRole("menuitem", { name: item.trigger }).click();
+    const btnName = item.trigger + " " + item.menu.replace("Acciones para ", "");
+    await page.getByRole("button", { name: btnName }).click();
     const dialog = page.getByRole("alertdialog");
     await expect(dialog).toBeVisible();
     await dialog.getByRole("button", { name: "Cancelar" }).first().click();
     await expect(dialog).toHaveCount(0);
     expect(calls).toEqual([]);
-    await page.getByRole("button", { name: item.menu }).click();
-    await page.getByRole("menuitem", { name: item.trigger }).click();
+    await page.getByRole("button", { name: btnName }).click();
     await page.getByRole("alertdialog").getByRole("button", { name: item.confirm }).click();
     await expect.poll(() => calls.filter((call) => call.startsWith(item.method)).length).toBe(1);
   });

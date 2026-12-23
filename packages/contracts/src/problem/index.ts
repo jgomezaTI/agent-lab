@@ -3,6 +3,9 @@ import { z } from "zod";
 /** RFC 9457 problem details returned by every API error. */
 export const PROBLEM_CONTENT_TYPE = "application/problem+json";
 
+export const PROBLEM_CODES = ["origin_rejected", "csrf_rejected"] as const;
+export type ProblemCode = (typeof PROBLEM_CODES)[number];
+
 export const problemFieldErrorResponseSchema = z.object({
   path: z.string(),
   code: z.string(),
@@ -16,6 +19,7 @@ export const problemResponseSchema = z.object({
   detail: z.string().optional(),
   instance: z.string(),
   correlationId: z.string(),
+  code: z.enum(PROBLEM_CODES).optional(),
   errors: z.array(problemFieldErrorResponseSchema).optional(),
 });
 

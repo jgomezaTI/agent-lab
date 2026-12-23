@@ -177,7 +177,7 @@ describe("AC-05 git checkout adapter", () => {
     chmodSync(script, 0o755);
     const publicDns = () => Promise.resolve([{ address: "93.184.216.34", family: 4 }]);
     const ok = new SystemGitCheckout({ get: () => script } as never, publicDns);
-    await expect(ok.checkout({ url: "file:///tmp/x", ref: "testing", token: null })).rejects.toThrow("clone_failed");
+    await expect(ok.checkout({ url: "file:///tmp/x", ref: "testing", token: null })).rejects.toThrow("git_host_not_allowed");
     const checkout = await ok.checkout({ url: GIT_URL, ref: "testing", token: "t" });
     expect(checkout.commitSha).toHaveLength(40);
     await checkout.dispose();
@@ -260,7 +260,7 @@ describe("AC-05 scanner orchestration", () => {
     const requests: { url: string }[] = [];
     const spy: GitCheckoutPort = { checkout: (request) => (requests.push(request), checkout.checkout(request)) };
     const unsafe = scanner({ checkout: spy, gitUrl: "https://x.test\\@evil.test/a.git" });
-    expect((await unsafe.service.scan(await tenant(), "r1", undefined)).diagnostics.code).toBe("clone_failed");
+    expect((await unsafe.service.scan(await tenant(), "r1", undefined)).diagnostics.code).toBe("git_host_not_allowed");
     expect(requests).toHaveLength(0);
     const mixed = scanner({ checkout: spy, gitUrl: "HTTPS://X.TEST/a.git" });
     await mixed.service.scan(await tenant(), "r1", undefined);

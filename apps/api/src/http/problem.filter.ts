@@ -2,7 +2,7 @@ import { type ArgumentsHost, Catch, type ExceptionFilter, Logger } from "@nestjs
 import { PROBLEM_CONTENT_TYPE } from "@agentlab/contracts/problem";
 import type { Request, Response } from "express";
 import { AuditService } from "../modules/audit/index.js";
-import { denialOf, fieldErrorsOf, problemBody, statusOf } from "./problem.js";
+import { denialOf, fieldErrorsOf, problemBody, problemCodeOf, statusOf } from "./problem.js";
 
 type ProblemRequest = Request & { id?: unknown; user?: { sub?: string } };
 
@@ -38,19 +38,20 @@ export class ProblemFilter implements ExceptionFilter {
     if (status >= SERVER_ERROR) {
       this.logger.error({ correlationId, error: error instanceof Error ? error.name : "unknown" });
     }
-    await this.recordDenial(error, request, { status, correlationId });
+    const denial = denialOf(error);
+    await this.recordDenial(denial, request, { status, correlationId });
     const errors = fieldErrorsOf(error);
-    const body = problemBody({ status, instance: pathOf(request), correlationId, errors });
+    const code = problemCodeOf(status, denial.reason);
+    const body = problemBody({ status, instance: pathOf(request), correlationId, code, errors });
     response.status(status).type(PROBLEM_CONTENT_TYPE).json(body);
   }
 
   private async recordDenial(
-    error: unknown,
+    denial: { reason: string; requiredPermission: string; customerId: string },
     request: ProblemRequest,
     outcome: { status: number; correlationId: string },
   ): Promise<void> {
     const path = pathOf(request);
-    const denial = denialOf(error);
     if (!isDenial(outcome.status, denial.reason) || SELF_AUDITED.includes(path)) return;
     const actorId = request.user?.sub ?? "anonymous";
     await this.audit.record({

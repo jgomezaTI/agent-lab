@@ -1,10 +1,10 @@
 import type { KnowledgeServerView } from "@agentlab/contracts/knowledge-mcp";
 import { Badge } from "@agentlab/ui/components/badge";
-import { Button } from "@agentlab/ui/components/button";
 import { useMemo, type ReactElement } from "react";
 import { useTranslation } from "react-i18next";
 import { AvatarName } from "../../../shared/components/avatar";
 import { DataTable, type DataColumn } from "../../../shared/components/data-table";
+import { RowActions } from "../../../shared/components/row-actions";
 import { formatDateTime } from "../../../format";
 import { Can, usePermission } from "../../auth/index";
 import { useCustomers } from "../../clients/index";
@@ -22,16 +22,25 @@ import { useToast } from "../../../shared/hooks/use-toast";
 
 const SYNC_STARTED = { i18nKey: "toast.syncStarted" } as const;
 
-function SyncButton({ id }: { readonly id: string }): ReactElement {
+function SyncButton({ id, name }: { readonly id: string; readonly name: string }): ReactElement {
   const { t } = useTranslation();
   const sync = useSyncKnowledgeServer();
   const toast = useToast();
   const failed = useFailureToast();
   const onSuccess = (): void => { toast.success(t(SYNC_STARTED.i18nKey)); };
   return (
-    <Button type="button" size="sm" variant="outline" disabled={sync.isPending} onClick={() => { sync.mutate(id, { onSuccess, onError: failed }); }}>
-      {t("knowledgeMcp.syncAction")}
-    </Button>
+    <RowActions
+      name={name}
+      actions={[
+        {
+          id: "sync",
+          label: t("knowledgeMcp.syncAction"),
+          icon: "refresh-cw",
+          isPending: sync.isPending,
+          onSelect: () => { sync.mutate(id, { onSuccess, onError: failed }); },
+        },
+      ]}
+    />
   );
 }
 
@@ -64,7 +73,7 @@ function useServerColumns(names: ReadonlyMap<string, string>): readonly DataColu
         cell: ({ row }) => t("knowledgeMcp.corpusSummary", { documents: row.original.documentCount, quarantined: row.original.quarantinedCount }),
       },
       { id: "sync", header: () => t("knowledgeMcp.fields.lastSync"), meta: { priority: "secondary" }, cell: ({ row }) => `${t(KNOWLEDGE_SYNC_LABELS[row.original.lastSyncStatus].i18nKey)} · ${row.original.lastSyncedAt === null ? t("common.none") : formatDateTime(row.original.lastSyncedAt, i18n.language)}` },
-      ...(canSync ? [{ id: "actions", header: () => t("common.actions"), cell: ({ row }) => <SyncButton id={row.original.id} /> } satisfies DataColumn<KnowledgeServerView>] : []),
+      ...(canSync ? [{ id: "actions", header: () => t("common.actions"), cell: ({ row }) => <SyncButton id={row.original.id} name={row.original.clientId} /> } satisfies DataColumn<KnowledgeServerView>] : []),
     ],
     [t, i18n.language, names, canSync],
   );

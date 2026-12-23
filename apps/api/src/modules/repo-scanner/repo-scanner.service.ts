@@ -1,4 +1,4 @@
-import { Inject, Injectable } from "@nestjs/common";
+import { Inject, Injectable, Logger } from "@nestjs/common";
 import type { DiscoveredEndpoint, ScanDiagnostics, ScanDiagnosticCode, ScanSnapshotView, ScanStatus } from "@agentlab/contracts/scanner";
 import { normalizedGitUrl, type RepositoryView } from "@agentlab/contracts/clients";
 import { AuditService } from "../audit/index.js";
@@ -11,7 +11,7 @@ import { VaultService } from "../vault/index.js";
 import { EndpointAnalyzer } from "./endpoint-analyzers.service.js";
 import { RepoIndexer } from "./repo-index.service.js";
 import { RepoScannerRepository, type SnapshotRow } from "./repo-scanner.repository.js";
-import { GIT_CHECKOUT_PORT, type GitCheckoutPort } from "./repo-scanner.token.js";
+import { GIT_CHECKOUT_PORT, GitCheckoutError, type Checkout, type GitCheckoutPort } from "./repo-scanner.token.js";
 import { ScanSlots } from "./scan-slots.service.js";
 import { ToolContractAnalyzer } from "./tool-contract.service.js";
 
@@ -106,11 +106,18 @@ export class RepoScannerService {
 
   private async run(repository: RepositoryView, branch: string): Promise<ScanOutcome> {
     const url = normalizedGitUrl(repository.gitUrl);
-    if (url === null) return failed("clone_failed");
+    if (url === null) return failed("git_host_not_allowed");
     const token = await this.credential(repository);
     if (typeof token === "object" && token !== null) return failed(token.code);
-    const checkout = await this.git.checkout({ url, ref: branch, token }).catch(() => null);
-    if (checkout === null) return failed("clone_failed");
+    let checkout: Checkout;
+    try {
+      checkout = await this.git.checkout({ url, ref: branch, token });
+    } catch (error) {
+      // Only the safe diagnostic code is recorded: git stderr, tokens and paths never reach the snapshot or the logs.
+      const code = error instanceof GitCheckoutError ? error.code : "clone_failed";
+      Logger.warn({ event: "repo_scanner.checkout_failed", code }, RepoScannerService.name);
+      return failed(code);
+    }
     try {
       const index = await this.indexer.index(checkout.dir, repository);
       if (index.diagnostics.code !== null) return { ...failed(index.diagnostics.code, checkout.commitSha), diagnostics: index.diagnostics };

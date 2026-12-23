@@ -35,10 +35,6 @@ const DELETE_RULE = "Eliminar regla";
 const NEW_CONNECTION = "Nueva conexión Jira";
 const NEW_RULE = "Nueva regla de enrutamiento";
 
-function openMenu(name: string): void {
-  fireEvent.pointerDown(screen.getByRole("button", { name }), { button: 0, ctrlKey: false, pointerType: "mouse" });
-}
-
 describe("AC-02 AC-03 integraciones page", () => {
   it("AC-02 lists the connection with its webhook path, the rule and the delivery history", async () => {
     stubApi(routes());
@@ -108,15 +104,13 @@ describe("AC-02 AC-03 integraciones page", () => {
     renderWithSession(<IntegrationsPage />, undefined, ROUTE);
     // Customer names arrive last and re-render the rows; click once they are in place.
     await screen.findAllByRole("cell", { name: "Enaex" });
-    openMenu("Acciones para LMS · agentlab");
-    fireEvent.click(await screen.findByRole("menuitem", { name: DELETE_RULE }));
+    fireEvent.click(await screen.findByRole("button", { name: `${DELETE_RULE} LMS · agentlab` }));
     fireEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: DELETE_RULE }));
     await waitFor(() => {
       expect(calls.some((call) => call.method === "DELETE" && call.path.endsWith(rule.id))).toBe(true);
     });
     await waitFor(() => { expect(screen.queryByRole("alertdialog")).toBeNull(); });
-    openMenu("Acciones para https://enaex.atlassian.net");
-    fireEvent.click(await screen.findByRole("menuitem", { name: "Eliminar conexión" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Eliminar conexión https://enaex.atlassian.net" }));
     fireEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Eliminar conexión" }));
     expect(await screen.findByText("No se puede eliminar: la conexión tiene reglas activas.")).toBeTruthy();
     cleanup();

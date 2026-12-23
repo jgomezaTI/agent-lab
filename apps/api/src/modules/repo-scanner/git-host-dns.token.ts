@@ -2,6 +2,7 @@ import { lookup } from "node:dns/promises";
 import { BlockList, isIP } from "node:net";
 import { isSafeGitUrl } from "@agentlab/contracts/clients";
 import { isPrivateGitHost } from "@agentlab/contracts/vault";
+import { GitCheckoutError } from "./repo-scanner.token.js";
 
 export interface ResolvedAddress {
   readonly address: string;
@@ -91,13 +92,16 @@ function formatResolveIp(address: string): string {
 
 /** Rejects private hostnames/IPs and returns a libcurl CURLOPT_RESOLVE pin to prevent DNS rebinding. */
 export async function assertPublicGitHost(urlString: string, resolve: DnsLookup = defaultDnsLookup): Promise<PinnedGitHost> {
-  if (!isSafeGitUrl(urlString)) throw new Error("clone_failed");
+  if (!isSafeGitUrl(urlString)) throw new GitCheckoutError("git_host_not_allowed");
   const url = new URL(urlString);
   const hostname = url.hostname.toLowerCase();
-  if (isPrivateGitHost(hostname)) throw new Error("clone_failed");
+  if (isPrivateGitHost(hostname)) throw new GitCheckoutError("git_host_not_allowed");
   const resolved = await resolve(hostname).catch(() => []);
-  if (resolved.length === 0 || resolved.some((entry) => isPrivateIp(entry.address))) {
-    throw new Error("clone_failed");
+  if (resolved.some((entry) => isPrivateIp(entry.address))) {
+    throw new GitCheckoutError("git_host_not_allowed");
+  }
+  if (resolved.length === 0) {
+    throw new GitCheckoutError("git_host_unreachable");
   }
   const port = url.port !== "" ? url.port : HTTPS_DEFAULT_PORT;
   const addresses = [...new Set(resolved.map((entry) => entry.address.trim()))];

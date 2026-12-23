@@ -1,9 +1,9 @@
 import type { CustomerView } from "@agentlab/contracts/clients";
-import type { FieldErrors, FieldValues, UseFormRegisterReturn } from "react-hook-form";
-import { useId } from "react";
-import { Label, NativeSelect } from "../../../shared/components/form-fields";
-import type { ReactElement } from "react";
+import { useId, type ReactElement } from "react";
+import type { UseFormRegisterReturn } from "react-hook-form";
 import { useTranslation } from "react-i18next";
+import { FieldShell, fieldControlProps } from "../../../shared/components/field-shell";
+import { NativeSelect } from "../../../shared/components/form-fields";
 
 export interface Choice {
   readonly id: string;
@@ -25,29 +25,23 @@ export function Choices({ choices }: { readonly choices: readonly Choice[] }): R
   );
 }
 
-/** Field errors as one generic alert; a failed save as its own alert. */
-export function FormAlerts<T extends FieldValues>({ errors }: { readonly errors: FieldErrors<T> }): ReactElement {
-  const { t } = useTranslation();
-  const hasFieldError = Object.keys(errors).some((key) => key !== "root");
-  const rootMessage = errors.root?.message;
-  return (
-    <>
-      {hasFieldError ? <p role="alert">{t("form.invalid")}</p> : null}
-      {rootMessage === undefined ? null : <p role="alert">{t(rootMessage)}</p>}
-    </>
-  );
-}
-
-/** Customer picker shared by both integration forms (label + select over the loaded customers). */
-export function CustomerField({ customers, field }: { readonly customers: readonly CustomerView[]; readonly field: UseFormRegisterReturn }): ReactElement {
+/** Customer picker shared by both integration forms (FieldShell + select over loaded customers). */
+export function CustomerField({
+  customers,
+  field,
+  error,
+}: {
+  readonly customers: readonly CustomerView[];
+  readonly field: UseFormRegisterReturn;
+  readonly error?: string | undefined;
+}): ReactElement {
   const { t } = useTranslation();
   const id = useId();
   return (
-    <>
-      <Label htmlFor={id}>{t("integrations.fields.customer")}</Label>
-      <NativeSelect id={id} {...field}>
+    <FieldShell id={id} label={t("integrations.fields.customer")} error={error}>
+      <NativeSelect {...fieldControlProps(id, { hasError: error !== undefined })} {...field}>
         <Choices choices={customers.map((customer) => ({ id: customer.id, label: customer.displayName }))} />
       </NativeSelect>
-    </>
+    </FieldShell>
   );
 }
