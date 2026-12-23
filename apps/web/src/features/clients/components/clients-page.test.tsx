@@ -3,6 +3,7 @@ import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/re
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { expectCleanClose, expectDirtyCloseAsks, expectFocusOn, expectTypeEraseClean, openFormDialog, typeInto } from "../../../shared/testing/form-dialog-cases";
 import { page, renderWithSession, stubApi, VIEWER_SESSION, type StubRoute } from "../../../shared/testing/render";
+import { ToastHost } from "../../../shared/components/toast";
 import { ClientsPage } from "./clients-page";
 
 const CLIENTS_ROUTE = "/clients";
@@ -55,11 +56,11 @@ afterEach(() => {
 describe("AC-02 clients and repositories page", () => {
   it("AC-02 lists clients and repositories and runs a static scan", async () => {
     const calls = stubApi(routes);
-    renderWithSession(<ClientsPage />, undefined, CLIENTS_ROUTE);
+    renderWithSession(<ToastHost><ClientsPage /></ToastHost>, undefined, CLIENTS_ROUTE);
     expect(await screen.findByText(GIT_URL)).toBeTruthy();
     expect(screen.getByRole("cell", { name: "Enaex" })).toBeTruthy();
     expect(screen.getByRole("cell", { name: "enaex" })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Escanear" }));
+    fireEvent.click(screen.getByRole("button", { name: `Escanear ${GIT_URL}` }));
     expect(await screen.findByText("Escaneo completo: 12 archivos, 1 endpoints y 2 herramientas MCP.")).toBeTruthy();
     expect(calls.some((call) => call.method === "POST" && call.path.endsWith("/scans"))).toBe(true);
   });
@@ -143,9 +144,8 @@ const twoCustomers: readonly StubRoute[] = [
 ];
 
 async function openProductFor(name: string): Promise<HTMLElement> {
-  const trigger = await screen.findByRole("button", { name: "Acciones para " + name });
-  fireEvent.pointerDown(trigger, { button: 0, ctrlKey: false, pointerType: "mouse" });
-  fireEvent.click(await screen.findByRole("menuitem", { name: NEW_PRODUCT }));
+  const trigger = await screen.findByRole("button", { name: `${NEW_PRODUCT} ${name}` });
+  fireEvent.click(trigger);
   return screen.findByRole("dialog", { name: NEW_PRODUCT });
 }
 
@@ -176,7 +176,7 @@ describe("022 F2 Nuevo producto from the row menu", () => {
     fireEvent.click(within(dialog).getByRole("button", { name: "Crear producto" }));
     await waitFor(() => { expect(screen.queryByRole("dialog")).toBeNull(); });
     expect(calls.filter((call) => call.method === "POST" && call.path === "/api/v1/products")).toHaveLength(1);
-    await waitFor(() => { expect(document.activeElement).toBe(screen.getByRole("button", { name: "Acciones para Habitat" })); });
+    await waitFor(() => { expect(document.activeElement).toBe(screen.getByRole("button", { name: `${NEW_PRODUCT} Habitat` })); });
   });
 });
 

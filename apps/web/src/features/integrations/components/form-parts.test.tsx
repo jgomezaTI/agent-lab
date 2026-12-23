@@ -1,9 +1,8 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
-import type { FieldErrors } from "react-hook-form";
 import { afterEach, describe, expect, it } from "vitest";
 import "../../../i18n";
-import { Choices, CustomerField, FormAlerts } from "./form-parts";
+import { Choices, CustomerField } from "./form-parts";
 
 afterEach(() => {
   cleanup();
@@ -19,20 +18,18 @@ describe("AC-02 integration form parts", () => {
     expect(screen.getAllByRole("option").map((option) => option.textContent)).toEqual(["Selecciona una opción", "Uno", "Dos"]);
   });
 
-  it("AC-02 shows the field alert and the save alert independently", () => {
-    const view = render(<FormAlerts errors={{}} />);
-    expect(screen.queryByRole("alert")).toBeNull();
-    view.rerender(<FormAlerts errors={{ siteUrl: { type: "invalid_format" } }} />);
-    expect(screen.getByRole("alert").textContent).toBe("Revisa los campos marcados.");
-    const saveFailed = { root: { type: "server", message: "problem.conflict" } } as FieldErrors;
-    view.rerender(<FormAlerts errors={saveFailed} />);
-    expect(screen.getByRole("alert").textContent).toBe("Ya existe un registro con esos datos.");
-  });
-
-  it("AC-02 lists the customers under the Cliente label", () => {
+  it("AC-02 026 AC-05 lists the customers under the Cliente label and binds aria-invalid when error is set", () => {
     const field = { name: "customerId", onChange: () => Promise.resolve(), onBlur: () => Promise.resolve(), ref: () => undefined };
-    render(<CustomerField customers={[{ id: "c1", slug: "enaex", displayName: "Enaex", status: "active", createdAt: "x", deletedAt: null }]} field={field} />);
-    expect(screen.getByLabelText("Cliente")).toBeTruthy();
+    render(
+      <CustomerField
+        customers={[{ id: "c1", slug: "enaex", displayName: "Enaex", status: "active", createdAt: "x", deletedAt: null }]}
+        field={field}
+        error="Selecciona una opción."
+      />,
+    );
+    const select = screen.getByLabelText("Cliente");
+    expect(select.getAttribute("aria-invalid")).toBe("true");
+    expect(screen.getByText("Selecciona una opción.")).toBeTruthy();
     expect(screen.getByRole("option", { name: "Enaex" })).toBeTruthy();
   });
 });

@@ -1,7 +1,8 @@
 /**
  * Central icon module (spec 021 FR-010/FR-013). Only this file may import the package named in
  * apps/web/ui.icons.json. Feature code imports icons from here, one icon per import, no CDN.
- * Icons are decorative: 16 px, 1.5 stroke, currentColor, aria-hidden; the label always stays visible.
+ * Icons are decorative: 16 px, 1.5 stroke, currentColor, aria-hidden; the label always stays visible
+ * except for table row action icon buttons approved under spec 026 DV-1 (label in Tooltip + aria-label).
  */
 import { createElement, type ReactElement } from "react";
 import House from "lucide-react/icons/house";
@@ -25,6 +26,16 @@ import Download from "lucide-react/icons/download";
 import Plus from "lucide-react/icons/plus";
 import Ellipsis from "lucide-react/icons/ellipsis";
 import LoaderCircle from "lucide-react/icons/loader-circle";
+import RotateCw from "lucide-react/icons/rotate-cw";
+import PlugZap from "lucide-react/icons/plug-zap";
+import Ban from "lucide-react/icons/ban";
+import Trash2 from "lucide-react/icons/trash-2";
+import PackagePlus from "lucide-react/icons/package-plus";
+import ScanSearch from "lucide-react/icons/scan-search";
+import Pencil from "lucide-react/icons/pencil";
+import RefreshCw from "lucide-react/icons/refresh-cw";
+import Eye from "lucide-react/icons/eye";
+import Copy from "lucide-react/icons/copy";
 
 const ICONS = {
   home: House,
@@ -48,6 +59,16 @@ const ICONS = {
   plus: Plus,
   more: Ellipsis,
   loader: LoaderCircle,
+  "rotate-cw": RotateCw,
+  "plug-zap": PlugZap,
+  ban: Ban,
+  "trash-2": Trash2,
+  "package-plus": PackagePlus,
+  "scan-search": ScanSearch,
+  pencil: Pencil,
+  "refresh-cw": RefreshCw,
+  eye: Eye,
+  copy: Copy,
 } as const;
 
 export type IconName = keyof typeof ICONS;
@@ -66,4 +87,3 @@ export interface IconProps {
 export function Icon({ name, size = DEFAULT_SIZE, className }: IconProps): ReactElement {
   return createElement(ICONS[name], { size, strokeWidth: STROKE_WIDTH, "aria-hidden": "true", focusable: "false", className });
 }
-

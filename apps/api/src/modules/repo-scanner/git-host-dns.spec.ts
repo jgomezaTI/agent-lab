@@ -8,7 +8,7 @@ const METADATA_IP = "169.254.169.254";
 const PUBLIC_IPV4 = "93.184.216.34";
 const PUBLIC_IPV6 = "2606:2800:220:1:248:1893:25c8:1946";
 
-describe("git URL and DNS SSRF protection", () => {
+describe("git URL and DNS SSRF protection (026 AC-11)", () => {
   it("rejects private hosts, IPv4/IPv6 literals and internal names on public git URLs", () => {
     for (const host of ["localhost", "localhost.", "127.0.0.1", METADATA_IP, "10.0.0.1", "[::1]", "[fe80::1]", "api.internal", "svc.local"]) {
       expect(isPrivateGitHost(host)).toBe(true);
@@ -30,10 +30,10 @@ describe("git URL and DNS SSRF protection", () => {
     const privateDns = new SystemGitCheckout({ get: () => "/usr/bin/git" } as never, () =>
       Promise.resolve([{ address: PUBLIC_IPV4, family: 4 }, { address: METADATA_IP, family: 4 }]),
     );
-    await expect(privateDns.checkout({ url: "https://x.test/a.git", ref: "main", token: null })).rejects.toThrow("clone_failed");
+    await expect(privateDns.checkout({ url: "https://x.test/a.git", ref: "main", token: null })).rejects.toThrow("git_host_not_allowed");
 
     const emptyDns = new SystemGitCheckout({ get: () => "/usr/bin/git" } as never, () => Promise.resolve([]));
-    await expect(emptyDns.checkout({ url: "https://x.test/a.git", ref: "main", token: null })).rejects.toThrow("clone_failed");
+    await expect(emptyDns.checkout({ url: "https://x.test/a.git", ref: "main", token: null })).rejects.toThrow("git_host_unreachable");
   });
 
   it("pins validated public IPv4 and IPv6 addresses into http.curloptResolve to mitigate DNS rebinding", async () => {
@@ -56,6 +56,6 @@ describe("git URL and DNS SSRF protection", () => {
     const customPortResult = await assertPublicGitHost("https://gitlab.com:8443/org/repo.git", resolver);
     expect(customPortResult.curloptResolve).toBe("gitlab.com:8443:[2606:50c0:8000::153]");
 
-    await expect(assertPublicGitHost("http://gitlab.com/org/repo.git", resolver)).rejects.toThrow(/clone_failed/);
+    await expect(assertPublicGitHost("http://gitlab.com/org/repo.git", resolver)).rejects.toThrow(/git_host_not_allowed/);
   });
 });

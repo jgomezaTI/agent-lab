@@ -1,7 +1,11 @@
 import type { DeliveryView, JiraConnectionView, RoutingRuleView } from "@agentlab/contracts/integrations";
-import { useMemo, useState, type ReactElement } from "react";
+import { useMemo, useRef, useState, type ReactElement } from "react";
 import { useTranslation } from "react-i18next";
+import { ApiError } from "../../../shared/api/http";
+import { ActionResultDialog } from "../../../shared/components/action-result-dialog";
 import { ConfirmDialog } from "../../../shared/components/confirm-action";
+import { correlationOf, problemKey } from "../../../shared/components/problem-message";
+import { useAfterClose } from "../../../shared/hooks/use-after-close";
 import { RowActions } from "../../../shared/components/row-actions";
 import { AvatarName } from "../../../shared/components/avatar";
 import { DataTable, type DataColumn } from "../../../shared/components/data-table";
@@ -28,28 +32,70 @@ interface DeleteRowProps {
   readonly name: string;
   readonly title: string;
   readonly description: string;
+  readonly failedTitle: string;
   readonly label: string;
-  readonly remove: { readonly isPending: boolean; readonly isError: boolean; readonly mutateAsync: () => Promise<unknown> };
+  readonly remove: { readonly isPending: boolean; readonly mutateAsync: () => Promise<unknown> };
   readonly blocked: string | null;
 }
 
-/** Row "..." menu with the delete action behind a ConfirmDialog (spec 019 FR-005, AC-09). */
-function DeleteRow({ name, title, description, label, remove, blocked }: DeleteRowProps): ReactElement {
+/** Direct delete icon button behind a ConfirmDialog, with failures reported in ActionResultDialog (026 FR-045). */
+function DeleteRow({ name, title, description, failedTitle, label, remove, blocked }: DeleteRowProps): ReactElement {
+  const { t } = useTranslation();
+  const afterClose = useAfterClose();
   const [isConfirming, setIsConfirming] = useState(false);
+  const [failure, setFailure] = useState<{ readonly description: string; readonly technicalCode: string | null; readonly correlationId: string | null } | null>(null);
+  const triggerRef = useRef<HTMLElement | null>(null);
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      <RowActions name={name} actions={[{ id: "delete", label, isDestructive: true, onSelect: () => { setIsConfirming(true); } }]} />
+    <>
+      <RowActions
+        name={name}
+        actions={[
+          {
+            id: "delete",
+            label,
+            icon: "trash-2",
+            isDestructive: true,
+            onSelect: (trigger) => {
+              triggerRef.current = trigger;
+              setIsConfirming(true);
+            },
+          },
+        ]}
+      />
       <ConfirmDialog
         isOpen={isConfirming}
-        onOpenChange={setIsConfirming}
+        onOpenChange={(isOpen) => {
+          setIsConfirming(isOpen);
+          if (!isOpen) afterClose.flush();
+        }}
         title={title}
         description={description}
         confirmLabel={label}
         isPending={remove.isPending}
-        onConfirm={() => remove.mutateAsync().catch(() => undefined)}
+        onConfirm={() =>
+          remove.mutateAsync().catch((error: unknown) => {
+            afterClose.arm(() => {
+              const isBlocked = blocked !== null && error instanceof ApiError && error.status === 409;
+              setFailure({
+                description: isBlocked ? blocked : t(problemKey(error)),
+                technicalCode: isBlocked ? "delete_blocked" : null,
+                correlationId: correlationOf(error),
+              });
+            });
+          })
+        }
       />
-      {remove.isError && blocked !== null ? <span role="alert">{blocked}</span> : null}
-    </div>
+      <ActionResultDialog
+        isOpen={failure !== null}
+        tone="error"
+        title={failedTitle}
+        description={failure?.description ?? ""}
+        technicalCode={failure?.technicalCode ?? null}
+        correlationId={failure?.correlationId ?? null}
+        onClose={() => { setFailure(null); }}
+        returnFocusTo={triggerRef.current}
+      />
+    </>
   );
 }
 
@@ -61,8 +107,9 @@ function DeleteConnection({ connection }: { readonly connection: JiraConnectionV
       name={connection.siteUrl}
       title={t("integrations.connections.confirmDelete.title")}
       description={t("integrations.connections.confirmDelete.description")}
+      failedTitle={t("integrations.connections.deleteFailedTitle", { name: connection.siteUrl })}
       label={t("integrations.connections.delete")}
-      remove={{ isPending: remove.isPending, isError: remove.isError, mutateAsync: () => remove.mutateAsync(connection.id) }}
+      remove={{ isPending: remove.isPending, mutateAsync: () => remove.mutateAsync(connection.id) }}
       blocked={t("integrations.connections.deleteBlocked")}
     />
   );
@@ -76,8 +123,9 @@ function DeleteRule({ rule }: { readonly rule: RoutingRuleView }): ReactElement 
       name={rule.jiraProjectKey + " · " + rule.triggerLabel}
       title={t("integrations.rules.confirmDelete.title")}
       description={t("integrations.rules.confirmDelete.description")}
+      failedTitle={t("integrations.rules.deleteFailedTitle", { name: rule.jiraProjectKey + " · " + rule.triggerLabel })}
       label={t("integrations.rules.delete")}
-      remove={{ isPending: remove.isPending, isError: remove.isError, mutateAsync: () => remove.mutateAsync(rule.id) }}
+      remove={{ isPending: remove.isPending, mutateAsync: () => remove.mutateAsync(rule.id) }}
       blocked={null}
     />
   );

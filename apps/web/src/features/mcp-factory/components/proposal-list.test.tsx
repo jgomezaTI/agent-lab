@@ -31,7 +31,7 @@ describe("015 proposal list", () => {
     expect(calls[0]?.path).toContain("order=desc");
     fireEvent.change(screen.getByLabelText("Estado"), { target: { value: "pending_approval" } });
     expect(onChange).toHaveBeenCalledWith({ page: 1, status: "pending_approval", proposalId: "" });
-    fireEvent.click(screen.getByRole("button", { name: "Ver detalle" }));
+    fireEvent.click(screen.getByRole("button", { name: "Ver detalle moodle_usuarios_listar" }));
     await waitFor(() => {
       expect(onChange).toHaveBeenCalledWith({ ...FILTERS, proposalId: PROPOSAL_ID });
     });

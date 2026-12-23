@@ -10,6 +10,8 @@ const AUTHZ_ACCESS_DENIED = "authz.access_denied";
 const AUTH_ME = "/api/v1/auth/me";
 const CSRF_COOKIE = "csrf_token=";
 const CROSS_SITE = "cross-site";
+const AUTH_LOGIN = "/api/v1/auth/login";
+const VIEWER_EMAIL = "viewer@security.test";
 
 const PROTECTED: readonly [string, string][] = [
   ["get", API_V1_CLIENTS],
@@ -29,7 +31,7 @@ describe("AC-01 unauthenticated and CSRF-less requests are rejected and audited"
     resetDatabase();
     prisma = testPrisma();
     await createUser(prisma, { email: ADMIN_SECURITY_TEST, permissions: ADMIN_PERMISSIONS });
-    await createUser(prisma, { email: "viewer@security.test", permissions: ["clients:ver"] });
+    await createUser(prisma, { email: VIEWER_EMAIL, permissions: ["clients:ver"] });
     app = await bootApp();
   });
 
@@ -84,7 +86,7 @@ describe("AC-01 unauthenticated and CSRF-less requests are rejected and audited"
       .send({ slug: CROSS_SITE, displayName: "Cross" });
     expect(cross.status).toBe(403);
     const fetchSite = await request(server(app))
-      .post("/api/v1/auth/login")
+      .post(AUTH_LOGIN)
       .set("Sec-Fetch-Site", CROSS_SITE)
       .send({ email: ADMIN_SECURITY_TEST, password: "x" });
     expect(fetchSite.status).toBe(403);
@@ -103,7 +105,7 @@ describe("AC-01 unauthenticated and CSRF-less requests are rejected and audited"
   });
 
   it("AC-01 answers 403 with the required permission when CASL denies", async () => {
-    const viewer = await login(app, "viewer@security.test");
+    const viewer = await login(app, VIEWER_EMAIL);
     const res = await viewer.post(API_V1_CLIENTS, { slug: "no-perm", displayName: "Sin permiso" });
     expect(res.status).toBe(403);
     const denied = await prisma.auditLog.findFirst({
@@ -113,7 +115,7 @@ describe("AC-01 unauthenticated and CSRF-less requests are rejected and audited"
   });
 
   it("AC-01 audits login success and failure without the password", async () => {
-    await request(server(app)).post("/api/v1/auth/login").send({ email: ADMIN_SECURITY_TEST, password: "wrong-password-1" });
+    await request(server(app)).post(AUTH_LOGIN).send({ email: ADMIN_SECURITY_TEST, password: "wrong-password-1" });
     const failed = await prisma.auditLog.findFirst({ where: { action: "auth.login_failed" } });
     const succeeded = await prisma.auditLog.findFirst({ where: { action: "auth.login_succeeded" } });
     expect(failed?.result).toBe("denied");
@@ -121,6 +123,34 @@ describe("AC-01 unauthenticated and CSRF-less requests are rejected and audited"
     const dump = JSON.stringify(await prisma.auditLog.findMany());
     expect(dump).not.toContain("wrong-password-1");
     expect(dump).not.toContain("e2e-password-1234");
+  });
+
+  it("026 AC-15 returns origin_rejected/csrf_rejected on 403 CsrfGuard denials without leaking Origin/Host, and omits code on permission 403", async () => {
+    const evilOrigin = "https://evil-origin.example";
+    const originRes = await request(server(app))
+      .post(AUTH_LOGIN)
+      .set("Origin", evilOrigin)
+      .send({ email: ADMIN_SECURITY_TEST, password: "x" });
+    expect(originRes.status).toBe(403);
+    expect(originRes.headers["content-type"]).toMatch(/application\/problem\+json/);
+    expect((originRes.body as Record<string, unknown>)["code"]).toBe("origin_rejected");
+    const serialized = JSON.stringify(originRes.body);
+    expect(serialized).not.toContain("evil-origin.example");
+    expect(serialized).not.toContain("127.0.0.1");
+
+    const { access, csrf } = await sessionCookies(app, ADMIN_SECURITY_TEST);
+    const csrfRes = await request(server(app))
+      .post(API_V1_CLIENTS)
+      .set("Cookie", [access, `${CSRF_COOKIE}${csrf}`])
+      .set("x-csrf-token", "invalid-csrf-token")
+      .send({ slug: "csrf-code-check", displayName: "CSRF Code Check" });
+    expect(csrfRes.status).toBe(403);
+    expect((csrfRes.body as Record<string, unknown>)["code"]).toBe("csrf_rejected");
+
+    const viewer = await login(app, VIEWER_EMAIL);
+    const permRes = await viewer.post(API_V1_CLIENTS, { slug: "perm-code-check", displayName: "Perm Code Check" });
+    expect(permRes.status).toBe(403);
+    expect((permRes.body as Record<string, unknown>)["code"]).toBeUndefined();
   });
 
   it("AC-01 returns 422 problem details with field errors for invalid input", async () => {

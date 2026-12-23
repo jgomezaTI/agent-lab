@@ -67,7 +67,7 @@ describe("AC-01 jira connection form", () => {
     fireEvent.change(await screen.findByLabelText("Cliente"), { target: { value: C1 } });
     fireEvent.input(screen.getByLabelText(SITE_LABEL), { target: { value: "https://evil.example.com" } });
     fireEvent.click(screen.getByRole("button", { name: CREATE }));
-    expect(await screen.findByText("Revisa los campos marcados.")).toBeTruthy();
+    expect(await screen.findByText("Escribe una URL HTTPS válida.")).toBeTruthy();
     expect(calls.some((call) => call.method === "POST")).toBe(false);
     fireEvent.input(screen.getByLabelText(SITE_LABEL), { target: { value: SITE } });
     await screen.findByRole("option", { name: API_NAME });

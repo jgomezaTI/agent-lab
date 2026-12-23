@@ -1,5 +1,39 @@
+import type { ScanDiagnosticCode } from "@agentlab/contracts/scanner";
+
 /** Injection token for the checkout adapter. E2E binds a fixture adapter that clones local repositories. */
 export const GIT_CHECKOUT_PORT = Symbol("GIT_CHECKOUT_PORT");
+
+/** Typed checkout failure carrying only a safe diagnostic code (never raw git stderr, URLs or paths). */
+export class GitCheckoutError extends Error {
+  constructor(readonly code: ScanDiagnosticCode) {
+    super(code);
+    this.name = "GitCheckoutError";
+  }
+}
+
+export interface GitCloneFailureInput {
+  readonly stderr: string;
+  readonly isKilled: boolean;
+  readonly signal: string | null;
+  readonly code: number | string | null;
+  readonly hasToken: boolean;
+}
+
+const BRANCH_NOT_FOUND_PATTERN = /remote branch .+ not found in upstream/i;
+const AUTH_FAILURE_PATTERN =
+  /authentication failed|could not read username|terminal prompts disabled|invalid username or token|access denied|returned error: 401|returned error: 403|\b401\b|\b403\b/i;
+const REPO_NOT_FOUND_PATTERN = /repository .+ not found|\bnot found\b/i;
+const NETWORK_FAILURE_PATTERN = /could not resolve host|failed to connect|connection refused|ssl|tls|timed out|unable to access/i;
+
+/** Classifies a failed `git clone` (run with `LC_ALL=C`) into a safe diagnostic code without leaking stderr. */
+export function classifyGitCloneFailure(input: GitCloneFailureInput): ScanDiagnosticCode {
+  if (input.isKilled || input.signal === "SIGTERM" || input.code === "ETIMEDOUT") return "clone_timeout";
+  if (BRANCH_NOT_FOUND_PATTERN.test(input.stderr)) return "branch_not_found";
+  if (AUTH_FAILURE_PATTERN.test(input.stderr)) return input.hasToken ? "git_auth_failed" : "repo_auth_required";
+  if (REPO_NOT_FOUND_PATTERN.test(input.stderr)) return input.hasToken ? "repository_not_found" : "repo_auth_required";
+  if (NETWORK_FAILURE_PATTERN.test(input.stderr)) return "git_host_unreachable";
+  return "clone_failed";
+}
 
 export interface CheckoutRequest {
   readonly url: string;

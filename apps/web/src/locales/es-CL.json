@@ -25,9 +25,6 @@
     "next": "Siguiente",
     "none": "Sin dato"
   },
-  "form": {
-    "invalid": "Revisa los campos marcados."
-  },
   "auth": {
     "title": "Ingresar",
     "email": "Correo",
@@ -44,12 +41,28 @@
       "description": "Tu cuenta tiene permisos administrativos y requiere configurar TOTP antes de ingresar a la consola.",
       "startButton": "Generar clave TOTP",
       "secretLabel": "Clave secreta (Base32)",
-      "uriLabel": "Enlace para aplicación autenticadora (otpauth)",
       "codeLabel": "Código de 6 dígitos",
       "confirmButton": "Confirmar y activar TOTP",
       "confirmError": "El código TOTP es inválido o expiró. Intenta nuevamente.",
-      "enrollError": "No se pudo iniciar la configuración de TOTP."
-    }
+      "enrollError": "No se pudo iniciar la configuración de TOTP.",
+      "steps": {
+        "1": "Abre tu app autenticadora (por ejemplo, Google Authenticator, Microsoft Authenticator o 1Password).",
+        "2": "Elige agregar una cuenta y escanea este código QR.",
+        "3": "Escribe abajo el código de 6 dígitos que muestra la app."
+      },
+      "qrAlt": "Código QR para configurar la app autenticadora",
+      "copySecret": "Copiar clave",
+      "copied": "Clave copiada.",
+      "copyFailed": "No se pudo copiar la clave.",
+      "copyUri": "Copiar enlace",
+      "uriCopied": "Enlace copiado.",
+      "uriCopyFailed": "No se pudo copiar el enlace.",
+      "manualSummary": "¿No puedes escanear? Configuración manual",
+      "manualParams": "Tipo: basada en tiempo (TOTP) · 6 dígitos · 30 segundos"
+    },
+    "originRejected": "El servidor rechazó la solicitud por su origen. Si administras esta instalación, revisa la configuración del proxy o de CORS_ORIGIN.",
+    "connectionError": "No se pudo conectar con el servidor. Intenta de nuevo.",
+    "tooMany": "Demasiados intentos. Espera un momento."
   },
   "clients": {
     "title": "Clientes",
@@ -63,7 +76,10 @@
     },
     "search": "Buscar cliente",
     "empty": "Crea el primero para empezar.",
-    "emptyTitle": "Aún no hay clientes"
+    "emptyTitle": "Aún no hay clientes",
+    "hint": {
+      "slug": "Solo minúsculas, números, guiones (-) o guiones bajos (_), sin espacios. Entre 2 y 64 caracteres."
+    }
   },
   "products": {
     "fields": {
@@ -84,7 +100,9 @@
       "productionBranch": "Rama de producción",
       "integrationBranch": "Rama de integración",
       "forbiddenPaths": "Rutas prohibidas (separadas por coma)",
-      "scannedFiles": "Archivos escaneados"
+      "scannedFiles": "Archivos escaneados",
+      "secret": "Secreto",
+      "secretRef": "Secreto para clonar (opcional)"
     },
     "roles": {
       "mcp_server": "Servidor MCP",
@@ -92,18 +110,33 @@
     },
     "actions": {
       "scan": "Escanear",
-      "register": "Registrar repositorio"
-    },
-    "scan": {
-      "succeeded": "Escaneo completo: {{files}} archivos, {{endpoints}} endpoints y {{tools}} herramientas MCP.",
-      "failed": "El escaneo falló. Revisa la rama, la URL o el secreto asociado."
+      "register": "Registrar repositorio",
+      "edit": "Editar repositorio"
     },
     "validation": {
       "sameBranch": "La rama de producción (master) y la rama de integración (testing) deben ser distintas.",
       "forbiddenPathsRequired": "Indica al menos una ruta prohibida.",
       "httpsOnly": "Usa una URL https sin credenciales."
     },
-    "emptyTitle": "Aún no hay repositorios"
+    "emptyTitle": "Aún no hay repositorios",
+    "hint": {
+      "gitUrl": "URL HTTPS pública del repositorio. Por ejemplo: https://github.com/org/repo.git.",
+      "branch": "Nombre de rama válido, sin espacios. Por ejemplo: master o testing.",
+      "forbiddenPaths": "Rutas separadas por coma que el escáner omitirá. Por ejemplo: secrets, vendor/private."
+    },
+    "secret": {
+      "assigned": "Asignado",
+      "none": "Sin secreto"
+    },
+    "secretRef": {
+      "public": "Sin secreto (repositorio público)",
+      "current": "Secreto actual",
+      "noPermissionHint": "Necesitas permiso para ver secretos para asignar uno."
+    },
+    "edit": {
+      "title": "Editar repositorio",
+      "save": "Guardar cambios"
+    }
   },
   "mcpCatalog": {
     "empty": "Este cliente no tiene herramientas catalogadas. Ejecuta un escaneo o genera la primera herramienta.",
@@ -175,15 +208,23 @@
       "revoke": "Revocar"
     },
     "test": {
-      "ok": "Conexión correcta",
-      "failed": "La prueba falló"
+      "failedTitle": "No se pudo probar {{name}}",
+      "failedDescription": "La prueba de conexión del secreto falló. Revisa que el secreto esté vigente y tenga acceso al host configurado.",
+      "succeededToast": "Conexión verificada para {{name}}."
     },
     "confirmRevoke": {
       "title": "¿Revocar el secreto {{name}}?",
       "description": "Las integraciones que lo usan dejarán de funcionar. Esta acción no se puede deshacer."
     },
     "rotateTitle": "Rotar {{name}}",
-    "emptyTitle": "Aún no hay secretos"
+    "emptyTitle": "Aún no hay secretos",
+    "hint": {
+      "name": "Solo minúsculas, números, guiones (-) o guiones bajos (_), sin espacios. Por ejemplo: github-pat.",
+      "allowedHost": "Solo el dominio público del servidor Git, sin protocolo ni ruta. Por ejemplo: github.com."
+    },
+    "revoke": {
+      "failedTitle": "No se pudo revocar {{name}}"
+    }
   },
   "audit": {
     "empty": "Las acciones de usuarios y agentes aparecerán aquí.",
@@ -374,7 +415,10 @@
       "upcoming": "Pendiente",
       "failed": "Falló"
     },
-    "emptyTitle": "Aún no hay propuestas"
+    "emptyTitle": "Aún no hay propuestas",
+    "hint": {
+      "toolName": "Solo minúsculas, números y guiones bajos (_), sin espacios. Por ejemplo: moodle_users_list."
+    }
   },
   "prGovernance": {
     "title": "Aprobaciones y PR",
@@ -449,7 +493,8 @@
         "title": "¿Eliminar esta conexión?",
         "description": "La conexión con Jira deja de recibir eventos. Esta acción no se puede deshacer."
       },
-      "emptyTitle": "Aún no hay conexiones con Jira"
+      "emptyTitle": "Aún no hay conexiones con Jira",
+      "deleteFailedTitle": "No se pudo eliminar {{name}}"
     },
     "rules": {
       "title": "Reglas de enrutamiento",
@@ -463,7 +508,8 @@
         "title": "¿Eliminar esta regla?",
         "description": "Los eventos que coincidían con esta regla dejan de enrutarse. Esta acción no se puede deshacer."
       },
-      "emptyTitle": "Aún no hay reglas"
+      "emptyTitle": "Aún no hay reglas",
+      "deleteFailedTitle": "No se pudo eliminar {{name}}"
     },
     "deliveries": {
       "title": "Historial de entregas",
@@ -494,6 +540,11 @@
       "ruleExists": "Ya existe una regla para ese proyecto y etiqueta.",
       "repositoryMismatch": "El repositorio no pertenece al producto ni al cliente.",
       "repositoryRole": "El rol del repositorio no corresponde al modo."
+    },
+    "hint": {
+      "siteUrl": "URL HTTPS del sitio Jira. Por ejemplo: https://empresa.atlassian.net.",
+      "projectKey": "Clave de proyecto Jira en mayúsculas y números. Por ejemplo: PROJ.",
+      "triggerLabel": "Etiqueta exacta sin espacios que dispara la regla. Por ejemplo: agentlab."
     }
   },
   "knowledgeMcp": {
@@ -540,7 +591,11 @@
       "secretMismatch": "El token debe ser un secreto activo de tipo token de servicio del mismo cliente."
     },
     "emptyTitle": "Aún no hay servidores de conocimiento",
-    "sectionTitle": "Servidores MCP de conocimiento"
+    "sectionTitle": "Servidores MCP de conocimiento",
+    "hint": {
+      "clientId": "Solo minúsculas, números, guiones (-) o guiones bajos (_), sin espacios.",
+      "baseUrl": "URL HTTPS del servidor de conocimiento. Por ejemplo: https://mcp.cliente.cl."
+    }
   },
   "shell": {
     "skipToContent": "Saltar al contenido",
@@ -652,8 +707,8 @@
     "clear": "Limpiar filtros"
   },
   "rowActions": {
-    "label": "Acciones para {{name}}",
-    "more": "..."
+    "group": "Acciones para {{name}}",
+    "item": "{{action}} {{name}}"
   },
   "masterDetail": {
     "close": "Cerrar detalle",
@@ -695,5 +750,53 @@
     },
     "cancel": "Cancelar",
     "saving": "Guardando…"
+  },
+  "validation": {
+    "required": "Completa este campo.",
+    "selectRequired": "Selecciona una opción.",
+    "secretName": "Usa solo minúsculas, números, guiones (-) o guiones bajos (_), sin espacios.",
+    "slug": "Usa solo minúsculas, números, guiones (-) o guiones bajos (_), entre 2 y 64 caracteres.",
+    "displayName": "Escribe un nombre entre 2 y 120 caracteres.",
+    "gitUrl": "Escribe una URL HTTPS válida de un servidor Git público.",
+    "branch": "Escribe un nombre de rama válido sin espacios.",
+    "branchesDistinct": "La rama de integración debe ser distinta a la rama de producción.",
+    "forbiddenPaths": "Escribe rutas relativas válidas separadas por coma.",
+    "allowedHost": "Escribe un nombre de host público válido (por ejemplo: github.com).",
+    "secretValue": "Escribe el valor del secreto.",
+    "clientId": "Usa solo minúsculas, números, guiones (-) o guiones bajos (_), sin espacios.",
+    "httpsUrl": "Escribe una URL HTTPS válida.",
+    "jiraProjectKey": "Usa solo letras mayúsculas y números (por ejemplo: PROJ).",
+    "triggerLabel": "Escribe una etiqueta válida sin espacios.",
+    "toolName": "Usa solo minúsculas, números y guiones bajos (_), sin espacios.",
+    "prompt": "Describe el cambio con al menos 10 caracteres.",
+    "reason": "Escribe un motivo válido."
+  },
+  "scan": {
+    "failed": {
+      "title": "No se pudo escanear {{repository}}"
+    },
+    "error": {
+      "repo_auth_required": "El repositorio parece privado y no tiene un secreto asignado. Asigna un secreto con acceso de lectura e intenta de nuevo.",
+      "git_auth_failed": "El servidor Git rechazó el secreto asignado. Puede estar vencido, revocado o sin permiso de lectura.",
+      "repository_not_found": "No se encontró el repositorio. Revisa la URL o si el secreto asignado tiene acceso.",
+      "branch_not_found": "La rama {{branch}} no existe en el repositorio.",
+      "git_host_unreachable": "No se pudo conectar con el servidor Git. Revisa la URL o intenta más tarde.",
+      "clone_timeout": "El servidor Git tardó demasiado en responder. Intenta de nuevo.",
+      "git_host_not_allowed": "La URL apunta a un host que no está permitido para escaneos.",
+      "secret_unavailable": "El secreto asignado no está disponible o fue revocado.",
+      "secret_host_mismatch": "El secreto asignado no corresponde al host del repositorio.",
+      "clone_failed": "No se pudo clonar el repositorio y no se identificó la causa. Revisa la URL y la rama.",
+      "file_limit_exceeded": "El repositorio supera el límite de archivos permitido para el escaneo.",
+      "byte_limit_exceeded": "El repositorio supera el tamaño permitido para el escaneo."
+    },
+    "succeeded": {
+      "toast": "Escaneo completo: {{files}} archivos, {{endpoints}} endpoints y {{tools}} herramientas MCP."
+    }
+  },
+  "actionResult": {
+    "close": "Cerrar",
+    "retry": "Reintentar",
+    "assignSecret": "Asignar secreto",
+    "detail": "Detalle técnico"
   }
 }

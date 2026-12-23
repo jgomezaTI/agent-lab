@@ -127,7 +127,7 @@ test("020 AC-17 the keyboard reaches the filters, then the table, then the pager
   await open(page, VAULT, { theme: "light", extra: [{ path: SECRETS, body: { items: [SECRET], page: 1, pageSize: 1, total: 2 } }] });
   await page.getByLabel(STATE, { exact: true }).filter({ visible: true }).focus();
   const stops: string[] = [];
-  for (let step = 0; step < 8; step += 1) {
+  for (let step = 0; step < 12; step += 1) {
     if (stops.some((stop) => stop.startsWith("Siguiente"))) break;
     const focus = await page.evaluate(() => {
       const element = document.activeElement;
@@ -143,8 +143,8 @@ test("020 AC-17 the keyboard reaches the filters, then the table, then the pager
   const at = (name: string): number => labels.findIndex((label) => label?.includes(name) === true);
   expect(at("Todos")).toBe(0);
   expect(at("Tabla de Bóveda")).toBeGreaterThan(at("Todos"));
-  expect(at("Acciones para enaex-github")).toBeGreaterThan(at("Tabla de Bóveda"));
-  expect(at("Siguiente")).toBeGreaterThan(at("Acciones para enaex-github"));
+  expect(at("Rotar enaex-github")).toBeGreaterThan(at("Tabla de Bóveda"));
+  expect(at("Siguiente")).toBeGreaterThan(at("Rotar enaex-github"));
   expect(stops.every((stop) => stop.endsWith("|true"))).toBe(true);
 });
 

@@ -7,7 +7,7 @@ describe("central icon module (spec 021)", () => {
   afterEach(cleanup);
 
   it("021 AC-07 022 B1 exposes the twenty approved icon names plus the saving spinner", () => {
-    expect(ICON_NAMES).toHaveLength(21);
+    expect(ICON_NAMES).toHaveLength(31);
   });
 
   it.each(ICON_NAMES)("021 AC-07 renders %s as a 16 px, 1.5 stroke, decorative currentColor svg", (name) => {

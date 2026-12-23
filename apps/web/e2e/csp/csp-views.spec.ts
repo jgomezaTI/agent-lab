@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { CUSTOMER_ID, CUSTOMERS, list, mockApi, STAMP, type MockRoute } from "../api-mock.ts";
+import { ADMIN, CUSTOMER_ID, CUSTOMERS, list, mockApi, STAMP, type MockRoute } from "../api-mock.ts";
 import { AUDIT, DESKTOP, EVENTS, THEMES } from "../layout-helpers.ts";
-import { problemBody, SECRET, SECRET_NAME, SECRETS } from "../pattern-fixtures.ts";
+import { REPOSITORY, problemBody, SECRET, SECRET_NAME, SECRETS } from "../pattern-fixtures.ts";
 import { EMPTY_PAGES, ROUTES, setThemeCookie, VAULT_STATUS } from "../shell-fixtures.ts";
 import { attachCspRecorder, extractNonceFromHeader, readMetaNonce, readStyleNonces } from "./csp-helpers.ts";
 
@@ -119,13 +119,15 @@ test("023 AC-09 023 AC-10 023 AC-13 renders login, all 8 routes, overlays, and t
   // 4. DropdownMenu (row actions) + ConfirmDialog + danger toast on /vault
   await page.goto("/vault");
   await page.waitForLoadState("networkidle");
-  const rowTrigger = page.getByRole("button", { name: `Acciones para ${SECRET_NAME}` });
-  await openAndAssertDropdown(page, rowTrigger);
-  await page.getByRole("menuitem", { name: "Revocar" }).click();
+  const rowTrigger = page.getByRole("button", { name: `Revocar ${SECRET_NAME}` });
+  await rowTrigger.focus();
+  await expect(page.getByRole("tooltip")).toBeVisible();
+  await rowTrigger.click();
   const confirmDialog = page.getByRole("alertdialog");
   await expect(confirmDialog).toBeVisible();
   await confirmDialog.getByRole("button", { name: "Revocar" }).click();
-  await expect(page.locator("li[data-tone='danger']")).toBeVisible();
+  await expect(page.getByRole("alertdialog")).toBeVisible();
+  await page.keyboard.press("Escape");
 
   // 5. Activity DropdownMenu filters
   await page.goto("/activity");
@@ -158,6 +160,80 @@ test("023 AC-09 023 AC-10 023 AC-13 renders login, all 8 routes, overlays, and t
 
   const styleAttrViolations = recorder.getStyleAttrViolations();
   expect(styleAttrViolations, JSON.stringify(styleAttrViolations)).toEqual([]);
+  expect(recorder.violations, JSON.stringify(recorder.violations)).toEqual([]);
+  expect(recorder.consoleErrors, JSON.stringify(recorder.consoleErrors)).toEqual([]);
+});
+
+test("026 AC-28 strict CSP: QR SVG, Tooltip CSSOM, ActionResultDialog and field errors produce 0 violations", async ({ page }) => {
+  await page.setViewportSize(DESKTOP);
+  const recorder = await attachCspRecorder(page);
+  const REPO_FIXTURE = REPOSITORY;
+  // 1. TOTP QR SVG via SessionGate shouldEnrollTotp
+  await mockApi(page, [
+    { path: "/api/v1/auth/me", body: { ...ADMIN, shouldEnrollTotp: true } },
+    {
+      method: "POST",
+      path: "/api/v1/auth/mfa/enroll",
+      body: {
+        secret: "JBSWY3DPEHPK3PXP",
+        otpauthUri: "otpauth://totp/AgentLab:admin@mas.cl?secret=JBSWY3DPEHPK3PXP&issuer=AgentLab",
+      },
+    },
+    ...BASE_ROUTES,
+  ]);
+  await page.goto("/");
+  await page.getByRole("button", { name: "Generar clave TOTP" }).click();
+  await expect(page.getByRole("img", { name: /Código QR/u })).toBeVisible();
+
+  await page.unrouteAll();
+  await mockApi(page, [
+    { path: "/api/v1/repositories", body: list([REPO_FIXTURE]) },
+    ...BASE_ROUTES,
+    {
+      method: "POST",
+      path: "/api/v1/repositories/" + REPO_FIXTURE.id + "/scans",
+      body: {
+        id: "44444444-4444-4444-8444-444444444444",
+        customerId: REPO_FIXTURE.customerId,
+        repositoryId: REPO_FIXTURE.id,
+        commitSha: null,
+        branch: "master",
+        scannedFileCount: 0,
+        discoveredEndpoints: [],
+        discoveredToolsCount: 0,
+        status: "failed",
+        diagnostics: { code: "repo_auth_required", skippedSymlinks: 0, skippedBinaries: 0, skippedForbidden: 0, skippedLarge: 0 },
+        createdAt: "2026-12-23T00:00:00Z",
+      },
+    },
+  ]);
+
+
+  // 2. Modal field errors + Tooltip CSSOM on /vault
+  await page.goto("/vault");
+  const rotateBtn = page.getByRole("button", { name: `Rotar ${SECRET_NAME}` });
+  await rotateBtn.focus();
+  await expect(page.getByRole("tooltip")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("tooltip")).toHaveCount(0);
+  await rotateBtn.hover();
+  await expect(page.getByRole("tooltip")).toBeVisible({ timeout: 1500 });
+
+  await page.locator("main header").getByRole("button", { name: "Nuevo secreto" }).click();
+  const dialog = page.getByRole("dialog", { name: "Nuevo secreto" });
+  await dialog.getByRole("button", { name: "Guardar secreto" }).click();
+  await expect(dialog.getByLabel("Cliente")).toHaveAttribute("aria-invalid", "true");
+  await page.keyboard.press("Escape");
+
+  // 3. ActionResultDialog on /clients failed scan
+  await page.goto("/clients");
+  await page.getByRole("button", { name: `Escanear ${REPO_FIXTURE.gitUrl}` }).click();
+  const resultDialog = page.getByRole("alertdialog");
+  await expect(resultDialog).toBeVisible();
+  await expect(resultDialog).toContainText("repo_auth_required");
+  await page.keyboard.press("Escape");
+
+  expect(recorder.getStyleAttrViolations(), JSON.stringify(recorder.getStyleAttrViolations())).toEqual([]);
   expect(recorder.violations, JSON.stringify(recorder.violations)).toEqual([]);
   expect(recorder.consoleErrors, JSON.stringify(recorder.consoleErrors)).toEqual([]);
 });

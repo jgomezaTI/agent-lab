@@ -5,6 +5,7 @@ import { renderWithSession, stubApi } from "../../../shared/testing/render";
 import { SecretForm } from "./secret-form";
 
 const SECRETS_PATH = "/api/v1/secrets";
+const SAVE_SECRET_LABEL = "Guardar secreto";
 const NAME = "gitlab-token";
 const PROVIDER = "generic";
 const HOST = "gitlab.mas.cl";
@@ -34,7 +35,7 @@ async function fill(host: string): Promise<void> {
   fireEvent.change(screen.getByLabelText("Proveedor"), { target: { value: PROVIDER } });
   fireEvent.input(screen.getByLabelText("Host Git permitido (opcional)"), { target: { value: host } });
   fireEvent.input(screen.getByLabelText("Valor"), { target: { value: "token-value-123" } });
-  fireEvent.click(screen.getByRole("button", { name: "Guardar secreto" }));
+  fireEvent.click(screen.getByRole("button", { name: SAVE_SECRET_LABEL }));
 }
 
 describe("AC-04 secret form allowed host", () => {
@@ -56,5 +57,27 @@ describe("AC-04 secret form allowed host", () => {
       expect(calls.some((call) => call.method === "POST")).toBe(true);
     });
     expect(JSON.parse(calls[0]?.body ?? "{}")).not.toHaveProperty("allowedHost");
+  });
+
+  it("026 FR-011 shows Completa este campo on empty submit instead of format errors", async () => {
+    stubApi([]);
+    renderWithSession(<SecretForm customers={customers} />);
+    fireEvent.click(await screen.findByRole("button", { name: SAVE_SECRET_LABEL }));
+    const requiredMessages = await screen.findAllByText("Completa este campo.");
+    expect(requiredMessages.length).toBeGreaterThanOrEqual(2);
+    expect(screen.queryByText(/Usa solo minúsculas, números/)).toBeNull();
+  });
+
+  it("026 AC-05 026 AC-06 026 AC-10 shows specific Spanish validation errors, marks invalid fields and never shows Revisa los campos marcados", async () => {
+    stubApi([]);
+    renderWithSession(<SecretForm customers={customers} />);
+    fireEvent.change(await screen.findByLabelText("Nombre"), { target: { value: "Github_PAT!" } });
+    fireEvent.change(screen.getByLabelText("Valor"), { target: { value: "x" } });
+    fireEvent.change(screen.getByLabelText("Host Git permitido (opcional)"), { target: { value: "https://github.com/org" } });
+    fireEvent.click(screen.getByRole("button", { name: SAVE_SECRET_LABEL }));
+    expect(await screen.findByText(/Usa solo minúsculas, números/)).toBeTruthy();
+    expect(screen.getByText(/Escribe un nombre de host público válido/)).toBeTruthy();
+    expect(screen.getByLabelText("Nombre").getAttribute("aria-invalid")).toBe("true");
+    expect(screen.queryByText("Revisa los campos marcados.")).toBeNull();
   });
 });
