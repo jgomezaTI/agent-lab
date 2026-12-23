@@ -4,10 +4,21 @@ import type { FormDialogState } from "./use-form-dialog";
 import { useToast } from "./use-toast";
 
 /** What a dialog saves; one copy key each so the toast agrees in gender ("Cliente creado", "Conexión creada"). */
-export type SavedEntity = "customer" | "product" | "repository" | "secret" | "rotated" | "connection" | "rule" | "proposal" | "knowledgeServer";
+export type SavedEntity =
+  | "customer"
+  | "customerMcpConfig"
+  | "product"
+  | "repository"
+  | "secret"
+  | "rotated"
+  | "connection"
+  | "rule"
+  | "proposal"
+  | "knowledgeServer";
 
 const SAVED: Readonly<Record<SavedEntity, { readonly i18nKey: string }>> = {
   customer: { i18nKey: "toast.created.customer" },
+  customerMcpConfig: { i18nKey: "toast.updated.customerMcpConfig" },
   product: { i18nKey: "toast.created.product" },
   repository: { i18nKey: "toast.created.repository" },
   secret: { i18nKey: "toast.created.secret" },

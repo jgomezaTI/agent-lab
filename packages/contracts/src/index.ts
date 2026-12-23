@@ -5,6 +5,7 @@ import { toolListQuery, toolRegisterSchema, toolStatusSchema } from "./catalog/i
 import {
   customerCreateSchema,
   customerListQuery,
+  customerMcpConfigUpdateSchema,
   customerUpdateSchema,
   productCreateSchema,
   productUpdateSchema,
@@ -98,6 +99,7 @@ const ROUTES: readonly RouteSpec[] = [
   { path: "/api/v1/clients", method: "get", summary: "List customers", permission: "clients:ver", status: "200", query: customerListQuery },
   { path: "/api/v1/clients", method: "post", summary: "Create customer", permission: "clients:crear", status: "201", body: customerCreateSchema, auditKey: "clients.customer_created" },
   { path: "/api/v1/clients/{id}", method: "patch", summary: "Update customer", permission: "clients:editar", status: "200", body: customerUpdateSchema, auditKey: "clients.customer_updated" },
+  { path: "/api/v1/clients/{id}/mcp-config", method: "patch", summary: "Update customer MCP repository defaults", permission: "clients:editar", status: "200", body: customerMcpConfigUpdateSchema, auditKey: "clients.customer_mcp_config_updated" },
   { path: "/api/v1/clients/{id}", method: "delete", summary: "Soft-delete customer", permission: "clients:eliminar", status: "200", auditKey: "clients.customer_deleted" },
   { path: "/api/v1/clients/{id}/restore", method: "post", summary: "Restore customer", permission: "clients:restaurar", status: "200", auditKey: "clients.customer_restored" },
   { path: "/api/v1/products", method: "get", summary: "List products", permission: "productos:ver", status: "200", query: productListQuery },

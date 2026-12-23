@@ -2,6 +2,14 @@ import { Injectable } from "@nestjs/common";
 import type { Prisma } from "../../generated/prisma/client.js";
 import { PrismaService } from "../prisma/index.js";
 
+export interface ProductRepositoryProjection {
+  id: string;
+  repoRole: string;
+  gitUrl: string;
+  productionBranch: string;
+  integrationBranch: string;
+}
+
 export interface ProductRow {
   id: string;
   customerId: string;
@@ -10,6 +18,11 @@ export interface ProductRow {
   stackType: string;
   createdAt: Date;
   deletedAt: Date | null;
+  customer: {
+    slug: string;
+    displayName: string;
+  };
+  repositories: ProductRepositoryProjection[];
 }
 
 const PRODUCT_SELECT = {
@@ -20,6 +33,22 @@ const PRODUCT_SELECT = {
   stackType: true,
   createdAt: true,
   deletedAt: true,
+  customer: {
+    select: {
+      slug: true,
+      displayName: true,
+    },
+  },
+  repositories: {
+    where: { deletedAt: null },
+    select: {
+      id: true,
+      repoRole: true,
+      gitUrl: true,
+      productionBranch: true,
+      integrationBranch: true,
+    },
+  },
 } as const;
 
 @Injectable()

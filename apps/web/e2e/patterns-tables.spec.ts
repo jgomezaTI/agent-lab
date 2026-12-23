@@ -35,14 +35,10 @@ test("019 AC-05 AC-09 AC-11 keyboard only: row menu, confirm revoke once, cancel
   const calls = apiCalls(page, SECRETS);
   await mockApi(page, [{ path: SECRETS, body: list([SECRET]) }, { method: "DELETE", path: SECRETS + "/" + SECRET.id, body: { ...SECRET, status: "revoked" } }, CUSTOMERS, ...EMPTY_PAGES, VAULT_STATUS]);
   await page.goto("/vault");
-  const trigger = page.getByRole("button", { name: MENU });
+  const group = page.getByRole("group", { name: MENU });
+  await expect(group.getByRole("button")).toHaveCount(3);
+  const trigger = page.getByRole("button", { name: REVOKE + " " + SECRET_NAME });
   await trigger.focus();
-  await page.keyboard.press("Enter");
-  await expect(page.getByRole("menuitem")).toHaveText([ROTATE, "Probar conexión", REVOKE]);
-  await page.keyboard.press("Escape");
-  await expect(trigger).toBeFocused();
-  await page.keyboard.press("Enter");
-  await page.getByRole("menuitem", { name: REVOKE }).focus();
   await page.keyboard.press("Enter");
   const dialog = page.getByRole("alertdialog");
   await expect(dialog).toBeVisible();
@@ -51,8 +47,6 @@ test("019 AC-05 AC-09 AC-11 keyboard only: row menu, confirm revoke once, cancel
   await expect(dialog).toHaveCount(0);
   expect(calls.filter((call) => call.startsWith("DELETE"))).toEqual([]);
   await expect(trigger).toBeFocused();
-  await page.keyboard.press("Enter");
-  await page.getByRole("menuitem", { name: REVOKE }).focus();
   await page.keyboard.press("Enter");
   await page.getByRole("alertdialog").getByRole("button", { name: REVOKE }).click();
   await expect.poll(() => calls.filter((call) => call.startsWith("DELETE")).length).toBe(1);
@@ -64,8 +58,7 @@ test("019 AC-05 022 AC-18 by mouse: Rotar opens a modal with the label above the
   await page.goto("/vault");
   await expect(page.getByText(SECRET_NAME)).toBeVisible();
   await expect(page.getByLabel(NEW_VALUE)).toHaveCount(0);
-  await page.getByRole("button", { name: MENU }).click();
-  await page.getByRole("menuitem", { name: ROTATE }).click();
+  await page.getByRole("button", { name: ROTATE + " " + SECRET_NAME }).click();
   const section = page.getByRole("dialog", { name: "Rotar " + SECRET_NAME });
   await expect(section).toBeVisible();
   await expect(section.getByLabel(NEW_VALUE)).toBeFocused();
@@ -78,7 +71,7 @@ test("019 AC-05 022 AC-18 by mouse: Rotar opens a modal with the label above the
   await expect.poll(() => calls.filter((call) => call.endsWith("/rotate")).length).toBe(1);
   await expect(section).toHaveCount(0);
   await expect(page.getByText(ROTATED)).toHaveCount(0);
-  await expect(page.getByRole("button", { name: MENU })).toBeFocused();
+  await expect(page.getByRole("button", { name: ROTATE + " " + SECRET_NAME })).toBeFocused();
 });
 
 test("019 AC-01 AC-03 AC-04 Clientes: rows, debounced search, counts and pager without axe violations", async ({ page }) => {
@@ -86,7 +79,7 @@ test("019 AC-01 AC-03 AC-04 Clientes: rows, debounced search, counts and pager w
   const customers = apiCalls(page, "/api/v1/clients");
   await mockApi(page, [{ path: REPOSITORIES, body: { items: [REPOSITORY], page: 1, pageSize: 20, total: 45 } }, CUSTOMERS, ...EMPTY_PAGES, VAULT_STATUS]);
   await page.goto("/clients");
-  await expect(page.getByRole("cell", { name: REPOSITORY.gitUrl })).toBeVisible();
+  await expect(page.getByRole("cell", { name: REPOSITORY.gitUrl, exact: true })).toBeVisible();
   await expect(page.getByRole("cell", { name: "Enaex", exact: true })).toBeVisible();
   await expect(page.getByText(/Mostrando 1-20 de 45/u)).toBeVisible();
   await expect(page.getByText(/Página 1 de 3/u)).toBeVisible();

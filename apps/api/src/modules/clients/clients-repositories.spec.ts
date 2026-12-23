@@ -30,6 +30,7 @@ describe("AC-02 clients repositories use only their own Prisma delegates", () =>
     expect(await customers.create({ id: A, slug: "s1", displayName: "S" })).toMatchObject({ id: A });
     expect(await customers.update(A, { displayName: "S" })).toMatchObject({ id: A });
     expect(await customers.setDeleted(A, { deletedAt: null, deletedBy: null })).toMatchObject({ id: A });
+    expect(await customers.isSecretBoundByCustomer("s1")).toBe(true);
     const products = new ProductsRepository(prisma as never);
     expect((await products.page(window)).rows).toHaveLength(1);
     expect(await products.findById(P)).toMatchObject({ id: P });

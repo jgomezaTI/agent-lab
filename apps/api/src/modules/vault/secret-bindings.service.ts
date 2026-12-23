@@ -1,9 +1,11 @@
 import { Injectable } from "@nestjs/common";
 
-/** One module that can hold a secret reference (for example a Jira connection). */
+/** One module that can hold a secret reference (for example a Jira connection or Customer MCP config). */
 export interface SecretBindingCheck {
   /** True while a live record of that module still references the secret. */
   isSecretBound(secretRefId: string): Promise<boolean>;
+  /** Optional structured conflict reason when bound (defaults to `"secret_bound"`). */
+  bindingReason?(secretRefId: string): Promise<string | null>;
 }
 
 /**
@@ -18,10 +20,19 @@ export class SecretBindingRegistry {
     this.checks.push(check);
   }
 
-  async isBound(secretRefId: string): Promise<boolean> {
+  async findBindingReason(secretRefId: string): Promise<string | null> {
     for (const check of this.checks) {
-      if (await check.isSecretBound(secretRefId)) return true;
+      if (check.bindingReason !== undefined) {
+        const reason = await check.bindingReason(secretRefId);
+        if (reason !== null) return reason;
+      } else if (await check.isSecretBound(secretRefId)) {
+        return "secret_bound";
+      }
     }
-    return false;
+    return null;
+  }
+
+  async isBound(secretRefId: string): Promise<boolean> {
+    return (await this.findBindingReason(secretRefId)) !== null;
   }
 }

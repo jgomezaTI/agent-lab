@@ -61,7 +61,7 @@ export class VaultController {
   }
 
   @Can("secretos:revocar")
-  @Audit("vault.secret_revoked", { entity: "SecretReference" })
+  @Audit("vault.secret_revoked", { entity: "SecretReference", onFailure: "vault.secret_revoked" })
   @Delete(":id")
   revoke(
     @CurrentTenant() tenant: TenantContext,

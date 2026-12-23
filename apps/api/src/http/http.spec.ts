@@ -3,7 +3,7 @@ import { z } from "zod";
 import { describe, expect, it } from "vitest";
 import { isoOrNull, pageWindow, rethrowConflict, toPage } from "./page.js";
 import { ProblemFilter } from "./problem.filter.js";
-import { denialOf, fieldErrorsFrom, fieldErrorsOf, problemBody, statusOf, ValidationProblem } from "./problem.js";
+import { denialOf, fieldErrorsFrom, fieldErrorsOf, problemBody, problemCodeOf, statusOf, ValidationProblem } from "./problem.js";
 import { zodPipe } from "./zod.pipe.js";
 
 const CLIENTS_PATH = "/api/v1/clients";
@@ -117,5 +117,46 @@ describe("AC-02 pagination helpers", () => {
     expect(() => rethrowConflict({ code: "P2002" }, "slug_taken")).toThrow(ConflictException);
     expect(() => rethrowConflict(new Error("other"), "slug_taken")).toThrow("other");
     expect(() => rethrowConflict(null, "x")).toThrow();
+  });
+
+  it("026 AC-15 maps origin/csrf 403 through problemCodeOf and ProblemFilter without leaking Origin/Host", async () => {
+    const ORIGIN_REJECTED = "origin_rejected";
+    const CSRF_REJECTED = "csrf_rejected";
+    const LOGIN = "/api/v1/auth/login";
+    expect(problemCodeOf(403, "origin")).toBe(ORIGIN_REJECTED);
+    expect(problemCodeOf(403, "csrf")).toBe(CSRF_REJECTED);
+    expect(problemCodeOf(403, "permission")).toBeUndefined();
+    expect(problemCodeOf(401, "origin")).toBeUndefined();
+
+    const { filter } = filterWithAudit();
+    const originCaptured = new Captured();
+    await filter.catch(
+      new ForbiddenException({ reason: "origin" }),
+      host(
+        { id: "rid-origin", method: "POST", originalUrl: LOGIN, headers: { origin: "https://evil-origin.test", host: "internal-api.local:3000" } },
+        originCaptured,
+      ),
+    );
+    expect(originCaptured.status).toBe(403);
+    expect(originCaptured.body?.["code"]).toBe(ORIGIN_REJECTED);
+    const originJson = JSON.stringify(originCaptured.body);
+    expect(originJson).not.toContain("evil-origin.test");
+    expect(originJson).not.toContain("internal-api.local:3000");
+
+    const csrfCaptured = new Captured();
+    await filter.catch(
+      new ForbiddenException({ reason: "csrf" }),
+      host({ id: "rid-csrf", method: "POST", originalUrl: CLIENTS_PATH }, csrfCaptured),
+    );
+    expect(csrfCaptured.status).toBe(403);
+    expect(csrfCaptured.body?.["code"]).toBe(CSRF_REJECTED);
+
+    const permCaptured = new Captured();
+    await filter.catch(
+      new ForbiddenException({ reason: "permission", requiredPermission: "clients:crear" }),
+      host({ id: "rid-perm", method: "POST", originalUrl: CLIENTS_PATH }, permCaptured),
+    );
+    expect(permCaptured.status).toBe(403);
+    expect(permCaptured.body?.["code"]).toBeUndefined();
   });
 });

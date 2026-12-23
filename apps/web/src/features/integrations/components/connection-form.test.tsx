@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { page, renderWithSession, stubApi } from "../../../shared/testing/render";
+import { DEFAULT_CUSTOMER_MCP, page, renderWithSession, stubApi } from "../../../shared/testing/render";
 import { ConnectionForm, secretsOfType } from "./connection-form";
 
 const C1 = "11111111-1111-4111-8111-111111111111";
@@ -15,7 +15,7 @@ const CREATE = "Agregar conexión";
 const API_NAME = "jira-api";
 const STAMP = "2026-12-10T00:00:00Z";
 const CONNECTIONS = "/api/v1/integrations/jira/connections";
-const customers = [{ id: C1, slug: "enaex", displayName: "Enaex", status: "active" as const, createdAt: STAMP, deletedAt: null }];
+const customers = [{ id: C1, slug: "enaex", displayName: "Enaex", status: "active" as const, ...DEFAULT_CUSTOMER_MCP, createdAt: STAMP, deletedAt: null }];
 
 function secret(id: string, name: string, kind: { providerType: "jira_api_token" | "jira_webhook_secret" | "github_pat"; status?: "active" | "revoked" }) {
   const { providerType, status = "active" } = kind;
@@ -67,7 +67,7 @@ describe("AC-01 jira connection form", () => {
     fireEvent.change(await screen.findByLabelText("Cliente"), { target: { value: C1 } });
     fireEvent.input(screen.getByLabelText(SITE_LABEL), { target: { value: "https://evil.example.com" } });
     fireEvent.click(screen.getByRole("button", { name: CREATE }));
-    expect(await screen.findByText("Revisa los campos marcados.")).toBeTruthy();
+    expect(await screen.findByText("Escribe una URL HTTPS válida.")).toBeTruthy();
     expect(calls.some((call) => call.method === "POST")).toBe(false);
     fireEvent.input(screen.getByLabelText(SITE_LABEL), { target: { value: SITE } });
     await screen.findByRole("option", { name: API_NAME });

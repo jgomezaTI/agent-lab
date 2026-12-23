@@ -25,6 +25,7 @@ export const AUDIT_CATALOG = {
   "authz.access_denied": { i18nKey: "activity.events.authz.access_denied", tone: "danger" },
   "clients.customer_created": { i18nKey: "activity.events.clients.customer_created", tone: "success" },
   "clients.customer_updated": { i18nKey: "activity.events.clients.customer_updated", tone: "neutral" },
+  "clients.customer_mcp_config_updated": { i18nKey: "activity.events.clients.customer_mcp_config_updated", tone: "neutral" },
   "clients.customer_deleted": { i18nKey: "activity.events.clients.customer_deleted", tone: "warning" },
   "clients.customer_restored": { i18nKey: "activity.events.clients.customer_restored", tone: "neutral" },
   "clients.product_created": { i18nKey: "activity.events.clients.product_created", tone: "success" },

@@ -16,9 +16,25 @@ export function list(items: readonly unknown[]): { items: readonly unknown[]; pa
   return { items, page: 1, pageSize: 20, total: items.length };
 }
 
+export const DEFAULT_CUSTOMER_MCP = {
+  mcpGithubOwner: null,
+  mcpTemplateRepo: null,
+  mcpProductionBranch: "master",
+  mcpIntegrationBranch: "testing",
+  mcpSecretRefId: null,
+  hasMcpSecretRef: false,
+} as const;
+
+export const DEFAULT_PRODUCT_PAIR = {
+  customerSlug: "enaex",
+  customerDisplayName: "Enaex",
+  productRepo: { isConnected: false, repository: null },
+  mcpRepo: { isConnected: false, repository: null },
+} as const;
+
 export const CUSTOMERS: MockRoute = {
   path: "/api/v1/clients",
-  body: list([{ id: CUSTOMER_ID, slug: "enaex", displayName: "Enaex", status: "active", createdAt: STAMP, deletedAt: null }]),
+  body: list([{ id: CUSTOMER_ID, slug: "enaex", displayName: "Enaex", status: "active", ...DEFAULT_CUSTOMER_MCP, createdAt: STAMP, deletedAt: null }]),
 };
 
 export async function mockApi(page: Page, routes: readonly MockRoute[]): Promise<void> {

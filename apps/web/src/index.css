@@ -75,6 +75,8 @@
   --color-input: var(--input);
   --color-ring: var(--ring);
   --color-overlay: var(--overlay);
+  --color-qr-bg: var(--qr-bg);
+  --color-qr-fg: var(--qr-fg);
   --color-brand-50: var(--brand-50);
   --color-brand-100: var(--brand-100);
   --color-brand-200: var(--brand-200);
@@ -98,6 +100,8 @@
 }
 
 :root {
+  --qr-bg: #ffffff;
+  --qr-fg: #000000;
   --background: oklch(0.965 0.005 265);
   --foreground: oklch(0.2 0.01 265);
   --card: oklch(1 0 0);

@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import type { ReactElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { page, renderWithSession, stubApi, VIEWER_SESSION } from "../../../shared/testing/render";
+import { DEFAULT_CUSTOMER_MCP, page, renderWithSession, stubApi, VIEWER_SESSION } from "../../../shared/testing/render";
 import { openFormDialog } from "../../../shared/testing/form-dialog-cases";
 import { KnowledgeServersPanel } from "./knowledge-servers";
 
@@ -19,7 +19,7 @@ const CLIENTS = "/api/v1/clients";
 const BASE_URL = "http://knowledge-mcp-sgdhabitat:8080";
 const REGISTER = "Registrar servidor de conocimiento";
 const CHECKS = ["healthz_ok", "client_id_match", "bearer_required", "tools_listed", "tool_names_valid", "limit_enforced", "corpus_listed"] as const;
-const customers = [{ id: C1, slug: "habitat", displayName: "Habitat", status: "active" as const, createdAt: STAMP, deletedAt: null }];
+const customers = [{ id: C1, slug: "habitat", displayName: "Habitat", status: "active" as const, ...DEFAULT_CUSTOMER_MCP, createdAt: STAMP, deletedAt: null }];
 
 function server(overrides: Record<string, unknown> = {}) {
   return {
@@ -62,7 +62,7 @@ describe("017/AC-06 knowledge MCP servers in the catalog", () => {
     expect(screen.getByText(/Cuarentena anti-inyección activa/u).className).toContain("text-[13px]");
     expect(screen.getByText("6 documentos, 4 en cuarentena")).toBeTruthy();
     expect(await screen.findByRole("cell", { name: "Habitat" })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Sincronizar" }));
+    fireEvent.click(screen.getByRole("button", { name: "Sincronizar sgdhabitat" }));
     await waitFor(() => {
       expect(calls.some((call) => call.method === "POST" && call.path === `${SERVERS}/${SERVER_ID}/sync`)).toBe(true);
     });

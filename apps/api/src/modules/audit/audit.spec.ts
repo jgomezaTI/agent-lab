@@ -1,5 +1,6 @@
 import { activityTypeFilter, requireAuditEventKey } from "@agentlab/contracts/audit";
 import { describe, expect, it } from "vitest";
+import { ConflictProblem } from "../../http/problem.js";
 import { AuditDetailsResolver } from "./audit-details.service.js";
 import { maskPii, publicAuditMetadata } from "./audit.service.js";
 
@@ -54,5 +55,32 @@ describe("AC-06 audit details resolver", () => {
     const details = resolver.resolve({ shouldRecordRequestMeta: true }, { ip: "10.0.0.1", headers: { "user-agent": "vitest" } }, {});
     expect(details.metadata["ipFingerprint"]).toMatch(/^[0-9a-f]{16}$/);
     expect(JSON.stringify(details.metadata)).not.toContain("10.0.0.1");
+  });
+
+  it("024 AC-01 records presentFields booleans and error denial metadata cleanly", () => {
+    const created = resolver.resolve(
+      { entity: "Customer", fields: { slug: "slug" }, presentFields: { hasMcpDefaults: "mcpGithubOwner" } },
+      {},
+      { id: "c1", slug: "enaex", mcpGithubOwner: "mas-consultores" },
+    );
+    expect(created.metadata).toEqual({ slug: "enaex", hasMcpDefaults: "true" });
+
+    const denied = resolver.resolveWithError({
+      options: { entity: "SecretReference", onFailure: "vault.secret_revoked" },
+      request: { params: { id: "s1" } },
+      result: undefined,
+      error: new ConflictProblem({
+        reason: "bound_to_customer_mcp_config",
+        path: "secretRefId",
+        message: "vault.revokeBlockedByCustomerMcp",
+        customerId: "c1",
+      }),
+    });
+    expect(denied).toMatchObject({
+      customerId: "c1",
+      recordId: "s1",
+      entityType: "SecretReference",
+      metadata: { reason: "bound_to_customer_mcp_config" },
+    });
   });
 });

@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { expectCleanClose, expectDirtyCloseAsks, expectFocusOn, expectTypeEraseClean, openFormDialog } from "../../../shared/testing/form-dialog-cases";
-import { page, renderWithSession, stubApi, VIEWER_SESSION, type StubRoute } from "../../../shared/testing/render";
+import { DEFAULT_CUSTOMER_MCP, page, renderWithSession, stubApi, VIEWER_SESSION, type StubRoute } from "../../../shared/testing/render";
 import { IntegrationsPage } from "./integrations-page";
 
 const C1 = "11111111-1111-4111-8111-111111111111";
@@ -18,7 +18,7 @@ const conflict = { type: "about:blank", title: "Conflict", status: 409, instance
 function routes(extra: readonly StubRoute[] = []): readonly StubRoute[] {
   return [
     ...extra,
-    { path: "/api/v1/clients", body: page([{ id: C1, slug: "enaex", displayName: "Enaex", status: "active", createdAt: STAMP, deletedAt: null }]) },
+    { path: "/api/v1/clients", body: page([{ id: C1, slug: "enaex", displayName: "Enaex", status: "active", ...DEFAULT_CUSTOMER_MCP, createdAt: STAMP, deletedAt: null }]) },
     { path: `${JIRA}/connections`, body: page([connection]) },
     { path: `${JIRA}/routing-rules`, body: page([rule]) },
     { path: DELIVERIES, body: page([delivery]) },
@@ -34,10 +34,6 @@ afterEach(() => {
 const DELETE_RULE = "Eliminar regla";
 const NEW_CONNECTION = "Nueva conexión Jira";
 const NEW_RULE = "Nueva regla de enrutamiento";
-
-function openMenu(name: string): void {
-  fireEvent.pointerDown(screen.getByRole("button", { name }), { button: 0, ctrlKey: false, pointerType: "mouse" });
-}
 
 describe("AC-02 AC-03 integraciones page", () => {
   it("AC-02 lists the connection with its webhook path, the rule and the delivery history", async () => {
@@ -108,15 +104,13 @@ describe("AC-02 AC-03 integraciones page", () => {
     renderWithSession(<IntegrationsPage />, undefined, ROUTE);
     // Customer names arrive last and re-render the rows; click once they are in place.
     await screen.findAllByRole("cell", { name: "Enaex" });
-    openMenu("Acciones para LMS · agentlab");
-    fireEvent.click(await screen.findByRole("menuitem", { name: DELETE_RULE }));
+    fireEvent.click(await screen.findByRole("button", { name: `${DELETE_RULE} LMS · agentlab` }));
     fireEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: DELETE_RULE }));
     await waitFor(() => {
       expect(calls.some((call) => call.method === "DELETE" && call.path.endsWith(rule.id))).toBe(true);
     });
     await waitFor(() => { expect(screen.queryByRole("alertdialog")).toBeNull(); });
-    openMenu("Acciones para https://enaex.atlassian.net");
-    fireEvent.click(await screen.findByRole("menuitem", { name: "Eliminar conexión" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Eliminar conexión https://enaex.atlassian.net" }));
     fireEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Eliminar conexión" }));
     expect(await screen.findByText("No se puede eliminar: la conexión tiene reglas activas.")).toBeTruthy();
     cleanup();

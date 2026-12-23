@@ -8,6 +8,11 @@ const MAX_NAME = 80;
 export const PROVIDER_TYPES = ["github_pat", "litellm_api_key", "client_service_token", "generic", "jira_api_token", "jira_webhook_secret"] as const;
 export const SECRET_STATUSES = ["active", "revoked"] as const;
 
+export const VAULT_MESSAGES = {
+  revokeBlocked: { i18nKey: "vault.revokeBlocked" },
+  revokeBlockedByCustomerMcp: { i18nKey: "vault.revokeBlockedByCustomerMcp" },
+} as const;
+
 export type ProviderType = (typeof PROVIDER_TYPES)[number];
 export type SecretStatus = (typeof SECRET_STATUSES)[number];
 

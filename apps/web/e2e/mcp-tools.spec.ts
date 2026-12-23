@@ -73,7 +73,7 @@ test("017/AC-06 019 AC-08 knowledge MCP servers show Slide 10 compliance, quaran
   const section = page.getByRole("region", { name: "Servidores MCP de conocimiento", exact: true });
   await expect(section).toBeVisible();
   await expect(page.getByText(/Cuarentena anti-inyección activa/u)).toBeVisible();
-  await expect(page.getByRole("cell", { name: "sgdhabitat" })).toBeVisible();
+  await expect(page.getByRole("cell", { name: "sgdhabitat", exact: true })).toBeVisible();
   await expect(page.getByText("Controles fallidos: Exige token Bearer")).toBeVisible();
   await section.getByRole("button", { name: REGISTER }).click();
   await expect(page.getByRole("dialog", { name: REGISTER }).getByRole("form", { name: REGISTER })).toBeVisible();

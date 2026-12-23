@@ -14,5 +14,5 @@
       "@agentlab/ui/*": ["../../packages/ui/src/*"]
     }
   },
-  "include": ["src", "e2e", "public/theme-init.js", "playwright.config.ts", "playwright.critical.config.ts", "playwright.visual.config.ts", "vite.config.ts", "vitest.config.ts"]
+  "include": ["src", "e2e", "public/theme-init.js", "playwright.config.ts", "playwright.csp.config.ts", "playwright.critical.config.ts", "playwright.visual.config.ts", "vite.config.ts", "vitest.config.ts"]
 }

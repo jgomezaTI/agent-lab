@@ -75,8 +75,16 @@ function fakeRepo(rows: Record<string, SecretRow>, bound = 0): { repo: VaultRepo
       return Promise.resolve(rotated);
     },
     latestVersion: (id: string, version: number) => Promise.resolve(versions.get(`${id}:${String(version)}`) ?? null),
-    revokeUnbound: async (id: string, _mark: unknown, isBoundElsewhere: (secretRefId: string) => Promise<boolean>) =>
-      bound > 0 || (await isBoundElsewhere(id)) ? null : secret({ id, status: "revoked", deletedAt: NOW }),
+    revokeUnbound: async (
+      id: string,
+      _mark: unknown,
+      findExternalReason: (secretRefId: string) => Promise<string | null>,
+    ) => {
+      if (bound > 0) return { kind: "bound" as const, reason: "bound_to_repository" };
+      const reason = await findExternalReason(id);
+      if (reason !== null) return { kind: "bound" as const, reason };
+      return { kind: "revoked" as const, row: secret({ id, status: "revoked", deletedAt: NOW }) };
+    },
   } as unknown as VaultRepository;
   return { repo, versions };
 }
@@ -152,6 +160,15 @@ describe("AC-04 vault service never returns plaintext", () => {
     const jiraBound = new VaultService(fakeRepo({ s1: secret() }).repo, localStore, ids, clock, registry);
     await expect(jiraBound.revoke(scoped, "s1")).rejects.toMatchObject({ response: { reason: "secret_bound" } });
     expect(asked).toEqual(["s1"]);
+    const mcpRegistry = new SecretBindingRegistry();
+    mcpRegistry.register({
+      isSecretBound: (id) => Promise.resolve(id === "s1"),
+      bindingReason: (id) => Promise.resolve(id === "s1" ? "bound_to_customer_mcp_config" : null),
+    });
+    const mcpBound = new VaultService(fakeRepo({ s1: secret() }).repo, localStore, ids, clock, mcpRegistry);
+    await expect(mcpBound.revoke(scoped, "s1")).rejects.toMatchObject({
+      response: { reason: "bound_to_customer_mcp_config", customerId: A },
+    });
     const revoked = new VaultService(fakeRepo({ s1: secret({ status: "revoked" }) }).repo, localStore, ids, clock);
     await expect(revoked.test(scoped, "s1")).rejects.toThrow(NotFoundException);
     await expect(revoked.rotate(scoped, "missing", "v")).rejects.toThrow(NotFoundException);
@@ -227,11 +244,19 @@ describe("AC-04 vault repository stores ciphertext rows atomically", () => {
     expect(await repo.rotate({ id: "s1", nextVersion: 2, rotatedAt: NOW, sealed })).toMatchObject({ version: 2 });
     expect(created).toHaveLength(2);
     expect(await repo.latestVersion("s1", 1)).toBeNull();
-    const unboundElsewhere = (): Promise<boolean> => Promise.resolve(false);
-    expect(await repo.revokeUnbound("s1", { deletedAt: NOW, deletedBy: "u1" }, unboundElsewhere)).toBeNull();
+    const unboundElsewhere = (): Promise<string | null> => Promise.resolve(null);
+    expect(await repo.revokeUnbound("s1", { deletedAt: NOW, deletedBy: "u1" }, unboundElsewhere)).toEqual({
+      kind: "bound",
+      reason: "bound_to_repository",
+    });
     boundCount = 0;
-    expect(await repo.revokeUnbound("s1", { deletedAt: NOW, deletedBy: "u1" }, () => Promise.resolve(true))).toBeNull();
-    expect(await repo.revokeUnbound("s1", { deletedAt: NOW, deletedBy: "u1" }, unboundElsewhere)).toMatchObject({ status: "revoked" });
+    expect(
+      await repo.revokeUnbound("s1", { deletedAt: NOW, deletedBy: "u1" }, () => Promise.resolve("bound_to_customer_mcp_config")),
+    ).toEqual({ kind: "bound", reason: "bound_to_customer_mcp_config" });
+    expect(await repo.revokeUnbound("s1", { deletedAt: NOW, deletedBy: "u1" }, unboundElsewhere)).toMatchObject({
+      kind: "revoked",
+      row: { status: "revoked" },
+    });
     expect(locks).toHaveLength(4);
   });
 });

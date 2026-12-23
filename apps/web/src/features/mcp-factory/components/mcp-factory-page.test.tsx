@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { expectCleanClose, expectFocusOn, expectTypeEraseClean, openFormDialog } from "../../../shared/testing/form-dialog-cases";
-import { page, renderWithSession, stubApi, type StubRoute } from "../../../shared/testing/render";
+import { DEFAULT_CUSTOMER_MCP, DEFAULT_PRODUCT_PAIR, page, renderWithSession, stubApi, type StubRoute } from "../../../shared/testing/render";
 import { McpFactoryPage } from "./mcp-factory-page";
 
 const C1 = "11111111-1111-4111-8111-111111111111";
@@ -16,8 +16,8 @@ const PROPOSALS = "/api/v1/change-proposals";
 const repository = { id: MCP, customerId: C1, productId: P1, repoRole: "mcp_server", gitUrl: "https://github.com/acme/mcp.git", productionBranch: "master", integrationBranch: "testing", allowedPaths: [], forbiddenPaths: [], secretRefId: null, lastScannedCommitSha: null, lastScannedFileCount: null, createdAt: STAMP, deletedAt: null };
 const routes: readonly StubRoute[] = [
   { method: "POST", path: PROPOSALS, status: 202, body: { id: NEW_ID, customerId: C1, status: "queued", mode: "mcp_custom_tool", repositoryId: MCP, riskTier: "read_only" } },
-  { path: "/api/v1/clients", body: page([{ id: C1, slug: "enaex", displayName: "Enaex", status: "active", createdAt: STAMP, deletedAt: null }]) },
-  { path: "/api/v1/products", body: page([{ id: P1, customerId: C1, slug: "lms", displayName: "LMS Enaex", stackType: "moodle5-portal", createdAt: STAMP, deletedAt: null }]) },
+  { path: "/api/v1/clients", body: page([{ id: C1, slug: "enaex", displayName: "Enaex", status: "active", ...DEFAULT_CUSTOMER_MCP, createdAt: STAMP, deletedAt: null }]) },
+  { path: "/api/v1/products", body: page([{ id: P1, customerId: C1, slug: "lms", displayName: "LMS Enaex", stackType: "moodle5-portal", ...DEFAULT_PRODUCT_PAIR, createdAt: STAMP, deletedAt: null }]) },
   { path: "/api/v1/repositories", body: page([repository]) },
   { path: PROPOSALS, body: page([]) },
 ];

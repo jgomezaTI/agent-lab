@@ -1,11 +1,11 @@
 import { expect, test } from "@playwright/test";
-import { CUSTOMER_ID, STAMP } from "./api-mock.ts";
+import { CUSTOMER_ID, DEFAULT_CUSTOMER_MCP, STAMP } from "./api-mock.ts";
 import { DESKTOP, MOBILE } from "./layout-helpers.ts";
 import { delayPost, formCase, gate, openForm, openPage, settled } from "./form-dialog-fixtures.ts";
 
 /** Spec 022 review fixes (Revisor Front B1, B3, B4): busy state that reads as busy, scroll padding above, a discard question narrower than its form. */
 const F1 = formCase("F1");
-const CUSTOMER_BODY = { id: CUSTOMER_ID, slug: "habitat", displayName: "Habitat", status: "active", createdAt: STAMP, deletedAt: null };
+const CUSTOMER_BODY = { id: CUSTOMER_ID, slug: "habitat", displayName: "Habitat", status: "active", ...DEFAULT_CUSTOMER_MCP, createdAt: STAMP, deletedAt: null };
 const DISCARD = "¿Descartar los cambios?";
 
 test.describe("022 review B1 saving state", () => {

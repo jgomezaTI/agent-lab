@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { CUSTOMER_ID, CUSTOMERS, list, mockApi, STAMP, type MockRoute } from "./api-mock.ts";
+import { CUSTOMER_ID, CUSTOMERS, DEFAULT_CUSTOMER_MCP, list, mockApi, STAMP, type MockRoute } from "./api-mock.ts";
 import { AUDIT, CONNECTIONS, DESKTOP, EVENTS, MOBILE, open, STATE, THEMES, VAULT } from "./layout-helpers.ts";
 import { CONNECTION, REPOSITORY, SECRET, SECRETS } from "./pattern-fixtures.ts";
 import { PROPOSAL } from "./proposal-fixtures.ts";
@@ -23,7 +23,7 @@ const T0 = new Date(STAMP);
 const PAUSE_MS = 10_000;
 const CREATE = "Crear cliente";
 const TOAST = "li[data-tone='success']";
-const CUSTOMER = { id: CUSTOMER_ID, slug: "enaex", displayName: "Enaex", status: "active", createdAt: STAMP, deletedAt: null };
+const CUSTOMER = { id: CUSTOMER_ID, slug: "enaex", displayName: "Enaex", status: "active", ...DEFAULT_CUSTOMER_MCP, createdAt: STAMP, deletedAt: null };
 
 async function violations(page: Page): Promise<readonly string[]> {
   const results = await new AxeBuilder({ page }).analyze();
