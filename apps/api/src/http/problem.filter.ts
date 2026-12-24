@@ -2,7 +2,7 @@ import { type ArgumentsHost, Catch, type ExceptionFilter, Logger } from "@nestjs
 import { PROBLEM_CONTENT_TYPE } from "@agentlab/contracts/problem";
 import type { Request, Response } from "express";
 import { AuditService } from "../modules/audit/index.js";
-import { denialOf, fieldErrorsOf, problemBody, problemCodeOf, statusOf } from "./problem.js";
+import { denialOf, fieldErrorsOf, metaOf, problemBody, problemCodeOf, statusOf } from "./problem.js";
 
 type ProblemRequest = Request & { id?: unknown; user?: { sub?: string } };
 
@@ -42,7 +42,8 @@ export class ProblemFilter implements ExceptionFilter {
     await this.recordDenial(denial, request, { status, correlationId });
     const errors = fieldErrorsOf(error);
     const code = problemCodeOf(status, denial.reason);
-    const body = problemBody({ status, instance: pathOf(request), correlationId, code, errors });
+    const meta = metaOf(error);
+    const body = problemBody({ status, instance: pathOf(request), correlationId, code, errors, meta });
     response.status(status).type(PROBLEM_CONTENT_TYPE).json(body);
   }
 

@@ -3,6 +3,7 @@
   "SECRET_STATUSES",
   "SecretTestResult",
   "SecretView",
+  "VAULT_MESSAGES",
   "allowedHostSchema",
   "defaultAllowedHost",
   "hostAllowed",

@@ -7,10 +7,14 @@ import { ToastHost } from "../../../shared/components/toast";
 import { ClientsPage } from "./clients-page";
 
 const CLIENTS_ROUTE = "/clients";
+const P_UUID = "22222222-2222-4222-8222-222222222222";
+const STACK_MOODLE = "moodle5-portal";
+const NEW_REPO_TITLE = "Nuevo repositorio";
+const OWNER_MAS = "MAS-Consultores";
 const REPOS_PATH = "/api/v1/repositories";
 const CLIENTS_PATH = "/api/v1/clients";
 const PRODUCTS_PATH = "/api/v1/products";
-const MCP_OWNER = "MAS-Consultores";
+const MCP_OWNER = OWNER_MAS;
 const CREATED_AT = "2026-12-10T00:00:00Z";
 const MASTER = "master";
 const GIT_URL = "https://github.com/MAS-Consultores/enaex-mcp.git";
@@ -18,7 +22,7 @@ const C1 = "11111111-1111-4111-8111-111111111111";
 const repository = {
   id: "33333333-3333-4333-8333-333333333333",
   customerId: C1,
-  productId: "22222222-2222-4222-8222-222222222222",
+  productId: P_UUID,
   repoRole: "mcp_server",
   gitUrl: GIT_URL,
   productionBranch: MASTER,
@@ -142,7 +146,7 @@ const twoCustomers: readonly StubRoute[] = [
     { id: C1, slug: "enaex", displayName: "Enaex", status: "active", ...DEFAULT_CUSTOMER_MCP, createdAt: CREATED_AT, deletedAt: null },
     { id: C2, slug: "habitat", displayName: "Habitat", status: "active", ...DEFAULT_CUSTOMER_MCP, createdAt: CREATED_AT, deletedAt: null },
   ]) },
-  { method: "POST", path: PRODUCTS_PATH, status: 201, body: { id: "p9", customerId: C2, slug: "lms", displayName: "LMS", stackType: "moodle5-portal", ...DEFAULT_PRODUCT_PAIR, createdAt: CREATED_AT, deletedAt: null } },
+  { method: "POST", path: PRODUCTS_PATH, status: 201, body: { id: "p9", customerId: C2, slug: "lms", displayName: "LMS", stackType: STACK_MOODLE, ...DEFAULT_PRODUCT_PAIR, createdAt: CREATED_AT, deletedAt: null } },
   { path: PRODUCTS_PATH, body: page([]) },
   { path: REPOS_PATH, body: page([]) },
 ];
@@ -185,7 +189,7 @@ describe("022 F2 Nuevo producto from the row menu", () => {
 });
 
 describe("022 F3 Nuevo repositorio", () => {
-  const NEW_REPOSITORY = "Nuevo repositorio";
+  const NEW_REPOSITORY = NEW_REPO_TITLE;
   const FORBIDDEN = "Rutas prohibidas (separadas por coma)";
 
   it("022 AC-12 opens a modal focused on Cliente; type then erase in the split paths field stays clean", async () => {
@@ -214,11 +218,11 @@ describe("022 F3 Nuevo repositorio", () => {
 describe("024 MCP config modal and ProductsSection prefill", () => {
   it("024 AC-02 AC-06 opens Configurar MCP from row menu and prefills Nuevo repositorio from ProductsSection", async () => {
     const productItem = {
-      id: "22222222-2222-4222-8222-222222222222",
+      id: P_UUID,
       customerId: C1,
       slug: "lms",
       displayName: "LMS Enaex",
-      stackType: "moodle5-portal",
+      stackType: STACK_MOODLE,
       ...DEFAULT_PRODUCT_PAIR,
       createdAt: CREATED_AT,
       deletedAt: null,
@@ -238,9 +242,55 @@ describe("024 MCP config modal and ProductsSection prefill", () => {
     await expectCleanClose(mcpDialog);
 
     fireEvent.click(screen.getByRole("button", { name: "Conectar repo MCP LMS Enaex" }));
-    const repoDialog = await screen.findByRole("dialog", { name: "Nuevo repositorio" });
+    const repoDialog = await screen.findByRole("dialog", { name: NEW_REPO_TITLE });
     expect(within(repoDialog).getByLabelText<HTMLSelectElement>("Cliente").value).toBe(C1);
     expect(within(repoDialog).getByLabelText<HTMLSelectElement>("Rol").value).toBe("mcp_server");
     await expectCleanClose(repoDialog);
+  });
+
+  it("025 AC-04 hands off conflict from Crear repo MCP en GitHub to Nuevo repositorio with gitUrl prefilled", async () => {
+    const productItem = {
+      id: P_UUID,
+      customerId: C1,
+      slug: "lms",
+      displayName: "LMS Enaex",
+      stackType: STACK_MOODLE,
+      ...DEFAULT_PRODUCT_PAIR,
+      createdAt: "2026-12-23T00:00:00Z",
+      deletedAt: null,
+    };
+    const conflictUrl = "https://github.com/MAS-Consultores/mcp-habitat-lms.git";
+    stubApi([
+      { path: CLIENTS_PATH, body: page([{ id: C1, slug: "habitat", displayName: "Habitat", status: "active", ...DEFAULT_CUSTOMER_MCP, mcpGithubOwner: OWNER_MAS, hasMcpSecretRef: true, createdAt: "2026-12-23T00:00:00Z", deletedAt: null }]) },
+      { path: PRODUCTS_PATH, body: page([productItem]) },
+      { path: REPOS_PATH, body: page([]) },
+      { path: "/api/v1/secrets", body: page([]) },
+      {
+        method: "POST",
+        path: `/api/v1/products/${productItem.id}/mcp-repository/provision`,
+        status: 409,
+        body: {
+          type: "https://agentlab.grupomasconsultores.cl/problems/409",
+          title: "Conflict",
+          status: 409,
+          instance: `/api/v1/products/${productItem.id}/mcp-repository/provision`,
+          correlationId: "req-409",
+          errors: [{ path: "repoName", code: "github_repo_already_exists", message: "mcpProvisioning.errors.repoExists" }],
+          meta: { jobId: "j1", existingGitUrl: conflictUrl },
+        },
+      },
+    ]);
+    renderWithSession(<ClientsPage />, undefined, CLIENTS_ROUTE);
+
+    const provisionTrigger = await screen.findByRole("button", { name: "Crear repo MCP en GitHub LMS Enaex" });
+    fireEvent.click(provisionTrigger);
+    const provisionDialog = await screen.findByRole("dialog", { name: "Crear repositorio MCP en GitHub" });
+    fireEvent.click(within(provisionDialog).getByRole("button", { name: "Crear e inicializar repositorio" }));
+    const connectBtn = await within(provisionDialog).findByRole("button", { name: "Conectar repositorio existente" });
+    fireEvent.click(connectBtn);
+
+    const repoDialog = await screen.findByRole("dialog", { name: NEW_REPO_TITLE });
+    expect(within(repoDialog).getByLabelText<HTMLInputElement>("URL Git (https)").value).toBe(conflictUrl);
+    expect(screen.queryByText("¿Descartar los cambios?")).toBeNull();
   });
 });

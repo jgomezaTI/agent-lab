@@ -31,6 +31,7 @@ const KNOWN_PREFIXES = [
   "factory.",
   "problem.",
   "auth.",
+  "mcpProvisioning.",
 ] as const;
 
 function isKnownKey(message: string): boolean {

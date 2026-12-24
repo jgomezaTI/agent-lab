@@ -6,6 +6,11 @@ export interface SecretBindingCheck {
   isSecretBound(secretRefId: string): Promise<boolean>;
   /** Optional structured conflict reason when bound (defaults to `"secret_bound"`). */
   bindingReason?(secretRefId: string): Promise<string | null>;
+  /**
+   * Optional: true when this binding must also block rotating the secret value (for example an
+   * in-flight provisioning job). Bindings without it (such as a Customer MCP config) never block rotation.
+   */
+  blocksRotation?(secretRefId: string): Promise<boolean>;
 }
 
 /**
@@ -28,6 +33,16 @@ export class SecretBindingRegistry {
       } else if (await check.isSecretBound(secretRefId)) {
         return "secret_bound";
       }
+    }
+    return null;
+  }
+
+  /** Reason reported by a binding that blocks rotation, or null when rotation is allowed. */
+  async findRotationBlockReason(secretRefId: string): Promise<string | null> {
+    for (const check of this.checks) {
+      if (check.blocksRotation === undefined || !(await check.blocksRotation(secretRefId))) continue;
+      const reason = check.bindingReason === undefined ? null : await check.bindingReason(secretRefId);
+      return reason ?? "secret_bound";
     }
     return null;
   }

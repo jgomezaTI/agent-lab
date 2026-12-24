@@ -8,6 +8,7 @@
   "ensureCustomer",
   "ensurePermission",
   "ensureRecord",
+  "hasCustomerPermission",
   "scopeWhere",
   "systemTenantContext",
   "type TenantContext",

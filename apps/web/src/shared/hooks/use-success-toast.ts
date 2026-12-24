@@ -14,7 +14,8 @@ export type SavedEntity =
   | "connection"
   | "rule"
   | "proposal"
-  | "knowledgeServer";
+  | "knowledgeServer"
+  | "mcpRepositoryProvisioned";
 
 const SAVED: Readonly<Record<SavedEntity, { readonly i18nKey: string }>> = {
   customer: { i18nKey: "toast.created.customer" },
@@ -27,6 +28,7 @@ const SAVED: Readonly<Record<SavedEntity, { readonly i18nKey: string }>> = {
   rule: { i18nKey: "toast.created.rule" },
   proposal: { i18nKey: "toast.created.proposal" },
   knowledgeServer: { i18nKey: "toast.created.knowledgeServer" },
+  mcpRepositoryProvisioned: { i18nKey: "toast.created.mcpRepositoryProvisioned" },
 };
 
 export interface SaveOutcome {

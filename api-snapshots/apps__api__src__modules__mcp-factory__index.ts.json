@@ -1,4 +1,8 @@
 [
+  "DEFAULT_FACTORY_CONCURRENCY",
+  "DEFAULT_FACTORY_MAX_QUEUED",
+  "FactoryBusyError",
+  "FactorySlots",
   "GIT_WORKSPACE_PORT",
   "GenerationFailure",
   "GenerationRunner",

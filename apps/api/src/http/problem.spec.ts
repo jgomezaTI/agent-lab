@@ -1,6 +1,7 @@
+import { HttpStatus } from "@nestjs/common";
 import { describe, expect, it } from "vitest";
 import { rethrowPrismaConflict } from "./page.js";
-import { ConflictProblem, denialOf, fieldErrorsOf } from "./problem.js";
+import { ConflictProblem, denialOf, fieldErrorsOf, metaOf, problemBody, RemoteProblem, ValidationProblem } from "./problem.js";
 
 describe("ConflictProblem and rethrowPrismaConflict", () => {
   it("extracts RFC 9457 fieldErrors and denial metadata from ConflictProblem", () => {
@@ -48,5 +49,44 @@ describe("ConflictProblem and rethrowPrismaConflict", () => {
     );
     expect(() => rethrowPrismaConflict(otherErr, matches, fallback)).toThrow("connection lost");
     expect(() => rethrowPrismaConflict("raw-error", matches, fallback)).toThrow("raw-error");
+  });
+
+  it("025 AC-04 AC-07 serializes meta on ValidationProblem, ConflictProblem, and RemoteProblem (502/504)", () => {
+    const conflict = new ConflictProblem({
+      reason: "github_repo_already_exists",
+      path: "repoName",
+      message: "mcpProvisioning.errors.repoExists",
+      meta: { existingGitUrl: "https://github.com/mas/mcp-a.git" },
+    });
+    const remote = new RemoteProblem({
+      status: HttpStatus.GATEWAY_TIMEOUT,
+      code: "github_timeout",
+      message: "mcpProvisioning.errors.timeout",
+      meta: { jobId: "j1" },
+    });
+    const validation = new ValidationProblem(
+      [{ path: "templateRepo", code: "template_non_compliant", message: "mcpProvisioning.errors.templateNonCompliant" }],
+      { jobId: "j2" },
+    );
+
+    expect(metaOf(conflict)).toEqual({ existingGitUrl: "https://github.com/mas/mcp-a.git" });
+    expect(metaOf(remote)).toEqual({ jobId: "j1" });
+    expect(metaOf(validation)).toEqual({ jobId: "j2" });
+    expect(metaOf(new Error("plain"))).toBeUndefined();
+    expect(fieldErrorsOf(remote)).toEqual([{ path: "", code: "github_timeout", message: "mcpProvisioning.errors.timeout" }]);
+
+    expect(
+      problemBody({
+        status: HttpStatus.GATEWAY_TIMEOUT,
+        instance: "/api/v1/products/p1/mcp-repository/provision",
+        correlationId: "c1",
+        errors: fieldErrorsOf(remote),
+        meta: metaOf(remote),
+      }),
+    ).toMatchObject({
+      title: "Gateway Timeout",
+      status: 504,
+      meta: { jobId: "j1" },
+    });
   });
 });

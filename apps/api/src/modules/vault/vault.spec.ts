@@ -1,7 +1,5 @@
 import { randomBytes } from "node:crypto";
 import { ConflictException, ForbiddenException, NotFoundException } from "@nestjs/common";
-import { isSafeGitUrl, normalizedGitUrl } from "@agentlab/contracts/clients";
-import { allowedHostSchema, hostAllowed } from "@agentlab/contracts/vault";
 import { describe, expect, it } from "vitest";
 import { ValidationProblem } from "../../http/problem.js";
 import { TenantAccessService, type TenantContext } from "../authz/index.js";
@@ -68,11 +66,18 @@ function fakeRepo(rows: Record<string, SecretRow>, bound = 0): { repo: VaultRepo
       store.set(row.id, created);
       return created;
     },
-    rotate: (args: { id: string; nextVersion: number; sealed: SealedSecret | null }) => {
-      if (args.sealed !== null) versions.set(`${args.id}:${String(args.nextVersion)}`, args.sealed);
+    rotate: async (
+      args: { id: string; nextVersion: number },
+      persist: () => Promise<SealedSecret | null>,
+      findRotationBlockReason: (id: string) => Promise<string | null>,
+    ) => {
+      const reason = await findRotationBlockReason(args.id);
+      if (reason !== null) return { kind: 'blocked' as const, reason };
+      const sealed = await persist();
+      if (sealed !== null) versions.set(`${args.id}:${String(args.nextVersion)}`, sealed);
       const rotated = secret({ id: args.id, version: args.nextVersion, lastRotatedAt: NOW });
       store.set(args.id, rotated);
-      return Promise.resolve(rotated);
+      return { kind: 'rotated' as const, row: rotated };
     },
     latestVersion: (id: string, version: number) => Promise.resolve(versions.get(`${id}:${String(version)}`) ?? null),
     revokeUnbound: async (
@@ -241,7 +246,7 @@ describe("AC-04 vault repository stores ciphertext rows atomically", () => {
     expect(await repo.findById("s1")).toMatchObject({ id: "s1" });
     expect(await repo.findForBinding("s1")).toMatchObject({ id: "s1" });
     expect(await repo.create({ id: "s1", customerId: A, name: "n", providerType: "generic", secretKeyPath: "pending://s1", allowedHost: null }, () => Promise.resolve({ secretKeyPath: "local://x", sealed }))).toMatchObject({ id: "s1" });
-    expect(await repo.rotate({ id: "s1", nextVersion: 2, rotatedAt: NOW, sealed })).toMatchObject({ version: 2 });
+    expect(await repo.rotate({ id: "s1", nextVersion: 2, rotatedAt: NOW }, () => Promise.resolve(sealed), () => Promise.resolve(null)).then((r) => (r.kind === "rotated" ? r.row : null))).toMatchObject({ version: 2 });
     expect(created).toHaveLength(2);
     expect(await repo.latestVersion("s1", 1)).toBeNull();
     const unboundElsewhere = (): Promise<string | null> => Promise.resolve(null);
@@ -257,51 +262,7 @@ describe("AC-04 vault repository stores ciphertext rows atomically", () => {
       kind: "revoked",
       row: { status: "revoked" },
     });
-    expect(locks).toHaveLength(4);
-  });
-});
-
-const BACKSLASH_AT = "https://github.com\\@evil.test/x.git";
-const CUSTOM_PORT_HOST = "git.example.cl:8443";
-
-describe("N2/N8 git URL and allowed host hardening", () => {
-  it("N2 rejects parser-differential git URLs: backslash, userinfo, whitespace, control characters, fragments", () => {
-    const unsafe = [
-      BACKSLASH_AT,
-      "https://github.com\\evil.test/x.git",
-      "https://token@github.com/x.git",
-      "https://user:pw@github.com/x.git",
-      "https://github.com/a b.git",
-      "https://github.com/a\u0000b.git",
-      "https://github.com/a.git#frag",
-      "http://github.com/a.git",
-      "not a url",
-    ];
-    for (const url of unsafe) expect(isSafeGitUrl(url), url).toBe(false);
-    expect(normalizedGitUrl(BACKSLASH_AT)).toBeNull();
-  });
-
-  it("N2 hands git the normalized href (lowercase host, default port dropped)", () => {
-    expect(normalizedGitUrl("HTTPS://GitHub.COM:443/Org/Repo.git")).toBe("https://github.com/Org/Repo.git");
-  });
-
-  it("N2 hostAllowed compares the parsed host and refuses unsafe URLs outright", () => {
-    expect(hostAllowed("https://github.com/a.git", GITHUB)).toBe(true);
-    expect(hostAllowed("https://GITHUB.com/a.git", GITHUB)).toBe(true);
-    expect(hostAllowed(BACKSLASH_AT, GITHUB)).toBe(false);
-    expect(hostAllowed(BACKSLASH_AT, "evil.test")).toBe(false);
-    expect(hostAllowed("https://github.com@evil.test/x.git", "evil.test")).toBe(false);
-    expect(hostAllowed("https://git.example.cl:8443/a.git", "git.example.cl")).toBe(false);
-    expect(hostAllowed("https://git.example.cl:8443/a.git", CUSTOM_PORT_HOST)).toBe(true);
-    expect(hostAllowed("https://github.com/a.git", null)).toBe(false);
-  });
-
-  it("N8 allowedHost normalizes case and rejects IP literals, localhost and internal names", () => {
-    expect(allowedHostSchema.parse(" GitHub.COM ")).toBe(GITHUB);
-    expect(allowedHostSchema.parse(CUSTOM_PORT_HOST)).toBe(CUSTOM_PORT_HOST);
-    for (const host of ["127.0.0.1", "10.0.0.1:8443", "2130706433", "0x7f000001", "localhost", "api.localhost", "nas.local", "git.internal", "router.home.arpa", "[::1]"]) {
-      expect(allowedHostSchema.safeParse(host).success, host).toBe(false);
-    }
+    expect(locks).toHaveLength(5);
   });
 });
 

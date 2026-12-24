@@ -7,7 +7,7 @@ import { ValidationProblem } from "../../http/problem.js";
 import { ensureCustomer, ensurePermission, ensureRecord, scopeWhere } from "../authz/index.js";
 import type { TenantContext } from "../authz/index.js";
 import { SystemClock, SystemIdGenerator } from "../platform/index.js";
-import { INCLUDE_DELETED } from "../prisma/index.js";
+import { INCLUDE_DELETED, type AppTransaction } from "../prisma/index.js";
 import { VaultService } from "../vault/index.js";
 import { CustomersService } from "./customers.service.js";
 import { ProductsService } from "./products.service.js";
@@ -112,18 +112,37 @@ export class RepositoriesService {
     return toPage(rows.map(toRepositoryView), total, query);
   }
 
-  async register(tenant: TenantContext, input: RepositoryCreate): Promise<RepositoryView> {
-    ensureCustomer(tenant, "repositorios:crear", input.customerId);
+  private async persistRegistration(input: RepositoryCreate, tx?: AppTransaction): Promise<RepositoryView> {
     await this.customers.requireActive(input.customerId);
     await this.products.requireOwned(input.productId, input.customerId);
     if (input.secretRefId !== null) {
-      ensureCustomer(tenant, SECRETS_VIEW, input.customerId);
       await this.vault.assertBindable(input.secretRefId, input.customerId, input.gitUrl);
     }
     const row = await this.repositories
-      .create({ ...input, id: this.ids.uuid() })
+      .create({ ...input, id: this.ids.uuid() }, tx)
       .catch((error: unknown) => rethrowPrismaConflict(error, REPO_CONFLICTS, REPO_URL_CONFLICT));
     return toRepositoryView(row);
+  }
+
+  async register(tenant: TenantContext, input: RepositoryCreate): Promise<RepositoryView> {
+    ensureCustomer(tenant, "repositorios:crear", input.customerId);
+    if (input.secretRefId !== null) ensureCustomer(tenant, SECRETS_VIEW, input.customerId);
+    return this.persistRegistration(input);
+  }
+
+  /**
+   * N-5: same registration as registerProvisioned, but the repository row is inserted through tx, the
+   * transaction that locks and closes the provisioning job, so both commit or roll back together.
+   */
+  registerProvisionedIn(tx: AppTransaction, tenant: TenantContext, input: RepositoryCreate): Promise<RepositoryView> {
+    ensureCustomer(tenant, "repositorios:provisionar", input.customerId);
+    return this.persistRegistration(input, tx);
+  }
+
+  /** Internal registration for provisioned MCP repos authorized under `repositorios:provisionar` (spec 025 FR-002/FR-007). */
+  async registerProvisioned(tenant: TenantContext, input: RepositoryCreate): Promise<RepositoryView> {
+    ensureCustomer(tenant, "repositorios:provisionar", input.customerId);
+    return this.persistRegistration(input);
   }
 
   async update(tenant: TenantContext, id: string, requested: RepositoryUpdate): Promise<RepositoryView> {

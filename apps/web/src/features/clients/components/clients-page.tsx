@@ -23,6 +23,7 @@ import { useClientsPage } from "../hooks/use-clients-page";
 import { CustomerForm } from "./customer-form";
 import { CustomerMcpConfigForm } from "./customer-mcp-config-form";
 import { EditRepositoryForm } from "./edit-repository-form";
+import { McpProvisioningDialog } from "./mcp-provisioning-dialog";
 import { ROLE_LABELS } from "./labels";
 import { ProductForm } from "./product-form";
 import { ProductsSection, type RepositoryPrefill } from "./products-section";
@@ -229,9 +230,9 @@ export function ClientsPage(): ReactElement {
   const customers = useCustomers();
   const customerItems = customers.data?.items ?? [];
   const {
-    customer, mcpConfig, product, repository, editRepo,
-    productCustomerId, configuringCustomer, repoPrefill, repoFormKey, editingRepo,
-    openProduct, openMcpConfig, connectRepository, openBlankRepository, openEditRepo,
+    customer, mcpConfig, product, repository, editRepo, mcpProvisioning,
+    productCustomerId, configuringCustomer, repoPrefill, repoFormKey, editingRepo, provisioningProduct,
+    openProduct, openMcpConfig, connectRepository, openBlankRepository, openEditRepo, openProvisionMcp, getProvisioningTrigger,
   } = useClientsDialogs();
 
   return (
@@ -263,7 +264,8 @@ export function ClientsPage(): ReactElement {
         </FormDialog>
       </Can>
       <CustomersSection openProduct={openProduct} openMcpConfig={openMcpConfig} />
-      <ProductsSection customers={customerItems} onConnectRepository={connectRepository} />
+      <McpProvisioningDialog dialog={mcpProvisioning} product={provisioningProduct} customers={customerItems} onConnectExisting={connectRepository} getTrigger={getProvisioningTrigger} />
+      <ProductsSection customers={customerItems} onConnectRepository={connectRepository} onProvisionMcpRepository={openProvisionMcp} />
       <RepositoriesSection
         customers={customerItems}
         dialog={repository}

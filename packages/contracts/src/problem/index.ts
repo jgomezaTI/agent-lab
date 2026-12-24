@@ -21,6 +21,7 @@ export const problemResponseSchema = z.object({
   correlationId: z.string(),
   code: z.enum(PROBLEM_CODES).optional(),
   errors: z.array(problemFieldErrorResponseSchema).optional(),
+  meta: z.record(z.string(), z.string()).optional(),
 });
 
 export type Problem = z.infer<typeof problemResponseSchema>;
@@ -36,6 +37,8 @@ export const PROBLEM_TITLES: Readonly<Record<number, string>> = {
   422: "Unprocessable Content",
   429: "Too Many Requests",
   500: "Internal Server Error",
+  502: "Bad Gateway",
+  504: "Gateway Timeout",
 };
 
 export function problemType(status: number): string {

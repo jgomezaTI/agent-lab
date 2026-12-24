@@ -17,9 +17,11 @@ export interface RepositoryPrefill {
   readonly customerId: string;
   readonly productId: string;
   readonly repoRole: RepoRole;
+  readonly gitUrl?: string | undefined;
 }
 
 export type ConnectRepositoryHandler = (prefill: RepositoryPrefill, trigger: HTMLElement | null) => void;
+export type ProvisionMcpHandler = (product: ProductView, trigger: HTMLElement | null) => void;
 
 const CONNECTED_KEY = { i18nKey: "products.repoStatus.connected" } as const;
 const PENDING_KEY = { i18nKey: "products.repoStatus.pending" } as const;
@@ -38,12 +40,15 @@ function PairStatusCell({ slot }: { readonly slot: ProductRepoSlotView }): React
 function ProductRowActions({
   product,
   onConnect,
+  onProvision,
 }: {
   readonly product: ProductView;
   readonly onConnect: ConnectRepositoryHandler;
+  readonly onProvision?: ProvisionMcpHandler | undefined;
 }): ReactElement {
   const { t } = useTranslation();
   const canCreateRepo = usePermission("repositorios:crear");
+  const canProvisionRepo = usePermission("repositorios:provisionar");
   const actions: RowAction[] = [];
   if (canCreateRepo && !product.productRepo.isConnected) {
     actions.push({
@@ -53,6 +58,17 @@ function ProductRowActions({
       shouldMoveFocus: true,
       onSelect: (trigger) => {
         onConnect({ customerId: product.customerId, productId: product.id, repoRole: "product_app" }, trigger);
+      },
+    });
+  }
+  if (canProvisionRepo && !product.mcpRepo.isConnected && onProvision !== undefined) {
+    actions.push({
+      id: "provision-mcp-repo",
+      label: t("mcpProvisioning.actions.create"),
+      icon: "package-plus",
+      shouldMoveFocus: true,
+      onSelect: (trigger) => {
+        onProvision(product, trigger);
       },
     });
   }
@@ -70,7 +86,7 @@ function ProductRowActions({
   return <RowActions name={product.displayName} actions={actions} />;
 }
 
-function useProductColumns(onConnect: ConnectRepositoryHandler): readonly DataColumn<ProductView>[] {
+function useProductColumns(onConnect: ConnectRepositoryHandler, onProvision?: ProvisionMcpHandler): readonly DataColumn<ProductView>[] {
   const { t } = useTranslation();
   return useMemo(
     () => [
@@ -107,10 +123,10 @@ function useProductColumns(onConnect: ConnectRepositoryHandler): readonly DataCo
       {
         id: "actions",
         header: () => t("common.actions"),
-        cell: ({ row }) => <ProductRowActions product={row.original} onConnect={onConnect} />,
+        cell: ({ row }) => <ProductRowActions product={row.original} onConnect={onConnect} onProvision={onProvision} />,
       },
     ],
-    [t, onConnect],
+    [t, onConnect, onProvision],
   );
 }
 
@@ -127,16 +143,18 @@ function ProductsEmpty({ customerId, onClear }: { readonly customerId: string; r
 export function ProductsSection({
   customers,
   onConnectRepository,
+  onProvisionMcpRepository,
 }: {
   readonly customers: readonly CustomerView[];
   readonly onConnectRepository: ConnectRepositoryHandler;
+  readonly onProvisionMcpRepository?: ProvisionMcpHandler | undefined;
 }): ReactElement {
   const { t } = useTranslation();
   const [customerId, setCustomerId] = useState("");
   const [page, setPage] = useState(1);
   const listed = useProductsPage(page, customerId);
   const products = listed.data?.items ?? [];
-  const columns = useProductColumns(onConnectRepository);
+  const columns = useProductColumns(onConnectRepository, onProvisionMcpRepository);
   const fields: readonly FilterField[] = useMemo(
     () => [
       {

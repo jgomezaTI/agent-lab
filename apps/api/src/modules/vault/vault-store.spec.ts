@@ -68,7 +68,12 @@ function awsKit(stored: SecretRow = row()) {
     findById: () => Promise.resolve(stored),
     findForBinding: () => Promise.resolve(stored),
     latestVersion: () => Promise.resolve(null),
-    rotate: (args: unknown) => Promise.resolve(rotations.push(args) && row({ version: 2 })),
+    rotate: async (args: unknown, persist: () => Promise<unknown>, findRotationBlockReason: (id: string) => Promise<string | null>) => {
+      const reason = await findRotationBlockReason('');
+      if (reason !== null) return { kind: 'blocked' as const, reason };
+      await persist();
+      return { kind: 'rotated' as const, row: rotations.push(args) && row({ version: 2 }) };
+    },
   };
   const service = new VaultService(repo as never, new AwsVaultStore(aws), { uuid: () => ID } as never, { now: () => NOW.getTime() });
   return { service, values, sent, audits, created, rotations };
@@ -87,7 +92,7 @@ describe("016/AC-03 vault over AWS SSM keeps values out of PostgreSQL and inside
     expect(await run.service.revealBound({ secretRefId: ID, customerId: A, providerType: "jira_webhook_secret" })).toBeNull();
     const rotated = await run.service.rotate(await tenant(), ID, `${VALUE}-2`);
     expect(rotated.previousVersion).toBe(1);
-    expect(run.rotations).toEqual([expect.objectContaining({ nextVersion: 2, sealed: null })]);
+    expect(run.rotations).toEqual([expect.objectContaining({ nextVersion: 2 })]);
     expect(await run.service.ping()).toBe(true);
   });
 

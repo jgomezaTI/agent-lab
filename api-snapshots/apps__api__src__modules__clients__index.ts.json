@@ -1,5 +1,6 @@
 [
   "ClientsModule",
+  "CustomersService",
   "ProductsService",
   "RepositoriesService"
 ]

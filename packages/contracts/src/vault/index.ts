@@ -11,6 +11,7 @@ export const SECRET_STATUSES = ["active", "revoked"] as const;
 export const VAULT_MESSAGES = {
   revokeBlocked: { i18nKey: "vault.revokeBlocked" },
   revokeBlockedByCustomerMcp: { i18nKey: "vault.revokeBlockedByCustomerMcp" },
+  revokeBlockedByProvisioning: { i18nKey: "vault.revokeBlockedByProvisioning" },
 } as const;
 
 export type ProviderType = (typeof PROVIDER_TYPES)[number];

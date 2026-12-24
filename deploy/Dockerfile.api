@@ -11,7 +11,8 @@ RUN pnpm install --frozen-lockfile \
  && pnpm --filter @agentlab/api build \
  && pnpm --filter @agentlab/api deploy --prod --legacy /out \
  && cp -r apps/api/dist /out/dist \
- && cp -r apps/api/prisma /out/prisma
+ && cp -r apps/api/prisma /out/prisma \
+ && cp -r templates /out/templates
 
 FROM node:26-alpine
 ENV NODE_ENV=production
