@@ -43,6 +43,10 @@ export interface StoredSecret {
 /** The AWS write of a new secret runs inside this transaction (SDK: 2 attempts x 5 s). */
 const STORE_TRANSACTION = { maxWait: 5000, timeout: 15_000 } as const;
 
+export type RotateLockedResult =
+  | { readonly kind: "rotated"; readonly row: SecretRow }
+  | { readonly kind: "blocked"; readonly reason: string };
+
 export type RevokeUnboundResult =
   | { readonly kind: "revoked"; readonly row: SecretRow }
   | { readonly kind: "bound"; readonly reason: string };
@@ -125,20 +129,33 @@ export class VaultRepository {
     }, STORE_TRANSACTION);
   }
 
-  /** Bumps the version and stores the new ciphertext (local backend) atomically. */
-  rotate(args: { id: string; nextVersion: number; rotatedAt: Date; sealed: SealedSecret | null }): Promise<SecretRow> {
+  /**
+   * N-2 / R3-1: locks the reference row FOR UPDATE (conflicting with the FOR SHARE taken by an
+   * in-flight provisioning job insert), re-evaluates the rotation block under that lock, and only then
+   * writes the new version. The secret store write runs inside the lock so a blocked rotation writes nothing.
+   */
+  rotate(
+    args: { id: string; nextVersion: number; rotatedAt: Date },
+    persist: () => Promise<SealedSecret | null>,
+    findRotationBlockReason: (id: string) => Promise<string | null>,
+  ): Promise<RotateLockedResult> {
     return this.prisma.$transaction(async (tx) => {
-      if (args.sealed !== null) {
+      await tx.$queryRaw`SELECT id FROM secret_references WHERE id = ${args.id} FOR UPDATE`;
+      const reason = await findRotationBlockReason(args.id);
+      if (reason !== null) return { kind: "blocked", reason };
+      const sealed = await persist();
+      if (sealed !== null) {
         await tx.secretVersion.create({
-          data: { id: `${args.id}-v${String(args.nextVersion)}`, secretRefId: args.id, version: args.nextVersion, ...versionData(args.sealed) },
+          data: { id: `${args.id}-v${String(args.nextVersion)}`, secretRefId: args.id, version: args.nextVersion, ...versionData(sealed) },
         });
       }
-      return tx.secretReference.update({
+      const row = await tx.secretReference.update({
         where: { id: args.id },
         data: { version: args.nextVersion, lastRotatedAt: args.rotatedAt },
         select: SECRET_SELECT,
       });
-    });
+      return { kind: "rotated", row };
+    }, STORE_TRANSACTION);
   }
 
   async latestVersion(secretRefId: string, version: number): Promise<SealedSecret | null> {

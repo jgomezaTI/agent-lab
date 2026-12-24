@@ -1,0 +1,6 @@
+[
+  "GITHUB_PROVISIONING_PORT",
+  "McpProvisioningModule",
+  "McpProvisioningService",
+  "type GitHubProvisioningPort"
+]

@@ -32,6 +32,7 @@ export const repositoriesPermissions = {
     { code: "editar", description: "Editar ramas, rutas o secreto de un repositorio." },
     { code: "eliminar", description: "Eliminar (soft delete) un repositorio." },
     { code: "restaurar", description: "Restaurar un repositorio eliminado." },
+    { code: "provisionar", description: "Crear e inicializar repositorios MCP privados en GitHub." },
     { code: "eliminar_permanente", description: RESERVED_HARD_DELETE, reserved: true },
   ],
 } as const;

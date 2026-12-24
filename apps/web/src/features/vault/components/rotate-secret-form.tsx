@@ -11,6 +11,7 @@ import { resolveFieldError } from "../../../shared/i18n/field-validation";
 import { FormActions, SubmitButton } from "../../../shared/components/form-actions";
 import { useModalSubmit } from "../../../shared/hooks/use-modal-submit";
 import { useRotateSecret } from "../api/vault";
+import { rotateFailureKey } from "../rotate-failure-key";
 
 const DEFAULTS: SecretRotate = { value: "" };
 const FIELDS = ["value"] as const;
@@ -35,6 +36,7 @@ export function RotateSecretForm({ secret }: { readonly secret: SecretView }): R
       defaults: DEFAULTS,
       fieldNames: FIELDS,
       translateFieldError: () => "validation.secretValue",
+      failureKey: rotateFailureKey,
     },
   );
   const { errors } = form.formState;

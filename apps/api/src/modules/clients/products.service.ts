@@ -129,6 +129,14 @@ export class ProductsService {
     return toProductView(row, hasCustomerPermission(tenant, REPOS_VIEW, row.customerId));
   }
 
+  /** Live product (and live parent customer) within tenant scope for `permission`; otherwise 404. */
+  async requireLive(tenant: TenantContext, permission: string, id: string): Promise<ProductView> {
+    const row = await this.load(tenant, permission, id);
+    if (row.deletedAt !== null) throw new NotFoundException({ reason: "not_found" });
+    await this.customers.requireActive(row.customerId);
+    return toProductView(row, hasCustomerPermission(tenant, REPOS_VIEW, row.customerId));
+  }
+
   /** Active product of `customerId`; otherwise a 422 on `productId`. */
   async requireOwned(productId: string, customerId: string): Promise<ProductRow> {
     const row = await this.products.findById(productId);

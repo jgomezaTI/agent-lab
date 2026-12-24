@@ -1,7 +1,7 @@
-import type { CustomerView, RepositoryView } from "@agentlab/contracts/clients";
-import { useCallback, useState } from "react";
+import type { CustomerView, ProductView, RepositoryView } from "@agentlab/contracts/clients";
+import { useCallback, useRef, useState } from "react";
 import { useFormDialog } from "../../../shared/hooks/use-form-dialog";
-import type { ConnectRepositoryHandler, RepositoryPrefill } from "../components/products-section";
+import type { ConnectRepositoryHandler, ProvisionMcpHandler, RepositoryPrefill } from "../components/products-section";
 import type { OpenEditRepo } from "../components/repository-actions";
 
 export type OpenProduct = (trigger: HTMLElement | null, customerId: string) => void;
@@ -14,16 +14,20 @@ export interface ClientsDialogsState {
   readonly product: ReturnType<typeof useFormDialog>;
   readonly repository: ReturnType<typeof useFormDialog>;
   readonly editRepo: ReturnType<typeof useFormDialog>;
+  readonly mcpProvisioning: ReturnType<typeof useFormDialog>;
   readonly productCustomerId: string;
   readonly configuringCustomer: CustomerView | null;
   readonly repoPrefill: RepositoryPrefill | undefined;
   readonly repoFormKey: number;
   readonly editingRepo: RepositoryView | null;
+  readonly provisioningProduct: ProductView | null;
   readonly openProduct: OpenProduct;
   readonly openMcpConfig: OpenMcpConfig;
   readonly connectRepository: ConnectRepositoryHandler;
   readonly openBlankRepository: (trigger: HTMLElement | null) => void;
   readonly openEditRepo: OpenEditRepo;
+  readonly openProvisionMcp: ProvisionMcpHandler;
+  readonly getProvisioningTrigger: () => HTMLElement | null;
 }
 
 export function useClientsDialogs(): ClientsDialogsState {
@@ -32,6 +36,7 @@ export function useClientsDialogs(): ClientsDialogsState {
   const product = useFormDialog("product");
   const repository = useFormDialog("repository");
   const editRepo = useFormDialog("edit-repository");
+  const mcpProvisioning = useFormDialog("mcp-provisioning");
 
   // Kept after close so the dialog content/title does not flicker during exit animation (spec 022 plan 5.4).
   const [productCustomerId, setProductCustomerId] = useState("");
@@ -39,6 +44,8 @@ export function useClientsDialogs(): ClientsDialogsState {
   const [repoPrefill, setRepoPrefill] = useState<RepositoryPrefill | undefined>(undefined);
   const [repoFormKey, setRepoFormKey] = useState(0);
   const [editingRepo, setEditingRepo] = useState<RepositoryView | null>(null);
+  const [provisioningProduct, setProvisioningProduct] = useState<ProductView | null>(null);
+  const provisioningTriggerRef = useRef<HTMLElement | null>(null);
 
   const { open: openProductDialog } = product;
   const openProduct = useCallback<OpenProduct>((trigger, customerId) => {
@@ -71,9 +78,17 @@ export function useClientsDialogs(): ClientsDialogsState {
     openEditRepoDialog(trigger);
   }, [openEditRepoDialog]);
 
+  const { open: openProvisionDialog } = mcpProvisioning;
+  const openProvisionMcp = useCallback<ProvisionMcpHandler>((selectedProduct, trigger) => {
+    provisioningTriggerRef.current = trigger;
+    setProvisioningProduct(selectedProduct);
+    openProvisionDialog(trigger);
+  }, [openProvisionDialog]);
+  const getProvisioningTrigger = useCallback(() => provisioningTriggerRef.current, []);
+
   return {
-    customer, mcpConfig, product, repository, editRepo,
-    productCustomerId, configuringCustomer, repoPrefill, repoFormKey, editingRepo,
-    openProduct, openMcpConfig, connectRepository, openBlankRepository, openEditRepo,
+    customer, mcpConfig, product, repository, editRepo, mcpProvisioning,
+    productCustomerId, configuringCustomer, repoPrefill, repoFormKey, editingRepo, provisioningProduct,
+    openProduct, openMcpConfig, connectRepository, openBlankRepository, openEditRepo, openProvisionMcp, getProvisioningTrigger,
   };
 }

@@ -26,7 +26,7 @@ import { RepositoriesService } from "./repositories.service.js";
     RepositoriesRepository,
     RepositoriesService,
   ],
-  exports: [ProductsService, RepositoriesService],
+  exports: [CustomersService, ProductsService, RepositoriesService],
 })
 export class ClientsModule {
   readonly label = "clients";

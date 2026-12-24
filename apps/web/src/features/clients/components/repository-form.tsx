@@ -81,7 +81,7 @@ function defaultsFor(
     customerId,
     productId: prefill?.productId ?? "",
     repoRole: role,
-    gitUrl: "",
+    gitUrl: prefill?.gitUrl ?? "",
     allowedPaths: [],
     forbiddenPaths: [],
     ...branchAndSecretDefaults(org, role, canViewSecrets),
@@ -172,9 +172,11 @@ function RepoSecretSelect({
 function RepositoryPathFields({
   form,
   selectedRole,
+  autofocusForbidden,
 }: {
   readonly form: RepositoryFormApi;
   readonly selectedRole: RepoRole;
+  readonly autofocusForbidden: Readonly<Record<string, string>>;
 }): ReactElement {
   const { t } = useTranslation();
   const ids = { allowed: useId(), forbidden: useId() };
@@ -189,7 +191,7 @@ function RepositoryPathFields({
         </FieldShell>
       ) : null}
       <FieldShell id={ids.forbidden} label={t("repos.fields.forbiddenPaths")} hint={t("repos.hint.forbiddenPaths")} error={forbiddenError}>
-        <Input {...fieldControlProps(ids.forbidden, { hasHint: true, hasError: forbiddenError !== undefined })} {...form.register("forbiddenPaths", { setValueAs: splitPaths })} />
+        <Input {...fieldControlProps(ids.forbidden, { hasHint: true, hasError: forbiddenError !== undefined })} {...form.register("forbiddenPaths", { setValueAs: splitPaths })} {...autofocusForbidden} />
       </FieldShell>
     </>
   );
@@ -199,10 +201,12 @@ function RepositoryBranchAndPathFields({
   form,
   selectedRole,
   autofocusUrl,
+  autofocusForbidden,
 }: {
   readonly form: RepositoryFormApi;
   readonly selectedRole: RepoRole;
   readonly autofocusUrl: Readonly<Record<string, string>>;
+  readonly autofocusForbidden: Readonly<Record<string, string>>;
 }): ReactElement {
   const { t } = useTranslation();
   const ids = { url: useId(), prod: useId(), integ: useId() };
@@ -221,7 +225,7 @@ function RepositoryBranchAndPathFields({
       <FieldShell id={ids.integ} label={t("repos.fields.integrationBranch")} hint={t("repos.hint.branch")} error={integError}>
         <Input {...fieldControlProps(ids.integ, { hasHint: true, hasError: integError !== undefined })} {...form.register("integrationBranch")} />
       </FieldShell>
-      <RepositoryPathFields form={form} selectedRole={selectedRole} />
+      <RepositoryPathFields form={form} selectedRole={selectedRole} autofocusForbidden={autofocusForbidden} />
     </>
   );
 }
@@ -255,7 +259,9 @@ export function RepositoryForm({
   const selectedCustomerId = form.watch("customerId");
   const selectedRole = form.watch("repoRole");
   const watchedUrl = form.watch("gitUrl");
-  const autofocusUrl = prefill === undefined ? {} : { "data-autofocus": "" };
+  const hasPrefillUrl = (prefill?.gitUrl ?? "").length > 0;
+  const autofocusUrl = prefill !== undefined && !hasPrefillUrl ? { "data-autofocus": "" } : {};
+  const autofocusForbidden = hasPrefillUrl ? { "data-autofocus": "" } : {};
 
   const ctx: SelectionContext = { form, customers, canViewSecrets };
   const handleCustomerChange = (nextId: string): void => { applyCustomerSelection(ctx, nextId); };
@@ -277,7 +283,7 @@ export function RepositoryForm({
             ))}
           </NativeSelect>
         </FieldShell>
-        <RepositoryBranchAndPathFields form={form} selectedRole={selectedRole} autofocusUrl={autofocusUrl} />
+        <RepositoryBranchAndPathFields form={form} selectedRole={selectedRole} autofocusUrl={autofocusUrl} autofocusForbidden={autofocusForbidden} />
         <RepoSecretSelect id={ids.secret} customerId={selectedCustomerId} gitUrl={watchedUrl} canViewSecrets={canViewSecrets} form={form} />
         <FieldError message={errors.root?.message !== undefined ? t(errors.root.message) : undefined} />
       </FormBody>

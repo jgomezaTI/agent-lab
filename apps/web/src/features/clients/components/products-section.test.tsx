@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import type { CustomerView, ProductView } from "@agentlab/contracts/clients";
-import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { DEFAULT_CUSTOMER_MCP, DEFAULT_PRODUCT_PAIR, page, renderWithSession, stubApi, VIEWER_SESSION } from "../../../shared/testing/render";
 import { ProductsSection } from "./products-section";
@@ -10,6 +10,7 @@ const P1 = "22222222-2222-4222-8222-222222222222";
 const P2 = "22222222-2222-4222-8222-222222222223";
 const STAMP = "2026-12-23T00:00:00Z";
 const PRODUCTS_PATH = "/api/v1/products";
+const CONNECT_MCP_SGD = "Conectar repo MCP SGDHabitat";
 
 const CUSTOMER: CustomerView = {
   id: C1,
@@ -79,7 +80,7 @@ describe("024 ProductsSection repository pairs", () => {
     expect(screen.getAllByText("Pendiente")).toHaveLength(1);
 
     expect(screen.queryByRole("button", { name: "Conectar repo de producto SGDHabitat" })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Conectar repo MCP SGDHabitat" }));
+    fireEvent.click(screen.getByRole("button", { name: CONNECT_MCP_SGD }));
 
     await waitFor(() => {
       expect(onConnect).toHaveBeenCalledTimes(1);
@@ -107,6 +108,37 @@ describe("024 ProductsSection repository pairs", () => {
     renderWithSession(<ProductsSection customers={[CUSTOMER]} onConnectRepository={vi.fn()} />, VIEWER_SESSION);
 
     expect(await screen.findByText("SGDHabitat")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Conectar repo MCP SGDHabitat" })).toBeNull();
+    expect(screen.queryByRole("button", { name: CONNECT_MCP_SGD })).toBeNull();
+  });
+
+  it("025 AC-09 renders Crear repo MCP en GitHub independently of repositorios:crear and in 2nd position", async () => {
+    const onProvision = vi.fn();
+    stubApi([{ path: PRODUCTS_PATH, body: page([PRODUCT_PARTIAL]) }]);
+    renderWithSession(
+      <ProductsSection customers={[CUSTOMER]} onConnectRepository={vi.fn()} onProvisionMcpRepository={onProvision} />,
+      { sub: "u3", isGlobal: false, customerIds: [C1], permissions: ["productos:ver", "repositorios:provisionar"] },
+    );
+
+    const provisionBtn = await screen.findByRole("button", { name: "Crear repo MCP en GitHub SGDHabitat" });
+    expect(screen.queryByRole("button", { name: CONNECT_MCP_SGD })).toBeNull();
+    fireEvent.click(provisionBtn);
+    expect(onProvision).toHaveBeenCalledWith(PRODUCT_PARTIAL, provisionBtn);
+
+    cleanup();
+    const productBothPending: ProductView = { ...PRODUCT_PARTIAL, ...DEFAULT_PRODUCT_PAIR };
+    stubApi([{ path: PRODUCTS_PATH, body: page([productBothPending]) }]);
+    renderWithSession(
+      <ProductsSection customers={[CUSTOMER]} onConnectRepository={vi.fn()} onProvisionMcpRepository={onProvision} />,
+      { sub: "u4", isGlobal: false, customerIds: [C1], permissions: ["productos:ver", "repositorios:crear", "repositorios:provisionar"] },
+    );
+
+    await screen.findByText("SGDHabitat");
+    const row = screen.getByText("SGDHabitat").closest("tr") as HTMLElement;
+    const actionNames = within(row).getAllByRole("button").map((btn) => btn.getAttribute("aria-label") ?? btn.textContent);
+    expect(actionNames).toEqual([
+      "Conectar repo de producto SGDHabitat",
+      "Crear repo MCP en GitHub SGDHabitat",
+      CONNECT_MCP_SGD,
+    ]);
   });
 });

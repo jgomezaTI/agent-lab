@@ -14,6 +14,7 @@ import { JiraIntakeModule } from "./modules/jira-intake/index.js";
 import { KnowledgeMcpModule } from "./modules/knowledge-mcp/index.js";
 import { McpCatalogModule } from "./modules/mcp-catalog/index.js";
 import { McpFactoryModule } from "./modules/mcp-factory/index.js";
+import { McpProvisioningModule } from "./modules/mcp-provisioning/index.js";
 import { ApiMcpModule } from "./modules/mcp/index.js";
 import { PrGovernanceModule } from "./modules/pr-governance/index.js";
 import { RepoScannerModule } from "./modules/repo-scanner/index.js";
@@ -38,6 +39,7 @@ const mcpModules = mcpEnabled() ? [ApiMcpModule] : [];
     McpCatalogModule,
     RepoScannerModule,
     McpFactoryModule,
+    McpProvisioningModule,
     PrGovernanceModule,
     JiraIntakeModule,
     KnowledgeMcpModule,

@@ -38,6 +38,20 @@ const BY_CODE: Readonly<Record<string, { readonly i18nKey: string }>> = {
   repo_git_url_taken: { i18nKey: "repos.validation.duplicateGitUrl" },
   bound_to_customer_mcp_config: { i18nKey: "vault.revokeBlockedByCustomerMcp" },
   bound_to_repository: { i18nKey: "vault.revokeBlocked" },
+  github_repo_already_exists: { i18nKey: "mcpProvisioning.errors.repoExists" },
+  remote_init_failed: { i18nKey: "mcpProvisioning.errors.partialFailure" },
+  mcp_repo_already_assigned: { i18nKey: "mcpProvisioning.errors.alreadyAssigned" },
+  provisioning_in_progress: { i18nKey: "mcpProvisioning.errors.inProgress" },
+  template_non_compliant: { i18nKey: "mcpProvisioning.errors.templateNonCompliant" },
+  github_unauthorized: { i18nKey: "mcpProvisioning.errors.unauthorized" },
+  github_rate_limited: { i18nKey: "problem.rateLimited" },
+  github_timeout: { i18nKey: "mcpProvisioning.errors.timeout" },
+  provisioning_timeout: { i18nKey: "mcpProvisioning.errors.timeout" },
+  github_remote_failed: { i18nKey: "mcpProvisioning.errors.remoteFailed" },
+  missing_org_credential: { i18nKey: "mcpProvisioning.hints.secretPermissionRequired" },
+  bound_to_provisioning_job: { i18nKey: "vault.revokeBlockedByProvisioning" },
+  github_owner_mismatch: { i18nKey: "mcpProvisioning.errors.ownerMismatch" },
+  audit_log_failed: { i18nKey: "mcpProvisioning.errors.auditFailed" },
 };
 
 /** fetch() rejects with a TypeError when the server cannot be reached. */

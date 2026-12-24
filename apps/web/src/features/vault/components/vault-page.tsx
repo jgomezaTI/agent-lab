@@ -128,7 +128,7 @@ function revokeFailureAlert(input: {
   const code = error instanceof ApiError ? error.problem?.errors?.[0]?.code : undefined;
   let description = t(problemKey(error));
   let technicalCode: string | null = null;
-  if (code === "bound_to_customer_mcp_config") {
+  if (code === "bound_to_customer_mcp_config" || code === "bound_to_provisioning_job") {
     technicalCode = code;
   } else if (isConflict) {
     description = t("vault.revokeBlocked");

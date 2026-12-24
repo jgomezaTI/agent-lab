@@ -88,6 +88,9 @@ export class PrismaService implements OnModuleDestroy {
   get knowledgeMcpServer(): AppTransaction["knowledgeMcpServer"] {
     return this.db.knowledgeMcpServer;
   }
+  get mcpRepoProvisioningJob(): AppTransaction["mcpRepoProvisioningJob"] {
+    return this.db.mcpRepoProvisioningJob;
+  }
   get $executeRaw(): AppTransaction["$executeRaw"] {
     const db = this.db;
     return db.$executeRaw.bind(db);

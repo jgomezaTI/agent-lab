@@ -179,6 +179,7 @@ export const ALL_PERMISSIONS = [
   "repositorios:eliminar",
   "repositorios:restaurar",
   "repositorios:escanear",
+  "repositorios:provisionar",
   "secretos:ver",
   "secretos:crear",
   "secretos:rotar",

@@ -24,6 +24,7 @@ import {
 } from "./integrations/index.js";
 import { knowledgeServerListQuery, knowledgeServerRegisterSchema } from "./knowledge-mcp/index.js";
 import { proposalCreateSchema, proposalListQuery } from "./mcp-factory/index.js";
+import { mcpProvisionRequestSchema } from "./mcp-provisioning/index.js";
 import { PROBLEM_CONTENT_TYPE, problemResponseSchema } from "./problem/index.js";
 import { decisionSchema } from "./pr-governance/index.js";
 import { scanRequestSchema } from "./scanner/index.js";
@@ -32,6 +33,7 @@ import { secretCreateSchema, secretListQuery, secretRotateSchema } from "./vault
 const AUTHENTICATED = "@Authenticated";
 const APPEND_ONLY = "Always 405 (append-only)";
 const INTEGRATIONS_VIEW = "integraciones:ver";
+const REPOS_VIEW = "repositorios:ver";
 const INTEGRATIONS_CONFIGURE = "integraciones:configurar";
 
 type HttpMethod = "get" | "post" | "patch" | "put" | "delete";
@@ -70,7 +72,7 @@ function pathParameters(path: string): Record<string, unknown>[] {
   }));
 }
 
-const PROBLEM_STATUSES = ["400", "401", "403", "404", "405", "409", "422", "500"] as const;
+const PROBLEM_STATUSES = ["400", "401", "403", "404", "405", "409", "422", "500", "502", "504"] as const;
 
 function operation(route: RouteSpec): Record<string, unknown> {
   const problems = Object.fromEntries(
@@ -107,13 +109,15 @@ const ROUTES: readonly RouteSpec[] = [
   { path: "/api/v1/products/{id}", method: "patch", summary: "Update product", permission: "productos:editar", status: "200", body: productUpdateSchema, auditKey: "clients.product_updated" },
   { path: "/api/v1/products/{id}", method: "delete", summary: "Soft-delete product", permission: "productos:eliminar", status: "200", auditKey: "clients.product_deleted" },
   { path: "/api/v1/products/{id}/restore", method: "post", summary: "Restore product", permission: "productos:restaurar", status: "200", auditKey: "clients.product_restored" },
-  { path: "/api/v1/repositories", method: "get", summary: "List repositories", permission: "repositorios:ver", status: "200", query: repositoryListQuery },
+  { path: "/api/v1/products/{productId}/mcp-repository/provision", method: "post", summary: "Provision a private GitHub MCP server repository", permission: "repositorios:provisionar", status: "201", body: mcpProvisionRequestSchema, auditKey: "mcp_provisioning.succeeded" },
+  { path: "/api/v1/products/{productId}/mcp-provisioning-jobs", method: "get", summary: "List MCP repository provisioning jobs for a product", permission: REPOS_VIEW, status: "200" },
+  { path: "/api/v1/repositories", method: "get", summary: "List repositories", permission: REPOS_VIEW, status: "200", query: repositoryListQuery },
   { path: "/api/v1/repositories", method: "post", summary: "Register repository", permission: "repositorios:crear", status: "201", body: repositoryCreateSchema, auditKey: "clients.repository_registered" },
   { path: "/api/v1/repositories/{id}", method: "patch", summary: "Update repository", permission: "repositorios:editar", status: "200", body: repositoryUpdateSchema, auditKey: "clients.repository_updated" },
   { path: "/api/v1/repositories/{id}", method: "delete", summary: "Soft-delete repository", permission: "repositorios:eliminar", status: "200", auditKey: "clients.repository_deleted" },
   { path: "/api/v1/repositories/{id}/restore", method: "post", summary: "Restore repository", permission: "repositorios:restaurar", status: "200", auditKey: "clients.repository_restored" },
   { path: "/api/v1/repositories/{id}/scans", method: "post", summary: "Static scan", permission: "repositorios:escanear", status: "201", body: scanRequestSchema, auditKey: "scanner.repository_scanned" },
-  { path: "/api/v1/repositories/{id}/scans", method: "get", summary: "Scan snapshots", permission: "repositorios:ver", status: "200" },
+  { path: "/api/v1/repositories/{id}/scans", method: "get", summary: "Scan snapshots", permission: REPOS_VIEW, status: "200" },
   { path: "/api/v1/secrets", method: "get", summary: "List secret metadata", permission: "secretos:ver", status: "200", query: secretListQuery },
   { path: "/api/v1/secrets", method: "post", summary: "Create secret (write-only value)", permission: "secretos:crear", status: "201", body: secretCreateSchema, auditKey: "vault.secret_created" },
   { path: "/api/v1/secrets/{id}/rotate", method: "post", summary: "Rotate secret", permission: "secretos:rotar", status: "200", body: secretRotateSchema, auditKey: "vault.secret_rotated" },

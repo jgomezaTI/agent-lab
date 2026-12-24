@@ -18,6 +18,7 @@ import { SystemClock, SystemIdGenerator } from "../platform/index.js";
 import { SecretBindingRegistry } from "./secret-bindings.service.js";
 import { SECRET_STORE_PORT, type SecretLocation, type SecretStorePort } from "./secret-store.token.js";
 import { VaultRepository, type SecretRow, type StoredSecret } from "./vault.repository.js";
+import type { SealedSecret } from "./vault.token.js";
 
 /** Rotation result carries the previous version for the audit metadata. */
 export type RotatedSecretView = SecretView & { readonly previousVersion: number };
@@ -127,13 +128,24 @@ export class VaultService {
   async rotate(tenant: TenantContext, id: string, value: string): Promise<RotatedSecretView> {
     const current = await this.loadActive(tenant, "secretos:rotar", id);
     const nextVersion = current.version + 1;
-    const sealed = await this.store.write(location(current, nextVersion, tenant.actorId), value).catch((error: unknown) => {
-      throw error instanceof PrefixViolationError ? prefixForbidden() : error;
-    });
-    const row = await this.secrets
-      .rotate({ id, nextVersion, rotatedAt: new Date(this.clock.now()), sealed })
+    const persist = (): Promise<SealedSecret | null> =>
+      this.store.write(location(current, nextVersion, tenant.actorId), value).catch((error: unknown) => {
+        throw error instanceof PrefixViolationError ? prefixForbidden() : error;
+      });
+    const outcome = await this.secrets
+      .rotate({ id, nextVersion, rotatedAt: new Date(this.clock.now()) }, persist, (secretRefId) =>
+        this.bindings.findRotationBlockReason(secretRefId),
+      )
       .catch((error: unknown) => rethrowConflict(error, "concurrent_rotation"));
-    return { ...toSecretView(row), previousVersion: current.version };
+    if (outcome.kind === "blocked") {
+      throw new ConflictProblem({
+        reason: outcome.reason,
+        path: "secretRefId",
+        message: outcome.reason === "bound_to_provisioning_job" ? VAULT_MESSAGES.revokeBlockedByProvisioning.i18nKey : VAULT_MESSAGES.revokeBlocked.i18nKey,
+        customerId: current.customerId,
+      });
+    }
+    return { ...toSecretView(outcome.row), previousVersion: current.version };
   }
 
   async test(tenant: TenantContext, id: string): Promise<SecretTestResult & { readonly id: string; readonly customerId: string; readonly providerType: string }> {
@@ -152,10 +164,11 @@ export class VaultService {
       (secretRefId) => this.bindings.findBindingReason(secretRefId),
     );
     if (outcome.kind === "bound") {
-      const message =
-        outcome.reason === "bound_to_customer_mcp_config"
-          ? VAULT_MESSAGES.revokeBlockedByCustomerMcp.i18nKey
-          : VAULT_MESSAGES.revokeBlocked.i18nKey;
+      const BY_REASON: Readonly<Record<string, string>> = {
+        bound_to_customer_mcp_config: VAULT_MESSAGES.revokeBlockedByCustomerMcp.i18nKey,
+        bound_to_provisioning_job: VAULT_MESSAGES.revokeBlockedByProvisioning.i18nKey,
+      };
+      const message = BY_REASON[outcome.reason] ?? VAULT_MESSAGES.revokeBlocked.i18nKey;
       throw new ConflictProblem({
         reason: outcome.reason,
         path: "secretRefId",

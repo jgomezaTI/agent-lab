@@ -1,6 +1,6 @@
 import { Injectable } from "@nestjs/common";
 import type { Prisma } from "../../generated/prisma/client.js";
-import { PrismaService } from "../prisma/index.js";
+import { PrismaService, type AppTransaction } from "../prisma/index.js";
 
 export interface RepositoryRow {
   id: string;
@@ -81,8 +81,11 @@ export class RepositoriesRepository {
     return this.prisma.repository.findFirst({ where: { id, ...LIVE_PARENTS }, select: REPOSITORY_SELECT });
   }
 
-  create(data: RepositoryWrite & { id: string; customerId: string; productId: string; repoRole: string; gitUrl: string }): Promise<RepositoryRow> {
-    return this.prisma.repository.create({ data, select: REPOSITORY_SELECT });
+  create(
+    data: RepositoryWrite & { id: string; customerId: string; productId: string; repoRole: string; gitUrl: string },
+    tx: Pick<AppTransaction, "repository"> = this.prisma,
+  ): Promise<RepositoryRow> {
+    return tx.repository.create({ data, select: REPOSITORY_SELECT });
   }
 
   update(id: string, data: RepositoryWrite): Promise<RepositoryRow> {

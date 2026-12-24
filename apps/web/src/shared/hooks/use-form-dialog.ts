@@ -119,7 +119,12 @@ export function useFormDialog(id: string): FormDialogState {
     hold(move);
     if (!busyRef.current) setDiscardOpen(true);
   }, [busyRef, hold, openRef, setDiscardOpen]);
-  const returnFocus = useCallback((): void => { focusReturnTarget(triggerRef.current)?.focus(); }, []);
+  const returnFocus = useCallback((): void => {
+    // Dialog-to-dialog handoffs (e.g. 409 conflict -> "Nuevo repositorio") open the next modal in afterClose;
+    // skip restoring focus to the old trigger when another modal dialog is already active.
+    if (document.querySelector('[role="dialog"][aria-modal="true"]') !== null) return;
+    focusReturnTarget(triggerRef.current)?.focus();
+  }, []);
   const refs = useMemo(() => ({ isOpen: openRef, isDirty: dirtyRef, isBusy: busyRef }), [openRef, dirtyRef, busyRef]);
   return useMemo(
     () => ({ id, isOpen, isDirty, isBusy, isDiscardOpen, open, requestClose, close, keepEditing, discard, holdHistoryMove, takeHistoryMove: take, setDirty, setBusy, returnFocus, afterClose, refs }),
