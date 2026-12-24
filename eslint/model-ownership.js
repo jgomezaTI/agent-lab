@@ -12,4 +12,5 @@ export const modelOwnership = {
   "pr-governance": ["approvalDecision"],
   "jira-intake": ["jiraConnection", "jiraRoutingRule", "jiraWebhookDelivery"],
   "knowledge-mcp": ["knowledgeMcpServer"],
+  "mcp-provisioning": ["mcpRepoProvisioningJob"],
 };

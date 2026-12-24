@@ -271,7 +271,9 @@
     },
     "revoke": {
       "failedTitle": "No se pudo revocar {{name}}"
-    }
+    },
+    "revokeBlockedByProvisioning": "No se puede revocar: hay una creación de repositorio MCP en curso que usa este secreto.",
+    "rotateBlockedByProvisioning": "No se puede rotar: hay una creación de repositorio MCP en curso que usa este secreto."
   },
   "audit": {
     "empty": "Las acciones de usuarios y agentes aparecerán aquí.",
@@ -368,6 +370,12 @@
       "knowledge_mcp": {
         "server_registered": "Servidor de conocimiento registrado",
         "corpus_reindexed": "Corpus de conocimiento sincronizado"
+      },
+      "mcp_provisioning": {
+        "started": "Creación de repositorio MCP iniciada",
+        "succeeded": "Repositorio MCP creado en GitHub",
+        "conflict_blocked": "Creación de repositorio MCP bloqueada por conflicto",
+        "failed": "Error al crear repositorio MCP en GitHub"
       }
     }
   },
@@ -785,7 +793,8 @@
       "connection": "Conexión creada",
       "rule": "Regla creada",
       "proposal": "Propuesta creada",
-      "knowledgeServer": "Servidor de conocimiento registrado"
+      "knowledgeServer": "Servidor de conocimiento registrado",
+      "mcpRepositoryProvisioned": "Repositorio MCP creado y registrado"
     },
     "updated": {
       "customerMcpConfig": "Configuración MCP actualizada"
@@ -849,5 +858,54 @@
     "retry": "Reintentar",
     "assignSecret": "Asignar secreto",
     "detail": "Detalle técnico"
+  },
+  "mcpProvisioning": {
+    "title": "Crear repositorio MCP en GitHub",
+    "description": "Crea un repositorio privado inicializado con el contrato MCP de MAS y sus ramas de producción e integración.",
+    "actions": {
+      "create": "Crear repo MCP en GitHub",
+      "submit": "Crear e inicializar repositorio",
+      "provisioning": "Creando repositorio en GitHub…",
+      "connectExisting": "Conectar repositorio existente"
+    },
+    "templateMode": {
+      "builtin": "Plantilla base oficial MAS (incluida)",
+      "githubTemplate": "Repositorio plantilla en GitHub"
+    },
+    "fields": {
+      "githubOwner": "Organización o dueño en GitHub",
+      "repoName": "Nombre del repositorio",
+      "visibility": "Visibilidad",
+      "visibilityPrivate": "Privado (obligatorio por política de seguridad)",
+      "templateMode": "Origen de la plantilla",
+      "templateRepo": "Repositorio plantilla (owner/repo)",
+      "secretRef": "Credencial GitHub con permiso de creación (Bóveda)",
+      "useOrgDefaultSecret": "Usar credencial de la organización"
+    },
+    "hints": {
+      "repoName": "Solo minúsculas, números, puntos y guiones.",
+      "missingOwner": "Esta organización no tiene un dueño de GitHub por defecto. Ingrésalo aquí o configúralo en Configurar MCP.",
+      "noEligibleSecrets": "Este cliente no tiene credenciales GitHub PAT activas para github.com en la Bóveda.",
+      "secretPermissionRequired": "No tienes permiso para ver secretos de la Bóveda y la organización no tiene una credencial GitHub configurada.",
+      "usingOrgSecret": "Se usará la credencial GitHub configurada por defecto en la organización."
+    },
+    "validation": {
+      "invalidRepoName": "Usa solo letras minúsculas, números, guiones o puntos (máximo 100 caracteres).",
+      "secretRequired": "Selecciona una credencial GitHub PAT activa.",
+      "templateRepoRequired": "Indica el repositorio plantilla en formato owner/repositorio."
+    },
+    "errors": {
+      "repoExists": "Ya existe un repositorio con ese nombre en GitHub. Puedes conectarlo sin sobrescribirlo.",
+      "partialFailure": "El repositorio se creó en GitHub, pero no se pudo completar la inicialización. Puedes conectarlo sin volver a crearlo.",
+      "unauthorized": "La credencial seleccionada no tiene permisos para crear repositorios en esa organización de GitHub.",
+      "alreadyAssigned": "Este producto ya tiene un repositorio de servidor MCP activo.",
+      "inProgress": "Ya hay una creación de repositorio MCP en curso para este producto.",
+      "templateNonCompliant": "El repositorio plantilla no cumple el contrato del wrapper seguro de MAS.",
+      "timeout": "GitHub tardó demasiado en responder o alcanzó su límite de solicitudes. Intenta nuevamente.",
+      "remoteFailed": "No se pudo completar la creación en GitHub. Revisa la conexión e intenta nuevamente.",
+      "ownerMismatch": "El dueño de GitHub debe coincidir con el configurado en la organización.",
+      "timeoutRemoteCreated": "El repositorio se creó en GitHub, pero no se registró en AgentLab. Puedes conectarlo sin volver a crearlo.",
+      "auditFailed": "No se pudo registrar la auditoría de la creación del repositorio MCP, por lo que la creación se marcó como fallida."
+    }
   }
 }

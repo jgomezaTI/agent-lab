@@ -192,6 +192,44 @@ describe("AC-04 secret vault page", () => {
     fireEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Revocar" }));
     expect(await screen.findByText("No se puede revocar: la configuración MCP de la organización usa este secreto.")).toBeTruthy();
   });
+  it("025 N8 revoking a secret used by an in-flight provisioning job still says revocation", async () => {
+    const conflict = { errors: [{ path: "secretRefId", code: "bound_to_provisioning_job", message: "vault.revokeBlockedByProvisioning" }] };
+    stubApi([{ method: "DELETE", path: SECRETS_PATH + "/" + secret.id, status: 409, body: { type: ABOUT_BLANK, title: "Conflict", status: 409, instance: SECRETS_PATH, correlationId: "c", ...conflict } }, ...routes]);
+    renderWithSession(<VaultPage />, undefined, VAULT_ROUTE);
+    const revokeButton = await screen.findByRole("button", { name: "Revocar " + SECRET_NAME });
+    fireEvent.click(revokeButton);
+    fireEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Revocar" }));
+    expect(await screen.findByText("No se puede revocar: hay una creación de repositorio MCP en curso que usa este secreto.")).toBeTruthy();
+    expect(screen.queryByText("No se puede rotar: hay una creación de repositorio MCP en curso que usa este secreto.")).toBeNull();
+  });
+
+  it("025 B7 the rotation modal says rotation, not revocation, when a provisioning job blocks it", async () => {
+    stubApi([
+      {
+        method: "POST",
+        path: SECRETS_PATH + "/" + secret.id + "/rotate",
+        status: 409,
+        body: {
+          type: ABOUT_BLANK,
+          title: "Conflict",
+          status: 409,
+          instance: SECRETS_PATH,
+          correlationId: "c",
+          errors: [{ path: "secretRefId", code: "bound_to_provisioning_job", message: "vault.revokeBlockedByProvisioning" }],
+        },
+      },
+      ...routes,
+    ]);
+    renderWithSession(<VaultPage />, undefined, VAULT_ROUTE);
+    expect(await screen.findByText(SECRET_NAME)).toBeTruthy();
+    const dialog = await openRotate();
+    await typeInto(dialog, NEW_VALUE, RAW);
+    fireEvent.click(within(dialog).getByRole("button", { name: ROTATE }));
+    expect(await within(dialog).findByText("No se puede rotar: hay una creación de repositorio MCP en curso que usa este secreto.")).toBeTruthy();
+    expect(within(dialog).queryByText("No se puede revocar: hay una creación de repositorio MCP en curso que usa este secreto.")).toBeNull();
+    expect(screen.getByRole("dialog", { name: "Rotar " + SECRET_NAME })).toBeTruthy();
+  });
+
 });
 
 async function openRotate(): Promise<HTMLElement> {

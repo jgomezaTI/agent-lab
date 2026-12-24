@@ -65,6 +65,10 @@ export const AUDIT_CATALOG = {
   "aws_secrets.prefix_violation": { i18nKey: "activity.events.aws_secrets.prefix_violation", tone: "danger" },
   "knowledge_mcp.server_registered": { i18nKey: "activity.events.knowledge_mcp.server_registered", tone: "success" },
   "knowledge_mcp.corpus_reindexed": { i18nKey: "activity.events.knowledge_mcp.corpus_reindexed", tone: "neutral" },
+  "mcp_provisioning.started": { i18nKey: "activity.events.mcp_provisioning.started", tone: "neutral" },
+  "mcp_provisioning.succeeded": { i18nKey: "activity.events.mcp_provisioning.succeeded", tone: "success" },
+  "mcp_provisioning.conflict_blocked": { i18nKey: "activity.events.mcp_provisioning.conflict_blocked", tone: "warning" },
+  "mcp_provisioning.failed": { i18nKey: "activity.events.mcp_provisioning.failed", tone: "danger" },
 } as const satisfies Record<string, AuditEventDefinition>;
 
 export type AuditEventKey = keyof typeof AUDIT_CATALOG;

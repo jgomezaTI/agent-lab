@@ -16,6 +16,7 @@ model SecretReference {
   mcpCustomers  Customer[]      @relation("CustomerMcpSecret")
   versions      SecretVersion[]
   repositories  Repository[]
+  provisioningJobs McpRepoProvisioningJob[]
 
   @@index([customerId, deletedAt, name])
   @@map("secret_references")

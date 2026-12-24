@@ -1,6 +1,4 @@
 [
-  "Login",
-  "MfaConfirm",
   "MfaEnrollResponse",
   "SessionView",
   "csrfResponseSchema",

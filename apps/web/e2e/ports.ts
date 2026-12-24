@@ -85,11 +85,13 @@ export async function portsUsable(ports: E2ePorts, ageMs = Number.POSITIVE_INFIN
   return ageMs < 15_000;
 }
 
-function readCached(file: string, freshMs: number, now: number): { ports: E2ePorts; ageMs: number } | undefined {
+function readCached(file: string, _freshMs: number, now: number): { ports: E2ePorts; ageMs: number } | undefined {
   if (!existsSync(file)) return undefined;
   const stat = statSync(file);
   const ageMs = now - stat.mtimeMs;
-  if (ageMs > freshMs) return undefined;
+  // Age is still passed to portsUsable. A cache older than freshMs is kept so a
+  // worker spawned more than freshMs (60 s by default) into a full E2E run reuses the live servers instead of
+  // picking an unbound port (ERR_CONNECTION_REFUSED).
   const parsed: unknown = JSON.parse(readFileSync(file, "utf8"));
   if (
     typeof parsed === "object" &&

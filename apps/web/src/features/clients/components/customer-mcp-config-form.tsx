@@ -12,6 +12,7 @@ import { useModalSubmit } from "../../../shared/hooks/use-modal-submit";
 import { resolveFieldError, VALIDATION_KEYS } from "../../../shared/i18n/field-validation";
 import { usePermission } from "../../auth/index";
 import { useCustomerSecrets, useUpdateCustomerMcpConfig } from "../api/clients";
+import { filterGithubPatSecrets } from "../api/mcp-provisioning";
 import { McpConfigFields, nullableText } from "./mcp-config-fields";
 
 const FIELDS = [
@@ -47,9 +48,7 @@ function SecretSelector({
 }): ReactElement {
   const { t } = useTranslation();
   const secrets = useCustomerSecrets(customerId, canViewSecrets);
-  const eligible = (secrets.data?.items ?? []).filter(
-    (secret) => secret.providerType === "github_pat" && secret.allowedHost === "github.com",
-  );
+  const eligible = filterGithubPatSecrets(secrets.data?.items ?? []);
   const isEmptyList = eligible.length === 0 && !secrets.isPending;
   if (!canViewSecrets) {
     return (

@@ -93,4 +93,25 @@ describe("022 FR-009 focus return chain", () => {
     expect(target).toBe(heading);
     expect(heading.getAttribute("tabindex")).toBe("-1");
   });
+
+  it("025 AC-04 skips restoring focus to the old trigger when another modal dialog is open (handoff guard)", () => {
+    const result = setup();
+    const trigger = document.createElement("button");
+    const nextDialog = document.createElement("div");
+    nextDialog.setAttribute("role", "dialog");
+    nextDialog.setAttribute("aria-modal", "true");
+    const nextInput = document.createElement("input");
+    nextDialog.append(nextInput);
+    document.body.append(trigger, nextDialog);
+    nextInput.focus();
+
+    act(() => { result.current.open(trigger); });
+    act(() => { result.current.close(); });
+    result.current.returnFocus();
+    expect(document.activeElement).toBe(nextInput);
+
+    nextDialog.remove();
+    result.current.returnFocus();
+    expect(document.activeElement).toBe(trigger);
+  });
 });

@@ -71,3 +71,11 @@ Un cambio de exports en un `index.ts` actualiza el snapshot y deja aquí el arch
 ## Security review remediation (Finding 3 — TOTP MFA enrollment)
 
 - packages/contracts/src/auth/index.ts: `mfaConfirmSchema`, `mfaEnrollResponseSchema`, `MfaConfirm`, `MfaEnrollResponse`, and optional MFA flags on `SessionView` for admin TOTP MFA enrollment.
+
+## 025 Automated GitHub MCP server repository provisioning (specs/025-mcp-repo-provisioning)
+
+- packages/contracts/src/mcp-provisioning/index.ts: new contract barrel exporting provisioning request/job/response schemas, `MCP_REPO_NAME_PATTERN`, `isValidMcpRepoName`, `suggestMcpRepoName`, `DEFAULT_MCP_FORBIDDEN_PATHS`, `TEMPLATE_MODES`, `PROVISIONING_STATUSES`, `PROVISIONING_ERROR_CODES`, and `MCP_PROVISIONING_MESSAGES`.
+- packages/contracts/src/problem/index.ts: additive optional `meta` record on `problemResponseSchema` and `502`/`504` entries in `PROBLEM_TITLES`.
+- packages/contracts/src/vault/index.ts: `revokeBlockedByProvisioning` entry in `VAULT_MESSAGES`.
+- apps/api/src/modules/clients/index.ts: re-exports `CustomersService` for org-default MCP credential inheritance in `McpProvisioningService`.
+- apps/api/src/modules/mcp-provisioning/index.ts: new module barrel exporting `McpProvisioningModule`, `McpProvisioningService`, `GITHUB_PROVISIONING_PORT`, and `GitHubProvisioningPort`.

@@ -4,6 +4,7 @@
   "ProposalList",
   "STATUS_LABELS",
   "default",
+  "shortProposalId",
   "useInvalidateProposals",
   "useProposalSearch"
 ]

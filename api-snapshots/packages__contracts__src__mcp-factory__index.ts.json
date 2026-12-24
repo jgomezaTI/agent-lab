@@ -6,6 +6,7 @@
   "GATE_RULES",
   "GOLDEN_TEMPLATE_VERSION",
   "GOLDEN_WRAPPER_PATH",
+  "GOLDEN_WRAPPER_SHA256",
   "GateFinding",
   "GateReport",
   "MAX_DIFF_LENGTH",

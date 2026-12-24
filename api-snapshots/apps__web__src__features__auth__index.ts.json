@@ -4,5 +4,6 @@
   "SessionGate",
   "abilityFor",
   "useLogout",
-  "usePermission"
+  "usePermission",
+  "useSession"
 ]

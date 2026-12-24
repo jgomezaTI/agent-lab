@@ -24,6 +24,7 @@ model Customer {
   jiraRules            JiraRoutingRule[]
   jiraDeliveries       JiraWebhookDelivery[]
   knowledgeServers     KnowledgeMcpServer[]
+  provisioningJobs     McpRepoProvisioningJob[]
 
   @@index([deletedAt, displayName])
   @@index([mcpSecretRefId])
@@ -44,6 +45,7 @@ model Product {
   repositories Repository[]
   tools        McpToolRecord[]
   proposals    ChangeProposal[]
+  provisioningJobs McpRepoProvisioningJob[]
 
   @@index([customerId, deletedAt])
   @@map("products")
@@ -72,6 +74,7 @@ model Repository {
   scans                RepoScanSnapshot[]
   tools                McpToolRecord[]
   proposals            ChangeProposal[]
+  provisioningJobs     McpRepoProvisioningJob[]
 
   @@index([customerId, deletedAt, createdAt])
   @@index([productId])

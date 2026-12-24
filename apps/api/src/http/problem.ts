@@ -3,9 +3,12 @@ import { PROBLEM_TITLES, problemType } from "@agentlab/contracts/problem";
 import type { Problem, ProblemCode, ProblemFieldError } from "@agentlab/contracts/problem";
 import { ZodError } from "zod";
 
-/** 422 carrying field errors. Thrown by ZodPipe and services. */
+/** 422 carrying field errors and optional safe metadata. Thrown by ZodPipe and services. */
 export class ValidationProblem extends UnprocessableEntityException {
-  constructor(readonly fieldErrors: readonly ProblemFieldError[]) {
+  constructor(
+    readonly fieldErrors: readonly ProblemFieldError[],
+    readonly meta?: Readonly<Record<string, string>>,
+  ) {
     super({ reason: "validation" });
   }
 }
@@ -15,19 +18,41 @@ export interface ConflictProblemInput {
   readonly path: string;
   readonly message: string;
   readonly customerId?: string | undefined;
+  readonly meta?: Readonly<Record<string, string>> | undefined;
 }
 
-/** 409 carrying machine-readable RFC 9457 error details and safe audit context. */
+/** 409 carrying machine-readable RFC 9457 error details, safe metadata, and audit context. */
 export class ConflictProblem extends ConflictException {
   readonly fieldErrors: readonly ProblemFieldError[];
   readonly reason: string;
   readonly customerId: string;
+  readonly meta?: Readonly<Record<string, string>> | undefined;
 
   constructor(input: ConflictProblemInput) {
     super({ reason: input.reason, ...(input.customerId === undefined ? {} : { customerId: input.customerId }) });
     this.reason = input.reason;
     this.customerId = input.customerId ?? "";
+    this.meta = input.meta;
     this.fieldErrors = [{ path: input.path, code: input.reason, message: input.message }];
+  }
+}
+
+export interface RemoteProblemInput {
+  readonly status: HttpStatus.INTERNAL_SERVER_ERROR | HttpStatus.BAD_GATEWAY | HttpStatus.GATEWAY_TIMEOUT;
+  readonly code: string;
+  readonly message: string;
+  readonly meta?: Readonly<Record<string, string>> | undefined;
+}
+
+/** 500 / 502 / 504 carrying a closed safe error code and optional safe string metadata. */
+export class RemoteProblem extends HttpException {
+  readonly fieldErrors: readonly ProblemFieldError[];
+  readonly meta?: Readonly<Record<string, string>> | undefined;
+
+  constructor(input: RemoteProblemInput) {
+    super({ reason: input.code }, input.status);
+    this.meta = input.meta;
+    this.fieldErrors = [{ path: "", code: input.code, message: input.message }];
   }
 }
 
@@ -46,6 +71,7 @@ export interface ProblemInput {
   readonly detail?: string | undefined;
   readonly code?: ProblemCode | undefined;
   readonly errors?: readonly ProblemFieldError[] | undefined;
+  readonly meta?: Readonly<Record<string, string>> | undefined;
 }
 
 export function problemBody(input: ProblemInput): Problem {
@@ -59,6 +85,7 @@ export function problemBody(input: ProblemInput): Problem {
   if (input.detail !== undefined) body.detail = input.detail;
   if (input.code !== undefined) body.code = input.code;
   if (input.errors !== undefined && input.errors.length > 0) body.errors = [...input.errors];
+  if (input.meta !== undefined && Object.keys(input.meta).length > 0) body.meta = { ...input.meta };
   return body;
 }
 
@@ -76,8 +103,17 @@ export function statusOf(error: unknown): number {
 }
 
 export function fieldErrorsOf(error: unknown): readonly ProblemFieldError[] | undefined {
-  if (error instanceof ValidationProblem || error instanceof ConflictProblem) return error.fieldErrors;
+  if (error instanceof ValidationProblem || error instanceof ConflictProblem || error instanceof RemoteProblem) {
+    return error.fieldErrors;
+  }
   if (error instanceof ZodError) return fieldErrorsFrom(error);
+  return undefined;
+}
+
+export function metaOf(error: unknown): Readonly<Record<string, string>> | undefined {
+  if (error instanceof ValidationProblem || error instanceof ConflictProblem || error instanceof RemoteProblem) {
+    return error.meta;
+  }
   return undefined;
 }
 
